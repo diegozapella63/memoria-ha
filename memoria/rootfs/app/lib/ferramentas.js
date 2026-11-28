@@ -16,6 +16,7 @@ import { sheetText } from "./chat.js";
 import { opensText } from "./report.js";
 import { COLORS, MAX_TEXT } from "./store.js";
 import { MIMES } from "./anexos.js";
+import { trechos } from "./integracao.js";
 
 const MAX_LIST = 200; // sheets in one answer
 const SUMMARY_PER_BLOCK = 15; // the last sheets of each block in the summary
@@ -267,7 +268,15 @@ export const FERRAMENTAS = [
     descricao: "Salva um backup do MemorIA (os blocos, as folhas e as categorias) na pasta share do Home Assistant (o Backup de Mais › Configurações › Dados). Restaurar, importar e começar do zero, só pela tela.",
     entrada: obj({}),
   },
+  {
+    nome: "agora",
+    titulo: "O que vale agora",
+    grava: false,
+    descricao: "Em poucas linhas, os blocos da casa que estão abertos agora (com até quando e o título da folha) e os próximos que abrem sozinhos. Para o texto da folha, use memoria_ler_folha.",
+    entrada: obj({}),
+  },
 ];
+const AGORA_PROXIMOS = 3; // 1.54.0: the next ones in the agora
 const BY_NAME = new Map(FERRAMENTAS.map((f) => [f.nome, f]));
 
 /** What GET /api/integracao/ferramentas answers. */
@@ -915,7 +924,21 @@ function fazerBackup(store, a, now, people, ctx) {
   return { texto: `Backup salvo em ${out.folder}/${out.name}.`, events: [] };
 }
 
-const READ = { resumo, buscar, ler_bloco: lerBloco, ler_folha: lerFolha, opcoes };
+/**
+ * 1.54.0 (the owner, on the CorrerIA: "colocar algumas coisas do tipo agora com os dados da tela cheia, para que o correria
+ * vire uma centralzinha de infos"): what is open now and what opens next, in short lines for the Agora of the CorrerIA:
+ * {linhas: [{texto, detalhe?, tom?: hoje}], total}. The blocks of the house (no person: as the Tela cheia of the CronologIA).
+ */
+function agora(store, a, now) {
+  const linhas = trechos(store.data, { person: "", now, next: AGORA_PROXIMOS }).map((t) => {
+    const tit = oneLine(t.titulo, 60);
+    const quando = t.agora ? `agora${t.fim ? `, até ${t.fim}` : ""}` : `${t.amanha ? "amanhã " : ""}às ${t.inicio}`;
+    return { texto: oneLine(t.bloco, 90) || "(sem nome)", detalhe: tit ? `${quando} · ${tit}` : quando, ...(t.agora ? { tom: "hoje" } : {}) };
+  });
+  return json({ linhas, total: linhas.length });
+}
+
+const READ = { resumo, buscar, ler_bloco: lerBloco, ler_folha: lerFolha, opcoes, agora };
 const WRITE = { nova_folha: novaFolha, acrescentar, editar_folha: editarFolha, adicionar_link: adicionarLink, apagar_folha: apagarFolha, novo_bloco: novoBloco, editar_bloco: editarBloco, nova_categoria: novaCategoria, apagar_bloco: apagarBloco, editar_categoria: editarCategoria, marcar_no_agora: marcarNoAgora, alterar_blocos: alterarBlocos, mudar_opcoes: mudarOpcoes, fazer_backup: fazerBackup };
 
 /**

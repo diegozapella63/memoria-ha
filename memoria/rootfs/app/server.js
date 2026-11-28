@@ -515,6 +515,7 @@ async function handleTools(req, res) {
         : callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup });
     for (const ev of out.events) broadcast(ev);
     sendJson(res, 200, { texto: out.texto });
+    if (body.nome === "agora") return; // 1.54.0: the Agora of the CorrerIA asks every minute: not a use
     log.info(`CorrerIA: ${cliente}${pessoa ? ` (${pessoa})` : ""} usou ${body.nome}`);
   } catch (err) {
     if (err instanceof UnknownTool) sendJson(res, 404, { erro: err.message });

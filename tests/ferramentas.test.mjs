@@ -46,10 +46,10 @@ test("1.44.0: ler_arquivo: the AI of the app reads the photo or the PDF of the c
   assert.throws(() => run(house(), "ler_arquivo"), (err) => err instanceof ToolError && /Falta o arquivo/.test(err.message));
 });
 
-test("the list follows the contract: 20 tools, reads first, JSON Schema, grava and apaga", () => {
+test("the list follows the contract: 21 tools, reads first, JSON Schema, grava and apaga", () => {
   const { instrucoes, ferramentas } = listTools();
   assert.match(instrucoes, /memoria_resumo/);
-  assert.equal(ferramentas.length, 20);
+  assert.equal(ferramentas.length, 21);
   assert.deepEqual(ferramentas.slice(0, 4).map((f) => f.nome), ["resumo", "buscar", "ler_bloco", "ler_folha"]);
   for (const f of ferramentas) {
     assert.match(f.nome, /^[a-z0-9_]{1,40}$/);
@@ -63,8 +63,8 @@ test("the list follows the contract: 20 tools, reads first, JSON Schema, grava a
     if (f.apaga) assert.equal(f.grava, true);
   }
   assert.deepEqual(ferramentas.filter((f) => f.apaga).map((f) => f.nome), ["apagar_folha", "apagar_bloco", "editar_categoria"]);
-  assert.deepEqual(ferramentas.filter((f) => !f.grava).map((f) => f.nome), ["resumo", "buscar", "ler_bloco", "ler_folha", "ler_arquivo", "opcoes"]);
-  assert.equal(FERRAMENTAS.length, 20);
+  assert.deepEqual(ferramentas.filter((f) => !f.grava).map((f) => f.nome), ["resumo", "buscar", "ler_bloco", "ler_folha", "ler_arquivo", "opcoes", "agora"]);
+  assert.equal(FERRAMENTAS.length, 21);
   assert.throws(() => run(house(), "voar"), (err) => err instanceof UnknownTool && err.message === "Ferramenta desconhecida: voar.");
 });
 
@@ -443,4 +443,13 @@ test("1.53.0: opcoes, mudar_opcoes (pelo caminho da tela) e fazer_backup", () =>
   bad(s, "fazer_backup", {}, /não está disponível/);
   const b = callTool("fazer_backup", {}, { store: s, now: NOW, backup: () => ({ folder: "share/memoria", name: "memoria-1.zip" }) });
   assert.deepEqual(b, { texto: "Backup salvo em share/memoria/memoria-1.zip.", events: [] });
+});
+
+test("1.54.0: agora: what is open now and what opens next, for the Agora of the CorrerIA", () => {
+  const s = house();
+  const r = read(s, "agora");
+  assert.deepEqual(r, { linhas: [{ texto: "Mercado", detalhe: "agora · Churrasco do Beto", tom: "hoje" }, { texto: "Inglês", detalhe: "às 19:30 · Aula 12" }, { texto: "Mercado", detalhe: "amanhã às 05:00 · Churrasco do Beto" }], total: 3 });
+  const noite = JSON.parse(callTool("agora", {}, { store: s, now: new Date(2026, 10, 8, 23, 30) }).texto);
+  assert.equal(noite.linhas[0].texto, "Inglês");
+  assert.equal(FERRAMENTAS.find((f) => f.nome === "agora").grava, false);
 });
