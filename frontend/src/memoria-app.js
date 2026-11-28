@@ -2541,7 +2541,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     const name = this._userName();
     const st = !this._online ? { text: "Reconectando ao MemorIA…", tone: "off" } : status;
     return html`<header class="brand-head">
-      <div class="head-row"><p class="eyebrow"><span class="brand">Memor<span>IA</span></span>${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}</div>
+      <div class="head-row"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}</div>
       ${up ? html`<button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>` : nothing}
       <h1 class="page-title ${fit ? "fit-title" : ""}"><span class="mais-ic page-ic" aria-hidden="true">${icon(PAGE_IC[ic || title] || "notebook")}</span>${title}</h1>
       ${st ? html`<p class="status"><span class="dot ${st.tone || ""}" aria-hidden="true"></span><span>${st.text}</span>${st.extra || nothing}</p>` : nothing}
@@ -4316,7 +4316,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
         ? html`<div class="sub-op"><div class="sub-box sensor-list">
             ${[
               ["sensor.memoria_agora", "o bloco e a folha do momento"],
-              ["sensor.memoria_ia_hoje", "chamadas de IA hoje, com erros, cota e tokens estimados"],
+              ...(this._aiOn() ? [["sensor.memoria_ia_hoje", "chamadas de IA hoje, com erros, cota e tokens estimados"]] : []),
             ].map(([id, what]) => html`<div class="sensor-row"><code>${id}</code><span>${what}</span></div>`)}
           </div></div>`
         : nothing}
@@ -4366,8 +4366,10 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
   _renderDataPanel() {
     const b = this._backups;
     const size = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+    // 1.53.1 (o PADROES.md, A aba Dados): cada formato com o ícone pequeno antes do nome
+    const EXP_IC = { csv: "sheet", json: "braces", zip: "archive" };
     const exp = (fmt, title, text, label) => html`<li>
-      <div class="ot"><b>${title}</b><span>${text}</span></div>
+      <div class="ot"><b>${icon(EXP_IC[fmt], "lbl-ic")}${title}</b><span>${text}</span></div>
       <a class="btn outline sm" href=${this.api.exportUrl(fmt) || "#"} download @click=${(e) => this._export(fmt, e)}>${icon("download")}${label}</a>
     </li>`;
     return html`<div id="dados">

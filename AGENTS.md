@@ -130,3 +130,6 @@ Aqui não há aviso no celular (o componente Quem recebe/Testar no meu celular n
 ## Conversa com o dono
 
 Respostas curtas, em português. Ao terminar uma mudança: o que mudou, a versão e se está publicado. Ele usa o app do Home Assistant no Android: pense no Voltar do celular, no teclado e na câmera.
+
+1.53.1 (a revisão dos padrões da família; o dono: "se o usar IA tá desativado não faz sentido esse sensor de IA"): o `enabled` do `AiUsage` pede também o Usar IA ligado (`!aiOff()`; o `applySettings` cria ou tira o sensor quando o `usage.enabled()` muda; na lista dos Sensores, só com o `_aiOn()`); o `appIcon()` no `.eyebrow .brand` (o alto das telas do PADROES.md); o ícone de cada formato no Exportar (`EXP_IC`); o `look.js` (igual no ResolvIA e na CronologIA) com as cores 4 por linha. Testes: o «Usar IA off» no `tests/server.test.mjs` e o `lateral_check`.
+

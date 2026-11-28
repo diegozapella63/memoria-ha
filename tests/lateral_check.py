@@ -48,6 +48,7 @@ with sync_playwright() as p:
             check(not a.evaluate(SEEN, ".side"), f"{tag}: sem a lateral")
             check(a.evaluate(SEEN, "nav .tabs"), f"{tag}: a barra de baixo")
             check(a.evaluate(SEEN, ".eyebrow .brand"), f"{tag}: o nome no alto")
+            check(a.locator(".eyebrow .brand .app-ic").count() >= 1, f"{tag}: 1.53.1: o ícone do app antes do nome, como nos outros apps")
             check(not errs, f"{tag}: sem erros {errs}")
             ctx.close()
             continue

@@ -270,6 +270,8 @@ test("1.17.0: Uso da IA counts the calls to the AI (the conversation and the rea
 test("Usar IA off: no reading, no Falar, no Conversa", async () => {
   const a = await screen();
   await a.call("memoria/settings/save", { app: { ai_off: true } });
+  // 1.53.1 (o dono: "se o usar IA tá desativado não faz sentido esse sensor de IA"): no sensor of the AI
+  assert.equal((await a.call("memoria/usage")).sensor_on, false);
   await assert.rejects(a.call("memoria/ai/chat", { messages: [{ role: "user", text: "oi" }], context: {} }), /A IA está desligada/);
   let res = await fetch(`${base}/api/voice`, { method: "POST", body: Buffer.alloc(32000) });
   assert.equal(res.status, 409);

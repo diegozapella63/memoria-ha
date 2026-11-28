@@ -64,7 +64,7 @@ const offError = () => Object.assign(new Error("A IA está desligada em Mais ›
 const sensorsOn = () => store.data.app.sensor !== false;
 const sensor = new Sensor({ store, log, restUrl: HA_REST, token: TOKEN, enabled: () => store.data.app.sensor !== false });
 // Uso da IA (1.17.0, like the other apps): the calls to ai_task counted here; sensor.memoria_ia_hoje only when turned on
-const usage = new AiUsage({ dir: DATA_DIR, sensor: "sensor.memoria_ia_hoje", label: "MemorIA", rest: HA_REST, token: TOKEN, log, enabled: () => sensorsOn() });
+const usage = new AiUsage({ dir: DATA_DIR, sensor: "sensor.memoria_ia_hoje", label: "MemorIA", rest: HA_REST, token: TOKEN, log, enabled: () => sensorsOn() && !aiOff() });
 /** One call to the AI, for Uso da IA: kind (mensagem, fotos, conversa), characters in and out, images, since when. */
 function countAi(kind, { entity = "", input = 0, output = 0, images = 0, started, err = null }) {
   usage.record({ kind, entity: entity || store.data.app.ai_entity || "", input, output, images, seconds: (Date.now() - started) / 1000, result: resultOf(err) });
@@ -321,9 +321,10 @@ class Session {
 function applySettings({ periods, app }) {
   if (app && "voice_engine" in app) voice.forget();
   const wasOn = correriaOn();
-  const iaWas = sensorsOn();
+  // 1.53.1 (o dono: "se o usar IA tá desativado não faz sentido esse sensor de IA"): o sensor de IA só com o Usar IA ligado
+  const iaWas = usage.enabled();
   const settings = store.saveSettings({ periods, app });
-  if (sensorsOn() !== iaWas) (iaWas ? usage.remove() : usage.publish()).catch(() => {});
+  if (usage.enabled() !== iaWas) (iaWas ? usage.remove() : usage.publish()).catch(() => {});
   if (correriaOn() !== wasOn) {
     correria.publish();
     log.info(`CorrerIA ${correriaOn() ? "ligado" : "desligado"}`);

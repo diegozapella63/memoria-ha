@@ -2313,6 +2313,15 @@ export const styles = css`
     font-weight: 600;
     font-size: 15px;
   }
+  /* 1.53.1: o formato do Exportar com o ícone pequeno antes do nome, e a frase embaixo dele */
+  .opts .ot b:has(> .lbl-ic) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .opts .ot:has(> b > .lbl-ic) > span {
+    padding-left: 26px;
+  }
   .opts .ot span {
     display: block;
     margin-top: 2px;

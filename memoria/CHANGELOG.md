@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.53.1
+
+- **Com a IA desligada, o sensor de IA sai**: o `sensor.memoria_ia_hoje` some da lista dos Sensores e do Home Assistant; volta ao ligar a IA.
+- No alto das telas, o ícone do MemorIA antes do nome, como nos outros apps.
+- No **Exportar**, cada formato com o seu ícone; as cores da **Aparência**, 4 por linha.
+
 ## 1.53.0
 
 - **Mais coisas da tela pela IA do CorrerIA** (no WhatsApp, no Claude, no Gemini e na Conversa de lá): **marcar no Agora** uma linha com caixa da folha de agora (só desta vez), **mudar vários blocos** de uma vez (a categoria e de quem é), ver e mudar as **opções** (quando começam a manhã, a tarde e a noite, a letra de mão, o modo de ver, as categorias, o controle por pessoa e os sensores) e **fazer um backup**. Ex.: "marca o carvão como comprado", "a manhã começa às 6 e meia", "põe os blocos Mercado e Ideias na categoria Casa".
