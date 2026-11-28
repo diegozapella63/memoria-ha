@@ -448,7 +448,7 @@ test("1.53.0: opcoes, mudar_opcoes (pelo caminho da tela) e fazer_backup", () =>
 test("1.54.0: agora: what is open now and what opens next, for the Agora of the CorrerIA", () => {
   const s = house();
   const r = read(s, "agora");
-  assert.deepEqual(r, { linhas: [{ texto: "Mercado", detalhe: "agora · Churrasco do Beto", tom: "hoje" }, { texto: "Inglês", detalhe: "às 19:30 · Aula 12" }, { texto: "Mercado", detalhe: "amanhã às 05:00 · Churrasco do Beto" }], total: 3 });
+  assert.deepEqual(r, { linhas: [{ texto: "Mercado", detalhe: "agora · Churrasco do Beto", tom: "hoje", tipo: "bloco" }, { texto: "Inglês", detalhe: "às 19:30 · Aula 12", tipo: "bloco" }, { texto: "Mercado", detalhe: "amanhã às 05:00 · Churrasco do Beto", tipo: "bloco" }], total: 3 });
   const noite = JSON.parse(callTool("agora", {}, { store: s, now: new Date(2026, 10, 8, 23, 30) }).texto);
   assert.equal(noite.linhas[0].texto, "Inglês");
   assert.equal(FERRAMENTAS.find((f) => f.nome === "agora").grava, false);

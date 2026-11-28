@@ -933,7 +933,7 @@ function agora(store, a, now) {
   const linhas = trechos(store.data, { person: "", now, next: AGORA_PROXIMOS }).map((t) => {
     const tit = oneLine(t.titulo, 60);
     const quando = t.agora ? `agora${t.fim ? `, até ${t.fim}` : ""}` : `${t.amanha ? "amanhã " : ""}às ${t.inicio}`;
-    return { texto: oneLine(t.bloco, 90) || "(sem nome)", detalhe: tit ? `${quando} · ${tit}` : quando, ...(t.agora ? { tom: "hoje" } : {}) };
+    return { texto: oneLine(t.bloco, 90) || "(sem nome)", detalhe: tit ? `${quando} · ${tit}` : quando, ...(t.agora ? { tom: "hoje" } : {}), tipo: "bloco" }; // 1.54.1: o ícone no CorrerIA
   });
   return json({ linhas, total: linhas.length });
 }

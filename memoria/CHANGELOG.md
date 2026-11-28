@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.54.1
+
+- **No Agora do CorrerIA** (1.53.0 ou mais novo), cada bloco do MemorIA tem o ícone do caderno.
+
 ## 1.54.0
 
 - **No Agora do CorrerIA** (1.52.0 ou mais novo): o MemorIA aparece em **Hoje nos apps**. Mostra os blocos da casa abertos agora (com até quando e o título da folha) e os próximos que abrem sozinhos.
