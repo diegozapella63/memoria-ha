@@ -179,6 +179,19 @@ test("Arquivar bloco and De quem é (1.9.0): the archived out of all but a choic
   assert.match(reportHtml(rep), /<p class="vazio">Só blocos arquivados: escolha um no alto\.<\/p>/);
 });
 
+test("1.55.1: Usar categorias off: no choice, no chart and no category on the blocks; Controle por pessoa off: no whose", () => {
+  const data = casa();
+  data.blocks[0].owner = "Ana"; // Mercado
+  data.app = { ...(data.app || {}), cats_off: true, owners_off: true };
+  const rep = anotacoes(data, { categoria: data.blocks[0].category, now: NOW });
+  assert.deepEqual([rep.categories, rep.cat, rep.catName], [[], "", ""], "the category chosen before is not a filter now");
+  assert.ok(rep.sections.length > 1 && rep.sections.every((s) => s.category === "" && s.owner === ""));
+  assert.equal(graficos(rep).some((g) => /categoria/i.test(g.title || g.titulo || "")), false, "no chart by category");
+  const h = reportHtml(rep);
+  assert.doesNotMatch(h, /Todas as categorias|name="categoria"|de Ana/);
+  assert.match(h, /<small>2 folhas · abre de manhã \(05:00\)<\/small>/, "under the name: the sheets and when it opens");
+});
+
 // 1.40.0: the bold, the bigger and the colors of a sheet show in the Relatório too (the page and the PDF)
 const FORMATADA = "++Feira++ de **sábado**\n{azul:Levar sacolas} e **{vermelho:não esquecer}** o pão\n\n☐ **Leite** 🥛 em [Mercado](https://mercado.example.com/ofertas)";
 

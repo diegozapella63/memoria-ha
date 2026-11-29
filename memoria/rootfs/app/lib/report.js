@@ -165,7 +165,13 @@ export function opensText(b, periods) {
  * categories and blocks are the choices of the page (blocks: the ones of the category chosen).
  */
 export function anotacoes(data, { categoria = "", bloco = "", now = Date.now() } = {}) {
-  const cats = [...(data.categories || [])].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pt-BR"));
+  // 1.55.1 (o dono: "mostra categorias mas a opção de categorias está desativada"; PADROES.md, Opção desligada some de tudo):
+  // com Usar categorias desligado, nem a escolha, nem o gráfico, nem a categoria de cada bloco; com Controle por pessoa
+  // desligado, nem de quem é
+  const app = data.app || {};
+  const catsOn = app.cats_off !== true;
+  const whoOn = app.owners_off !== true;
+  const cats = catsOn ? [...(data.categories || [])].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pt-BR")) : [];
   const catById = new Map(cats.map((c) => [c.id, c]));
   const all = [...(data.blocks || [])].sort((a, b) => Number(!!a.archived) - Number(!!b.archived) || a.order - b.order || a.created - b.created);
   const hasNone = all.some((b) => !catById.has(b.category));
@@ -183,7 +189,7 @@ export function anotacoes(data, { categoria = "", bloco = "", now = Date.now() }
       color: PALETTE[b.color] || DEFAULT_COLOR,
       category: c ? c.name : "",
       categoryColor: c ? PALETTE[c.color] || PALETTE.grafite : "",
-      owner: b.owner || "",
+      owner: (whoOn && b.owner) || "",
       archived: b.archived || 0,
       // an archived block doesn't open by itself
       opens: b.archived ? "" : opensText(b, data.periods),

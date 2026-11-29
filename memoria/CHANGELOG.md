@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.55.1
+
+- **Relatório de anotações**: com **Usar categorias** desligado, a escolha da categoria, o gráfico por categoria e a categoria de cada bloco somem (também no PDF). Com **Controle por pessoa** desligado, some o «de Ana» embaixo do nome do bloco.
+
 ## 1.55.0
 
 - **Backup na pasta share**: **Criar backup** e **Ver backups** lado a lado. A lista dos backups abre numa janela, com o **Restaurar** de cada um.
