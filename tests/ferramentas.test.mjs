@@ -424,7 +424,7 @@ test("1.53.0: alterar_blocos: a categoria e de quem é de vários blocos", () =>
 
 test("1.53.0: opcoes, mudar_opcoes (pelo caminho da tela) e fazer_backup", () => {
   const s = house();
-  assert.deepEqual(read(s, "opcoes"), { periodos: { manha: "05:00", tarde: "12:00", noite: "18:00" }, letra_de_mao: false, modo_de_ver: "caderno", usar_categorias: true, controle_por_pessoa: true, sensor: true, sensor_ia: false, usar_ia: true });
+  assert.deepEqual(read(s, "opcoes"), { periodos: { manha: "05:00", tarde: "12:00", noite: "18:00" }, letra_de_mao: false, modo_de_ver: "caderno", usar_categorias: true, controle_por_pessoa: true, tela_cheia: true, sensor: true, sensor_ia: false, usar_ia: true });
   const vistos = [];
   const aplicar = (x) => (vistos.push(x), s.saveSettings(x));
   const r = callTool("mudar_opcoes", { manha: "6:30", noite: "19:00", letra_de_mao: true, modo_de_ver: "rolar", usar_categorias: false, sensor_ia: true }, { store: s, now: NOW, aplicar });

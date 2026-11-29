@@ -169,6 +169,7 @@ export function normalize(raw, current = {}) {
   if (a.ai_off === true) app.ai_off = true;
   if (a.cats_off === true) app.cats_off = true;
   if (a.owners_off === true) app.owners_off = true;
+  if (a.full_off === true) app.full_off = true; // 1.67.0
   // The AI and the speech-to-text belong to this Home Assistant, not to the file.
   if (current.ai_entity) app.ai_entity = current.ai_entity;
   if (current.ai_photos) app.ai_photos = current.ai_photos;
@@ -233,7 +234,8 @@ export class Store {
     // 1.57.0 (o PADROES.md: "De início, o básico"; os sensores começam desligados): numa instalação nova, o sensor do
     // trecho de agora e o Controle por pessoa (como o De quem é do ResolvIA) começam desligados; uma casa que já usava
     // (sem a chave gravada) fica como estava, com os dois ligados
-    if (first) Object.assign(this.data.app, { sensor: false, owners_off: true });
+    // 1.67.0: e a Tela cheia (o PADROES.md, «De início, o básico»; ela vai além do básico)
+    if (first) Object.assign(this.data.app, { sensor: false, owners_off: true, full_off: true });
     if (first || moved) this.save();
   }
 
@@ -489,6 +491,8 @@ export class Store {
       // Opções › Usar categorias and Controle por pessoa (1.11.0; on unless turned off)
       if ("cats_off" in app) next.cats_off = app.cats_off === true ? true : undefined;
       if ("owners_off" in app) next.owners_off = app.owners_off === true ? true : undefined;
+      // 1.67.0 (o dono: "o recurso de tela cheia do memoria deve ser ativável na tela de configurações"): Opções › Tela cheia
+      if ("full_off" in app) next.full_off = app.full_off === true ? true : undefined;
       // Falar: the speech-to-text ("" = the one of the voice assistant)
       if ("voice_engine" in app) next.voice_engine = /^stt\.[a-z0-9_]+$/.test(app.voice_engine || "") ? app.voice_engine : undefined;
       // Integrações › CorrerIA (off unless turned on): the WhatsApp, the Claude and the Gemini read and change the blocks

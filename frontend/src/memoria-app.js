@@ -161,6 +161,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     _form: { state: true },
     _toast: { state: true },
     _query: { state: true },
+    _sideQ: { state: true }, // 1.67.0: o Procurar dos blocos da barra lateral
     _theme: { state: true },
     _cam: { state: true },
     _pad: { state: true },
@@ -375,7 +376,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     for (const field of root.querySelectorAll(".sheet .field")) {
       const lab = field.querySelector(":scope > .flabel");
       // not the ones of Alterar vários blocos (a window with one or two fields: nothing to tidy up)
-      if (!lab || field.querySelector(":scope > .bulk-pick") || !field.querySelector(":scope > .chip-row, :scope > .swatches, :scope > .papers, :scope > .time-list")) continue;
+      if (!lab || field.querySelector(":scope > .bulk-pick") || !field.querySelector(":scope > .chip-row, :scope > .swatches, :scope > .papers, :scope > .time-list, :scope > .opt-rows")) continue;
       const key = fieldKeyOf(field);
       if (!key) continue;
       const off = shut.has(key);
@@ -1530,7 +1531,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   /** 1.58.0: as janelas com Salvar e o que salva cada uma (o GuardaMixin pergunta antes de fechar sem salvar). */
   _guardaSalvar(sheet) {
-    return { block: "_saveBlockSheet", category: "_saveCategorySheet", bulk: "_applyBulk" }[sheet] || null;
+    return { block: "_saveBlockSheet", category: "_saveCategorySheet", bulk: "_applyBulk", pagemenu: "_savePageMenu" }[sheet] || null;
   }
 
   _openConfirm(form) {
@@ -2143,7 +2144,27 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const now = this._pad;
     const page = now && now.page !== "new" ? this._page(now.page) : null;
     if (!page) return;
-    this._openSheet("pagemenu", { page: page.id });
+    // 1.67.0 (o dono, com o print da janela da folha: "faltou botão de salvar aqui, igual os outros padrões"): o que se
+    // escolhe fica na janela (os horários, o tempo no Agora, o bloco) e o Salvar grava tudo (_savePageMenu)
+    this._openSheet("pagemenu", { page: page.id, times: [...(page.times || [])], dur: page.dur || 0, block: page.block });
+  }
+
+  /** 1.67.0: the Salvar of the window of a sheet: what changed (the times, the time in Agora, the block), then it closes. */
+  async _savePageMenu() {
+    const f = this._form;
+    const page = f && this._page(f.page);
+    if (!page) return this._closeSheet();
+    const times = [...new Set((f.times || []).map(normTime).filter(Boolean))].sort();
+    const meta = {};
+    if (times.join() !== [...(page.times || [])].sort().join()) meta.times = times;
+    if ((f.dur || 0) !== (page.dur || 0)) meta.dur = times.length ? f.dur || 0 : 0;
+    if (Object.keys(meta).length) {
+      await this._savePageMeta(page.id, meta);
+      this._tick();
+    }
+    if (f.block && f.block !== page.block) return this._movePage(page.id, f.block); // closes the window
+    this._closeSheet();
+    this._showToast("Folha salva");
   }
 
   async _setPageDur(id, dur) {
@@ -2653,6 +2674,10 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // the blocks of the person chosen in Blocos (De quem é), like the shelf
     const who = this._shelfWho();
     const blocks = this._blocks().filter((b) => this._ofWho(b, who));
+    // 1.67.0 (o dono, com o print da barra lateral: "um botão procurar aqui igual no correria para pesquisar conteudos"): o
+    // Procurar acha pelo nome do bloco e pelo que está escrito nas folhas dele
+    const sq = fold((this._sideQ || "").trim());
+    const sideShown = sq ? blocks.filter((b) => fold(b.name).includes(sq) || this._pagesOf(b.id).some((p) => fold(linksToText(p.text)).includes(sq))) : blocks;
     const listed = view.name === "block" && blocks.some((b) => b.id === view.id);
     const cur = view.name === "block" ? (listed ? "" : "shelf") : IN_MORE.includes(view.name) ? "more" : view.name;
     // 1.64.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
@@ -2668,9 +2693,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       </div>
       ${blocks.length
         ? html`<div class="side-h"><span>Blocos</span><small>${blocks.length}</small></div>
+            ${blocks.length > 1
+              ? html`<label class="side-busca">${icon("search")}<input type="search" placeholder="Procurar" aria-label="Procurar nos blocos" .value=${this._sideQ || ""} @input=${(e) => (this._sideQ = e.target.value)} /></label>`
+              : nothing}
             <div class="side-lists">
+              ${sideShown.length ? nothing : html`<p class="side-vazio">Nenhum bloco com isso.</p>`}
               ${repeat(
-                blocks,
+                sideShown,
                 (b) => b.id,
                 (b) => html`<button class="side-list" data-caminho=${`/bloco/${b.id}`} aria-current=${view.name === "block" && view.id === b.id ? "page" : "false"} style=${this._cv(b)} @click=${() => this._sideOpen(b.id)}>
                   <span class="side-tile">${icon("notebook")}</span><span class="sl-name">${b.name}</span><span class="sl-num">${this._pagesOf(b.id).length || ""}</span>
@@ -3941,7 +3970,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   /** Tela cheia is on and there is a notebook on screen (a wide screen: the block, or the Agora with one). */
   _fullOn() {
-    if (!this._full || !this._wide) return false;
+    if (!this._full || !this._wide || !this._fullAllowed()) return false;
     const v = this._view();
     // 1.31.1: the Agora also with nothing now (only the next times): the top and the bar hide as well
     return v.name === "block" || v.name === "now";
@@ -3956,8 +3985,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   /** The button of the top of the notebook (wide screens). */
+  /** 1.67.0: Opções › Modo de ver › Tela cheia (app.full_off: off; a house that already used it, without the key, keeps it). */
+  _fullAllowed() {
+    return this._app("full_off", false) !== true;
+  }
+
   _renderFullBtn() {
-    if (!this._wide) return nothing;
+    if (!this._wide || !this._fullAllowed()) return nothing;
     // on already: the same button leaves it (in Tela cheia the top hides; Sair da tela cheia is in the bar, and Esc)
     const label = this._full ? "Sair da tela cheia" : "Tela cheia";
     return html`<button class="icon-btn full-btn ${this._full ? "on" : ""}" @click=${() => this._setFull(!this._full)} aria-label=${label} title=${label}>${icon(this._full ? "minimize" : "maximize")}</button>`;
@@ -4523,6 +4557,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <div class="seg view-seg" role="radiogroup" aria-label="Modo de ver" style="margin-top:8px">${modo("caderno", "Caderno", "notebook")}${modo("rolar", "Rolar", "file-text")}</div>
         <div class="hint" style="white-space:normal;margin-top:8px">${view === "rolar" ? "As folhas uma embaixo da outra: a tela rola." : "Uma folha de cada vez, como num caderno."}</div>
       </div>
+      ${'' /* 1.67.0 (o dono: "o recurso de tela cheia do memoria deve ser ativável na tela de configurações"): numa
+         instalação nova começa desligada (o PADROES.md, «De início, o básico»); desligada, sem o botão e sem a Tela cheia */}
+      <div class="row switch-row">
+        <div class="grow"><div class="label">${icon("maximize", "lbl-ic")}Tela cheia</div><div class="hint" style="white-space:normal">O botão no alto do caderno: só a folha, na tela toda, como numa TV.</div></div>
+        ${this._switch(this._fullAllowed(), "Tela cheia", (e) => this._saveSettings({ app: { full_off: e.target.checked ? null : true } }))}
+      </div>
     </div>
     <div class="panel" id="organizar">
       ${this._secHead("library", "Blocos")}
@@ -5023,29 +5063,43 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const idx = list.indexOf(page);
     const here = this._block(page.block);
     const blocks = here && here.archived ? [...this._blocks(), here] : this._blocks();
-    const times = page.times || [];
+    const f = this._form;
+    const times = f.times || [];
+    const sorted = (xs) => [...new Set(xs.map(normTime).filter(Boolean))].sort();
+    // 1.67.0 (o dono: "faltou botão de salvar aqui, igual os outros padrões, e o adicionar link, copiar texto deve ficar dentro
+    // de uma sessão retraível chamado Opções, igual no resolvia e o apagar deve ser um botão menor do lado esquerdo do
+    // salvar, igual os outros apps"): as escolhas ficam na janela até o Salvar; o Opções (o campo .field que fecha pelo
+    // título, como os outros) com o Adicionar link e o Copiar texto; embaixo, o Apagar pequeno e o Salvar
     return html`
       ${this._sheetHead(`Folha ${idx + 1} de ${list.length}`)}
       <div class="field">
         <span class="flabel">${icon("clock", "lbl-ic")}Mostrar esta folha às…</span>
         <div class="time-list">
-          ${times.map((t) => html`<span class="time-chip">${t}<button aria-label="Tirar ${t}" @click=${() => this._setPageTimes(page.id, times.filter((x) => x !== t))}>${icon("x")}</button></span>`)}
-          ${this._timePicker((t) => this._setPageTimes(page.id, [...times, t]), times.length ? "Outro horário" : "Escolher horário")}
+          ${times.map((t) => html`<span class="time-chip">${t}<button aria-label="Tirar ${t}" @click=${() => this._setForm({ times: times.filter((x) => x !== t) })}>${icon("x")}</button></span>`)}
+          ${this._timePicker((t) => this._setForm({ times: sorted([...times, t]) }), times.length ? "Outro horário" : "Escolher horário")}
         </div>
       </div>
-      ${times.length ? this._durPick(page.dur || 0, (d) => this._setPageDur(page.id, d)) : nothing}
+      ${times.length ? this._durPick(f.dur || 0, (d) => this._setForm({ dur: d })) : nothing}
       ${blocks.length > 1
         ? html`<div class="field">
             <span class="flabel">${icon("notebook", "lbl-ic")}Bloco</span>
             <div class="chip-row grid block-pick">
-              ${blocks.map((b) => html`<button class="pick list ${page.block === b.id ? "on" : ""}" style=${this._cv(b)} @click=${() => this._movePage(page.id, b.id)}><span class="dot"></span><span>${clip(b.name, 22)}</span></button>`)}
+              ${blocks.map((b) => html`<button class="pick list ${f.block === b.id ? "on" : ""}" style=${this._cv(b)} @click=${() => this._setForm({ block: b.id })}><span class="dot"></span><span>${clip(b.name, 22)}</span></button>`)}
             </div>
           </div>`
         : nothing}
-      <button class="menu-row" @click=${() => this._openLinkSheet(page.id)}>${icon("link")}Adicionar link</button>
-      <button class="menu-row" @click=${() => this._copyPage(page.id)}>${icon("copy")}Copiar texto</button>
-      <button class="menu-row danger" @click=${() => this._confirmDeletePage(page.id)}>${icon("trash")}Apagar folha</button>
+      <div class="field page-opts" data-vazio="Adicionar link, Copiar texto">
+        <span class="flabel">${icon("sliders-horizontal", "lbl-ic")}Opções</span>
+        <div class="opt-rows">
+          <button class="menu-row" @click=${() => this._openLinkSheet(page.id)}>${icon("link")}Adicionar link</button>
+          <button class="menu-row" @click=${() => this._copyPage(page.id)}>${icon("copy")}Copiar texto</button>
+        </div>
+      </div>
       <p class="sheet-note">Escrita ${writtenAt(page.created)} · editada ${writtenAt(page.updated)}</p>
+      <div class="sheet-actions">
+        <button class="btn danger" @click=${() => this._confirmDeletePage(page.id)} aria-label="Apagar folha" title="Apagar folha">${icon("trash")}</button>
+        <button class="btn primary" @click=${() => this._savePageMenu()}>${icon("check")}Salvar</button>
+      </div>
     `;
   }
 

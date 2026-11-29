@@ -140,6 +140,11 @@ with sync_playwright() as p:
         sheet = a.locator(".sheet")
         rows = [" ".join(t.split()) for t in sheet.locator(".menu-row").all_inner_texts()]
         check(rows[:2] == ["Adicionar link", "Copiar texto"], f"{tag}: ⋯ has Adicionar link ({rows})")
+        # 1.67.0 (o dono: "faltou botão de salvar aqui… o adicionar link, copiar texto deve ficar dentro de uma sessão retraível
+        # chamado Opções… o apagar deve ser um botão menor do lado esquerdo do salvar"): o Opções, o Salvar e o Apagar pequeno
+        check(sheet.locator(".field.page-opts > .flabel").inner_text().strip() == "Opções" and sheet.locator(".field.page-opts .menu-row").count() == 2
+              and sheet.locator(".sheet-actions .btn.primary").inner_text().strip() == "Salvar" and sheet.locator(".sheet-actions .btn.danger").count() == 1,
+              f"{tag}: o Opções, o Salvar e o Apagar pequeno")
         for how in ("back", "cancelar", "fora"):
             sheet.locator(".menu-row", has_text="Adicionar link").click()
             pg.wait_for_timeout(500)

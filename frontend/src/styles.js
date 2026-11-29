@@ -912,6 +912,52 @@ export const styles = css`
     margin-bottom: 14px;
     color: var(--rv-muted);
   }
+  /* 1.67.0 (o dono: "o adicionar link, copiar texto deve ficar dentro de uma sessão retraível chamado Opções, igual no
+     resolvia"): o campo Opções da janela da folha, os itens num quadro recuado (o PADROES.md, «Itens dentro de um campo») */
+  .page-opts .opt-rows {
+    margin: 4px 0 0 26px;
+    padding: 0 12px;
+    border: 1px solid var(--rv-line);
+    border-radius: 14px;
+  }
+  .page-opts .opt-rows .menu-row + .menu-row {
+    border-top: 1px solid var(--rv-line);
+  }
+  /* 1.67.0 (o dono, com o print da barra lateral: "um botão procurar aqui igual no correria para pesquisar conteudos"):
+     o Procurar dos blocos */
+  .side-busca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 4px 8px;
+    padding: 0 10px;
+    min-height: 40px;
+    border: 1px solid var(--rv-line);
+    border-radius: 10px;
+    background: var(--rv-surface);
+    color: var(--rv-muted);
+  }
+  .side-busca .i {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .side-busca input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--rv-text);
+    outline: none;
+  }
+  .side-vazio {
+    margin: 0;
+    padding: 6px 10px;
+    color: var(--rv-muted);
+    font-size: 14px;
+  }
   /* 1.66.0: no Buscar, a busca com o Abrir tudo e o Fechar tudo à direita (a .busca-linha do busca.js) */
   .busca-linha > .search-box {
     flex: 1;

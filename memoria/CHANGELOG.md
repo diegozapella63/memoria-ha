@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.67.0
+
+- Na janela da folha (os três pontinhos), o **Salvar**: os horários, o tempo no Agora e o bloco só mudam quando você salva. O **Adicionar link** e o **Copiar texto** ficam em **Opções**, que fecha e abre pelo título. O **Apagar** é o botão pequeno à esquerda do Salvar.
+- Na barra lateral, o **Procurar** acha os blocos pelo nome e pelo que está escrito nas folhas.
+- A **Tela cheia** tem uma chave em **Configurações › Opções › Modo de ver**. Numa instalação nova, ela começa desligada; quem já usava continua com ela.
+
 ## 1.66.0
 
 - Em **Blocos** e no **Buscar**, o **Filtros** e o **Agrupar** ficam num cartão, com a borda e os cantos dos outros cartões.

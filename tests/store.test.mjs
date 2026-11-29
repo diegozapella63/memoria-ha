@@ -27,14 +27,19 @@ test("1.57.0 (PADROES.md: De início, o básico): a new install starts with the 
   const { dir, store } = fresh();
   assert.equal(store.data.app.sensor, false);
   assert.equal(store.data.app.owners_off, true, "and the Controle por pessoa off, like the De quem é of the ResolvIA");
+  // 1.67.0 (o dono: "o recurso de tela cheia do memoria deve ser ativável na tela de configurações"): a Tela cheia também
+  assert.equal(store.data.app.full_off, true);
   store.flush();
   const raw = JSON.parse(fs.readFileSync(path.join(dir, "memoria.json"), "utf8"));
   delete raw.app.sensor; // a house from before, that never touched the switches
   delete raw.app.owners_off;
+  delete raw.app.full_off;
   fs.writeFileSync(path.join(dir, "memoria.json"), JSON.stringify(raw));
   const again = new Store(dir, log);
   assert.equal(again.data.app.sensor, undefined, "stays as it was (on)");
   assert.equal(again.data.app.owners_off, undefined);
+  assert.equal(again.data.app.full_off, undefined, "a Tela cheia continua");
+  assert.equal(again.saveSettings({ app: { full_off: true } }).app.full_off, true, "a chave desliga");
 });
 
 test("Cor do dia: on unless turned off; choosing a color turns it off; null turns it back on", () => {

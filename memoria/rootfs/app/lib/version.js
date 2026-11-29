@@ -1,2 +1,2 @@
 // Written by frontend/build.mjs from memoria/config.yaml (the only place to change the version).
-export const VERSION = "1.66.0";
+export const VERSION = "1.67.0";

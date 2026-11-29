@@ -248,7 +248,7 @@ export const FERRAMENTAS = [
     nome: "mudar_opcoes",
     titulo: "Mudar opções",
     grava: true,
-    descricao: "Muda opções de Mais › Configurações (só o que for mandado): quando começam manha, tarde e noite (HH:MM), letra_de_mao, modo_de_ver (caderno ou rolar), usar_categorias, controle_por_pessoa, sensor (a folha de agora no Home Assistant) e sensor_ia (as chamadas de IA de hoje).",
+    descricao: "Muda opções de Mais › Configurações (só o que for mandado): quando começam manha, tarde e noite (HH:MM), letra_de_mao, modo_de_ver (caderno ou rolar), tela_cheia (o botão da Tela cheia no caderno), usar_categorias, controle_por_pessoa, sensor (a folha de agora no Home Assistant) e sensor_ia (as chamadas de IA de hoje).",
     entrada: obj({
       manha: { type: "string", description: "HH:MM" },
       tarde: { type: "string", description: "HH:MM" },
@@ -257,6 +257,7 @@ export const FERRAMENTAS = [
       modo_de_ver: { type: "string", enum: ["caderno", "rolar"] },
       usar_categorias: { type: "boolean" },
       controle_por_pessoa: { type: "boolean" },
+      tela_cheia: { type: "boolean" },
       sensor: { type: "boolean" },
       sensor_ia: { type: "boolean" },
     }),
@@ -880,6 +881,7 @@ function opcoes(store) {
     modo_de_ver: app.view === "rolar" ? "rolar" : "caderno",
     usar_categorias: app.cats_off !== true,
     controle_por_pessoa: app.owners_off !== true,
+    tela_cheia: app.full_off !== true,
     sensor: app.sensor !== false,
     sensor_ia: app.sensor_ia === true,
     usar_ia: app.ai_off !== true,
@@ -906,6 +908,7 @@ function mudarOpcoes(store, a, now, people, ctx) {
   chave("letra_de_mao", "hand", "letra de mão", "letra normal", (v) => v);
   chave("usar_categorias", "cats_off", "categorias ligadas", "categorias desligadas", (v) => !v);
   chave("controle_por_pessoa", "owners_off", "controle por pessoa ligado", "controle por pessoa desligado", (v) => !v);
+  chave("tela_cheia", "full_off", "Tela cheia ligada", "Tela cheia desligada", (v) => !v); // 1.67.0
   chave("sensor", "sensor", "sensor da folha de agora ligado", "sensor da folha de agora desligado", (v) => v);
   chave("sensor_ia", "sensor_ia", "sensor das chamadas de IA ligado", "sensor das chamadas de IA desligado", (v) => v);
   if (has(a, "modo_de_ver")) {
