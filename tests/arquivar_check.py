@@ -139,8 +139,8 @@ with sync_playwright() as p:
         a.evaluate("(el) => el._setArchived(el._block('viagem00001'), true)")
         pg.wait_for_timeout(400)
 
-        # ---- Nova: not a place for a new sheet
-        a.locator("nav .tab.fab").click()
+        # ---- Nova: not a place for a new sheet (1.56.0: on Blocos the + makes a new block, so open Nova directly)
+        a.evaluate("(el) => el._openNew()")
         pg.wait_for_timeout(500)
         targets = texts(a.locator(".sheet .chip-row .pick"))
         check("Viagem da serra" not in targets and len(targets) == 4, f"{tag}: Nova without the archived block ({targets})")

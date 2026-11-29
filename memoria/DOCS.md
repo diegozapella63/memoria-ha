@@ -124,6 +124,8 @@ No botão **Adicionar** (o do meio, embaixo):
 - **Digitalizar com IA**: abre a câmera dentro do MemorIA para fotografar uma anotação em papel, mesmo escrita à mão. Dá para tirar várias páginas e usar a lanterna. Sem https, abre a câmera do próprio celular, uma foto por vez.
 - **Novo bloco**: um caderno novo, com nome, cor, papel e horário (o mesmo do **Novo bloco** da tela **Blocos**).
 
+Na tela **Blocos**, o **+** da barra de baixo é o **Novo bloco**; em **Mais › Categorias**, a **Nova categoria**.
+
 Você revisa e corrige o texto antes de criar a folha.
 
 ### IA

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.56.0
+
+- O **+** da barra de baixo sabe onde está: na tela **Blocos**, cria um bloco (**Novo bloco**); em **Mais › Categorias**, uma categoria (**Nova categoria**). Nas outras telas, continua o **Adicionar**.
+
 ## 1.55.2
 
 - Texto mais curto no aviso do microfone num endereço sem https.

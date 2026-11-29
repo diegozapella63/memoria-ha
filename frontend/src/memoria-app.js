@@ -2171,6 +2171,18 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     return b ? b.id : null;
   }
 
+  /** O Adicionar do meio (e o da barra lateral) sabe onde está (PADROES.md: "o sistema precisa ser inteligente"): em Blocos,
+   *  um bloco novo; em Categorias, uma categoria nova; no resto, uma folha (com um bloco aberto, nele). */
+  _addHere(view) {
+    if (view.name === "shelf") return this._openBlockSheet(null);
+    if (view.name === "categorias") return this._openCategorySheet(null);
+    return this._openNew();
+  }
+
+  _addLabel(view) {
+    return view.name === "shelf" ? "Novo bloco" : view.name === "categorias" ? "Nova categoria" : "Adicionar";
+  }
+
   async _openNew(start = "pick") {
     const target = this._defaultTarget();
     if (!target) {
@@ -2488,7 +2500,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     const item = (name, path, label, ic) => html`<button class="side-link" aria-current=${cur === name ? "page" : "false"} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span></button>`;
     return html`<aside class="side" aria-label="Navegação">
       <div class="side-brand">${appIcon()}Memor<span>IA</span></div>
-      <button class="btn primary side-add" @click=${() => this._openNew()}>${icon("plus")}Adicionar</button>
+      <button class="btn primary side-add" aria-label=${this._addLabel(view)} @click=${() => this._addHere(view)}>${icon("plus")}Adicionar</button>
       <div class="side-nav">
         ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Buscar", "search")}
         ${item("shelf", "/blocos", "Blocos", "library")} ${item("more", "/mais", "Mais", "ellipsis")}
@@ -2526,7 +2538,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       <nav>
         <div class="tabs">
           ${tab(["now"], "", "Agora", "clock-3")} ${tab(["search"], "/buscar", "Buscar", "search")}
-          <button class="tab fab" @click=${() => this._openNew()} aria-label="Adicionar">
+          <button class="tab fab" @click=${() => this._addHere(view)} aria-label=${this._addLabel(view)}>
             <span class="pill">${icon("plus")}</span>
           </button>
           ${tab(["shelf", "block"], "/blocos", "Blocos", "library")} ${tab(["more", ...IN_MORE], "/mais", "Mais", "ellipsis")}

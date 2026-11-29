@@ -87,6 +87,16 @@ with sync_playwright() as p:
         check(not a.evaluate(OVER), f"{tag}: Categorias: nothing past the edge {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"categorias-{scheme}-{w}.png"))
 
+        # 1.56.0 (PADROES.md: "o Adicionar do meio sabe onde está"): here, the + makes a category
+        fab = a.locator("nav .tab.fab")
+        check(fab.get_attribute("aria-label") == "Nova categoria", f"{tag}: the + says Nova categoria")
+        fab.click()
+        pg.wait_for_timeout(500)
+        check(a.locator(".sheet h3").inner_text().strip() == "Nova categoria", f"{tag}: the + opens Nova categoria")
+        pg.go_back()
+        pg.wait_for_timeout(500)
+        check(a.locator(".sheet").count() == 0 and view(a) == "categorias", f"{tag}: Back closes it, still in Categorias")
+
         # new: an empty name can't be saved; a repeated one is refused
         a.locator(".cat-row.add").click()
         pg.wait_for_timeout(500)

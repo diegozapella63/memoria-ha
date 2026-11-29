@@ -74,6 +74,15 @@ with sync_playwright() as p:
         check(conta == capas and sum(capas) >= n_blocos, f"{tag}: quantos no título ({conta}), cada bloco em cada período em que abre")
         check(a.locator(".shelf .cover.add").count() == 1, f"{tag}: Novo bloco uma vez, no fim")
         pg.screenshot(path=str(SHOTS / f"agrupar-hora-{scheme}-{w}.png"), full_page=True)
+        # 1.56.0 (PADROES.md: "o Adicionar do meio sabe onde está"): em Blocos, o + cria um bloco
+        fab = a.locator("nav .tab.fab")
+        check(fab.get_attribute("aria-label") == "Novo bloco", f"{tag}: em Blocos, o + diz Novo bloco")
+        fab.click()
+        pg.wait_for_timeout(500)
+        check(a.locator(".sheet h3").inner_text().strip() == "Novo bloco", f"{tag}: o + abre o Novo bloco")
+        pg.go_back()
+        pg.wait_for_timeout(500)
+        check(a.locator(".sheet").count() == 0, f"{tag}: o Voltar fecha")
         # Categoria: o ícone na cor de cada uma
         a.locator(".agrupar-seg button", has_text="Categoria").click()
         pg.wait_for_timeout(300)

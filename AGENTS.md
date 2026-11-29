@@ -142,3 +142,5 @@ Respostas curtas, em português. Ao terminar uma mudança: o que mudou, a versã
 1.55.1 (o dono, com o print do Relatório: "mostra categorias mas a opção de categorias está desativada"): o `anotacoes` do `lib/report.js` lê o `app.cats_off` (sem as categorias: nem a escolha, nem o gráfico Por categoria, nem a categoria de cada bloco; a categoria escolhida antes deixa de filtrar) e o `app.owners_off` (sem o `owner`). Teste: o de 1.55.1 no `tests/report.test.mjs`.
 
 1.55.2 (o «Como escrever» do PADROES.md: "uma ideia por frase; até 20 palavras"): as frases de mais de 25 palavras da tela ficaram mais curtas (o aviso do microfone no `voice.js`, igual nos três apps em Lit).
+
+1.56.0 (o **Nova coisa no fim da lista** do PADROES.md; o dono: "se estou na tela de lista e clico no adicionar principal ele deve funcionar também"): `_addHere(view)` e `_addLabel(view)` no + da barra de baixo e no `.side-add`: em Blocos (`shelf`), o `_openBlockSheet(null)` (**Novo bloco**); em Mais › Categorias, o `_openCategorySheet(null)` (**Nova categoria**); no resto, o `_openNew`. Testes: `agrupar_check` e `categorias_check` (o `arquivar_check` abre a Nova pelo `_openNew`).
