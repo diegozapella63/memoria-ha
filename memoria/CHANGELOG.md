@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.64.2
+
+- Na **Nova folha**, o Voltar do Colar mensagem, do Falar e das fotos volta para as opções, como a seta, e não fecha a janela.
+
 ## 1.64.1
 
 - Nas **Configurações**, o **Abrir tudo** e o **Fechar tudo** ficam na linha da busca, à direita do campo. A busca diz só «Procurar», para caber.

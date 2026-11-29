@@ -1362,6 +1362,17 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       for (const done of [...(this._popWaiters || [])]) done();
       return;
     }
+    // 1.64.2: saiu a entrada do passo da Nova folha (o Colar mensagem, o Falar, as fotos): volta para as opções
+    if (this._passo && !(history.state && history.state.rvStep)) {
+      this._passo = false;
+      if (this._sheet === "new" && history.state && history.state.rvSheet && !this._cam) {
+        this._stopVoice();
+        this._importToken = 0;
+        this._setForm({ step: "pick", error: null, note: null, rec: "off" });
+        for (const done of [...(this._popWaiters || [])]) done();
+        return;
+      }
+    }
     if (this._sheet && history.state && history.state.rvSheet && !history.state.rvOver && !this._cam && this._overWant()) {
       const voz = !!this._rec;
       if (voz) this._stopVoice();
@@ -1439,10 +1450,24 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this._stopVoice();
     if (this._sheet === "chat") this._chatStop();
     const sub = !!this._parentSheet;
+    const passo = !!(history.state && history.state.rvStep);
     this._parentSheet = null;
+    this._passo = false;
     this._sheet = null;
     this._form = null;
-    return this._popEntry("rvSheet", (sub ? 2 : 1) + (history.state && history.state.rvOver ? 1 : 0)); // the entry of the microphone or the clip too
+    return this._popEntry("rvSheet", (sub ? 2 : 1) + (passo ? 1 : 0) + (history.state && history.state.rvOver ? 1 : 0)); // the entry of the microphone or the clip too
+  }
+
+  /** 1.64.2 (o dono: "quando clico em voltar deve voltar mas ele fecha a tela de novo"): na Nova folha, o Colar mensagem, o
+   *  Falar e as fotos ganham uma entrada no histórico (rvStep); o Voltar e a seta voltam para as opções. */
+  _passoEntra() {
+    if (this._sheet !== "new" || (history.state && history.state.rvStep)) return;
+    try {
+      history.pushState({ ...(history.state || {}), rvStep: true, rvOver: false }, "");
+      this._passo = true;
+    } catch (e) {
+      /* ignore */
+    }
   }
 
   /** A window opened from another one (a confirmation): Back, the X and Cancelar return to that one. */
@@ -2329,6 +2354,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   _readImages(images, appending) {
     if (this._sheet !== "new" || !images.length) return;
+    if (!appending) this._passoEntra(); // 1.64.2: o Voltar volta para as opções
     const all = appending ? [...(this._form.images || []), ...images] : (this._releaseImages(), images);
     this._setForm({
       step: "loading",
@@ -4890,6 +4916,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const blocks = this._blocks();
     const target = this._block(f.target);
     const toPick = () => {
+      if (history.state && history.state.rvStep && this._passo) return history.go(history.state.rvOver ? -2 : -1); // 1.64.2: pelo Voltar
       this._importToken = 0;
       this._setForm({ step: "pick", error: null, note: null });
     };
@@ -4968,13 +4995,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       </div>
       <div class="imp-options">
         ${ai.ready && this._voice && this._voice.ready
-          ? html`<button class="imp-opt" @click=${() => (this._setForm({ step: "voice", error: null, heard: "" }), this.updateComplete.then(() => this._startVoice()))}>
+          ? html`<button class="imp-opt" @click=${() => (this._passoEntra(), this._setForm({ step: "voice", error: null, heard: "" }), this.updateComplete.then(() => this._startVoice()))}>
               <span class="imp-ic">${icon("mic")}</span>
               <span class="imp-tx"><b>Falar</b><small>Diga a anotação; a IA organiza</small></span>
               ${icon("chevron-right")}
             </button>`
           : nothing}
-        <button class="imp-opt" @click=${() => (this._setForm({ step: "text", error: null }), this._focusSheetText())}>
+        <button class="imp-opt" @click=${() => (this._passoEntra(), this._setForm({ step: "text", error: null }), this._focusSheetText())}>
           <span class="imp-ic">${icon("message-square-text")}</span>
           <span class="imp-tx"><b>Colar mensagem</b><small>WhatsApp, e-mail, anotação</small></span>
           ${icon("chevron-right")}
