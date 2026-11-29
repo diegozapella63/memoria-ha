@@ -172,3 +172,5 @@ Respostas curtas, em português. Ao terminar uma mudança: o que mudou, a versã
 1.62.1 (o dono, com o print de Mais › Categorias: "Já tirou o novo. Categoria daqui? Não era o combinado?"): o `.nova-cat` do `_renderCategories` só com a lista vazia; o + (`_addHere`) cria. Teste: `categorias_check`.
 
 1.62.2 (o dono, com o print do rodapé do Mais: "???"; "Coloca a versão e objetivo e não coisas técnicas"; "Isso já não é até em nossos padrões?"): o `_renderFoot` com a versão e a linha do Sobre, só embaixo do Mais (saiu das Configurações). Teste: `mais_check`.
+
+1.62.3 (o dono, com o print de uma janela: "Esses botões de cores iguais quebram, os botões de adicionar/salvar devem ficar com outra cor, verde talvez, isso vale para todos os apps, pega um verde padrão que não tenha nas cores dos temas"): o botão cheio da ação principal em `#1e8e3e` com o texto branco (`var(--acao, #1e8e3e)`), fora da paleta; o PADROES.md diz isso em «A cor só no que importa».
