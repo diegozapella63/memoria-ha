@@ -4457,7 +4457,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                 },
               )}`
           : html`<div class="empty"><div class="em-icon">${icon("tag")}</div><h3>Agrupe os blocos</h3><p>Por exemplo Trabalho, Casa e Estudos. Em Blocos, filtre por categoria.</p></div>`}
-        <div class="btn-row nova-fim"><button class="btn outline nova-cat" @click=${() => this._openCategorySheet(null)}>${icon("plus")}Nova categoria</button></div>
+        ${cats.length ? nothing : html`<div class="btn-row nova-fim"><button class="btn outline nova-cat" @click=${() => this._openCategorySheet(null)}>${icon("plus")}Nova categoria</button></div>`}
       </div>
     </section>`;
   }

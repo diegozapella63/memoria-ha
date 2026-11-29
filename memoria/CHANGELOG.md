@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.62.1
+
+- Em **Mais › Categorias**, o botão **Nova categoria** do fim da lista saiu: o **+** da barra de baixo já cria uma. Ele só aparece com a lista vazia.
+
 ## 1.62.0
 
 - Em **Blocos**, o **Agrupar por** virou **Agrupar e ver como**: aberto, o Agrupar e, embaixo, o **Ver como** (Capas ou Lista). Os botões que ficavam ao lado do título Blocos saíram. Fechado, os dois escolhidos aparecem ao lado (**Categoria · Lista**).

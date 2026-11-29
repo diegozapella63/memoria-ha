@@ -83,7 +83,7 @@ with sync_playwright() as p:
         check(a.locator(".uplink").inner_text().strip() == "Mais" and a.locator("nav .tab.on").inner_text().strip() == "Mais", f"{tag}: ‹ Mais, Mais lit")
         cats = texts(a.locator(".cat-row .grow"))
         check(cats == ["Pessoal 2 blocos: Treino, Diário", "Trabalho 1 bloco: Trabalho"], f"{tag}: the categories and their blocks ({cats})")
-        check(a.locator(".nova-cat").inner_text().strip() == "Nova categoria" and a.locator(".nova-cat").get_attribute("class") == "btn outline nova-cat", f"{tag}: Nova categoria last, the outline button (the ResolvIA model)")
+        check(a.locator(".nova-cat").count() == 0, f"{tag}: 1.62.1: with categories, no Nova categoria at the end (the + makes one)")
         check(not a.evaluate(OVER), f"{tag}: Categorias: nothing past the edge {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"categorias-{scheme}-{w}.png"))
         # 1.59.0 (o dono: "ter a busca de categorias aqui"): the field at the top filters the categories
@@ -93,8 +93,6 @@ with sync_playwright() as p:
         a.locator(".busca-x").click()
         pg.wait_for_timeout(300)
         check(len(texts(a.locator(".cat-row .grow"))) == 2, f"{tag}: the X: all of them again")
-        gap = a.evaluate("(el) => { const p = el.renderRoot.querySelector('.cats-panel'), b = p.querySelector('.nova-fim .btn'); return Math.round(p.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom); }")
-        check(gap >= 17, f"{tag}: 1.59.0: room under Nova categoria, as on the sides ({gap})")
 
         # 1.56.0 (PADROES.md: "o Adicionar do meio sabe onde está"): here, the + makes a category
         fab = a.locator("nav .tab.fab")
@@ -107,7 +105,7 @@ with sync_playwright() as p:
         check(a.locator(".sheet").count() == 0 and view(a) == "categorias", f"{tag}: Back closes it, still in Categorias")
 
         # new: an empty name can't be saved; a repeated one is refused
-        a.locator(".nova-cat").click()
+        a.locator("nav .tab.fab").click()
         pg.wait_for_timeout(500)
         sheet = a.locator(".sheet")
         check(sheet.locator("h3").inner_text().strip() == "Nova categoria", f"{tag}: the sheet Nova categoria")

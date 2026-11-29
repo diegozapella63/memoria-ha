@@ -6017,7 +6017,7 @@ ${o.indent}${Zt} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
                     <div class="grow"><div class="label">${a.name}</div><div class="hint">${o}</div></div>
                     ${u("chevron-right","chev")}
                   </button>`})}`:c`<div class="empty"><div class="em-icon">${u("tag")}</div><h3>Agrupe os blocos</h3><p>Por exemplo Trabalho, Casa e Estudos. Em Blocos, filtre por categoria.</p></div>`}
-        <div class="btn-row nova-fim"><button class="btn outline nova-cat" @click=${()=>this._openCategorySheet(null)}>${u("plus")}Nova categoria</button></div>
+        ${t.length?f:c`<div class="btn-row nova-fim"><button class="btn outline nova-cat" @click=${()=>this._openCategorySheet(null)}>${u("plus")}Nova categoria</button></div>`}
       </div>
     </section>`}_renderAbout(){return c`<section class="page">
       ${this._renderHead("Sobre",null,!0)} ${Ei({app:"MemorIA",version:this._version})}
