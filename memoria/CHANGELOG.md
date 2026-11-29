@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.55.2
+
+- Texto mais curto no aviso do microfone num endereço sem https.
+
 ## 1.55.1
 
 - **Relatório de anotações**: com **Usar categorias** desligado, a escolha da categoria, o gráfico por categoria e a categoria de cada bloco somem (também no PDF). Com **Controle por pessoa** desligado, some o «de Ana» embaixo do nome do bloco.
