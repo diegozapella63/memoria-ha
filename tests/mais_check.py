@@ -97,7 +97,7 @@ with sync_playwright() as p:
         check(after == ["foot"], f"{tag}: only the foot after the menu ({after})")
         check(a.locator(".overline", has_text="Aparência").count() == 0 and a.locator(".swatches, .tag-swatches").count() == 0, f"{tag}: no settings on the menu")
         foot = " ".join(a.locator(".foot").inner_text().split())
-        check(foot == f"MemorIA v{VERSION} · suas anotações ficam no Home Assistant e entram no backup dele.", f"{tag}: the foot ({foot})")
+        check(foot == f"MemorIA v{VERSION} · Cadernos de anotação que abrem na hora certa.", f"{tag}: 1.62.2: the foot, the version and what the app is ({foot})")
         check(not a.evaluate(OVER), f"{tag}: menu: nothing past the edge")
         pg.screenshot(path=str(SHOTS / f"mais-menu-{scheme}-{w}.png"))
 

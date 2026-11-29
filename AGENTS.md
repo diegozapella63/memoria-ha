@@ -170,3 +170,5 @@ Respostas curtas, em português. Ao terminar uma mudança: o que mudou, a versã
 1.62.0 (o dono: "os botões lá em cima de modo lista modo bloco não ficaram legais"; "chama de agrupar e ver como, e daí coloca o modelo de visualização dentro do grupo que atualmente é agrupar"): o `_renderAgrupar` é o bloco **Agrupar e ver como** (só **Ver como** com uma escolha de agrupar), sempre com algum bloco: o `.ag-sub` Agrupar com o `.seg.agrupar-seg` e o `.ag-sub` Ver como com o `.seg.agrupar-seg.ver-seg` (Capas, Lista, o `_setShelfView`); fechado, o `.agrupar-val` com os dois. Saiu o `_renderViewToggle` (e o `.view-toggle`) do lado do título. Testes: `agrupar_check` e `vista_check`.
 
 1.62.1 (o dono, com o print de Mais › Categorias: "Já tirou o novo. Categoria daqui? Não era o combinado?"): o `.nova-cat` do `_renderCategories` só com a lista vazia; o + (`_addHere`) cria. Teste: `categorias_check`.
+
+1.62.2 (o dono, com o print do rodapé do Mais: "???"; "Coloca a versão e objetivo e não coisas técnicas"; "Isso já não é até em nossos padrões?"): o `_renderFoot` com a versão e a linha do Sobre, só embaixo do Mais (saiu das Configurações). Teste: `mais_check`.

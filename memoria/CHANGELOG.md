@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.62.2
+
+- Embaixo do Mais, a linha diz a versão e o que o app é. O texto técnico saiu, e embaixo das Configurações não aparece mais nada.
+
 ## 1.62.1
 
 - Em **Mais › Categorias**, o botão **Nova categoria** do fim da lista saiu: o **+** da barra de baixo já cria uma. Ele só aparece com a lista vazia.
