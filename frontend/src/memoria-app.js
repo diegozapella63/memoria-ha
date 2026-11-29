@@ -1,4 +1,5 @@
 import { LitElement, html, nothing, repeat, live, unsafeSVG, unsafeCSS } from "../vendor/lit-all.min.js";
+import "./teclas.js"; // 1.61.0: o Tab e as setas no computador (o mesmo arquivo em todos os apps)
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
 import { BuscaMixin, buscaStyles } from "./busca.js";
@@ -333,7 +334,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       card.classList.add("dobra");
       card.classList.toggle("fechada", off);
       head.setAttribute("role", "button");
-      head.setAttribute("tabindex", "0");
+      head.setAttribute("tabindex", "-1"); // 1.61.0: os títulos que fecham ficam fora do Tab
       head.setAttribute("aria-expanded", off ? "false" : "true");
     }
   }
@@ -364,7 +365,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       field.classList.add("dobravel");
       field.classList.toggle("shut", off);
       lab.setAttribute("role", "button");
-      lab.setAttribute("tabindex", "0");
+      lab.setAttribute("tabindex", "-1");
       lab.setAttribute("aria-expanded", off ? "false" : "true");
     }
     // 1.49.0: closed, what is chosen comes after the title ("Papel · Pautado"), as in the CronologIA
@@ -402,6 +403,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   firstUpdated() {
+    window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa" }); // 1.61.0: o Tab e as setas no computador
     const foldOf = (e) => {
       const head = e.target.closest && e.target.closest(".panel.dobra > .mais-head");
       return head && !e.target.closest("button, a, input, select, textarea, label") ? head : null;
@@ -1411,6 +1413,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this._sheet = sheet;
     this._form = form;
     this._guardaAbriu(); // 1.58.0: o que era, para perguntar antes de fechar sem salvar
+    // 1.61.0: no computador, o foco vai para a janela (o Tab seguinte é o primeiro campo dela), não fica na tela de trás
+    if (!wasOpen && matchMedia("(hover: hover) and (pointer: fine)").matches)
+      this.updateComplete.then(() => {
+        const sh = this.renderRoot && this.renderRoot.querySelector(".sheet");
+        if (sh && !sh.contains(this.renderRoot.activeElement)) sh.focus({ preventScroll: true });
+      });
     if (!wasOpen) {
       try {
         history.pushState({ ...(history.state || {}), rvSheet: true }, "");
@@ -2614,7 +2622,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   /** The top of a screen; up: a screen of Mais, with "‹ Mais" above the title; fit: a name (it shrinks to fit, never broken). */
   _renderHead(title, status, up = false, fit = false, ic = "", full = false, side = nothing) {
     const name = this._userName();
-    const st = !this._online ? { text: "Reconectando ao MemorIA…", tone: "off" } : status;
+    // 1.61.0 (o dono: "pode eliminar para sempre essa linha… ocupa espaço desnecessário, em todos os apps"): embaixo do
+    // título, só o aviso de que a conexão caiu e o Espiando, que tem o Voltar para agora
+    const st = !this._online ? { text: "Reconectando ao MemorIA…", tone: "off" } : status && status.extra ? status : null;
     return html`<header class="brand-head">
       <div class="head-row"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}</div>
       ${up ? html`<button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>` : nothing}
@@ -3576,7 +3586,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       this.requestUpdate();
     };
     return html`<div class="agrupar ${shut ? "fechado" : ""}">
-      <button type="button" class="agrupar-l" id="blocos-agrupar" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(AGRUPAR_FECHADO_KEY, !shut), this.requestUpdate())}>${icon("layers", "lbl-ic")}<span>Agrupar por</span>${shut ? html`<span class="agrupar-val">· ${nome}</span>` : nothing}${icon("chevron-down", "seta")}</button>
+      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(AGRUPAR_FECHADO_KEY, !shut), this.requestUpdate())}>${icon("layers", "lbl-ic")}<span>Agrupar por</span>${shut ? html`<span class="agrupar-val">· ${nome}</span>` : nothing}${icon("chevron-down", "seta")}</button>
       ${shut
         ? nothing
         : html`<div class="seg agrupar-seg" role="radiogroup" aria-labelledby="blocos-agrupar" style="--n:${ags.length}">
@@ -3628,7 +3638,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         const off = shut.has(id);
         const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
         return html`<section class="shelf-grp ${off ? "shut" : ""}" data-grupo=${id}>
-          <button type="button" class="grp-h" style=${cv} aria-expanded=${off ? "false" : "true"} @click=${() => toggle(id)}>
+          <button type="button" class="grp-h" style=${cv} tabindex="-1" aria-expanded=${off ? "false" : "true"} @click=${() => toggle(id)}>
             <span class="tile">${icon(g.ic)}</span><b>${g.nome}</b><span class="grp-n">${plural(g.blocks.length, "bloco", "blocos")}</span>${icon("chevron-down", "seta")}
           </button>
           ${off ? nothing : list ? this._renderShelfList(g.blocks, false) : this._renderCovers(g.blocks, false)}
@@ -3941,7 +3951,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
    *  what is on goes beside the name. Blocos and Buscar. */
   _renderFiltros(id, key, val, body) {
     const shut = local.get(key, false) === true;
-    return html`<button type="button" class="filters-label" id=${id} aria-expanded=${shut ? "false" : "true"} @click=${() => {
+    return html`<button type="button" class="filters-label" id=${id} tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => {
         this._haptic("light");
         local.set(key, !shut);
         this.requestUpdate();
@@ -4578,7 +4588,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const style = c ? `--rv-accent:${c.fill};--rv-accent-ink:${this._dark ? c.fill : c.ink};--rv-accent-soft:${hexToRgba(c.fill, this._dark ? 0.18 : 0.14)};` : "";
     return html`
       <div class="scrim ${this._sheet === "chat" ? "chat-scrim" : ""}" @click=${() => this._sheetBack()}></div>
-      <div class="sheet ${this._sheet === "chat" ? "sheet-chat" : ""}" role="dialog" aria-modal="true" style=${style} @keydown=${(e) => e.key === "Escape" && this._sheetBack()}>
+      <div class="sheet ${this._sheet === "chat" ? "sheet-chat" : ""}" tabindex="-1" role="dialog" aria-modal="true" style=${style} @keydown=${(e) => e.key === "Escape" && this._sheetBack()}>
         <div class="grab"></div>
         ${body}
       </div>

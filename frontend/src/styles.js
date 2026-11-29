@@ -5027,4 +5027,14 @@ export const notebookStyles = css`
   .sheet-actions.tri > .btn.primary {
     grid-column: 1 / -1;
   }
+
+  /* 1.61.0: no computador, o foco do teclado aparece nas escolhas das janelas (as setas andam entre elas) */
+  .sheet:focus {
+    outline: none;
+  }
+  .sheet button:focus-visible,
+  .sheet [role="radio"]:focus-visible {
+    outline: 2px solid var(--rv-accent);
+    outline-offset: 2px;
+  }
 `;
