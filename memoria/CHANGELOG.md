@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.57.3
+
+- O **Voltar** do celular durante a gravação, ou com o menu do clipe aberto, não sai mais do app no segundo toque: o primeiro para a gravação ou fecha o menu, e o segundo fecha a janela.
+
 ## 1.57.2
 
 - A tela de um bloco ganhou o alto das outras telas: a linha do MemorIA com o Conversar e o Falar; embaixo, o Voltar, o nome do bloco e os ajustes.
