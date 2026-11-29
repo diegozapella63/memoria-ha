@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.66.0
+
+- Em **Blocos** e no **Buscar**, o **Filtros** e o **Agrupar** ficam num cartão, com a borda e os cantos dos outros cartões.
+- Em **Blocos**, cada grupo (uma categoria, uma pessoa, um horário) é um cartão, com o título dentro.
+- Em **Blocos**, o **Abrir tudo** e o **Fechar tudo** ficam ao lado da busca.
+- No **Buscar**, o **Agrupar por**: **Categoria**, **De quem é** ou **Nenhum**. Cada grupo é um cartão, e o **Abrir tudo** e o **Fechar tudo** ficam ao lado da busca.
+- O **Novo bloco** já vem com a pessoa escolhida em **Filtros › De quem** de Blocos, como já vinha com a categoria.
+- No computador, o **Relatório** fica só na barra lateral, e não também no **Mais**.
 ## 1.65.1
 
 - No computador, o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre a tela numa aba nova também com o app aberto pela barra lateral do Home Assistant. Antes, ali, nada acontecia.

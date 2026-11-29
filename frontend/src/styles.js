@@ -912,6 +912,12 @@ export const styles = css`
     margin-bottom: 14px;
     color: var(--rv-muted);
   }
+  /* 1.66.0: no Buscar, a busca com o Abrir tudo e o Fechar tudo à direita (a .busca-linha do busca.js) */
+  .busca-linha > .search-box {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
   .search-box:focus-within {
     border-color: var(--rv-accent);
   }
@@ -1070,8 +1076,10 @@ export const styles = css`
   /* 1.52.0 (PADROES.md, "O alto das listas"): o Filtros e o Agrupar por, uma linha cada, iguais nos apps: 40 px, o ícone de
      18 px na cor do app, o nome em 15 px, peso 500, na cor do texto; fechado, o escolhido em cinza; a seta no fim. Um embaixo
      do outro, sem vão; o conteúdo aberto logo abaixo e 8 px até a linha seguinte */
-  .alto-lista {
-    margin: -4px 0 12px;
+  /* 1.66.0 (o dono: "colocar os filtros e o agrupar por dentro de algum card para ficar com as bordas padrões dos apps"):
+     os dois num cartão só, o .panel (o fundo, a borda, os cantos e o respiro de dentro dele), com o que mostram abertos */
+  .panel.alto-lista {
+    margin: 0 0 18px;
   }
   .agrupar {
     display: grid;
@@ -1155,6 +1163,8 @@ export const styles = css`
   .seg.agrupar-seg button {
     min-width: 0;
     min-height: 42px;
+    /* 1.66.0: dentro do cartão, «De quem é» ainda cabe com 390 px */
+    padding-inline: 4px;
   }
   .seg.agrupar-seg button > span {
     min-width: 0;
@@ -1228,6 +1238,37 @@ export const styles = css`
   }
   .shelf-grp.shut > .grp-h {
     margin-bottom: 14px;
+  }
+  /* 1.66.0 (o dono, com o print de um grupo de Blocos: "deve estar tudo dentro de um card para não ficar solto assim, igual
+     o app resolvia"): cada grupo é um cartão, como o .panel (o fundo, a borda, os cantos), com o título dentro e a linha fina
+     embaixo dele quando aberto; em lista, as linhas ficam no mesmo cartão (sem um cartão dentro do outro) */
+  .shelf-grp {
+    background: var(--rv-surface);
+    border: 1px solid var(--rv-line);
+    border-radius: 22px;
+    padding: 0 18px 18px;
+    margin-bottom: 18px;
+  }
+  .shelf-grp > .grp-h {
+    margin: 0;
+    padding: 12px 2px;
+  }
+  .shelf-grp:not(.shut) > .grp-h {
+    border-bottom: 1px solid var(--rv-line);
+    margin-bottom: 16px;
+  }
+  .shelf-grp.shut {
+    padding-bottom: 0;
+  }
+  .shelf-grp.shut > .grp-h {
+    margin-bottom: 0;
+  }
+  .shelf-grp > .panel.shelf-list {
+    margin: -16px 0 -18px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
   }
   .switch {
     position: relative;

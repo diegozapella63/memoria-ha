@@ -31,7 +31,14 @@ const PAPER_LABEL = { pautado: "Pautado", quadriculado: "Quadriculado", pontilha
 const RINGS = Array.from({ length: 14 }, () => html`<i></i>`);
 // The screens of Mais (a menu, like the other apps): each one goes over the menu, and Back returns to it.
 const IN_MORE = ["categorias", "config", "sobre"];
+// 1.66.0 (o dono: "se as opções aparecem na barra lateral na tela, não faz sentido aparecer no mais, ajustar isto em todos
+// os apps"): as linhas do Mais que são também uma linha da barra lateral (_renderSide); com ela à vista, ficam só lá
+const NA_LATERAL = ["relatorio"];
 const SHELF_KEY = "memoria.blocos.categoria";
+// 1.66.0: Buscar › Agrupar por (cat, quem ou nenhum), o bloco fechado e os grupos fechados, no aparelho
+const BUSCA_AGRUPAR_KEY = "memoria.buscar.agrupar";
+const BUSCA_AGRUPAR_FECHADO_KEY = "memoria.buscar.agrupar.fechado";
+const BUSCA_GRUPOS_KEY = "memoria.buscar.grupos";
 // Blocos em lista (1.10.0): "lista", or "" for the covers (kept on this device)
 const VIEW_KEY = "memoria.blocos.vista";
 // Blocos and Buscar de quem (1.10.0): "" the person using it (theirs and everyone's), a name, or "*" every block
@@ -134,6 +141,8 @@ const periodOf = (id) => PERIODS.find((p) => p.id === id);
 const WIDE_MIN = 1100;
 // 1.35.0: with the sidebar (1000 px or more, out of Tela cheia), the open notebook needs this much, so each page keeps its width
 const SPREAD_SIDE_MIN = 1200;
+// 1.35.0: from this width (out of Tela cheia), the sidebar in place of the bar at the bottom (the @media of .side in styles.js)
+const SIDE_MIN = 1000;
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement)))) {
@@ -157,6 +166,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     _pad: { state: true },
     _wide: { state: true },
     _spreadWide: { state: true },
+    _sideWide: { state: true },
     _full: { state: true },
     _turn: { state: true },
     _peek: { state: true },
@@ -215,9 +225,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this._wideMq = window.matchMedia ? window.matchMedia(`(min-width: ${WIDE_MIN}px)`) : null;
     this._wide = !!(this._wideMq && this._wideMq.matches);
     this._spreadMq = window.matchMedia ? window.matchMedia(`(min-width: ${SPREAD_SIDE_MIN}px)`) : null;
+    // 1.66.0: the width of the sidebar (the same of the CSS of .side): the Mais leaves out what is in it
+    this._sideMq = window.matchMedia ? window.matchMedia(`(min-width: ${SIDE_MIN}px)`) : null;
     this._onWide = () => {
       this._wide = !!(this._wideMq && this._wideMq.matches);
       this._spreadWide = !!(this._spreadMq && this._spreadMq.matches);
+      this._sideWide = !!(this._sideMq && this._sideMq.matches);
     };
     this._onWide();
     // 1.30.0: Tela cheia: Esc leaves it (a window open over it closes first); leaving the fullscreen of the browser too
@@ -254,6 +267,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (this._mql && this._mql.addEventListener) this._mql.addEventListener("change", this._onScheme);
     if (this._wideMq && this._wideMq.addEventListener) this._wideMq.addEventListener("change", this._onWide);
     if (this._spreadMq && this._spreadMq.addEventListener) this._spreadMq.addEventListener("change", this._onWide);
+    if (this._sideMq && this._sideMq.addEventListener) this._sideMq.addEventListener("change", this._onWide);
     window.addEventListener("keydown", this._onFullKey);
     this._tickTimer = setInterval(() => this._tick(), 20000);
     // Sistema follows Home Assistant's light/dark mode while the app is open (and the system, and in the
@@ -275,6 +289,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (this._mql && this._mql.removeEventListener) this._mql.removeEventListener("change", this._onScheme);
     if (this._wideMq && this._wideMq.removeEventListener) this._wideMq.removeEventListener("change", this._onWide);
     if (this._spreadMq && this._spreadMq.removeEventListener) this._spreadMq.removeEventListener("change", this._onWide);
+    if (this._sideMq && this._sideMq.removeEventListener) this._sideMq.removeEventListener("change", this._onWide);
     window.removeEventListener("keydown", this._onFullKey);
     if (this._fsDoc) this._fsDoc.removeEventListener("fullscreenchange", this._onFsChange);
     clearInterval(this._tickTimer);
@@ -1910,8 +1925,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       // a new block from Blocos filtered by a category goes into it
       category: b ? b.category || "" : this._shelfCat() && this._shelfCat() !== "sem" ? this._shelfCat() : "",
       newCat: null,
-      // De quem é: "" = Todos
-      owner: b ? b.owner || "" : "",
+      // De quem é: "" = Todos. 1.66.0 (o dono: "se eu clico em adicionar dentro da lista de compras ele deve já sugerir por
+      // padrão a lista de compras… vale para todos os apps"): de Blocos com uma pessoa escolhida no Filtros, dela
+      owner: b ? b.owner || "" : this._novoDono(),
     });
     this._loadPeople();
     if (!b) {
@@ -2641,6 +2657,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const cur = view.name === "block" ? (listed ? "" : "shelf") : IN_MORE.includes(view.name) ? "more" : view.name;
     // 1.64.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
     const item = (name, path, label, ic) => html`<button class="side-link" data-caminho=${path || "/"} aria-current=${cur === name ? "page" : "false"} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span></button>`;
+    // 1.66.0: a tela do Mais que tem uma linha aqui (o Relatório) sai do Mais com a lateral à vista (NA_LATERAL, _moreRows)
     return html`<aside class="side" aria-label="Navegação">
       <div class="side-brand">${appIcon()}Memor<span>IA</span></div>
       <div class="side-nav">
@@ -3564,6 +3581,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   /** De quem (Blocos, Buscar): a name (their blocks and everyone's) or "*" (all); the person using it to begin with. */
+  /** 1.66.0: the person of a new block from Blocos: the one chosen in Filtros › De quem (chosen, not the start), else "". */
+  _novoDono() {
+    if (!this._whoOn() || this._view().name !== "shelf") return "";
+    const v = local.get(WHO_KEY, "") || "";
+    return v && v !== "*" ? this._whoNames().find((x) => sameName(x, v)) || "" : "";
+  }
+
   _shelfWho(key = WHO_KEY) {
     if (!this._whoOn()) return "*";
     const v = local.get(key, "") || "";
@@ -3621,12 +3645,17 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const { cur } = this._slot();
     const ags = this._shelfAgrupar();
     const como = this._shelfComo(ags);
+    // 1.66.0 (o dono, com o print de Blocos: "opção de abrir tudo fechar tudo aqui também, nos mesmos padrões dos outros
+    // apps"): os grupos do Agrupar e o Seu dia; ao lado da busca ou, sem ela, no fim de uma linha fina. O Filtros e o Agrupar
+    // e ver como num cartão só (.panel.alto-lista; o dono: "colocar os filtros e o agrupar por dentro de algum card para
+    // ficar com as bordas padrões dos apps"), com o que mostram abertos
+    const dobrar = html`<button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h, .page > .panel > .mais-head" data-escopo=".page" hidden></button>`;
     return html`
       <section class="page">
         ${this._renderHead("Blocos", null)}
-        ${all.length > 1 ? this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, "Nenhum bloco com isso.") : nothing}
+        ${all.length > 1 ? this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, "Nenhum bloco com isso.", dobrar) : all.length ? html`<div class="dobrar-linha">${dobrar}</div>` : nothing}
         ${all.length
-          ? html`<div class="alto-lista">
+          ? html`<div class="panel alto-lista">
               ${this._whoOn() || (this._catsOn() && this._cats().length)
                 ? this._renderFiltros("blocos-filtros", SHELF_FOLD_KEY, this._filtrosVal(who, fcat) || "Todos os blocos", html`${this._renderWhoChips(who, WHO_KEY)}${this._renderCatChips(fcat, SHELF_KEY)}`)
                 : nothing}
@@ -3995,16 +4024,23 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const blocks = this._allBlocks()
       .filter((b) => (withArch || !b.archived) && this._ofWho(b, who) && ofCat(b) && (!needle || fold(b.name).includes(needle)))
       .sort((a, b) => Number(!!a.archived) - Number(!!b.archived));
+    // 1.66.0 (o dono: "opção de agrupar por nenhum, categoria ou pessoa, e claro a opção de abrir tudo/fechar tudo"): o
+    // Agrupar por no cartão do Filtros e o Abrir tudo e o Fechar tudo dos grupos ao lado da busca
+    const ags = this._buscaAgrupar();
+    const como = this._buscaComo(ags);
     return html`
       <section class="page">
         ${this._renderHead("Buscar", null)}
-        <label class="search-box">
-          ${icon("search")}
-          <input type="search" placeholder="Buscar nos blocos" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Buscar" />
-          ${this._query ? html`<button class="icon-btn" style="width:40px;height:40px" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
-        </label>
-        ${this._renderSearchFilters(who, withArch)}
-        ${blocks.length ? this._renderSearchBlocks(blocks, q) : nothing}
+        <div class="busca-linha">
+          <label class="search-box">
+            ${icon("search")}
+            <input type="search" placeholder="Buscar nos blocos" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Buscar" />
+            ${this._query ? html`<button class="icon-btn" style="width:40px;height:40px" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
+          </label>
+          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" hidden></button>
+        </div>
+        ${this._renderSearchFilters(who, withArch, blocks.length ? this._renderBuscaAgrupar(ags, como) : nothing)}
+        ${blocks.length ? this._renderSearchBlocks(blocks, q, como) : nothing}
         ${!needle
           ? blocks.length
             ? nothing
@@ -4039,12 +4075,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   /**
    * Buscar › Filtros (1.25.0): De quem e Incluir arquivados, que fecham e abrem num toque no título (fechado fica guardado
-   * no aparelho); fechado, o título diz o que está valendo.
+   * no aparelho); fechado, o título diz o que está valendo. 1.66.0: dentro de um cartão (.panel.alto-lista), como em Blocos.
    */
-  _renderSearchFilters(who, withArch) {
+  _renderSearchFilters(who, withArch, agrupar = nothing) {
     const fcat = this._searchCat();
     const val = [this._filtrosVal(who, fcat), withArch ? "Com arquivados" : ""].filter(Boolean).join(", ") || "Todos os blocos";
-    return html`<div class="alto-lista">${this._renderFiltros(
+    return html`<div class="panel alto-lista">${this._renderFiltros(
       "filtros",
       SEARCH_FOLD_KEY,
       val,
@@ -4055,7 +4091,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           local.set(SEARCH_ARCH_KEY, !withArch);
           this.requestUpdate();
         }}>${icon("archive")}<span>Incluir arquivados</span></button></div>`,
-    )}</div>`;
+    )}${agrupar}</div>`;
   }
 
   /** 1.52.0 (PADROES.md, "O alto das listas"): the Filtros row, that folds what is under it (the device remembers); folded,
@@ -4082,7 +4118,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
    * Buscar › os blocos (1.15.0): each one opens; Selecionar (or holding a finger on one) marks several to change the
    * category and whose they are at once, like the ResolvIA (Alterar, each field starting on Manter).
    */
-  _renderSearchBlocks(blocks, q) {
+  _renderSearchBlocks(blocks, q, como = "") {
     const sel = this._sel;
     // 1.41.0: Selecionar só com algo para alterar: as categorias em uso (ligadas e com alguma criada) ou o Controle por pessoa
     const can = (this._catsOn() && this._cats().length > 0) || this._ownersOn();
@@ -4098,10 +4134,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           <span class="sel-n">${plural(blocks.length, "bloco", "blocos")}</span>
           ${can ? html`<button class="text-btn" data-sel-start @click=${() => this._selStart()}>${icon("list-checks")}Selecionar</button>` : nothing}
         </div>`;
-    return html`${head}
-      <div class="panel shelf-list search-blocks">
+    const lista = (bs) => html`<div class="panel shelf-list search-blocks">
         ${repeat(
-          blocks,
+          bs,
           (b) => b.id,
           (b) => {
             const cat = this._cat(b.category);
@@ -4124,6 +4159,60 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           },
         )}
       </div>`;
+    if (!como) return html`${head}${lista(blocks)}`;
+    // 1.66.0: agrupados, cada grupo é um cartão (o .shelf-grp de Blocos), que fecha pelo título (BUSCA_GRUPOS_KEY)
+    const shut = new Set(local.get(BUSCA_GRUPOS_KEY, []) || []);
+    return html`${head}${this._shelfGroups(blocks, como).map((g) => {
+      const id = `${como}:${g.k || "-"}`;
+      const off = shut.has(id);
+      const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
+      return html`<section class="shelf-grp ${off ? "shut" : ""}" data-grupo=${id}>
+        <button type="button" class="grp-h" style=${cv} tabindex="-1" aria-expanded=${off ? "false" : "true"} @click=${() => {
+          off ? shut.delete(id) : shut.add(id);
+          local.set(BUSCA_GRUPOS_KEY, [...shut]);
+          this.requestUpdate();
+        }}><span class="tile">${icon(g.ic)}</span><b>${g.nome}</b><span class="grp-n">${plural(g.blocks.length, "bloco", "blocos")}</span>${icon("chevron-down", "seta")}</button>
+        ${off ? nothing : lista(g.blocks)}
+      </section>`;
+    })}`;
+  }
+
+  /** 1.66.0 (o dono, com o print do Buscar: "opção de agrupar por nenhum, categoria ou pessoa, e claro a opção de abrir
+   *  tudo/fechar tudo"): Buscar › Agrupar por Categoria (com categorias), De quem é (com o Controle por pessoa) e, por
+   *  último, Nenhum; os grupos são os de Blocos (_shelfGroups). */
+  _buscaAgrupar() {
+    return [
+      ...(this._catsOn() && this._cats().length ? [["cat", "Categoria", "tag"]] : []),
+      ...(this._whoOn() ? [["quem", "De quem é", "user-round"]] : []),
+      ["nenhum", "Nenhum", "layout-grid"],
+    ];
+  }
+
+  /** The grouping of Buscar now: the one chosen on this device, or the first; Nenhum is "". */
+  _buscaComo(ags = this._buscaAgrupar()) {
+    const v = local.get(BUSCA_AGRUPAR_KEY, "") || "";
+    const k = ags.some(([x]) => x === v) ? v : ags[0][0];
+    return k === "nenhum" ? "" : k;
+  }
+
+  /** The Agrupar por line of Buscar (inside the card of Filtros), only with two choices or more. */
+  _renderBuscaAgrupar(ags, como) {
+    if (ags.length < 2) return nothing;
+    const shut = local.get(BUSCA_AGRUPAR_FECHADO_KEY, false) === true;
+    const cur = como || "nenhum";
+    const nome = (ags.find(([k]) => k === cur) || ags[0])[1];
+    return html`<div class="agrupar ${shut ? "fechado" : ""}">
+      <button type="button" class="agrupar-l" id="buscar-agrupar" tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(BUSCA_AGRUPAR_FECHADO_KEY, !shut), this.requestUpdate())}>${icon("layers", "lbl-ic")}<span>Agrupar por</span>${shut ? html`<span class="agrupar-val">· ${nome}</span>` : nothing}${icon("chevron-down", "seta")}</button>
+      ${shut
+        ? nothing
+        : html`<div class="seg agrupar-seg" role="radiogroup" aria-labelledby="buscar-agrupar" style="--n:${ags.length}">
+            ${ags.map(([k, n, ic]) => html`<button type="button" class=${cur === k ? "on" : ""} role="radio" aria-checked=${cur === k ? "true" : "false"} @click=${() => {
+              this._haptic("light");
+              local.set(BUSCA_AGRUPAR_KEY, k);
+              this.requestUpdate();
+            }}>${icon(ic)}<span>${n}</span></button>`)}
+          </div>`}
+    </div>`;
   }
 
   _renderSelBar(blocks) {
@@ -4278,18 +4367,26 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return tab === "integracoes" ? "/config" : `/config/${tab}`;
   }
 
-  /** The rows of the menu Mais, in order: Categorias, Relatório, Configurações and, last, Sobre. */
+  /** The sidebar is on screen: the computer (1000 px or more), out of Tela cheia (the same as the CSS of .side). */
+  _sideOn() {
+    return !!this._sideWide && !this._fullOn();
+  }
+
+  /** The rows of the menu Mais, in order: Categorias, Relatório, Configurações and, last, Sobre. 1.66.0 (o dono: "se as
+   *  opções aparecem na barra lateral na tela, não faz sentido aparecer no mais"): with the sidebar on screen, without the
+   *  ones that are a line of it (NA_LATERAL: the Relatório); on the phone, all of them. */
   _moreRows() {
     const words = this._configTabs().map((t) => t[3]);
     const cfg = `${words.slice(0, -1).join(", ")} e ${words[words.length - 1]}.`;
     const cats = this._cats();
+    const side = this._sideOn();
     return [
       // without Usar categorias, no Categorias
       ...(this._catsOn() ? [["/categorias", "tag", "Categorias", cats.length ? `${clip(cats.map((c) => c.name).join(", "), 44)}.` : "Para agrupar os blocos."]] : []),
       ["relatorio", "clipboard-list", "Relatório de anotações", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
       ["/config", "sliders-horizontal", "Configurações", cfg[0].toUpperCase() + cfg.slice(1)],
       ["/sobre", "info", "Sobre", "CorrerIA Code, os apps e o GitHub."],
-    ];
+    ].filter(([path]) => !(side && NA_LATERAL.includes(path)));
   }
 
   /** Section heading of a screen of Mais: the icon in a soft square, a big title and, optionally, a line about it. */

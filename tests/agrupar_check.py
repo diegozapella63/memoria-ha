@@ -97,6 +97,11 @@ with sync_playwright() as p:
         a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Categoria").click()
         pg.wait_for_timeout(300)
         check(a.locator('.shelf-grp .grp-h[style*="--c"]').count() >= 1, f"{tag}: Categoria: o ícone na cor da categoria")
+        # 1.66.0 (o dono: "deve estar tudo dentro de um card para não ficar solto assim, igual o app resolvia"): cada grupo é um
+        # cartão, com a borda e os cantos do .panel; o Abrir tudo e o Fechar tudo ao lado da busca (ou numa linha fina)
+        estilo = "(s => [s.borderTopWidth, s.borderTopLeftRadius, s.backgroundColor])(getComputedStyle(el))"
+        check(a.locator(".shelf-grp").first.evaluate(f"el => {estilo}") == a.locator(".panel.alto-lista").evaluate(f"el => {estilo}"), f"{tag}: o grupo é um cartão")
+        check(a.locator(".dobrar-tudo").count() == 1, f"{tag}: o Abrir tudo e o Fechar tudo em Blocos")
         # um grupo fecha pelo título
         g0 = a.locator(".shelf-grp").first
         g0.locator(".grp-h").click()

@@ -180,6 +180,18 @@ with sync_playwright() as p:
         a.locator(".who-filter .pick", has_text="Ana").click()
         pg.wait_for_timeout(300)
 
+        # ---- 1.66.0 (o dono: "opção de agrupar por nenhum, categoria ou pessoa, e claro a opção de abrir tudo/fechar
+        # tudo"): o Agrupar por no cartão do Filtros, os grupos em cartões e o Abrir tudo e o Fechar tudo ao lado da busca
+        if a.locator(".search-blocks .block-row").count():
+            ops = [t.strip() for t in a.locator(".panel.alto-lista .agrupar-seg button").all_inner_texts()]
+            check(ops[-1] == "Nenhum" and len(ops) >= 2, f"{tag}: Agrupar por no cartão do Filtros ({ops})")
+            a.locator(".panel.alto-lista .agrupar-seg button", has_text="De quem é").click()
+            pg.wait_for_timeout(300)
+            check(a.locator(".shelf-grp .search-blocks .block-row").count() >= 1, f"{tag}: agrupado por De quem é, cada grupo num cartão")
+            check(a.locator(".busca-linha > .dobrar-tudo").count() == 1, f"{tag}: o Abrir tudo e o Fechar tudo ao lado da busca")
+            a.locator(".panel.alto-lista .agrupar-seg button", has_text="Nenhum").click()
+            pg.wait_for_timeout(300)
+
         # ---- Nova (+): a Nova folha, sem o Novo bloco (1.61.2, o dono: "eliminar novo bloco daqui, aqui se refere a folha")
         a.locator("nav .tab.fab").click()
         sheet.wait_for()
