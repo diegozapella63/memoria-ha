@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.60.0
+
+- **No computador** (tela de 1000 px ou mais):
+  - O **Conversar** e o **Falar** do alto mostram o nome ao lado do ícone.
+  - A **Conversa** abre na lateral direita, da altura da tela, e não mais no meio.
+  - A barra lateral ganhou o **Relatório**.
+  - Os botões das Configurações (Verificar de novo, Adicionar na memória, Escolher arquivo, Ver versões, Apagar tudo) ficam numa linha embaixo do texto, à direita, todos do mesmo tamanho.
+
 ## 1.59.0
 
 - **Mais › Categorias** ganhou o campo **Procurar categoria** no alto, que filtra enquanto você escreve.

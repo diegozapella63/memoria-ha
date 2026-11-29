@@ -1525,7 +1525,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   /** Falar, at the top right of the screens: say a sheet; the AI organizes it and you review. */
   _renderMicBtn() {
     if (!this._aiOn() || !this._voice || !this._voice.ready) return nothing;
-    return html`<button class="mic-top" aria-label="Falar: adicionar folha falando" title="Falar" @click=${() => this._openNew("voice")}>${icon("mic")}</button>`;
+    return html`<button class="mic-top" aria-label="Falar: adicionar folha falando" title="Falar" @click=${() => this._openNew("voice")}>${icon("mic")}<span class="top-lbl">Falar</span></button>`;
   }
 
   async _startVoice() {
@@ -2564,7 +2564,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       <button class="btn primary side-add" aria-label=${this._addLabel(view)} @click=${() => this._addHere(view)}>${icon("plus")}Adicionar</button>
       <div class="side-nav">
         ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Buscar", "search")}
-        ${item("shelf", "/blocos", "Blocos", "library")} ${item("more", "/mais", "Mais", "ellipsis")}
+        ${item("shelf", "/blocos", "Blocos", "library")}
+        <button class="side-link" aria-current="false" @click=${() => this._openReport()}>${icon("clipboard-list")}<span>Relatório</span></button>
+        ${item("more", "/mais", "Mais", "ellipsis")}
       </div>
       ${blocks.length
         ? html`<div class="side-h"><span>Blocos</span><small>${blocks.length}</small></div>
@@ -4575,8 +4577,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const c = b ? colorById(b.color) : null;
     const style = c ? `--rv-accent:${c.fill};--rv-accent-ink:${this._dark ? c.fill : c.ink};--rv-accent-soft:${hexToRgba(c.fill, this._dark ? 0.18 : 0.14)};` : "";
     return html`
-      <div class="scrim" @click=${() => this._sheetBack()}></div>
-      <div class="sheet" role="dialog" aria-modal="true" style=${style} @keydown=${(e) => e.key === "Escape" && this._sheetBack()}>
+      <div class="scrim ${this._sheet === "chat" ? "chat-scrim" : ""}" @click=${() => this._sheetBack()}></div>
+      <div class="sheet ${this._sheet === "chat" ? "sheet-chat" : ""}" role="dialog" aria-modal="true" style=${style} @keydown=${(e) => e.key === "Escape" && this._sheetBack()}>
         <div class="grab"></div>
         ${body}
       </div>

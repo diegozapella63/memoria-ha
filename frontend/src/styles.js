@@ -2358,7 +2358,11 @@ export const styles = css`
     #dados .opts .btn,
     #dados .sec-actions .btn {
       flex: none;
-      width: 250px;
+      width: 280px;
+    }
+    #dados .sec-actions:not(.two) {
+      display: flex;
+      justify-content: flex-end;
     }
   }
   #dados .sec-actions .btn.danger {
@@ -2376,7 +2380,8 @@ export const styles = css`
   }
   @media (min-width: 1000px) {
     #dados .sec-actions.two {
-      grid-template-columns: 250px 250px;
+      grid-template-columns: 280px 280px;
+      justify-content: end;
     }
   }
   .panel code {
@@ -2769,6 +2774,28 @@ export const styles = css`
   }
   .mic-top:active {
     transform: scale(0.94);
+  }
+  .top-lbl {
+    display: none;
+  }
+  /* 1.60.0 (o PADROES.md; o dono: "quando aberto em tela grande os botões lá de cima pode deixar com labels e não só o
+     ícone"): no computador, o Conversar e o Falar com o nome */
+  @media (min-width: 1000px) {
+    .head-row > .mic-top {
+      display: inline-flex;
+      align-items: center;
+      width: auto;
+      height: 44px;
+      padding: 0 16px 0 12px;
+      border-radius: 10px;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .head-row > .mic-top .top-lbl {
+      display: inline;
+    }
   }
   /* in a block: on the line of Voltar and the settings, at the top */
   .detail-head .mic-top {
@@ -4554,10 +4581,15 @@ export const notebookStyles = css`
     width: 100%;
     min-height: 50px;
   }
+  /* 1.60.0 (o PADROES.md; o dono: "em nova linha mas à direita, gostei, faz assim"; "segue o padrão do adicionar na memória
+     que ficou bom, o tamanho dele e na direita"): no computador, o botão numa linha embaixo do texto, à direita, com 280 px */
   @media (min-width: 1000px) {
+    .ai-actions {
+      justify-content: flex-end;
+    }
     .ai-actions .btn {
       flex: none;
-      width: 250px;
+      width: 280px;
     }
   }
   .steps-box {
