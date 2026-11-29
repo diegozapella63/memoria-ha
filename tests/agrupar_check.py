@@ -56,6 +56,16 @@ with sync_playwright() as p:
         check(filt.get_attribute("aria-expanded") == "true" and a.locator(".alto-lista .who-filter").count() == 1, f"{tag}: Blocos › Filtros aberto, com o De quem")
         fb, gb = filt.bounding_box(), a.locator(".agrupar-l").bounding_box()
         check(abs(fb["height"] - gb["height"]) < 1 and pg.evaluate("(e) => getComputedStyle(e).fontSize", filt.element_handle()) == "15px", f"{tag}: Filtros e Agrupar por do mesmo tamanho, 15 px")
+        # 1.62.4 (o dono: "se tem muitos ele se perde… o certo é ele descer para uma nova linha"): os botões dos filtros descem
+        # de linha, todos dentro da largura, do mesmo tamanho, nada rola para o lado
+        fora = pg.evaluate("""(app) => { const r = app.shadowRoot; const out = [];
+          for (const row of r.querySelectorAll('.alto-lista .who-filter, .alto-lista .cat-filter')) {
+            const b = row.getBoundingClientRect(); if (row.scrollWidth > row.clientWidth + 1) out.push('rola');
+            for (const p of row.querySelectorAll('.pick')) { const c = p.getBoundingClientRect(); if (c.left < b.left - 1 || c.right > b.right + 1) out.push(p.textContent.trim()); } }
+          return out; }""", a.element_handle())
+        check(not fora, f"{tag}: os filtros cabem na largura, sem rolar ({fora})")
+        lados = pg.evaluate("(app) => [...app.shadowRoot.querySelectorAll('.alto-lista .who-filter .pick, .alto-lista .cat-filter .pick')].map((p) => Math.round(p.getBoundingClientRect().width))", a.element_handle())
+        check(len(set(lados)) <= 1, f"{tag}: os botões dos filtros do mesmo tamanho ({lados})")
         filt.click()
         pg.wait_for_timeout(200)
         fb, gb = filt.bounding_box(), a.locator(".agrupar-l").bounding_box()

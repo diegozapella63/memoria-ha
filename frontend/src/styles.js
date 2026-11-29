@@ -2401,14 +2401,14 @@ export const styles = css`
     background: var(--rv-line);
   }
 
-  /* Blocos: the categories, in a row that scrolls sideways (the chosen one is kept on this device) */
+  /* Blocos: the categories (the chosen one is kept on this device); 1.62.4 (o dono: "se tem muitos ele se perde… o
+     certo é ele descer para uma nova linha"): the buttons go down to new lines, nothing scrolls sideways */
   .chip-row.cat-filter,
   .chip-row.who-filter {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: -4px -18px 16px;
-    padding: 2px 18px;
+    flex-wrap: wrap;
+    overflow: visible;
+    margin: -4px 0 16px;
+    padding: 2px 0;
   }
   /* Blocos de quem (1.10.0): above the categories */
   .chip-row.who-filter {
@@ -2417,8 +2417,8 @@ export const styles = css`
   .chip-row.who-filter .pick {
     flex: none;
   }
-  /* De quem and the categories (1.14.0): every button of the row the same size, the one of the longest name and at least
-     a third of the row, filling it when they fit (more than fits: the row scrolls to the side, still the same size) */
+  /* De quem and the categories: every button the same size, 3 to a line (more go down to the next line); in a wide row,
+     as many of at least 170 px as fit; a long name ends in «…» */
   .chip-row.who-filter,
   .chip-row.cat-filter {
     display: block;
@@ -2426,17 +2426,25 @@ export const styles = css`
   }
   .chip-track {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-    width: max-content;
-    min-width: 100%;
+    width: 100%;
   }
-  /* at least a third of the row: the two rows line up (3 to a row), a longer name widens all the buttons of its row */
+  @container (min-width: 560px) {
+    .chip-track {
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    }
+  }
   .chip-track .pick {
     justify-content: center;
-    min-width: calc((100cqi - 16px) / 3);
+    min-width: 0;
     padding-inline: 10px;
+  }
+  .chip-track .pick > span:not(.dot) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   /* Buscar: Incluir arquivados embaixo, com a largura toda (alinhado com o De quem) */
   .chip-row.search-opts .pick {
@@ -2446,10 +2454,6 @@ export const styles = css`
   .chip-row.who-filter .pick .i {
     width: 17px;
     height: 17px;
-  }
-  .chip-row.cat-filter::-webkit-scrollbar,
-  .chip-row.who-filter::-webkit-scrollbar {
-    display: none;
   }
   .chip-row.cat-filter .pick {
     flex: none;

@@ -88,7 +88,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   .sair-caixa .sair-bts button { height: 50px; border-radius: 12px; font: inherit; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
   .sair-caixa .sair-bts .i { width: 18px; height: 18px; }
   .sair-caixa .sair-descartar { background: transparent; border: 1.5px solid color-mix(in srgb, var(--rv-late) 55%, transparent); color: var(--rv-late); }
-  .sair-caixa .sair-salvar { background: var(--rv-accent); border: 0; color: var(--rv-on-accent); }
+  .sair-caixa .sair-salvar { background: var(--acao, #1e8e3e); border: 0; color: #fff; }
 `,hi=(s,t)=>JSON.stringify(t.map(e=>s?s[e]:void 0)),di=s=>class extends s{_guardaAbriu(){let t=this._form;if(!this._sheet||!t||!this._guardaSalvar(this._sheet)){this._guarda=null;return}let e=Object.keys(t).filter(a=>!dr.test(a));this._guarda={sheet:this._sheet,chaves:e,sinal:hi(t,e)},this._sair=!1}_mudou(){let t=this._guarda;return!!(t&&this._sheet===t.sheet&&this._form&&hi(this._form,t.chaves)!==t.sinal)}_fechar(){if(this._mudou()){this._sair=!0,this.requestUpdate();return}this._closeSheet()}_guardaPop(){return this._guardaPula?(this._guardaPula=!1,this.requestUpdate(),!0):this._mudou()?(this._guardaPula=!0,this._sair=!this._sair,history.forward(),setTimeout(()=>{this._guardaPula&&(this._guardaPula=!1,this.requestUpdate())},800),!0):!1}_sairDescartar(){this._sair=!1,this._guarda=null,this._closeSheet()}async _sairSalvar(){this._sair=!1;let t=this._guardaSalvar(this._sheet);this.requestUpdate(),t&&typeof this[t]=="function"&&await this[t]()}_renderSair(){return!this._sair||!this._mudou()?f:c`<div class="sair-fundo" @click=${t=>{t.target===t.currentTarget&&(this._sair=!1,this.requestUpdate())}}>
         <div class="sair-caixa" role="alertdialog" aria-modal="true" aria-labelledby="sair-t">
           <div class="sair-cab"><span class="ic">${Ge("circle-alert")}</span><h2 id="sair-t">Salvar as mudanças?</h2></div>
@@ -2500,14 +2500,14 @@ dialog.ss-wrap::backdrop{background:transparent}
     background: var(--rv-line);
   }
 
-  /* Blocos: the categories, in a row that scrolls sideways (the chosen one is kept on this device) */
+  /* Blocos: the categories (the chosen one is kept on this device); 1.62.4 (o dono: "se tem muitos ele se perde… o
+     certo é ele descer para uma nova linha"): the buttons go down to new lines, nothing scrolls sideways */
   .chip-row.cat-filter,
   .chip-row.who-filter {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: -4px -18px 16px;
-    padding: 2px 18px;
+    flex-wrap: wrap;
+    overflow: visible;
+    margin: -4px 0 16px;
+    padding: 2px 0;
   }
   /* Blocos de quem (1.10.0): above the categories */
   .chip-row.who-filter {
@@ -2516,8 +2516,8 @@ dialog.ss-wrap::backdrop{background:transparent}
   .chip-row.who-filter .pick {
     flex: none;
   }
-  /* De quem and the categories (1.14.0): every button of the row the same size, the one of the longest name and at least
-     a third of the row, filling it when they fit (more than fits: the row scrolls to the side, still the same size) */
+  /* De quem and the categories: every button the same size, 3 to a line (more go down to the next line); in a wide row,
+     as many of at least 170 px as fit; a long name ends in «…» */
   .chip-row.who-filter,
   .chip-row.cat-filter {
     display: block;
@@ -2525,17 +2525,25 @@ dialog.ss-wrap::backdrop{background:transparent}
   }
   .chip-track {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-    width: max-content;
-    min-width: 100%;
+    width: 100%;
   }
-  /* at least a third of the row: the two rows line up (3 to a row), a longer name widens all the buttons of its row */
+  @container (min-width: 560px) {
+    .chip-track {
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    }
+  }
   .chip-track .pick {
     justify-content: center;
-    min-width: calc((100cqi - 16px) / 3);
+    min-width: 0;
     padding-inline: 10px;
+  }
+  .chip-track .pick > span:not(.dot) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   /* Buscar: Incluir arquivados embaixo, com a largura toda (alinhado com o De quem) */
   .chip-row.search-opts .pick {
@@ -2545,10 +2553,6 @@ dialog.ss-wrap::backdrop{background:transparent}
   .chip-row.who-filter .pick .i {
     width: 17px;
     height: 17px;
-  }
-  .chip-row.cat-filter::-webkit-scrollbar,
-  .chip-row.who-filter::-webkit-scrollbar {
-    display: none;
   }
   .chip-row.cat-filter .pick {
     flex: none;

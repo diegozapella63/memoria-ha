@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.62.4
+
+- Os **Filtros** de Blocos e do Buscar (De quem e as categorias) descem para a linha de baixo quando não cabem, três por linha no celular, todos do mesmo tamanho. Antes, a linha rolava para o lado e as últimas ficavam escondidas. Um nome comprido termina em «…».
+- Na pergunta **Salvar as mudanças?**, o Salvar agora é verde, como os outros botões de salvar.
+
 ## 1.62.3
 
 - O botão da ação principal (Salvar, Adicionar, Criar backup) agora é verde, o mesmo em todos os apps. Assim ele não se confunde com uma escolha marcada, que fica na cor do app.
