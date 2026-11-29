@@ -403,7 +403,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   firstUpdated() {
-    window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa" }); // 1.61.0: o Tab e as setas no computador
+    window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa", adicionar: ".side-add, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
     const foldOf = (e) => {
       const head = e.target.closest && e.target.closest(".panel.dobra > .mais-head");
       return head && !e.target.closest("button, a, input, select, textarea, label") ? head : null;
