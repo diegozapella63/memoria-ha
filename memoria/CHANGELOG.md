@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.64.3
+
+- Na **Nova folha**, depois do **Digitalizar com IA**, o Voltar volta para as opções e não fecha mais a janela. Se a câmera não abre e você escolhe uma foto, o mesmo vale; desistindo da escolha, a Nova folha continua aberta.
+
 ## 1.64.2
 
 - Na **Nova folha**, o Voltar do Colar mensagem, do Falar e das fotos volta para as opções, como a seta, e não fecha a janela.

@@ -1354,6 +1354,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   _onPopState() {
+    this._sobra = false; // 1.64.3: a entrada que sobrou da câmera saiu (o Voltar na escolha da foto)
     // o PADROES.md (o dono: "se eu clico em voltar enquanto está gravando não deve sair do app, só deve parar de gravar"):
     // a gravação e o menu do clipe (ou as perguntas prontas) da Conversa têm a entrada deles (_overSync); o Voltar que a tira
     // só para a gravação ou fecha o menu, e a janela continua aberta
@@ -1455,19 +1456,33 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this._passo = false;
     this._sheet = null;
     this._form = null;
-    return this._popEntry("rvSheet", (sub ? 2 : 1) + (passo ? 1 : 0) + (history.state && history.state.rvOver ? 1 : 0)); // the entry of the microphone or the clip too
+    const sobra = this._sobra && !passo;
+    this._sobra = false;
+    return this._popEntry("rvSheet", (sub ? 2 : 1) + (passo || sobra ? 1 : 0) + (history.state && history.state.rvOver ? 1 : 0)); // the entry of the microphone or the clip too
   }
 
   /** 1.64.2 (o dono: "quando clico em voltar deve voltar mas ele fecha a tela de novo"): na Nova folha, o Colar mensagem, o
    *  Falar e as fotos ganham uma entrada no histórico (rvStep); o Voltar e a seta voltam para as opções. */
-  _passoEntra() {
+  _passoEntra(troca = false) {
     if (this._sheet !== "new" || (history.state && history.state.rvStep)) return;
+    // 1.64.3: depois da câmera, a entrada dela vira a do passo (troca), sem voltar e pôr outra: uma entrada posta logo depois
+    // de um Voltar, sem um toque novo, o Chrome pula, e o Voltar fechava a Nova folha
+    const st = { ...(history.state || {}), rvStep: true, rvOver: false, rvCam: false };
     try {
-      history.pushState({ ...(history.state || {}), rvStep: true, rvOver: false }, "");
+      if (troca || this._sobra) history.replaceState(st, "");
+      else history.pushState(st, "");
       this._passo = true;
     } catch (e) {
       /* ignore */
     }
+    this._sobra = false;
+  }
+
+  /** 1.64.3: desistiu da escolha da foto depois da câmera (o Escolher foto dela): a entrada que sobrou da câmera sai. */
+  _sobraSai() {
+    if (!this._sobra) return;
+    this._sobra = false;
+    if (history.state && history.state.rvSheet && !history.state.rvStep) history.back();
   }
 
   /** A window opened from another one (a confirmation): Back, the X and Cancelar return to that one. */
@@ -2338,7 +2353,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     let files = [...(ev.target.files || [])].filter((f) => !f.type || f.type.startsWith("image/") || isPdf(f)).slice(0, 6);
     ev.target.value = "";
     if (files.some(isPdf)) files = [files.find(isPdf)];
-    if (!files.length) return;
+    if (!files.length) return this._sobraSai();
     if (this._sheet !== "new") await this._openNew("pick");
     const appending = this._form.step === "review";
     this._setForm({ step: "loading", error: null, loadingText: "Preparando as fotos…", prevStep: appending ? "review" : "pick" });
@@ -2528,6 +2543,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const appending = this._cam.appending;
     const chat = this._cam.chat;
     this._cam = { ...this._cam, used: true };
+    // 1.64.3 (o dono: "acontece a mesma coisa no memória o voltar fecha a tela do novo"): da Nova folha, a entrada da câmera
+    // vira a do passo, e o Voltar volta para as opções
+    if (!chat && !appending && this._sheet === "new" && history.state && history.state.rvCam && !history.state.rvStep) {
+      this._closeCamera(true);
+      this._passoEntra(true);
+      return this._readImages(shots, false);
+    }
     this._closeCamera();
     if (this._popping) await this._popping;
     if (chat) return this._chatAddShots(shots);
@@ -2540,6 +2562,17 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (this._cam && this._cam.chat) {
       this._closeCamera();
       return this._chatAttach("fotos");
+    }
+    // 1.64.3: da Nova folha, a entrada da câmera fica para a escolha da foto (o passo a troca); desistindo, sai (_sobraSai)
+    if (!appending && this._sheet === "new" && history.state && history.state.rvCam && !history.state.rvStep) {
+      this._closeCamera(true);
+      try {
+        history.replaceState({ ...history.state, rvCam: false }, "");
+        this._sobra = true;
+      } catch (e) {
+        /* ignore */
+      }
+      return this._pickFiles("scan");
     }
     this._closeCamera();
     if (appending && this._form) this._setForm({ step: "review" });
@@ -2580,8 +2613,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           ${this._editing != null ? this._renderWriteBar() : this._renderNav(view)}
         </div>
         ${this._renderSheet()} ${this._renderToast()} ${this._renderCamera()}
-        <input id="mm-photos" class="sr" type="file" accept="image/*,application/pdf" ?multiple=${!this._isHaAndroid()} tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} />
-        <input id="mm-scan" class="sr" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} />
+        <input id="mm-photos" class="sr" type="file" accept="image/*,application/pdf" ?multiple=${!this._isHaAndroid()} tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
+        <input id="mm-scan" class="sr" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
         <input id="mm-import" class="sr" type="file" accept=".zip,.json,application/zip,application/x-zip-compressed,application/json" tabindex="-1" aria-hidden="true" @change=${(e) => this._onImportFile(e)} />
       </div>
     `;
