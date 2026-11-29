@@ -98,7 +98,7 @@ const PAGE_IC = { Agora: "clock-3", Blocos: "library", Buscar: "search", Mais: "
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>
   /^Novo|^Nova/.test(title) ? "plus" : /^Folha/.test(title) ? "notebook-text" : /^Alterar/.test(title) ? "pencil" : /^Ajustes/.test(title) ? "sliders-horizontal" :
-  { "Adicionar link": "link", Categoria: "tag", "Colar mensagem": "clipboard-paste", Falar: "mic", "Lendo…": "scan-text", "Revisar folha": "list-checks", "Versões anteriores": "archive-restore" }[title] || "notebook";
+  { "Adicionar link": "link", Categoria: "tag", "Colar mensagem": "clipboard-paste", Falar: "mic", "Lendo…": "scan-text", "Revisar folha": "list-checks", "Versões anteriores": "archive-restore", Backups: "archive" }[title] || "notebook";
 /** The icon of a confirmation (its title and its button), by what the button does. */
 export const confirmIc = (label = "") =>
   /^Apagar/.test(label) ? "trash" : /^Restaurar/.test(label) ? "archive-restore" : /^Importar/.test(label) ? "upload" : "circle-alert";
@@ -1751,7 +1751,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     const d = this._data;
     this._openConfirm({
       title: "Apagar tudo?",
-      text: `Saem ${plural(d.blocks.length, "bloco", "blocos")} e ${plural(d.pages.length, "folha", "folhas")}. Os ajustes continuam e uma cópia fica em Versões anteriores.`,
+      text: `Saem ${plural(d.blocks.length, "bloco", "blocos")} e ${plural(d.pages.length, "folha", "folhas")}. As categorias, os horários e os ajustes ficam, e uma cópia vai para Versões anteriores.`,
       label: "Apagar tudo",
       danger: true,
       run: async () => {
@@ -4213,11 +4213,11 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     <div class="panel" id="organizar">
       ${this._secHead("library", "Blocos")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("tag", "lbl-ic")}Usar categorias</div><div class="hint" style="white-space:normal">${cats ? "A categoria de cada bloco e o filtro em Blocos." : "Desligado."}</div></div>
+        <div class="grow"><div class="label">${icon("tag", "lbl-ic")}Usar categorias</div><div class="hint" style="white-space:normal">A categoria de cada bloco e o filtro em Blocos.</div></div>
         ${this._switch(cats, "Usar categorias", (e) => this._saveSettings({ app: { cats_off: e.target.checked ? null : true } }))}
       </div>
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("users", "lbl-ic")}Controle por pessoa</div><div class="hint" style="white-space:normal">${owners ? "De quem é cada bloco, o Agora de cada pessoa e o filtro De quem." : "Desligado: todo bloco é de todos."}</div></div>
+        <div class="grow"><div class="label">${icon("users", "lbl-ic")}Controle por pessoa</div><div class="hint" style="white-space:normal">De quem é cada bloco, o Agora de cada pessoa e o filtro De quem.</div></div>
         ${this._switch(owners, "Controle por pessoa", (e) => this._saveSettings({ app: { owners_off: e.target.checked ? null : true } }))}
       </div>
     </div>
@@ -4292,13 +4292,13 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       }
     }
     return html`<div class="panel" id="correria">
-      ${this._secHead("zap", "CorrerIA", "O CorrerIA junta os apps da casa no WhatsApp, no Claude e no Gemini.")}
+      ${this._secHead("zap", "CorrerIA", "O CorrerIA junta os apps da casa no WhatsApp e em qualquer IA com MCP.")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("zap", "lbl-ic")}Usar com o CorrerIA</div><div class="hint" style="white-space:normal">${on ? "Ligado: pelo WhatsApp, o Claude e o Gemini leem e mudam os seus blocos." : "Desligado."}</div></div>
+        <div class="grow"><div class="label">${icon("zap", "lbl-ic")}Usar com o CorrerIA</div><div class="hint" style="white-space:normal">Pelo WhatsApp ou por uma IA com MCP, a IA lê e muda os seus blocos.</div></div>
         ${this._switch(on, "Usar com o CorrerIA", (e) => this._saveSettings({ app: { correria: e.target.checked ? true : null } }))}
       </div>
       ${on
-        ? html`<div class="sub-op"><div class="sub-box"><div class="ai-state ${used ? "ok" : "off"} correria-uso"><span class="dot"></span><div>${used ? html`<b>${used}</b>` : html`<b>Ainda não usado</b><span>No app CorrerIA, conecte o WhatsApp, o Claude ou o Gemini.</span>`}</div></div></div></div>`
+        ? html`<div class="sub-op"><div class="sub-box"><div class="ai-state ${used ? "ok" : "off"} correria-uso"><span class="dot"></span><div>${used ? html`<b>${used}</b>` : html`<b>Ainda não usado</b><span>No app CorrerIA, conecte o WhatsApp ou uma IA com MCP.</span>`}</div></div></div></div>`
         : nothing}
     </div>`;
   }
@@ -4309,7 +4309,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     return html`<div class="panel" id="sensor">
       ${this._secHead("activity", "Sensores no Home Assistant", "Para usar em painéis e automações do Home Assistant.")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("activity", "lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">${on ? "Ligado." : "Desligado: nenhum sensor no Home Assistant."}</div></div>
+        <div class="grow"><div class="label">${icon("activity", "lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">Os blocos de agora viram sensores no Home Assistant.</div></div>
         ${this._switch(on, "Criar sensores", (e) => this._saveSettings({ app: { sensor: e.target.checked } }))}
       </div>
       ${on
@@ -4365,7 +4365,6 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
   /** Mais › Configurações › Dados: export, backup, import, versions and start over (like the other apps). */
   _renderDataPanel() {
     const b = this._backups;
-    const size = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
     // 1.53.1 (o PADROES.md, A aba Dados): cada formato com o ícone pequeno antes do nome
     const EXP_IC = { csv: "sheet", json: "braces", zip: "archive" };
     const exp = (fmt, title, text, label) => html`<li>
@@ -4383,18 +4382,11 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       </div>
       <div class="panel">
         ${this._secHead("archive", "Backup na pasta share", html`Cópia completa em <code>share/memoria</code>. Os backups do Home Assistant também incluem o MemorIA.`)}
-        <div class="btn-row sec-actions">
+        <div class="btn-row sec-actions two">
           <button class="btn primary sm" ?disabled=${this._busy === "backup" || (b && b.available === false)} @click=${() => this._createBackup()}>${icon("archive")}${this._busy === "backup" ? "Criando…" : "Criar backup"}</button>
+          <button class="btn outline sm" @click=${() => this._openBackups()}>${icon("archive-restore")}Ver backups</button>
         </div>
         ${b && b.available === false ? html`<p class="data-note">A pasta share não está disponível para o app.</p>` : nothing}
-        ${b && b.backups && b.backups.length
-          ? html`<div class="data-list">
-              ${b.backups.slice(0, 8).map(
-                (x) => html`<div class="data-item"><div><b>${this._dateTime(x.date)}</b><span title=${x.name}>${size(x.size)} · ${x.name}</span></div>
-                  <button class="btn outline sm" @click=${() => this._confirmRestoreBackup(x)}>${icon("archive-restore")}Restaurar</button></div>`,
-              )}
-            </div>`
-          : nothing}
       </div>
       <div class="panel">
         ${this._secHead("upload", "Importar", "Um .zip ou .json exportado pelo MemorIA. Antes, o app guarda uma cópia do que existe hoje.")}
@@ -4408,7 +4400,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
         ${this._secHead("database", "Onde ficam os dados", html`Os blocos, as folhas e os ajustes em <code>/data/memoria.json</code>, no backup do Home Assistant; as versões anteriores em <code>/data/versoes</code>.`)}
       </div>
       <div class="panel">
-        ${this._secHead("trash", "Começar do zero", "Apaga todos os blocos e folhas. Os ajustes continuam. Uma cópia fica em Versões anteriores.")}
+        ${this._secHead("trash", "Começar do zero", "Apaga tudo, menos as configurações: os blocos e as folhas. Ficam as categorias, os horários e os ajustes. Uma cópia fica em Versões anteriores.")}
         <div class="btn-row sec-actions"><button class="btn danger sm" @click=${() => this._confirmErase()}>${icon("trash")}Apagar tudo</button></div>
       </div>
     </div>`;
@@ -4430,7 +4422,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     const on = this._aiOn();
     const head = html`${this._secHead("sparkles", "IA", "Usa a IA configurada no Home Assistant.")}
       <div class="row switch-row ai-switch">
-        <div class="grow"><div class="label">${icon("sparkles", "lbl-ic")}Usar IA</div><div class="hint" style="white-space:normal">${on ? "Ligado." : "Desligado: sem leitura por IA, sem Falar e sem Conversar."}</div></div>
+        <div class="grow"><div class="label">${icon("sparkles", "lbl-ic")}Usar IA</div><div class="hint" style="white-space:normal">Leitura por IA, Conversar e Falar.</div></div>
         ${this._switch(on, "Usar IA", (e) => this._setAiOn(e.target.checked))}
       </div>`;
     if (!on) return html`<div class="panel" id="leitura-ia">${head}</div>`;
@@ -4485,6 +4477,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     else if (this._sheet === "new") body = this._renderNewSheet();
     else if (this._sheet === "confirm") body = this._renderConfirm();
     else if (this._sheet === "versions") body = this._renderVersions();
+    else if (this._sheet === "backups") body = this._renderBackups();
     else if (this._sheet === "bulk") body = this._renderBulkSheet();
     const f = this._form || {};
     const b = this._sheet === "block" || this._sheet === "category" ? { color: f.color } : this._block(f.target || (f.page && this._page(f.page) && this._page(f.page).block));
@@ -4864,6 +4857,33 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     `;
   }
 
+  /** 1.55.0 (PADROES.md: "o restaurar backup deve estar dentro de um botão de backups, igual o ver versões"). */
+  async _openBackups() {
+    this._openSheet("backups", {});
+    await this._loadBackups();
+    if (this._sheet === "backups") this.requestUpdate();
+  }
+
+  _renderBackups() {
+    const b = this._backups;
+    const size = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+    return html`
+      ${this._sheetHead("Backups")}
+      ${!b
+        ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
+        : b.available === false
+          ? html`<div class="imp-error">${icon("circle-alert")}<span>A pasta share não está disponível para o app.</span></div>`
+          : !b.backups || !b.backups.length
+            ? html`<p class="sheet-note top">Ainda não há backups.</p>`
+            : html`<div class="data-list">
+                ${b.backups.slice(0, 10).map(
+                  (x) => html`<div class="data-item"><div><b>${this._dateTime(x.date)}</b><span title=${x.name}>${size(x.size)} · ${x.name}</span></div>
+                    <button class="btn outline sm" @click=${() => this._confirmRestoreBackup(x)}>${icon("archive-restore")}Restaurar</button></div>`,
+                )}
+              </div>`}
+    `;
+  }
+
   _renderVersions() {
     const f = this._form;
     const why = { "antes-de-importar": "antes de importar", "antes-de-restaurar": "antes de restaurar", "antes-de-apagar": "antes de apagar tudo" };
@@ -4892,7 +4912,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       <p class="confirm-text">${f.text}</p>
       <div class="sheet-actions">
         <button class="btn outline" @click=${() => this._sheetBack()}>${icon("x")}Cancelar</button>
-        <button class="btn ${f.danger ? "danger-fill" : "primary"}" @click=${() => f.run()}>${icon(ic)}${f.label}</button>
+        <button class="btn ${f.danger || /^Apagar/.test(f.label) ? "danger" : "primary"}" @click=${() => f.run()}>${icon(ic)}${f.label}</button>
       </div>
     `;
   }

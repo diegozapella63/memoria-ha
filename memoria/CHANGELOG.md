@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.55.0
+
+- **Backup na pasta share**: **Criar backup** e **Ver backups** lado a lado. A lista dos backups abre numa janela, com o **Restaurar** de cada um.
+- **Começar do zero** diz o que faz: apaga tudo, menos as configurações (os blocos e as folhas; as categorias, os horários e os ajustes ficam).
+- Todo botão que apaga é vermelho, também o **Apagar** das confirmações. O **Cancelar** fica com contorno.
+- Embaixo de cada chave, o que o recurso faz, sem o «Ligado» e o «Desligado».
+- O CorrerIA aparece como os apps no WhatsApp e em qualquer IA com MCP, não só no Claude e no Gemini.
+
 ## 1.54.1
 
 - **No Agora do CorrerIA** (1.53.0 ou mais novo), cada bloco do MemorIA tem o ícone do caderno.

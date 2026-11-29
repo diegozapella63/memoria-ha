@@ -76,7 +76,7 @@ with sync_playwright() as p:
         # ---- Usar categorias off
         cats_sw.uncheck()
         pg.wait_for_timeout(400)
-        check(texts(panel.locator(".row .hint"))[0] == "Desligado.", f"{tag}: Usar categorias: Desligado.")
+        check(texts(panel.locator(".row .hint"))[0] == "A categoria de cada bloco e o filtro em Blocos.", f"{tag}: Usar categorias: what it does, without Desligado")
         tab(a, pg, "Mais")
         rows = texts(a.locator(".more-menu .more-row"))
         check(not any(r.startswith("Categorias") for r in rows), f"{tag}: no Categorias in Mais ({rows})")
@@ -98,7 +98,7 @@ with sync_playwright() as p:
         options(a, pg)
         a.locator("#organizar input[aria-label='Controle por pessoa']").uncheck()
         pg.wait_for_timeout(400)
-        check(texts(a.locator("#organizar .row .hint"))[1] == "Desligado: todo bloco é de todos.", f"{tag}: Controle por pessoa: every block is everyone's")
+        check(texts(a.locator("#organizar .row .hint"))[1] == "De quem é cada bloco, o Agora de cada pessoa e o filtro De quem.", f"{tag}: Controle por pessoa: what it does")
         check("Treino" in in_agora(a), f"{tag}: Beto's Treino in Ana's Agora ({in_agora(a)})")
         tab(a, pg, "Blocos")
         check(a.locator(".who-filter").count() == 0, f"{tag}: Blocos without De quem")

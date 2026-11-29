@@ -194,10 +194,10 @@ Junto vem `sensor.memoria_ia_hoje`, com as chamadas de IA do dia (os erros, os t
 
 ## CorrerIA
 
-O **CorrerIA** é outro app da família: o contato da CorrerIA Code no WhatsApp, que também liga o Claude e o Gemini aos apps da casa. Com ele, dá para pedir "o que eu anotei sobre a reforma?", "acrescenta café na lista do Mercado" ou "cria um bloco Receitas na categoria Casa".
+O **CorrerIA** é outro app da família: o contato da CorrerIA Code no WhatsApp, que também liga qualquer IA com MCP aos apps da casa. Com ele, dá para pedir "o que eu anotei sobre a reforma?", "acrescenta café na lista do Mercado" ou "cria um bloco Receitas na categoria Casa".
 
-1. Aqui, em **Mais › Configurações › Integrações › CorrerIA**, ligue **Usar com o CorrerIA**. Vem desligado e não depende do **Usar IA**: quem pensa é a IA do CorrerIA, o Claude ou o Gemini.
-2. No app **CorrerIA**, conecte o WhatsApp, o Claude ou o Gemini (o passo a passo está na documentação dele).
+1. Aqui, em **Mais › Configurações › Integrações › CorrerIA**, ligue **Usar com o CorrerIA**. Vem desligado e não depende do **Usar IA**: quem pensa é a IA do CorrerIA ou a IA conectada a ele.
+2. No app **CorrerIA**, conecte o WhatsApp ou uma IA com MCP (o passo a passo está na documentação dele).
 
 O que eles podem fazer: ver o resumo (os blocos, de quem é cada um, as últimas folhas e o bloco do momento de quem pergunta, como no Agora dela), buscar nas folhas (sem se importar com acentos, também num bloco, numa categoria ou num período), ler um bloco ou uma folha, criar uma folha, acrescentar no fim de uma folha, editar (o texto inteiro, um trecho, os horários ou mover para outro bloco), adicionar um link, arrancar uma folha, criar e ajustar blocos (nome, categoria, de quem é, cor, papel, quando abre sozinho, arquivar e desarquivar), apagar um bloco com as folhas, e criar, mudar (nome e cor) e apagar categorias. Fotos, arquivos, backups e configurações ficam de fora. O que mudar aparece na hora em todos os aparelhos.
 
@@ -234,11 +234,11 @@ A página abre no tema e na cor do app; o PDF e o papel são sempre brancos.
 Em **Mais › Configurações › Dados**:
 
 - **Exportar**: **Tudo (ZIP)** com o `memoria.json`, uma planilha e um arquivo de texto (Markdown) por bloco; **Planilha (CSV)**, que abre no Excel (separado por ponto e vírgula, com a categoria, de quem é e quando foi arquivado cada bloco); e **Dados completos (JSON)**.
-- **Backup na pasta share**: **Criar backup** salva um `.zip` em `share/memoria`, que você acessa pela rede (por exemplo `\\homeassistant.local\share\memoria` com o app Samba). Os backups da pasta aparecem logo abaixo, com **Restaurar**.
+- **Backup na pasta share**: **Criar backup** salva um `.zip` em `share/memoria`, que você acessa pela rede (por exemplo `\\homeassistant.local\share\memoria` com o app Samba). O **Ver backups** abre a lista, com o **Restaurar** de cada um.
 - **Importar**: traz os blocos e folhas de um `.zip` ou `.json` exportado pelo app (também funciona pelo celular).
 - **Versões anteriores**: o app guarda sozinho uma cópia a cada 10 minutos de uso (as 60 mais recentes) em `/data/versoes`. Toque em **Restaurar** para voltar a uma delas.
 - **Onde ficam os dados**: os blocos, as folhas e os ajustes em `/data/memoria.json`, que entra no backup do Home Assistant; as versões em `/data/versoes`.
-- **Começar do zero**: apaga todos os blocos e folhas; os ajustes e as categorias continuam.
+- **Começar do zero**: o **Apagar tudo** apaga tudo, menos as configurações: os blocos e as folhas. As categorias, os horários e os ajustes continuam, e uma cópia vai para **Versões anteriores**.
 
 Antes de importar, restaurar ou começar do zero, o app sempre guarda uma cópia do que existe naquele momento em **Versões anteriores**. Importar e restaurar trocam os blocos (com de quem é cada um e os arquivados), as categorias, as folhas e os períodos do dia; a IA escolhida e o CorrerIA continuam os deste Home Assistant. Um backup de antes da 1.9.0 volta com todos os blocos de **Todos** e nenhum arquivado.
 

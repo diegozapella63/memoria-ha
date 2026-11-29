@@ -150,16 +150,26 @@ with sync_playwright() as p:
             if t == "Dados":  # 1.40.2: as frases comuns como nos outros apps
                 leads = " | ".join(" ".join(x.split()) for x in a.locator("[role=tabpanel] .panel-lead").all_inner_texts())
                 check("Uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero. Ficam as 60 mais recentes." in leads
-                      and "Apaga todos os blocos e folhas. Os ajustes continuam. Uma cópia fica em Versões anteriores." in leads
+                      and "Apaga tudo, menos as configurações: os blocos e as folhas. Ficam as categorias, os horários e os ajustes. Uma cópia fica em Versões anteriores." in leads
                       and "Os backups do Home Assistant também incluem o MemorIA." in leads, f"{tag}: Dados: the common sentences of the family ({leads[:200]})")
+                # 1.55.0 (PADROES.md): Criar backup and Ver backups side by side; the list in the window Backups; Apagar tudo red
+                two = [x.bounding_box() for x in a.locator("#dados .sec-actions.two .btn").all()]
+                check(len(two) == 2 and round(two[0]["y"]) == round(two[1]["y"]) and abs(two[0]["width"] - two[1]["width"]) <= 1, f"{tag}: Criar backup and Ver backups side by side ({two})")
+                check(a.locator("#dados .data-item").count() == 0 and a.locator("#dados .btn.primary").count() == 1, f"{tag}: no list on the screen, one button in the app's color")
+                a.locator("#dados .btn", has_text="Ver backups").click()
+                pg.wait_for_timeout(500)
+                check(a.evaluate("(el) => el._sheet") == "backups" and "Backups" in a.locator(".sheet h3").first.inner_text(), f"{tag}: Ver backups opens the window")
+                pg.go_back()
+                pg.wait_for_timeout(400)
+                check(a.evaluate("(el) => el._sheet") is None, f"{tag}: the Back closes it")
             if t == "Aparência":  # 1.40.1: os textos de cima como nos outros apps
                 leads = [x.strip() for x in a.locator("[role=tabpanel] .panel-lead").all_inner_texts()][:2]
                 check(leads == ["Cada aparelho guarda a sua escolha.", "Vale para todos os aparelhos. Num bloco, vale a cor dele."], f"{tag}: Aparência: the leads of the family ({leads})")
             check(not a.evaluate(OVER), f"{tag}: {t}: nothing past the edge {a.evaluate(OVER)}")
             pg.screenshot(path=str(SHOTS / f"mais-config-{v.split(':')[1]}-{scheme}-{w}.png"))
             if t == "Dados":
-                widths = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('#dados .opts .btn, #dados .sec-actions .btn')].map((b) => Math.round(b.getBoundingClientRect().width))")
-                check(len(widths) == 7 and len(set(widths)) == 1, f"{tag}: Dados: every button the same width ({widths})")
+                widths = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('#dados .opts .btn, #dados .sec-actions:not(.two) .btn')].map((b) => Math.round(b.getBoundingClientRect().width))")
+                check(len(widths) == 6 and len(set(widths)) == 1, f"{tag}: Dados: every button the same width ({widths})")
                 hs = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('#dados .opts .btn, #dados .sec-actions .btn')].map((b) => Math.round(b.getBoundingClientRect().height))")
                 check(min(hs) >= 48 and len(set(hs)) == 1 and (w >= 1000 or widths[0] >= w - 90), f"{tag}: Dados: like the GerencIA, the width of the card on the phone and the same height ({widths[0]}x{hs})")
         # the tab is in the address of the screen: it stays on a reload

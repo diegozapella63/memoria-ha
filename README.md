@@ -47,7 +47,7 @@ A primeira instalação leva alguns minutos, porque o app é montado no próprio
 - **Buscar** em todas as folhas, sem se importar com acentos, com os blocos já na tela: **Selecionar** vários para mudar a categoria e de quem é de uma vez.
 - **Sensor** `sensor.memoria_agora` com o bloco e a folha do momento, para painéis e automações.
 - **No CronologIA**: o trecho de agora e os dois próximos aparecem no Agora do CronologIA (ligue lá, em Integrações).
-- **CorrerIA**: com o app CorrerIA, o WhatsApp, o Claude e o Gemini leem e mudam os blocos (buscar, ler, criar e editar folhas, links, blocos e categorias), e a **Ronda das anotações** de lá passa pelos blocos parados. Ligue em **Mais → Configurações → Integrações**.
+- **CorrerIA**: com o app CorrerIA, o WhatsApp e qualquer IA com MCP leem e mudam os blocos (buscar, ler, criar e editar folhas, links, blocos e categorias), e a **Ronda das anotações** de lá passa pelos blocos parados. Ligue em **Mais → Configurações → Integrações**.
 - **Salvo no Home Assistant**: sincroniza na hora entre aparelhos e entra no backup.
 - **Dados**: exportar (ZIP com um arquivo de texto por bloco, CSV e JSON), backup na pasta `share/memoria`, importar, versões anteriores automáticas e começar do zero.
 - **Mais** em menu, como nos outros apps: **Categorias**, **Relatório de anotações**, **Configurações** em abas (Integrações, Dados, Aparência e Opções) e **Sobre**. Embaixo, **Agora**, **Buscar**, **Adicionar**, **Blocos** e **Mais**; arrastar o dedo para os lados troca de aba.

@@ -1771,10 +1771,11 @@ export const styles = css`
   .btn.outline {
     border: 1.5px solid var(--rv-line-strong);
   }
+  /* PADROES.md: Apagar sempre em vermelho, o contorno e o texto */
   .btn.danger {
     flex: none;
     color: var(--rv-late);
-    border: 1.5px solid var(--rv-line-strong);
+    border: 1.5px solid color-mix(in srgb, var(--rv-late) 55%, transparent);
   }
   .menu-row {
     display: flex;
@@ -2353,6 +2354,20 @@ export const styles = css`
   #dados .sec-actions .btn.danger {
     color: var(--rv-late);
     border-color: color-mix(in srgb, var(--rv-late) 55%, transparent);
+  }
+  /* 1.55.0: Criar backup and Ver backups side by side, the same size */
+  #dados .sec-actions.two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #dados .sec-actions.two .btn {
+    width: auto;
+    min-width: 0;
+  }
+  @media (min-width: 1000px) {
+    #dados .sec-actions.two {
+      grid-template-columns: 250px 250px;
+    }
   }
   .panel code {
     font-size: 13px;
@@ -4434,11 +4449,6 @@ export const notebookStyles = css`
     font-weight: 500;
     opacity: 0.75;
     font-variant-numeric: tabular-nums;
-  }
-  .btn.danger-fill {
-    background: var(--rv-late);
-    color: #fff;
-    font-weight: 600;
   }
   code {
     font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;

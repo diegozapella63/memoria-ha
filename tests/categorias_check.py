@@ -135,7 +135,7 @@ with sync_playwright() as p:
         sheet.locator(".btn.danger").click()
         pg.wait_for_timeout(400)
         pg.screenshot(path=str(SHOTS / f"categoria-apagar-{scheme}-{w}.png"))
-        sheet.locator(".btn.danger-fill").click()
+        sheet.locator(".sheet-actions .btn.danger").click()
         pg.wait_for_timeout(700)
         check(a.evaluate("(el) => el._sheet") is None and "Pessoal" not in texts(a.locator(".cat-row .label")), f"{tag}: Pessoal deleted")
         check(a.evaluate("(el) => el._data.blocks.filter((b) => b.name === 'Treino' || b.name === 'Diário').every((b) => !b.category)"), f"{tag}: its blocks without a category")
