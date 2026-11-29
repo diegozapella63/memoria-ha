@@ -59,15 +59,22 @@ with sync_playwright() as p:
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(500)
 
-        # ---- the quick choice, at the right of the count
-        tog = a.locator(".page .status .view-toggle button")
+        # ---- the quick choice, in the line of the title (1.59.0: "coloca na mesma linha onde tá o título Blocos")
+        tog = a.locator(".page .title-row .view-toggle button")
         check(tog.count() == 2 and [tog.nth(i).get_attribute("aria-label") for i in range(2)] == ["Em blocos", "Em lista"], f"{tag}: Em blocos and Em lista at the top")
         check(tog.nth(0).get_attribute("aria-pressed") == "true" and a.locator(".shelf .cover").count() > 1, f"{tag}: the covers to begin with")
         boxes = [tog.nth(i).bounding_box() for i in range(2)]
-        st = a.locator(".page .status").first.bounding_box()
+        st = a.locator(".page .title-row").first.bounding_box()
+        h1 = a.locator(".page .title-row .page-title").first.bounding_box()
         check(abs(boxes[0]["width"] - boxes[1]["width"]) < 1 and abs(boxes[0]["y"] - boxes[1]["y"]) < 1 and boxes[1]["x"] + boxes[1]["width"] > st["x"] + st["width"] - 6, f"{tag}: the same size, side by side, at the right ({boxes})")
-        st_text = a.locator(".page .status").first.inner_text().strip()
-        check(st_text == f"{len(texts(a.locator('.shelf .cover:not(.add)')))} blocos · 6 folhas", f"{tag}: the count stays (the buttons have no text) ({st_text!r})")
+        check(boxes[0]["y"] < h1["y"] + h1["height"] and boxes[0]["y"] + boxes[0]["height"] > h1["y"], f"{tag}: in the line of the title ({boxes[0]}, {h1})")
+        check(a.locator(".page .status").count() == 0, f"{tag}: no count line under the title")
+        # 1.59.0 (o dono: "criar o campo de buscar na aba blocos"): the field filters the blocks by name
+        a.locator("#busca-blocos").fill("idei")
+        pg.wait_for_timeout(300)
+        check(texts(a.locator(".shelf .cover:not(.add) .sticker b")) == ["Ideias"], f"{tag}: Procurar bloco: Ideias ({texts(a.locator('.shelf .cover:not(.add) .sticker b'))})")
+        a.locator(".busca-x").click()
+        pg.wait_for_timeout(300)
         names = texts(a.locator(".shelf .cover:not(.add) .sticker b"))
 
         # ---- Em lista
@@ -107,8 +114,8 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(400)
-        check(a.locator(".shelf-list").count() == 1, f"{tag}: still in a list after reloading")
-        a.locator(".page .status .view-toggle button").nth(0).click()
+        check(a.locator(".shelf-list").count() >= 1 and a.locator(".shelf .cover").count() == 0, f"{tag}: still in a list after reloading")
+        a.locator(".page .title-row .view-toggle button").nth(0).click()
         pg.wait_for_timeout(300)
         check(a.locator(".shelf .cover").count() > 1 and a.locator(".shelf-list").count() == 0, f"{tag}: Em blocos: the covers again")
         check(not errs, f"{tag}: no page errors {errs}")

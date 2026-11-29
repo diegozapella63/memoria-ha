@@ -79,7 +79,7 @@ with sync_playwright() as p:
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(500)
         check(covers(a) == ["Treino", "Trabalho", "Diário", "Ideias"], f"{tag}: the shelf without Viagem ({covers(a)})")
-        check(a.locator(".page .status").first.inner_text().strip() == "4 blocos · 8 folhas", f"{tag}: the count leaves it out")
+        check(a.locator(".page .status").count() == 0, f"{tag}: 1.59.0: no count line under the title")
         head = a.locator(".arch-head")
         check(head.count() == 1 and " ".join(head.inner_text().split()) == "Arquivados (1)" and head.get_attribute("aria-expanded") == "false", f"{tag}: Arquivados (1), folded")
         check(a.locator(".arch-row").count() == 0, f"{tag}: nothing under it until tapped")

@@ -4611,6 +4611,29 @@ export const notebookStyles = css`
   .nova-fim .btn {
     flex: 1;
   }
+  /* 1.58.1 (o dono: "a borda entre nova categoria e o final do card está muito próxima"): no fim do cartão, o mesmo vão
+     dos lados */
+  .panel > .nova-fim:last-child {
+    margin-bottom: 12px;
+  }
+  /* solto na tela (depois das capas ou dos grupos), o mesmo vão até o cartão seguinte */
+  .page > .nova-fim {
+    margin-bottom: 18px;
+  }
+  /* 1.58.1 (o dono: "a opção de ver em lista ou card, coloca na mesma linha onde tá o título Blocos") */
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .title-row > .page-title {
+    min-width: 0;
+  }
+  .title-row > .view-toggle {
+    flex: none;
+    margin-top: 4px;
+  }
   .btn.sm {
     flex: none;
     min-height: 40px;

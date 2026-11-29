@@ -2610,13 +2610,15 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   /** The top of a screen; up: a screen of Mais, with "‹ Mais" above the title; fit: a name (it shrinks to fit, never broken). */
-  _renderHead(title, status, up = false, fit = false, ic = "", full = false) {
+  _renderHead(title, status, up = false, fit = false, ic = "", full = false, side = nothing) {
     const name = this._userName();
     const st = !this._online ? { text: "Reconectando ao MemorIA…", tone: "off" } : status;
     return html`<header class="brand-head">
       <div class="head-row"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}</div>
       ${up ? html`<button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>` : nothing}
-      <h1 class="page-title ${fit ? "fit-title" : ""}"><span class="mais-ic page-ic" aria-hidden="true">${icon(PAGE_IC[ic || title] || "notebook")}</span>${title}</h1>
+      ${side !== nothing
+        ? html`<div class="title-row"><h1 class="page-title ${fit ? "fit-title" : ""}"><span class="mais-ic page-ic" aria-hidden="true">${icon(PAGE_IC[ic || title] || "notebook")}</span>${title}</h1>${side}</div>`
+        : html`<h1 class="page-title ${fit ? "fit-title" : ""}"><span class="mais-ic page-ic" aria-hidden="true">${icon(PAGE_IC[ic || title] || "notebook")}</span>${title}</h1>`}
       ${st ? html`<p class="status"><span class="dot ${st.tone || ""}" aria-hidden="true"></span><span>${st.text}</span>${st.extra || nothing}</p>` : nothing}
     </header>`;
   }
@@ -3490,18 +3492,20 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const all = this._allBlocks();
     const fcat = this._shelfCat();
     const who = this._shelfWho();
-    const inCat = (b) => this._ofWho(b, who) && (!fcat || (fcat === "sem" ? !this._cat(b.category) : b.category === fcat));
+    // 1.59.0 (o dono: "criar o campo de buscar na aba blocos"): o nome do bloco, a categoria ou de quem é
+    const acha = (b) => this._casa("blocos", b.name, (this._cat(b.category) || {}).name || "", this._owner(b) || "");
+    const inCat = (b) => this._ofWho(b, who) && (!fcat || (fcat === "sem" ? !this._cat(b.category) : b.category === fcat)) && acha(b);
     const blocks = this._blocks().filter(inCat);
     // Arquivados: at the end of the shelf, folded (the last archived first)
     const archived = all.filter((b) => b.archived && inCat(b)).sort((a, b) => b.archived - a.archived);
-    const pages = blocks.reduce((n, b) => n + this._pagesOf(b.id).length, 0);
     const groups = timeline(this._schedule());
     const { cur } = this._slot();
     const ags = this._shelfAgrupar();
     const como = this._shelfComo(ags);
     return html`
       <section class="page">
-        ${this._renderHead("Blocos", { text: `${plural(blocks.length, "bloco", "blocos")} · ${plural(pages, "folha", "folhas")}`, extra: this._renderViewToggle() })}
+        ${this._renderHead("Blocos", null, false, false, "", false, this._renderViewToggle())}
+        ${all.length > 1 ? this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, "Nenhum bloco com isso.") : nothing}
         ${this._whoOn() || (this._catsOn() && this._cats().length) || ags.length > 1
           ? html`<div class="alto-lista">
               ${this._whoOn() || (this._catsOn() && this._cats().length)
@@ -3517,8 +3521,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           : this._renderCovers(blocks)}
         ${archived.length ? this._renderArchived(archived) : nothing}
         ${groups.length
-          ? html`<div class="panel">
-              <div class="overline">Seu dia</div>
+          ? html`<div class="panel seu-dia">
+              ${this._secHead("calendar-clock", "Seu dia")}
               ${groups.map((g) =>
                 g.entries.map((e) => {
                   const eb = this._block(e.block);
@@ -3628,7 +3632,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           ${off ? nothing : list ? this._renderShelfList(g.blocks, false) : this._renderCovers(g.blocks, false)}
         </section>`;
       })}
-      ${list ? this._renderShelfList([], true) : this._renderCovers([], true)}`;
+      ${this._novoBloco()}`;  // 1.59.0 (o dono: "novo bloco fora do padrão"): depois dos grupos, solto, nunca num cartão só dele
+  }
+
+  _novoBloco() {
+    return html`<div class="btn-row nova-fim"><button class="btn outline nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>`;
   }
 
   /** The covers of some blocks (and, with add, Novo bloco at the end: the outline button, like the Nova lista of the ResolvIA). */
@@ -3646,7 +3654,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           </button>`;
         },
       )}
-    </div>${add ? html`<div class="btn-row nova-fim"><button class="btn outline nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>` : nothing}`;
+    </div>${add ? this._novoBloco() : nothing}`;
   }
 
   /** Blocos: the quick choice between the covers and a list, at the right of the count. */
@@ -3675,7 +3683,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           </button>`;
         },
       )}
-      ${add ? html`<div class="btn-row nova-fim"><button class="btn outline nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>` : nothing}
+      ${add ? this._novoBloco() : nothing}
     </div>`;
   }
 
@@ -3866,7 +3874,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       .sort((a, b) => Number(!!a.archived) - Number(!!b.archived));
     return html`
       <section class="page">
-        ${this._renderHead("Buscar", { text: `Em ${plural(pool.length, "folha", "folhas")} · acentos não importam` })}
+        ${this._renderHead("Buscar", null)}
         <label class="search-box">
           ${icon("search")}
           <input type="search" placeholder="Buscar nos blocos" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Buscar" />
@@ -4414,11 +4422,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const cats = this._cats();
     const blocks = this._blocks();
     return html`<section class="page">
-      ${this._renderHead("Categorias", { text: cats.length ? plural(cats.length, "categoria", "categorias") : "Nenhuma categoria ainda" }, true)}
+      ${this._renderHead("Categorias", null, true)}
+      ${cats.length > 1 ? this._buscaCampo("cats", "Procurar categoria", !cats.some((c) => this._casa("cats", c.name))) : nothing}
       <div class="panel cats-panel">
         ${cats.length
           ? html`${repeat(
-                cats,
+                cats.filter((c) => this._casa("cats", c.name)),
                 (c) => c.id,
                 (c) => {
                   const mine = blocks.filter((b) => b.category === c.id);

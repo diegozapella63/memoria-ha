@@ -1,5 +1,15 @@
 # Mudanças
 
+## 1.59.0
+
+- **Mais › Categorias** ganhou o campo **Procurar categoria** no alto, que filtra enquanto você escreve.
+- Saiu a linha embaixo do título no **Buscar** («Em 4 folhas · acentos não importam»), em **Blocos** («1 bloco · 4 folhas») e em **Categorias** («4 categorias»): sobra mais espaço para a lista.
+- Em **Blocos**, a escolha entre capas e lista fica na linha do título.
+- **Blocos** ganhou o campo **Procurar bloco** no alto (pelo nome, pela categoria ou de quem é).
+- **Seu dia**, em Blocos, ganhou o cabeçalho com o ícone, como as outras seções, e fecha num toque.
+- O **Novo bloco** em lista, com os grupos, deixou de ficar num cartão só dele: fica no fim, como nas capas.
+- A **Nova categoria** e o **Novo bloco** ganharam mais espaço até a borda do cartão.
+
 ## 1.58.0
 
 - **Busca rápida**: nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo.

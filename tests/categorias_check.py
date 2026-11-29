@@ -86,6 +86,15 @@ with sync_playwright() as p:
         check(a.locator(".nova-cat").inner_text().strip() == "Nova categoria" and a.locator(".nova-cat").get_attribute("class") == "btn outline nova-cat", f"{tag}: Nova categoria last, the outline button (the ResolvIA model)")
         check(not a.evaluate(OVER), f"{tag}: Categorias: nothing past the edge {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"categorias-{scheme}-{w}.png"))
+        # 1.59.0 (o dono: "ter a busca de categorias aqui"): the field at the top filters the categories
+        a.locator("#busca-cats").fill("trab")
+        pg.wait_for_timeout(300)
+        check(texts(a.locator(".cat-row .grow")) == ["Trabalho 1 bloco: Trabalho"] and a.locator(".page .status").count() == 0, f"{tag}: Procurar categoria: Trabalho ({texts(a.locator('.cat-row .grow'))})")
+        a.locator(".busca-x").click()
+        pg.wait_for_timeout(300)
+        check(len(texts(a.locator(".cat-row .grow"))) == 2, f"{tag}: the X: all of them again")
+        gap = a.evaluate("(el) => { const p = el.renderRoot.querySelector('.cats-panel'), b = p.querySelector('.nova-fim .btn'); return Math.round(p.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom); }")
+        check(gap >= 17, f"{tag}: 1.59.0: room under Nova categoria, as on the sides ({gap})")
 
         # 1.56.0 (PADROES.md: "o Adicionar do meio sabe onde está"): here, the + makes a category
         fab = a.locator("nav .tab.fab")
@@ -195,7 +204,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         covers = texts(a.locator(".cover:not(.add) .sticker b"))
         check(covers == ["Trabalho"], f"{tag}: Trabalho: its blocks ({covers})")
-        check(a.locator(".page .status").first.inner_text().strip() == "1 bloco · 2 folhas", f"{tag}: the count of what is shown")
+        check(a.locator(".page .status").count() == 0, f"{tag}: 1.59.0: no count line under the title")
         check(not a.evaluate(OVER), f"{tag}: Blocos: nothing past the edge {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"blocos-categoria-{scheme}-{w}.png"))
         a.locator(".cat-filter .pick", has_text="Sem categoria").click()

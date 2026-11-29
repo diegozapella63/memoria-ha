@@ -93,7 +93,7 @@ with sync_playwright() as p:
         check(texts(who) == ["Ana", "Beto", "Todos"] and who.nth(0).get_attribute("aria-checked") == "true", f"{tag}: de quem: Ana (first, chosen), Beto, Todos ({texts(who)})")
         stickers = texts(a.locator(".shelf .cover:not(.add) .sticker small"))
         check(stickers == ["2 folhas", "2 folhas · de Ana", "2 folhas"], f"{tag}: Ana's and everyone's, not Beto's Treino ({stickers})")
-        check(a.locator(".page .status").first.inner_text().strip() == "3 blocos · 6 folhas", f"{tag}: the count of the filter")
+        check(a.locator(".page .status").count() == 0, f"{tag}: 1.59.0: no count line under the title")
         # 1.14.0: the buttons of each row at the top the same size (the categories too), filling the row when they fit
         rows = a.evaluate("""(el) => ['.who-filter', '.cat-filter'].map((s) => { const row = el.renderRoot.querySelector(s); if (!row) return null;
           const bs = [...row.querySelectorAll('.pick')].map((b) => b.getBoundingClientRect()); const r = row.getBoundingClientRect();
