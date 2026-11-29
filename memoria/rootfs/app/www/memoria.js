@@ -1234,6 +1234,15 @@ dialog.ss-wrap::backdrop{background:transparent}
   .alto-lista > .filtros > :last-child {
     margin-bottom: 0;
   }
+  .agrupar > .ag-sub {
+    margin: 4px 0 0 28px;
+    color: var(--rv-muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .agrupar > .ag-sub + .seg {
+    margin-bottom: 4px;
+  }
   .seg.agrupar-seg {
     display: grid;
     grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
@@ -2545,30 +2554,6 @@ dialog.ss-wrap::backdrop{background:transparent}
   }
   /* Blocos › Arquivados (N): folded at the end of the shelf, like the inactive lists of the ResolvIA */
   /* Blocos: em blocos ou em lista (1.10.0), at the right of the count */
-  .view-toggle {
-    display: inline-flex;
-    gap: 2px;
-    margin-left: auto;
-    padding: 3px;
-    border-radius: 12px;
-    background: var(--rv-surface-2);
-  }
-  .view-toggle button {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 34px;
-    border-radius: 9px;
-    color: var(--rv-muted);
-  }
-  .view-toggle button .i {
-    width: 19px;
-    height: 19px;
-  }
-  .view-toggle button.on {
-    background: var(--rv-accent);
-    color: var(--rv-on-accent, #fff);
-  }
   .shelf-list {
     padding-top: 2px;
     padding-bottom: 2px;
@@ -4759,10 +4744,6 @@ dialog.ss-wrap::backdrop{background:transparent}
   .title-row > .page-title {
     min-width: 0;
   }
-  .title-row > .view-toggle {
-    flex: none;
-    margin-top: 4px;
-  }
   .btn.sm {
     flex: none;
     min-height: 40px;
@@ -5779,11 +5760,11 @@ ${o.indent}${Zt} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
       ${[...this._whoNames(),"*"].map(a=>{let i=a==="*"?t==="*":t!=="*"&&et(t,a);return c`<button class="pick ${i?"on":""}" role="radio" aria-checked=${i?"true":"false"} @click=${()=>this._setShelfWho(a,e)}>${u(a==="*"?"users":"user-round")}<span>${a==="*"?"Todos":z(a,18)}</span></button>`})}
     </div></div>`:f}_shelfList(){return F.get(ks,"")==="lista"}_setShelfView(t){t!==this._shelfList()&&(this._haptic("light"),F.set(ks,t?"lista":""),this.requestUpdate())}_renderShelf(){let t=this._allBlocks(),e=this._shelfCat(),a=this._shelfWho(),i=m=>this._casa("blocos",m.name,(this._cat(m.category)||{}).name||"",this._owner(m)||""),r=m=>this._ofWho(m,a)&&(!e||(e==="sem"?!this._cat(m.category):m.category===e))&&i(m),o=this._blocks().filter(r),n=t.filter(m=>m.archived&&r(m)).sort((m,v)=>v.archived-m.archived),l=ga(this._schedule()),{cur:h}=this._slot(),d=this._shelfAgrupar(),p=this._shelfComo(d);return c`
       <section class="page">
-        ${this._renderHead("Blocos",null,!1,!1,"",!1,this._renderViewToggle())}
+        ${this._renderHead("Blocos",null)}
         ${t.length>1?this._buscaCampo("blocos","Procurar bloco",!o.length&&!n.length,"Nenhum bloco com isso."):f}
-        ${this._whoOn()||this._catsOn()&&this._cats().length||d.length>1?c`<div class="alto-lista">
+        ${t.length?c`<div class="alto-lista">
               ${this._whoOn()||this._catsOn()&&this._cats().length?this._renderFiltros("blocos-filtros",Qr,this._filtrosVal(a,e)||"Todos os blocos",c`${this._renderWhoChips(a,ya)}${this._renderCatChips(e,Gt)}`):f}
-              ${d.length>1?this._renderAgrupar(d,p):f}
+              ${this._renderAgrupar(d,p)}
             </div>`:f}
         ${p?this._renderShelfGroups(o,p):this._shelfList()?this._renderShelfList(o,!t.length):this._renderCovers(o,!t.length)}
         ${n.length?this._renderArchived(n):f}
@@ -5796,11 +5777,16 @@ ${o.indent}${Zt} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
                   </button>`}))}
             </div>`:f}
       </section>
-    `}_shelfAgrupar(){return[...this._catsOn()&&this._cats().length?[["cat","Categoria","tag"]]:[],...this._whoOn()?[["quem","De quem \xE9","user-round"]]:[],["hora","Hor\xE1rio","clock"],["nenhum","Nenhum","layout-grid"]]}_shelfComo(t=this._shelfAgrupar()){let e=F.get(Ss,"")||"",a=t.some(([i])=>i===e)?e:t[0][0];return a==="nenhum"?"":a}_renderAgrupar(t,e){let a=F.get(As,!1)===!0,i=e||"nenhum",r=(t.find(([n])=>n===i)||t[0])[1],o=n=>{this._haptic("light"),F.set(Ss,n),this.requestUpdate()};return c`<div class="agrupar ${a?"fechado":""}">
-      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${a?"false":"true"} @click=${()=>(F.set(As,!a),this.requestUpdate())}>${u("layers","lbl-ic")}<span>Agrupar por</span>${a?c`<span class="agrupar-val">· ${r}</span>`:f}${u("chevron-down","seta")}</button>
-      ${a?f:c`<div class="seg agrupar-seg" role="radiogroup" aria-labelledby="blocos-agrupar" style="--n:${t.length}">
-            ${t.map(([n,l,h])=>c`<button type="button" class=${i===n?"on":""} role="radio" aria-checked=${i===n?"true":"false"} @click=${()=>o(n)}>${u(h)}<span>${l}</span></button>`)}
-          </div>`}
+    `}_shelfAgrupar(){return[...this._catsOn()&&this._cats().length?[["cat","Categoria","tag"]]:[],...this._whoOn()?[["quem","De quem \xE9","user-round"]]:[],["hora","Hor\xE1rio","clock"],["nenhum","Nenhum","layout-grid"]]}_shelfComo(t=this._shelfAgrupar()){let e=F.get(Ss,"")||"",a=t.some(([i])=>i===e)?e:t[0][0];return a==="nenhum"?"":a}_renderAgrupar(t,e){let a=F.get(As,!1)===!0,i=e||"nenhum",r=t.length>1,o=r?(t.find(([p])=>p===i)||t[0])[1]:"",n=this._shelfList(),l=n?"Lista":"Capas",h=p=>{this._haptic("light"),F.set(Ss,p),this.requestUpdate()},d=[[!1,"Capas","layout-grid"],[!0,"Lista","list"]];return c`<div class="agrupar ${a?"fechado":""}">
+      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${a?"false":"true"} @click=${()=>(F.set(As,!a),this.requestUpdate())}>${u("layers","lbl-ic")}<span>${r?"Agrupar e ver como":"Ver como"}</span>${a?c`<span class="agrupar-val">· ${r?`${o} \xB7 ${l}`:l}</span>`:f}${u("chevron-down","seta")}</button>
+      ${a?f:c`${r?c`<span class="ag-sub" id="blocos-agrupar-t">Agrupar</span>
+                <div class="seg agrupar-seg" role="radiogroup" aria-labelledby="blocos-agrupar-t" style="--n:${t.length}">
+                  ${t.map(([p,m,v])=>c`<button type="button" class=${i===p?"on":""} role="radio" aria-checked=${i===p?"true":"false"} @click=${()=>h(p)}>${u(v)}<span>${m}</span></button>`)}
+                </div>
+                <span class="ag-sub" id="blocos-ver-t">Ver como</span>`:f}
+            <div class="seg agrupar-seg ver-seg" role="radiogroup" aria-labelledby=${r?"blocos-ver-t":"blocos-agrupar"} style="--n:2">
+              ${d.map(([p,m,v])=>c`<button type="button" class=${n===p?"on":""} role="radio" aria-checked=${n===p?"true":"false"} @click=${()=>this._setShelfView(p)}>${u(v)}<span>${m}</span></button>`)}
+            </div>`}
     </div>`}_shelfGroups(t,e){let a=new Map,i=(o,n)=>(a.has(o)?a.get(o):a.set(o,[]).get(o)).push(n),r;if(e==="cat"){for(let o of t)i(this._cat(o.category)?o.category:"",o);r=[...this._cats().map(o=>({k:o.id,nome:o.name,ic:"tag",cor:o.color})),{k:"",nome:"Sem categoria",ic:"tag"}]}else if(e==="quem"){let o=this._whoNames();for(let n of t)i(n.owner?o.find(l=>et(l,n.owner))||Xt(n.owner):"",n);r=[...o.map(n=>({k:n,nome:n,ic:"user-round"})),{k:"",nome:"De todos",ic:"users"}]}else{let o=tt(this._data);for(let n of t){let l=new Set(n.periods||[]);for(let d of[...n.times||[],...this._pagesOf(n.id).flatMap(p=>p.times||[])]){let p=Ot(d);p!=null&&l.add(qt(p,o))}let h=ot.filter(d=>l.has(d.id));h.length||i("",n);for(let d of h)i(d.id,n)}r=[...ot.map(n=>({k:n.id,nome:n.label,ic:n.icon})),{k:"",nome:"Sem hor\xE1rio",ic:"notebook"}]}return r.filter(o=>a.has(o.k)).map(o=>({...o,blocks:a.get(o.k)}))}_renderShelfGroups(t,e){let a=new Set(F.get(Ms,[])||[]),i=this._shelfList(),r=o=>{a.has(o)?a.delete(o):a.add(o),F.set(Ms,[...a]),this.requestUpdate()};return c`${this._shelfGroups(t,e).map(o=>{let n=`${e}:${o.k||"-"}`,l=a.has(n),h=o.cor?wt(j(o.cor)||j("grafite"),this._dark):"";return c`<section class="shelf-grp ${l?"shut":""}" data-grupo=${n}>
           <button type="button" class="grp-h" style=${h} tabindex="-1" aria-expanded=${l?"false":"true"} @click=${()=>r(n)}>
             <span class="tile">${u(o.ic)}</span><b>${o.nome}</b><span class="grp-n">${q(o.blocks.length,"bloco","blocos")}</span>${u("chevron-down","seta")}
@@ -5811,10 +5797,7 @@ ${o.indent}${Zt} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
             <div class="sticker"><b>${a.name}</b><small>${q(i,"folha","folhas")}${this._owner(a)?c` · <span class="owner">de ${z(this._owner(a),16)}</span>`:f}</small></div>
             <div class="when">${r.length?r.map(o=>c`<span>${u(o.icon)}${o.label}</span>`):c`<span>${u("notebook")}Sem horário</span>`}</div>
           </button>`})}
-    </div>${e?this._novoBloco():f}`}_renderViewToggle(){let t=this._shelfList();return c`<span class="view-toggle" role="group" aria-label="Ver os blocos">
-      <button class=${t?"":"on"} aria-pressed=${t?"false":"true"} aria-label="Em blocos" title="Em blocos" @click=${()=>this._setShelfView(!1)}>${u("layout-grid")}</button>
-      <button class=${t?"on":""} aria-pressed=${t?"true":"false"} aria-label="Em lista" title="Em lista" @click=${()=>this._setShelfView(!0)}>${u("list")}</button>
-    </span>`}_renderShelfList(t,e=!0){return!t.length&&!e?f:c`<div class="panel shelf-list">
+    </div>${e?this._novoBloco():f}`}_renderShelfList(t,e=!0){return!t.length&&!e?f:c`<div class="panel shelf-list">
       ${xt(t,a=>a.id,a=>{let i=this._whenParts(a),r=[q(this._pagesOf(a.id).length,"folha","folhas"),this._owner(a)?`de ${this._owner(a)}`:"",i.length?i.map(o=>o.label).join(" \xB7 "):"Sem hor\xE1rio"].filter(Boolean).join(" \xB7 ");return c`<button class="row block-row" style=${this._cv(a)} @click=${()=>this._openPage(a.id)} aria-label="Abrir ${a.name}">
             <span class="tile">${u("notebook")}</span>
             <span class="grow"><span class="label">${a.name}</span><span class="hint">${r}</span></span>

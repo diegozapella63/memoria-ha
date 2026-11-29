@@ -47,10 +47,10 @@ with sync_playwright() as p:
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(500)
         n_blocos = a.locator(".shelf .cover:not(.add)").count()
-        ops = texts(a.locator(".agrupar-seg button"))
+        ops = texts(a.locator(".agrupar-seg:not(.ver-seg) button"))
         # 1.52.0 (PADROES.md): de início, a que mais ajuda (Categoria); o Nenhum por último
         check(ops[0] == "Categoria" and ops[-2] == "Horário" and ops[-1] == "Nenhum", f"{tag}: Categoria (de início)… Horário e Nenhum ({ops})")
-        check(a.locator(".agrupar-seg button.on").inner_text().strip() == "Categoria" and a.locator(".shelf-grp").count() >= 1, f"{tag}: por Categoria de início")
+        check(a.locator(".agrupar-seg:not(.ver-seg) button.on").inner_text().strip() == "Categoria" and a.locator(".shelf-grp").count() >= 1, f"{tag}: por Categoria de início")
         # o Filtros (De quem e a categoria) fecha como os outros, com o que está valendo ao lado
         filt = a.locator("#blocos-filtros")
         check(filt.get_attribute("aria-expanded") == "true" and a.locator(".alto-lista .who-filter").count() == 1, f"{tag}: Blocos › Filtros aberto, com o De quem")
@@ -62,10 +62,10 @@ with sync_playwright() as p:
         check(a.locator(".who-filter").count() == 0 and "·" in filt.inner_text() and abs(gb["y"] - (fb["y"] + fb["height"])) < 1, f"{tag}: fechado, o que vale ao lado, e o Agrupar por logo embaixo, sem vão ({filt.inner_text()!r})")
         filt.click()
         pg.wait_for_timeout(200)
-        boxes = [x.bounding_box() for x in a.locator(".agrupar-seg button").all()]
+        boxes = [x.bounding_box() for x in a.locator(".agrupar-seg:not(.ver-seg) button").all()]
         check(len({round(x["y"]) for x in boxes}) == 1 and max(x["width"] for x in boxes) - min(x["width"] for x in boxes) < 2, f"{tag}: numa linha, do mesmo tamanho")
         # Horário
-        a.locator(".agrupar-seg button", has_text="Horário").click()
+        a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Horário").click()
         pg.wait_for_timeout(300)
         nomes = texts(a.locator(".shelf-grp .grp-h b"))
         check(nomes and all(n in HORAS for n in nomes) and nomes == sorted(nomes, key=HORAS.index), f"{tag}: Horário: na ordem do dia ({nomes})")
@@ -84,7 +84,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         check(a.locator(".sheet").count() == 0, f"{tag}: o Voltar fecha")
         # Categoria: o ícone na cor de cada uma
-        a.locator(".agrupar-seg button", has_text="Categoria").click()
+        a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Categoria").click()
         pg.wait_for_timeout(300)
         check(a.locator('.shelf-grp .grp-h[style*="--c"]').count() >= 1, f"{tag}: Categoria: o ícone na cor da categoria")
         # um grupo fecha pelo título
@@ -93,7 +93,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(200)
         check(g0.locator(".cover").count() == 0 and g0.locator(".grp-h").get_attribute("aria-expanded") == "false", f"{tag}: o grupo fecha pelo título")
         # em lista
-        a.locator(".view-toggle button[aria-label='Em lista']").click()
+        a.locator(".agrupar .ver-seg button", has_text="Lista").click()
         pg.wait_for_timeout(300)
         check(a.locator(".shelf-grp .shelf-list .block-row").count() >= 1 and a.locator(".nova-bloco").count() == 0, f"{tag}: em lista, os grupos com as linhas, sem o Novo bloco")
         check(not pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"), f"{tag}: nada passa da largura")
@@ -101,7 +101,7 @@ with sync_playwright() as p:
         # o bloco fecha pelo título, com o escolhido ao lado; o aparelho lembra
         a.locator(".agrupar-l").click()
         pg.wait_for_timeout(200)
-        check(a.locator(".agrupar-seg").count() == 0 and a.locator(".agrupar-val").inner_text().strip() == "· Categoria", f"{tag}: fechado, o escolhido ao lado")
+        check(a.locator(".agrupar-seg").count() == 0 and a.locator(".agrupar-val").inner_text().strip() == "· Categoria · Lista", f"{tag}: fechado, os dois escolhidos ao lado")
         pg.reload()
         a.locator(".page-title").first.wait_for()
         pg.wait_for_timeout(500)
@@ -109,8 +109,8 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         check(a.locator(".agrupar.fechado").count() == 1 and a.locator(".shelf-grp").count() >= 1 and a.locator(".shelf-grp.shut").count() == 1, f"{tag}: o aparelho lembra a escolha, o bloco e o grupo fechados")
         a.locator(".agrupar-l").click()
-        a.locator(".agrupar-seg button", has_text="Nenhum").click()
-        a.locator(".view-toggle button[aria-label='Em blocos']").click()
+        a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Nenhum").click()
+        a.locator(".agrupar .ver-seg button", has_text="Capas").click()
         pg.wait_for_timeout(300)
         check(a.locator(".shelf-grp").count() == 0 and a.locator(".shelf .cover:not(.add)").count() == n_blocos, f"{tag}: de volta ao Nenhum")
         check(not errs, f"{tag}: sem erros na tela ({errs[:2]})")

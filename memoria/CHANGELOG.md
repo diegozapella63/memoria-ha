@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.62.0
+
+- Em **Blocos**, o **Agrupar por** virou **Agrupar e ver como**: aberto, o Agrupar e, embaixo, o **Ver como** (Capas ou Lista). Os botões que ficavam ao lado do título Blocos saíram. Fechado, os dois escolhidos aparecem ao lado (**Categoria · Lista**).
+
 ## 1.61.2
 
 - A janela **Nova folha** do **+** não tem mais o **Novo bloco**: ela é só para folhas. O bloco novo se cria no **+** da tela **Blocos**.

@@ -3516,14 +3516,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const como = this._shelfComo(ags);
     return html`
       <section class="page">
-        ${this._renderHead("Blocos", null, false, false, "", false, this._renderViewToggle())}
+        ${this._renderHead("Blocos", null)}
         ${all.length > 1 ? this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, "Nenhum bloco com isso.") : nothing}
-        ${this._whoOn() || (this._catsOn() && this._cats().length) || ags.length > 1
+        ${all.length
           ? html`<div class="alto-lista">
               ${this._whoOn() || (this._catsOn() && this._cats().length)
                 ? this._renderFiltros("blocos-filtros", SHELF_FOLD_KEY, this._filtrosVal(who, fcat) || "Todos os blocos", html`${this._renderWhoChips(who, WHO_KEY)}${this._renderCatChips(fcat, SHELF_KEY)}`)
                 : nothing}
-              ${ags.length > 1 ? this._renderAgrupar(ags, como) : nothing}
+              ${this._renderAgrupar(ags, como)}
             </div>`
           : nothing}
         ${como
@@ -3576,22 +3576,36 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   /** The Agrupar por block: the small title that folds it (folded, the choice at its side), the choices in one bar. */
+  /** 1.62.0 (o dono: "chama de agrupar e ver como, e daí coloca o modelo de visualização dentro do grupo que atualmente é
+   *  agrupar"): um bloco só, que fecha como o Filtros; aberto, o Agrupar (com duas escolhas ou mais) e o Ver como (Capas ou
+   *  Lista); fechado, os dois escolhidos ao lado do título. */
   _renderAgrupar(ags, como) {
     const shut = local.get(AGRUPAR_FECHADO_KEY, false) === true;
     const cur = como || "nenhum";
-    const nome = (ags.find(([k]) => k === cur) || ags[0])[1];
+    const agrupa = ags.length > 1;
+    const nome = agrupa ? (ags.find(([k]) => k === cur) || ags[0])[1] : "";
+    const list = this._shelfList();
+    const ver = list ? "Lista" : "Capas";
     const pick = (k) => {
       this._haptic("light");
       local.set(AGRUPAR_KEY, k);
       this.requestUpdate();
     };
+    const verOps = [[false, "Capas", "layout-grid"], [true, "Lista", "list"]];
     return html`<div class="agrupar ${shut ? "fechado" : ""}">
-      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(AGRUPAR_FECHADO_KEY, !shut), this.requestUpdate())}>${icon("layers", "lbl-ic")}<span>Agrupar por</span>${shut ? html`<span class="agrupar-val">· ${nome}</span>` : nothing}${icon("chevron-down", "seta")}</button>
+      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(AGRUPAR_FECHADO_KEY, !shut), this.requestUpdate())}>${icon("layers", "lbl-ic")}<span>${agrupa ? "Agrupar e ver como" : "Ver como"}</span>${shut ? html`<span class="agrupar-val">· ${agrupa ? `${nome} · ${ver}` : ver}</span>` : nothing}${icon("chevron-down", "seta")}</button>
       ${shut
         ? nothing
-        : html`<div class="seg agrupar-seg" role="radiogroup" aria-labelledby="blocos-agrupar" style="--n:${ags.length}">
-            ${ags.map(([k, n, ic]) => html`<button type="button" class=${cur === k ? "on" : ""} role="radio" aria-checked=${cur === k ? "true" : "false"} @click=${() => pick(k)}>${icon(ic)}<span>${n}</span></button>`)}
-          </div>`}
+        : html`${agrupa
+              ? html`<span class="ag-sub" id="blocos-agrupar-t">Agrupar</span>
+                <div class="seg agrupar-seg" role="radiogroup" aria-labelledby="blocos-agrupar-t" style="--n:${ags.length}">
+                  ${ags.map(([k, n, ic]) => html`<button type="button" class=${cur === k ? "on" : ""} role="radio" aria-checked=${cur === k ? "true" : "false"} @click=${() => pick(k)}>${icon(ic)}<span>${n}</span></button>`)}
+                </div>
+                <span class="ag-sub" id="blocos-ver-t">Ver como</span>`
+              : nothing}
+            <div class="seg agrupar-seg ver-seg" role="radiogroup" aria-labelledby=${agrupa ? "blocos-ver-t" : "blocos-agrupar"} style="--n:2">
+              ${verOps.map(([v, n, ic]) => html`<button type="button" class=${list === v ? "on" : ""} role="radio" aria-checked=${list === v ? "true" : "false"} @click=${() => this._setShelfView(v)}>${icon(ic)}<span>${n}</span></button>`)}
+            </div>`}
     </div>`;
   }
 
@@ -3666,15 +3680,6 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         },
       )}
     </div>${add ? this._novoBloco() : nothing}`;
-  }
-
-  /** Blocos: the quick choice between the covers and a list, at the right of the count. */
-  _renderViewToggle() {
-    const list = this._shelfList();
-    return html`<span class="view-toggle" role="group" aria-label="Ver os blocos">
-      <button class=${list ? "" : "on"} aria-pressed=${list ? "false" : "true"} aria-label="Em blocos" title="Em blocos" @click=${() => this._setShelfView(false)}>${icon("layout-grid")}</button>
-      <button class=${list ? "on" : ""} aria-pressed=${list ? "true" : "false"} aria-label="Em lista" title="Em lista" @click=${() => this._setShelfView(true)}>${icon("list")}</button>
-    </span>`;
   }
 
   /** Blocos em lista: one line each (the color, the name, the folhas, whose and when it opens), then Novo bloco. */

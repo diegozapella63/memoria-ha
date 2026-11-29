@@ -59,15 +59,13 @@ with sync_playwright() as p:
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(500)
 
-        # ---- the quick choice, in the line of the title (1.59.0: "coloca na mesma linha onde tá o título Blocos")
-        tog = a.locator(".page .title-row .view-toggle button")
-        check(tog.count() == 2 and [tog.nth(i).get_attribute("aria-label") for i in range(2)] == ["Em blocos", "Em lista"], f"{tag}: Em blocos and Em lista at the top")
-        check(tog.nth(0).get_attribute("aria-pressed") == "true" and a.locator(".shelf .cover").count() > 1, f"{tag}: the covers to begin with")
-        boxes = [tog.nth(i).bounding_box() for i in range(2)]
-        st = a.locator(".page .title-row").first.bounding_box()
-        h1 = a.locator(".page .title-row .page-title").first.bounding_box()
-        check(abs(boxes[0]["width"] - boxes[1]["width"]) < 1 and abs(boxes[0]["y"] - boxes[1]["y"]) < 1 and boxes[1]["x"] + boxes[1]["width"] > st["x"] + st["width"] - 6, f"{tag}: the same size, side by side, at the right ({boxes})")
-        check(boxes[0]["y"] < h1["y"] + h1["height"] and boxes[0]["y"] + boxes[0]["height"] > h1["y"], f"{tag}: in the line of the title ({boxes[0]}, {h1})")
+        # ---- 1.62.0 (o dono: "chama de agrupar e ver como, e daí coloca o modelo de visualização dentro do grupo que
+        # atualmente é agrupar"): Capas ou Lista no bloco Agrupar e ver como, não mais ao lado do título
+        check(a.locator(".page .title-row .view-toggle").count() == 0, f"{tag}: nothing at the side of the title")
+        check(a.locator("#blocos-agrupar span").first.inner_text().strip() in ("Agrupar e ver como", "Ver como"), f"{tag}: the block is Agrupar e ver como")
+        tog = a.locator(".agrupar .ver-seg button")
+        check(tog.count() == 2 and texts(tog) == ["Capas", "Lista"], f"{tag}: Capas and Lista in the block ({texts(tog)})")
+        check(tog.nth(0).get_attribute("aria-checked") == "true" and a.locator(".shelf .cover").count() > 1, f"{tag}: the covers to begin with")
         check(a.locator(".page .status").count() == 0, f"{tag}: no count line under the title")
         # 1.59.0 (o dono: "criar o campo de buscar na aba blocos"): the field filters the blocks by name
         a.locator("#busca-blocos").fill("idei")
@@ -87,8 +85,8 @@ with sync_playwright() as p:
         check(all(" folha" in h for h in hints) and any("Sem horário" in h or ":" in h or "Manhã" in h or "Noite" in h or "Tarde" in h for h in hints), f"{tag}: each with its folhas and when ({hints[:3]})")
         tiles = rows.locator(".tile").evaluate_all("(els) => els.map((e) => getComputedStyle(e).backgroundColor)")
         check(len(set(tiles)) > 1, f"{tag}: each in its color ({tiles[:3]})")
-        check(texts(a.locator(".nova-bloco")) == ["Novo bloco"], f"{tag}: Novo bloco at the end")
-        check(tog.nth(1).get_attribute("aria-pressed") == "true", f"{tag}: Em lista marked")
+        check(a.locator(".nova-bloco").count() == 0, f"{tag}: no Novo bloco at the end (the + of the bar)")
+        check(tog.nth(1).get_attribute("aria-checked") == "true", f"{tag}: Lista marked")
         check(a.evaluate(OVER) == [], f"{tag}: nothing out of the screen {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"vista-{scheme}-{w}-lista.png"))
 
@@ -115,7 +113,7 @@ with sync_playwright() as p:
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(400)
         check(a.locator(".shelf-list").count() >= 1 and a.locator(".shelf .cover").count() == 0, f"{tag}: still in a list after reloading")
-        a.locator(".page .title-row .view-toggle button").nth(0).click()
+        a.locator(".agrupar .ver-seg button").nth(0).click()
         pg.wait_for_timeout(300)
         check(a.locator(".shelf .cover").count() > 1 and a.locator(".shelf-list").count() == 0, f"{tag}: Em blocos: the covers again")
         check(not errs, f"{tag}: no page errors {errs}")

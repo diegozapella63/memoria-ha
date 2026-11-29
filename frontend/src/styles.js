@@ -1135,6 +1135,15 @@ export const styles = css`
   .alto-lista > .filtros > :last-child {
     margin-bottom: 0;
   }
+  .agrupar > .ag-sub {
+    margin: 4px 0 0 28px;
+    color: var(--rv-muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .agrupar > .ag-sub + .seg {
+    margin-bottom: 4px;
+  }
   .seg.agrupar-seg {
     display: grid;
     grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
@@ -2446,30 +2455,6 @@ export const styles = css`
   }
   /* Blocos › Arquivados (N): folded at the end of the shelf, like the inactive lists of the ResolvIA */
   /* Blocos: em blocos ou em lista (1.10.0), at the right of the count */
-  .view-toggle {
-    display: inline-flex;
-    gap: 2px;
-    margin-left: auto;
-    padding: 3px;
-    border-radius: 12px;
-    background: var(--rv-surface-2);
-  }
-  .view-toggle button {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 34px;
-    border-radius: 9px;
-    color: var(--rv-muted);
-  }
-  .view-toggle button .i {
-    width: 19px;
-    height: 19px;
-  }
-  .view-toggle button.on {
-    background: var(--rv-accent);
-    color: var(--rv-on-accent, #fff);
-  }
   .shelf-list {
     padding-top: 2px;
     padding-bottom: 2px;
@@ -4661,10 +4646,6 @@ export const notebookStyles = css`
   }
   .title-row > .page-title {
     min-width: 0;
-  }
-  .title-row > .view-toggle {
-    flex: none;
-    margin-top: 4px;
   }
   .btn.sm {
     flex: none;
