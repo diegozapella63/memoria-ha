@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.68.0
+
+- Com a Conversa larga (um tablet ou uma janela grande), cada botão da barra dela mostra o nome ao lado do ícone: **Anexar**, **Perguntas prontas**, **Falar** e **Enviar**. No celular e na Conversa na lateral do computador, continua só o ícone.
+
 ## 1.67.0
 
 - Na janela da folha (os três pontinhos), o **Salvar**: os horários, o tempo no Agora e o bloco só mudam quando você salva. O **Adicionar link** e o **Copiar texto** ficam em **Opções**, que fecha e abre pelo título. O **Apagar** é o botão pequeno à esquerda do Salvar.
