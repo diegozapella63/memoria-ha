@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.64.0
+
+- No computador, o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre aquela tela numa aba nova, dentro do Home Assistant. O clique comum continua no app.
+
 ## 1.63.0
 
 - No computador, o **Adicionar** fica no alto, à direita, depois do Conversar e do Falar (como no ResolvIA); a barra lateral fica só com as telas e os blocos.

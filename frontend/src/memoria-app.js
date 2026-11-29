@@ -1,5 +1,6 @@
 import { LitElement, html, nothing, repeat, live, unsafeSVG, unsafeCSS } from "../vendor/lit-all.min.js";
 import "./teclas.js"; // 1.61.0: o Tab e as setas no computador (o mesmo arquivo em todos os apps)
+import "./abanova.js"; // a tela numa aba nova pelo botão do meio (o mesmo arquivo em todos os apps)
 import "./dobrartudo.js"; // Abrir tudo e Fechar tudo (o mesmo arquivo em todos os apps)
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
@@ -406,6 +407,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   firstUpdated() {
     window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa", adicionar: ".add-top, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
     window.dobrarTudo.observar(this.renderRoot); // o Abrir tudo e o Fechar tudo
+    window.abaNova.ligar(this.renderRoot); // 1.64.0: a tela numa aba nova pelo botão do meio do mouse
+    this._olharHaPath();
     const foldOf = (e) => {
       const head = e.target.closest && e.target.closest(".panel.dobra > .mais-head");
       return head && !e.target.closest("button, a, input, select, textarea, label") ? head : null;
@@ -2568,13 +2571,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const blocks = this._blocks().filter((b) => this._ofWho(b, who));
     const listed = view.name === "block" && blocks.some((b) => b.id === view.id);
     const cur = view.name === "block" ? (listed ? "" : "shelf") : IN_MORE.includes(view.name) ? "more" : view.name;
-    const item = (name, path, label, ic) => html`<button class="side-link" aria-current=${cur === name ? "page" : "false"} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span></button>`;
+    // 1.64.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
+    const item = (name, path, label, ic) => html`<button class="side-link" data-caminho=${path || "/"} aria-current=${cur === name ? "page" : "false"} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span></button>`;
     return html`<aside class="side" aria-label="Navegação">
       <div class="side-brand">${appIcon()}Memor<span>IA</span></div>
       <div class="side-nav">
         ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Buscar", "search")}
         ${item("shelf", "/blocos", "Blocos", "library")}
-        <button class="side-link" aria-current="false" @click=${() => this._openReport()}>${icon("clipboard-list")}<span>Relatório</span></button>
+        <button class="side-link" data-caminho="/relatorio" aria-current="false" @click=${() => this._openReport()}>${icon("clipboard-list")}<span>Relatório</span></button>
         ${item("more", "/mais", "Mais", "ellipsis")}
       </div>
       ${blocks.length
@@ -2583,7 +2587,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
               ${repeat(
                 blocks,
                 (b) => b.id,
-                (b) => html`<button class="side-list" aria-current=${view.name === "block" && view.id === b.id ? "page" : "false"} style=${this._cv(b)} @click=${() => this._sideOpen(b.id)}>
+                (b) => html`<button class="side-list" data-caminho=${`/bloco/${b.id}`} aria-current=${view.name === "block" && view.id === b.id ? "page" : "false"} style=${this._cv(b)} @click=${() => this._sideOpen(b.id)}>
                   <span class="side-tile">${icon("notebook")}</span><span class="sl-name">${b.name}</span><span class="sl-num">${this._pagesOf(b.id).length || ""}</span>
                 </button>`,
               )}
@@ -2591,6 +2595,32 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         : nothing}
       <div class="side-foot">MemorIA${this._version ? ` ${this._version}` : ""}</div>
     </aside>`;
+  }
+
+  /**
+   * 1.64.0: dentro do Home Assistant, o painel do app (/app/<slug>/<o resto>) passa o resto do endereço por mensagem
+   * (home-assistant/properties), no começo e quando muda: a aba nova do botão do meio do mouse abre a tela dele.
+   */
+  _olharHaPath() {
+    if (window.parent === window) return;
+    let visto = null;
+    window.addEventListener("message", (e) => {
+      if (e.source !== window.parent || !e.data || e.data.type !== "home-assistant/properties") return;
+      const p = String((e.data.route && e.data.route.path) || "").replace(/\/+$/, "");
+      if (p === visto) return;
+      visto = p;
+      if (!p) return;
+      if (p === "/relatorio") return this._openReport();
+      const m = /^\/bloco\/([a-z0-9]+)$/i.exec(p);
+      if (m) return this._sideOpen(m[1]);
+      const ir = p === "/agora" ? "" : /^\/(blocos|buscar|mais|categorias|sobre|config(\/(integracoes|dados|aparencia|opcoes))?)$/.test(p) ? p : null;
+      if (ir !== null && ir !== this._path) this._go(ir);
+    });
+    try {
+      window.parent.postMessage({ type: "home-assistant/subscribe-properties" }, "*");
+    } catch (e) {
+      /* fora do Home Assistant */
+    }
   }
 
   /** A block of the sidebar: its screen (also the one open on the Agora), on the last sheet seen. */
