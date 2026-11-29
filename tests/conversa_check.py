@@ -176,6 +176,18 @@ with sync_playwright() as p:
         pg.wait_for_timeout(900)
         check(sheet.locator(".chat-msg").count() == n0 and a.evaluate("(el) => [el._chatState().rec, el._chatState().busy, el._chatRec]") == [None, False, None], f"{tag}: cancelled: nothing sent, the microphone off")
         check(sheet.locator(".chat-cancel").count() == 0 and sheet.locator(".chat-clip").count() == 1 and sheet.locator(".chat-mic.on").count() == 0, f"{tag}: and the box is back, with the clip and the microphone")
+        # 1.57.1 (the owner: "se cliquei no botão anexos e clico em voltar, ele deve fechar a parte de anexos e não sair da tela";
+        # "se eu clico em voltar enquanto está gravando não deve sair do app, só deve parar de gravar")
+        sheet.locator(".chat-mic").click()
+        pg.wait_for_timeout(1200)
+        pg.go_back()
+        pg.wait_for_timeout(600)
+        check(sheet.locator(".chat-mic.on").count() == 0 and sheet.locator(".chat-clip").count() == 1 and sheet.locator(".chat-msg").count() == n0, f"{tag}: Back while listening: the microphone stops, the Conversa stays")
+        sheet.locator(".chat-clip").click()
+        pg.wait_for_timeout(200)
+        pg.go_back()
+        pg.wait_for_timeout(500)
+        check(sheet.locator(".chat-menu").count() == 0 and sheet.locator(".chat-clip").count() == 1, f"{tag}: Back closes the menu of the clip, the Conversa stays")
         sheet.locator(".chat-clip").click()
         pg.wait_for_timeout(200)
         ops = [t.strip() for t in sheet.locator(".chat-menu .chat-op").all_inner_texts()]
@@ -210,7 +222,8 @@ with sync_playwright() as p:
         check(a.evaluate("(el) => [el._sheet, el._form.step, el._form.rec]") == ["new", "voice", "on"], f"{tag}: Falar opens listening")
         check("Ouvindo" in sheet.locator(".voice-state").inner_text(), f"{tag}: Ouvindo…")
         bw = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.sheet .sheet-actions .btn')].map((x) => Math.round(x.getBoundingClientRect().width))")
-        check(len(bw) == 2 and abs(bw[0] - bw[1]) <= 1, f"{tag}: Cancelar and Pronto the same size ({bw})")
+        # 1.57.1 (the owner: "tirar o botão cancelar dessa parte em todos os apps"): only Pronto; the X and Back close
+        check(len(bw) == 1, f"{tag}: Falar: only Pronto, without Cancelar ({bw})")
         pg.screenshot(path=str(SHOTS / f"falar-{scheme}-{w}.png"))
         sheet.locator(".btn.primary", has_text="Pronto").click()
         pg.wait_for_timeout(2600)

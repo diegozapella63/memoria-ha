@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.57.1
+
+- Gravando, o **Voltar** do celular só para de gravar: a janela continua aberta.
+- Com o menu do clipe aberto na Conversa, o **Voltar** fecha só o menu.
+- O teclado só abre quando você toca num campo. Abrir uma janela, a Conversa ou um formulário não abre mais o teclado sozinho. Para escrever numa folha, toque nela.
+- A janela do **Falar** tem só o **Pronto** embaixo; o X e o Voltar fecham.
+
 ## 1.57.0
 
 - Numa instalação nova, o **Criar sensores** e o **Controle por pessoa** começam desligados. Ligue os dois em **Mais › Configurações** quando quiser. Quem já usava o app continua como estava.

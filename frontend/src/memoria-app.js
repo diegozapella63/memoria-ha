@@ -7,7 +7,7 @@ import { styles, notebookStyles } from "./styles.js";
 import { aboutPage, aboutStyles } from "./about.js";
 import { themePicker, colorPicker, lookStyles, colorOfDay } from "./look.js";
 import { swipeStart, swipeEnd, slideIn } from "./swipe.js";
-import { chatStyles, chatFiles } from "./chat.js";
+import { chatStyles, chatFiles, chatAberto, chatFresh } from "./chat.js";
 import { usagePanel, usageStyles } from "./usage-panel.js";
 import { ChatMixin } from "./chat-panel.js";
 import { appIcon } from "./appicon.js";
@@ -1314,6 +1314,19 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
   }
 
   _onPopState() {
+    // o PADROES.md (o dono: "se eu clico em voltar enquanto está gravando não deve sair do app, só deve parar de gravar"):
+    // com o microfone aberto, o Voltar do celular só para a gravação (o que foi gravado sai) e a janela continua aberta
+    // e com o menu do clipe (ou as perguntas prontas) aberto na Conversa, o Voltar fecha só ele
+    if (this._sheet && (this._rec || this._chatRec || (this._sheet === "chat" && chatAberto())) && !(history.state && history.state.rvSheet)) {
+      const voz = !!this._rec;
+      if (voz) this._stopVoice();
+      if (this._chatRec) this._chatMicCancel();
+      chatFresh();
+      if (voz && this._form && this._form.step === "voice") this._setForm({ rec: "off" });
+      history.pushState({ ...(history.state || {}), rvSheet: true }, "");
+      this.requestUpdate();
+      return;
+    }
     if (this._cam && !(history.state && history.state.rvCam)) this._closeCamera(true);
     // a window opened from another one (a confirmation): Back returns to that one
     if (this._parentSheet && !(history.state && history.state.rvSub)) {
@@ -1538,7 +1551,6 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       </div>
       ${f.error ? html`<div class="imp-error">${icon("circle-alert")}<span>${f.error}</span></div>` : nothing}
       <div class="sheet-actions">
-        <button class="btn outline" @click=${() => (this._stopVoice(), this._closeSheet())}>${icon("x")}Cancelar</button>
         <button class="btn primary" ?disabled=${!on} @click=${() => this._finishVoice()}>${icon("sparkles")}Pronto</button>
       </div>
     `;
@@ -3010,7 +3022,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     // in the Agora, ticking is only for this time of the sheet (the text stays as it is); in Blocos, it writes the box
     const agora = this._view().name === "now";
     const onCheck = agora ? (n) => this._markLine(page, n) : (n) => this._tickLine(page.id, n);
-    return html`<div class="ink ink-view ${hand ? "" : "normal"}" role="textbox" aria-readonly="true" aria-label=${label} tabindex="0" @click=${(e) => this._editFromView(e, page)} @keydown=${(e) => e.key === "Enter" && !e.target.closest("a, .chk") && this._editFromView(e, page)}>${this._inkParts(text, true, onCheck, agora ? this._marksOf(page.id) : null, base, n0)}</div>`;
+    return html`<div class="ink ink-view ${hand ? "" : "normal"}" data-escrever role="textbox" aria-readonly="true" aria-label=${label} tabindex="0" @click=${(e) => this._editFromView(e, page)} @keydown=${(e) => e.key === "Enter" && !e.target.closest("a, .chk") && this._editFromView(e, page)}>${this._inkParts(text, true, onCheck, agora ? this._marksOf(page.id) : null, base, n0)}</div>`;
   }
 
   /** The time of the Agora on screen ("AAAA-MM-DDTHH:MM"): the one holding now, or the next time of one peeked at. */
