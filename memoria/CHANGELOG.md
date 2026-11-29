@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.65.0
+
+- Nas janelas com dois campos ou mais que fecham, o **Abrir tudo** e o **Fechar tudo** ficam logo abaixo do título, à direita, numa linha fina.
+- Nas **Configurações**, o Abrir tudo e o Fechar tudo valem para os cartões de todas as abas, não só os da aba aberta.
+
 ## 1.64.3
 
 - Na **Nova folha**, depois do **Digitalizar com IA**, o Voltar volta para as opções e não fecha mais a janela. Se a câmera não abre e você escolhe uma foto, o mesmo vale; desistindo da escolha, a Nova folha continua aberta.

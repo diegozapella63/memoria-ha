@@ -406,7 +406,16 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   firstUpdated() {
     window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa", adicionar: ".add-top, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
-    window.dobrarTudo.observar(this.renderRoot); // o Abrir tudo e o Fechar tudo
+    // o Abrir tudo e o Fechar tudo; 1.65.0, nas janelas também, numa linha logo depois do título (o dono: "faltou o abrir
+    // tudo e fechar tudo dentro das telas de cadastro")
+    window.dobrarTudo.observar(this.renderRoot, { janelas: [{ janela: ".sheet", cabeca: ".sheet-head", cabecas: ".field > .flabel[aria-expanded]" }] });
+    // 1.65.0 (o dono: "nas telas de configurações o abrir tudo e fechar vale para todas as abas"): por um instante, as
+    // Configurações desenham os cartões de todas as abas, e o Abrir tudo e o Fechar tudo tocam em todos
+    this.renderRoot.addEventListener("dobrartudo-todas", (e) => {
+      this._cfgTodas = !!e.detail.liga;
+      this.requestUpdate();
+      e.detail.espera = this.updateComplete;
+    });
     window.abaNova.ligar(this.renderRoot); // 1.64.0: a tela numa aba nova pelo botão do meio do mouse
     this._olharHaPath();
     const foldOf = (e) => {
@@ -4339,7 +4348,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // no campo, os cartões de todas as abas, um embaixo do outro, sem as abas (o _buscaConfig esconde os que não casam)
     const busca = this._buscando("config");
     // the order of the family: the other apps (none here) › CorrerIA › IA › Falar › Uso da IA › Sensores
-    if (busca)
+    if (busca || this._cfgTodas)
       body = html`${this._renderCorreriaPanel()} ${this._renderAiPanel()} ${this._aiOn() && this.api.memoriaIa ? this._renderMemoriaIa() : nothing} ${this._aiOn() && this.api.voiceStatus ? this._renderVoicePanel() : nothing}
         ${this._aiOn() ? this._renderUsage() : nothing} ${this._renderSensorPanel()} ${this._renderDataPanel()} ${this._renderAppearanceTab()} ${this._renderOptionsTab()}`;
     else if (tab === "integracoes")
@@ -4351,7 +4360,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`
       <section class="page config-page">
         ${this._renderHead("Configurações", null, true)}
-        ${this._buscaCampo("config", "Procurar", false, "", html`<button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".page" hidden></button>`)}<p class="busca-nada" id="config-nada" hidden>Nenhuma configuração com isso.</p>
+        ${this._buscaCampo("config", "Procurar", false, "", html`<button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".page" data-todas hidden></button>`)}<p class="busca-nada" id="config-nada" hidden>Nenhuma configuração com isso.</p>
         ${busca
           ? html`<div class="config-tudo">${body}</div>`
           : html`<div class="tabs-wrap"><div class="seg compact more-tabs" role="tablist" aria-label="Seções de Configurações" @scroll=${() => this._markTabs()}>
