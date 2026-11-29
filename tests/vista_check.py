@@ -80,7 +80,7 @@ with sync_playwright() as p:
         check(all(" folha" in h for h in hints) and any("Sem horário" in h or ":" in h or "Manhã" in h or "Noite" in h or "Tarde" in h for h in hints), f"{tag}: each with its folhas and when ({hints[:3]})")
         tiles = rows.locator(".tile").evaluate_all("(els) => els.map((e) => getComputedStyle(e).backgroundColor)")
         check(len(set(tiles)) > 1, f"{tag}: each in its color ({tiles[:3]})")
-        check(texts(a.locator(".shelf-list .block-row.add")) == ["Novo bloco"], f"{tag}: Novo bloco at the end")
+        check(texts(a.locator(".nova-bloco")) == ["Novo bloco"], f"{tag}: Novo bloco at the end")
         check(tog.nth(1).get_attribute("aria-pressed") == "true", f"{tag}: Em lista marked")
         check(a.evaluate(OVER) == [], f"{tag}: nothing out of the screen {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"vista-{scheme}-{w}-lista.png"))

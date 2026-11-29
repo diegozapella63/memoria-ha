@@ -1,6 +1,8 @@
 import { LitElement, html, nothing, repeat, live, unsafeSVG, unsafeCSS } from "../vendor/lit-all.min.js";
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
+import { BuscaMixin, buscaStyles } from "./busca.js";
+import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { paintFieldVals } from "./campovalor.js";
 import { ensureFonts } from "./fonts.js";
 import { styles, notebookStyles } from "./styles.js";
@@ -131,8 +133,10 @@ const WIDE_MIN = 1100;
 const SPREAD_SIDE_MIN = 1200;
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
+class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement)))) {
   static properties = {
+    _busca: { state: true }, // 1.58.0: a busca rápida ({chave: texto})
+    _sair: { state: true }, // 1.58.0: «Salvar as mudanças?»
     api: { attribute: false },
     env: { attribute: false },
     _data: { state: true },
@@ -160,10 +164,11 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     _correria: { state: true },
   };
 
-  static styles = [styles, notebookStyles, aboutStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles)];
+  static styles = [styles, notebookStyles, aboutStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles)];
 
   constructor() {
     super();
+    this._busca = {};
     this.api = null;
     this.env = null;
     this._data = null;
@@ -423,6 +428,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
 
   updated(changed) {
     this.toggleAttribute("dark", this._dark);
+    this._buscaConfig();
     this._overSync();
     this.toggleAttribute("full", this._fullOn());
     for (const t of this.renderRoot.querySelectorAll("textarea.ink.live")) this._syncMirror(t);
@@ -1173,6 +1179,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
 
   async _go(path, replace = false, extra = null) {
     if (this._sheet) this._closeSheet();
+    this._buscaSaiu(); // 1.58.0: a busca é da tela de onde se saiu
     // Let the sheet's history entry go first, so Back never lands on a stale screen.
     if (this._popping) await this._popping;
     // 1.46.5: saindo do Agora espiando outro horário, a entrada do espiar vira a da tela nova (não sobra no caminho da volta)
@@ -1358,6 +1365,11 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       for (const done of [...(this._popWaiters || [])]) done();
       return;
     }
+    // 1.58.0 (o dono: "se eu altero algo e clico em fechar ou voltar, deve perguntar"): o Voltar numa janela com mudança
+    if (this._sheet && !this._parentSheet && (this._guardaPula || !(history.state && history.state.rvSheet)) && !this._cam && this._guardaPop()) {
+      for (const done of [...(this._popWaiters || [])]) done();
+      return;
+    }
     if (this._cam && !(history.state && history.state.rvCam)) this._closeCamera(true);
     // a window opened from another one (a confirmation): Back returns to that one
     if (this._parentSheet && !(history.state && history.state.rvSub)) {
@@ -1398,6 +1410,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     if (!wasOpen && this._popping) await this._popping;
     this._sheet = sheet;
     this._form = form;
+    this._guardaAbriu(); // 1.58.0: o que era, para perguntar antes de fechar sem salvar
     if (!wasOpen) {
       try {
         history.pushState({ ...(history.state || {}), rvSheet: true }, "");
@@ -1435,7 +1448,12 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
   /** The X, Cancelar, a tap outside and Esc: back to the window under this one, or closed. */
   _sheetBack() {
     if (this._parentSheet && history.state && history.state.rvSub) history.back();
-    else this._closeSheet();
+    else this._fechar(); // 1.58.0: com mudança, a pergunta
+  }
+
+  /** 1.58.0: as janelas com Salvar e o que salva cada uma (o GuardaMixin pergunta antes de fechar sem salvar). */
+  _guardaSalvar(sheet) {
+    return { block: "_saveBlockSheet", category: "_saveCategorySheet", bulk: "_applyBulk" }[sheet] || null;
   }
 
   _openConfirm(form) {
@@ -3613,7 +3631,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       ${list ? this._renderShelfList([], true) : this._renderCovers([], true)}`;
   }
 
-  /** The covers of some blocks (and, with add, Novo bloco at the end). */
+  /** The covers of some blocks (and, with add, Novo bloco at the end: the outline button, like the Nova lista of the ResolvIA). */
   _renderCovers(blocks, add = true) {
     return html`<div class="shelf">
       ${repeat(
@@ -3628,8 +3646,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
           </button>`;
         },
       )}
-      ${add ? html`<button class="cover add" @click=${() => this._openBlockSheet(null)}>${icon("plus")}<span>Novo bloco</span></button>` : nothing}
-    </div>`;
+    </div>${add ? html`<div class="btn-row nova-fim"><button class="btn outline nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>` : nothing}`;
   }
 
   /** Blocos: the quick choice between the covers and a list, at the right of the count. */
@@ -3658,12 +3675,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
           </button>`;
         },
       )}
-      ${add
-        ? html`<button class="row block-row add" @click=${() => this._openBlockSheet(null)}>
-            <span class="tile">${icon("plus")}</span>
-            <span class="grow"><span class="label">Novo bloco</span></span>
-          </button>`
-        : nothing}
+      ${add ? html`<div class="btn-row nova-fim"><button class="btn outline nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>` : nothing}
     </div>`;
   }
 
@@ -4200,23 +4212,41 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       this._go(this._configPath(k), true, history.state && history.state.rvUp ? { rvUp: true } : null);
     };
     let body;
+    // 1.58.0 (o dono: "busca rápida de uma config, vale para todos os apps"; "direto num campo em cima"): com algo escrito
+    // no campo, os cartões de todas as abas, um embaixo do outro, sem as abas (o _buscaConfig esconde os que não casam)
+    const busca = this._buscando("config");
     // the order of the family: the other apps (none here) › CorrerIA › IA › Falar › Uso da IA › Sensores
-    if (tab === "integracoes")
+    if (busca)
+      body = html`${this._renderCorreriaPanel()} ${this._renderAiPanel()} ${this._aiOn() && this.api.memoriaIa ? this._renderMemoriaIa() : nothing} ${this._aiOn() && this.api.voiceStatus ? this._renderVoicePanel() : nothing}
+        ${this._aiOn() ? this._renderUsage() : nothing} ${this._renderSensorPanel()} ${this._renderDataPanel()} ${this._renderAppearanceTab()} ${this._renderOptionsTab()}`;
+    else if (tab === "integracoes")
       body = html`${this._renderCorreriaPanel()} ${this._renderAiPanel()} ${this._aiOn() && this.api.memoriaIa ? this._renderMemoriaIa() : nothing} ${this._aiOn() && this.api.voiceStatus ? this._renderVoicePanel() : nothing}
         ${this._aiOn() ? this._renderUsage() : nothing} ${this._renderSensorPanel()}`;
     else if (tab === "dados") body = this._renderDataPanel();
     else if (tab === "aparencia") body = this._renderAppearanceTab();
     else body = this._renderOptionsTab();
     return html`
-      <section class="page">
+      <section class="page config-page">
         ${this._renderHead("Configurações", null, true)}
-        <div class="tabs-wrap"><div class="seg compact more-tabs" role="tablist" aria-label="Seções de Configurações" @scroll=${() => this._markTabs()}>
+        ${this._buscaCampo("config", "Procurar nas configurações")}<p class="busca-nada" id="config-nada" hidden>Nenhuma configuração com isso.</p>
+        ${busca
+          ? html`<div class="config-tudo">${body}</div>`
+          : html`<div class="tabs-wrap"><div class="seg compact more-tabs" role="tablist" aria-label="Seções de Configurações" @scroll=${() => this._markTabs()}>
           ${tabs.map(([k, label, ic]) => html`<button class=${tab === k ? "on" : ""} role="tab" aria-selected=${tab === k ? "true" : "false"} @click=${() => go(k)}>${icon(ic)}<span>${label}</span></button>`)}
         </div><span class="tabs-fim esq" aria-hidden="true">${icon("chevron-left")}</span><span class="tabs-fim dir" aria-hidden="true">${icon("chevron-right")}</span></div>
-        <div role="tabpanel" aria-label=${tabs.find((t) => t[0] === tab)[1]}>${body}</div>
+        <div role="tabpanel" aria-label=${tabs.find((t) => t[0] === tab)[1]}>${body}</div>`}
         ${this._renderFoot()}
       </section>
     `;
+  }
+
+  /** 1.58.0: a busca nas Configurações esconde os cartões que não casam (e diz quando nenhum casou). */
+  _buscaConfig() {
+    const raiz = this.renderRoot && this.renderRoot.querySelector(".config-page .config-tudo");
+    if (!raiz) return;
+    const algum = this._buscaCartoes(raiz, "config");
+    const nada = this.renderRoot.querySelector("#config-nada");
+    if (nada) nada.hidden = algum || !this._buscando("config");
   }
 
   _switch(on, label, ev) {
@@ -4402,10 +4432,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
                 },
               )}`
           : html`<div class="empty"><div class="em-icon">${icon("tag")}</div><h3>Agrupe os blocos</h3><p>Por exemplo Trabalho, Casa e Estudos. Em Blocos, filtre por categoria.</p></div>`}
-        <button class="row cat-row add" @click=${() => this._openCategorySheet(null)}>
-          <span class="tile" style=${colorVars(this._accent(), this._dark)}>${icon("plus")}</span>
-          <div class="grow"><div class="label">Nova categoria</div></div>
-        </button>
+        <div class="btn-row nova-fim"><button class="btn outline nova-cat" @click=${() => this._openCategorySheet(null)}>${icon("plus")}Nova categoria</button></div>
       </div>
     </section>`;
   }
@@ -4544,6 +4571,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
         <div class="grab"></div>
         ${body}
       </div>
+      ${this._renderSair()}
     `;
   }
 

@@ -273,3 +273,9 @@ Embaixo ficam **Agora**, **Buscar**, **Adicionar** (o do meio), **Blocos** e **M
 ## Sobre
 
 Em **Mais › Sobre**, a última linha do Mais: quem faz o app (**CorrerIA Code**), os outros apps da família, cada um com uma linha e o link para o GitHub, e **Meu GitHub**. O Voltar do celular e o **‹ Mais** voltam para o Mais.
+
+## Busca rápida e mudanças sem salvar
+
+Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Buscar** do app procura nas folhas.
+
+Numa janela com **Salvar** (um bloco, uma categoria, o Alterar vários), se você mudou algo e toca no X, fora da janela ou no Voltar, o app pergunta **Salvar as mudanças?**. **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta, ou o Voltar de novo, continua editando.

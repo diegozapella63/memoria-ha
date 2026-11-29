@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.58.0
+
+- **Busca rápida**: nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo.
+- Mudou algo numa janela com **Salvar** (um bloco, uma categoria, o Alterar vários) e tocou no X, fora da janela ou no Voltar? O app pergunta **Salvar as mudanças?**, com **Descartar** e **Salvar**. Tocar fora da pergunta, ou o Voltar de novo, continua editando.
+- **Nova categoria** e **Novo bloco** são um botão com contorno no fim da lista, como a Nova lista do ResolvIA.
+
 ## 1.57.4
 
 - Na **Memória da IA**, o botão se chama **Adicionar na memória**, com o +, como em todos os apps.

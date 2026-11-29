@@ -189,7 +189,7 @@ with sync_playwright() as p:
         check(a.locator(".cover", has_text="Diário").count() == 1, f"{tag}: Diário still on the shelf")
 
         # ---- a new block is everyone's
-        a.locator(".cover.add").click()
+        a.locator(".nova-bloco").click()
         pg.wait_for_timeout(500)
         check(a.locator(".sheet .owner-pick .pick.on").inner_text().strip() == "Todos", f"{tag}: a new block: Todos")
         pg.go_back()

@@ -81,9 +81,9 @@ with sync_playwright() as p:
         pg.wait_for_timeout(600)
         check(view(a) == "categorias" and a.locator(".page-title").first.inner_text().strip() == "Categorias", f"{tag}: Categorias open")
         check(a.locator(".uplink").inner_text().strip() == "Mais" and a.locator("nav .tab.on").inner_text().strip() == "Mais", f"{tag}: ‹ Mais, Mais lit")
-        cats = texts(a.locator(".cat-row:not(.add) .grow"))
+        cats = texts(a.locator(".cat-row .grow"))
         check(cats == ["Pessoal 2 blocos: Treino, Diário", "Trabalho 1 bloco: Trabalho"], f"{tag}: the categories and their blocks ({cats})")
-        check(a.locator(".cat-row.add").inner_text().strip() == "Nova categoria", f"{tag}: Nova categoria last")
+        check(a.locator(".nova-cat").inner_text().strip() == "Nova categoria" and a.locator(".nova-cat").get_attribute("class") == "btn outline nova-cat", f"{tag}: Nova categoria last, the outline button (the ResolvIA model)")
         check(not a.evaluate(OVER), f"{tag}: Categorias: nothing past the edge {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"categorias-{scheme}-{w}.png"))
 
@@ -98,7 +98,7 @@ with sync_playwright() as p:
         check(a.locator(".sheet").count() == 0 and view(a) == "categorias", f"{tag}: Back closes it, still in Categorias")
 
         # new: an empty name can't be saved; a repeated one is refused
-        a.locator(".cat-row.add").click()
+        a.locator(".nova-cat").click()
         pg.wait_for_timeout(500)
         sheet = a.locator(".sheet")
         check(sheet.locator("h3").inner_text().strip() == "Nova categoria", f"{tag}: the sheet Nova categoria")
@@ -114,7 +114,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(SHOTS / f"categoria-nova-{scheme}-{w}.png"))
         save.click()
         pg.wait_for_timeout(600)
-        check(a.evaluate("(el) => el._sheet") is None and texts(a.locator(".cat-row:not(.add) .label"))[-1] == "Estudos", f"{tag}: Estudos created")
+        check(a.evaluate("(el) => el._sheet") is None and texts(a.locator(".cat-row .label"))[-1] == "Estudos", f"{tag}: Estudos created")
         check(a.evaluate("(el) => el._cats().find((c) => c.name === 'Estudos').color") == "azul", f"{tag}: in Azul")
 
         # rename
@@ -223,7 +223,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         check(a.locator(".cat-filter .pick.on").inner_text().strip() == "Pessoal", f"{tag}: the choice is kept after a reload")
         # a new block from here goes into Pessoal
-        a.locator(".cover.add").click()
+        a.locator(".nova-bloco").click()
         pg.wait_for_timeout(500)
         check(sheet.locator(".cat-pick .pick.on").inner_text().strip() == "Pessoal", f"{tag}: a new block from Pessoal comes in Pessoal")
         pg.go_back()

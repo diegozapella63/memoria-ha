@@ -4603,6 +4603,14 @@ export const notebookStyles = css`
     flex-wrap: wrap;
     gap: 8px;
   }
+  /* 1.58.0 (o PADROES.md, «Nova coisa no fim da lista»; o dono: "gostei do padrão do ResolvIA, considera ele como o
+     padrão"): a Nova categoria e o Novo bloco são o botão com contorno no fim da lista, como a Nova lista do ResolvIA */
+  .nova-fim {
+    margin-top: 12px;
+  }
+  .nova-fim .btn {
+    flex: 1;
+  }
   .btn.sm {
     flex: none;
     min-height: 40px;
