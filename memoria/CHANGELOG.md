@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.61.1
+
+- Em **Blocos**, saiu o botão **Novo bloco** do fim da lista: o **+** da barra de baixo já cria o bloco. Ele só aparece enquanto a casa não tem nenhum bloco.
+
 ## 1.61.0
 
 - A linha embaixo do título das telas saiu. Ficam só o aviso de que a conexão caiu e o Espiando, com o Voltar para agora.

@@ -5785,7 +5785,7 @@ ${o.indent}${Zt} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
               ${this._whoOn()||this._catsOn()&&this._cats().length?this._renderFiltros("blocos-filtros",Qr,this._filtrosVal(a,e)||"Todos os blocos",c`${this._renderWhoChips(a,ya)}${this._renderCatChips(e,Gt)}`):f}
               ${d.length>1?this._renderAgrupar(d,p):f}
             </div>`:f}
-        ${p?this._renderShelfGroups(o,p):this._shelfList()?this._renderShelfList(o):this._renderCovers(o)}
+        ${p?this._renderShelfGroups(o,p):this._shelfList()?this._renderShelfList(o,!t.length):this._renderCovers(o,!t.length)}
         ${n.length?this._renderArchived(n):f}
         ${l.length?c`<div class="panel seu-dia">
               ${this._secHead("calendar-clock","Seu dia")}
@@ -5806,8 +5806,7 @@ ${o.indent}${Zt} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
             <span class="tile">${u(o.ic)}</span><b>${o.nome}</b><span class="grp-n">${q(o.blocks.length,"bloco","blocos")}</span>${u("chevron-down","seta")}
           </button>
           ${l?f:i?this._renderShelfList(o.blocks,!1):this._renderCovers(o.blocks,!1)}
-        </section>`})}
-      ${this._novoBloco()}`}_novoBloco(){return c`<div class="btn-row nova-fim"><button class="btn outline nova-bloco" @click=${()=>this._openBlockSheet(null)}>${u("plus")}Novo bloco</button></div>`}_renderCovers(t,e=!0){return c`<div class="shelf">
+        </section>`})}`}_novoBloco(){return c`<div class="btn-row nova-fim"><button class="btn outline nova-bloco" @click=${()=>this._openBlockSheet(null)}>${u("plus")}Novo bloco</button></div>`}_renderCovers(t,e=!0){return c`<div class="shelf">
       ${xt(t,a=>a.id,a=>{let i=this._pagesOf(a.id).length,r=this._whenParts(a);return c`<button class="cover" style=${this._cv(a)} @click=${()=>this._openPage(a.id)} aria-label="Abrir ${a.name}">
             <div class="sticker"><b>${a.name}</b><small>${q(i,"folha","folhas")}${this._owner(a)?c` · <span class="owner">de ${z(this._owner(a),16)}</span>`:f}</small></div>
             <div class="when">${r.length?r.map(o=>c`<span>${u(o.icon)}${o.label}</span>`):c`<span>${u("notebook")}Sem horário</span>`}</div>

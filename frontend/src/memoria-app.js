@@ -3529,8 +3529,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ${como
           ? this._renderShelfGroups(blocks, como)
           : this._shelfList()
-          ? this._renderShelfList(blocks)
-          : this._renderCovers(blocks)}
+          ? this._renderShelfList(blocks, !all.length)
+          : this._renderCovers(blocks, !all.length)}
         ${archived.length ? this._renderArchived(archived) : nothing}
         ${groups.length
           ? html`<div class="panel seu-dia">
@@ -3643,15 +3643,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           </button>
           ${off ? nothing : list ? this._renderShelfList(g.blocks, false) : this._renderCovers(g.blocks, false)}
         </section>`;
-      })}
-      ${this._novoBloco()}`;  // 1.59.0 (o dono: "novo bloco fora do padrão"): depois dos grupos, solto, nunca num cartão só dele
+      })}`;  // 1.61.1 (o dono: "eliminar o botão de novo bloco ali, já tem o botão padrão lá embaixo"): o + da barra cria
   }
 
   _novoBloco() {
     return html`<div class="btn-row nova-fim"><button class="btn outline nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>`;
   }
 
-  /** The covers of some blocks (and, with add, Novo bloco at the end: the outline button, like the Nova lista of the ResolvIA). */
+  /** The covers of some blocks (and, with add, Novo bloco at the end: only while the house has no block yet; then the + of the bar creates). */
   _renderCovers(blocks, add = true) {
     return html`<div class="shelf">
       ${repeat(

@@ -72,7 +72,7 @@ with sync_playwright() as p:
         conta = [int(t.split()[0]) for t in texts(a.locator(".shelf-grp .grp-n"))]
         capas = [g.locator(".cover").count() for g in a.locator(".shelf-grp").all()]
         check(conta == capas and sum(capas) >= n_blocos, f"{tag}: quantos no título ({conta}), cada bloco em cada período em que abre")
-        check(a.locator(".nova-bloco").count() == 1, f"{tag}: Novo bloco uma vez, no fim")
+        check(a.locator(".nova-bloco").count() == 0, f"{tag}: sem o Novo bloco no fim: o + da barra cria")
         pg.screenshot(path=str(SHOTS / f"agrupar-hora-{scheme}-{w}.png"), full_page=True)
         # 1.56.0 (PADROES.md: "o Adicionar do meio sabe onde está"): em Blocos, o + cria um bloco
         fab = a.locator("nav .tab.fab")
@@ -95,7 +95,7 @@ with sync_playwright() as p:
         # em lista
         a.locator(".view-toggle button[aria-label='Em lista']").click()
         pg.wait_for_timeout(300)
-        check(a.locator(".shelf-grp .shelf-list .block-row").count() >= 1 and a.locator(".nova-bloco").count() == 1, f"{tag}: em lista, os grupos com as linhas e o Novo bloco no fim")
+        check(a.locator(".shelf-grp .shelf-list .block-row").count() >= 1 and a.locator(".nova-bloco").count() == 0, f"{tag}: em lista, os grupos com as linhas, sem o Novo bloco")
         check(not pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"), f"{tag}: nada passa da largura")
         pg.screenshot(path=str(SHOTS / f"agrupar-lista-{scheme}-{w}.png"), full_page=True)
         # o bloco fecha pelo título, com o escolhido ao lado; o aparelho lembra

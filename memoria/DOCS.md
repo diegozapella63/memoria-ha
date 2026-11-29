@@ -70,7 +70,7 @@ No alto do **Agora** aparece primeiro o que vale agora e, em seguida, os dois pr
 
 **Fica no Agora** diz por quanto tempo um horário vale: **Até o próximo** (o padrão: até começar o próximo horário) ou 1, 2, 3, 4, 6 ou 8 horas; em **Outro tempo**, escolha as horas e os minutos (de 5 minutos a 24 horas). Fica nos ajustes do bloco (embaixo de **Quando abrir sozinho**) e no ⋯ de uma folha com horário. Passado esse tempo, o Agora mostra **Nada agora** até o próximo horário, com os próximos no alto para espiar: a janta das 18:00 com 4 horas some às 22:00, em vez de ficar até a manhã.
 
-Nos mesmos ajustes ficam o nome, a **categoria**, **de quem é**, a **cor da capa**, o tipo de **folha** (pautada, quadriculada, pontilhada ou lisa), **Arquivar bloco** e o botão de excluir o bloco (as folhas dele vão junto). Para criar outro, toque em **Novo bloco**, no fim da estante. Cada campo de escolher fecha num toque no título; fechado, o escolhido aparece ao lado (**Folha · Pautado**, **Quando abrir sozinho · Manhã**), e o aparelho lembra o que ficou fechado.
+Nos mesmos ajustes ficam o nome, a **categoria**, **de quem é**, a **cor da capa**, o tipo de **folha** (pautada, quadriculada, pontilhada ou lisa), **Arquivar bloco** e o botão de excluir o bloco (as folhas dele vão junto). Para criar outro, toque no **+** da barra de baixo, na tela **Blocos**. Cada campo de escolher fecha num toque no título; fechado, o escolhido aparece ao lado (**Folha · Pautado**, **Quando abrir sozinho · Manhã**), e o aparelho lembra o que ficou fechado.
 
 ## De quem é
 
@@ -95,7 +95,7 @@ Em **Mais › Categorias**, crie categorias para agrupar os blocos (por exemplo 
 
 Nos ajustes do bloco, escolha **Sem categoria**, uma das categorias ou **Nova** (escreva o nome ali mesmo; ela é criada ao salvar o bloco).
 
-À direita da contagem, a escolha rápida entre ver os blocos **em blocos** (as capas) ou **em lista** (uma linha por bloco: a cor, o nome, as folhas, de quem é e quando abre; **Novo bloco** no fim). A escolha fica guardada no aparelho.
+À direita da contagem, a escolha rápida entre ver os blocos **em blocos** (as capas) ou **em lista** (uma linha por bloco: a cor, o nome, as folhas, de quem é e quando abre). A escolha fica guardada no aparelho.
 
 No alto de **Blocos**, o **Filtros** (De quem e a categoria) fecha e abre num toque no título; fechado, mostra ao lado o que está valendo («Filtros · Ana, Trabalho»). O aparelho lembra. O **Filtros** do **Buscar** é igual.
 
@@ -124,7 +124,7 @@ No botão **Adicionar** (o do meio, embaixo):
 - **Colar mensagem**: cole uma mensagem do WhatsApp, e-mail ou anotação. A IA tira horários, nomes e saudações e deixa como uma anotação limpa. Também dá para usar **Como está**.
 - **Escolher fotos ou PDF**: prints ou fotos da galeria, até 6, ou um PDF (uma ata, um texto): a IA passa o texto para a folha. No app Android do Home Assistant é uma foto por vez (limitação da versão atual do app); use **Mais fotos** na revisão para juntar outras.
 - **Digitalizar com IA**: abre a câmera dentro do MemorIA para fotografar uma anotação em papel, mesmo escrita à mão. Dá para tirar várias páginas e usar a lanterna. Sem https, abre a câmera do próprio celular, uma foto por vez.
-- **Novo bloco**: um caderno novo, com nome, cor, papel e horário (o mesmo do **Novo bloco** da tela **Blocos**).
+- **Novo bloco**: um caderno novo, com nome, cor, papel e horário (o mesmo do **+** da tela **Blocos**).
 
 Na tela **Blocos**, o **+** da barra de baixo é o **Novo bloco**; em **Mais › Categorias**, a **Nova categoria**.
 
