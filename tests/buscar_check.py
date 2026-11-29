@@ -180,15 +180,12 @@ with sync_playwright() as p:
         a.locator(".who-filter .pick", has_text="Ana").click()
         pg.wait_for_timeout(300)
 
-        # ---- Nova (+): Novo bloco
+        # ---- Nova (+): a Nova folha, sem o Novo bloco (1.61.2, o dono: "eliminar novo bloco daqui, aqui se refere a folha")
         a.locator("nav .tab.fab").click()
         sheet.wait_for()
         pg.wait_for_timeout(400)
         opts = [t.split("\n")[0].strip() for t in sheet.locator(".imp-opt b").all_inner_texts()]
-        check(opts[-1] == "Novo bloco", f"{tag}: Nova has Novo bloco ({opts})")
-        sheet.locator("[data-new-block]").click()
-        pg.wait_for_timeout(400)
-        check(sheet.locator("h3").inner_text().strip() == "Novo bloco", f"{tag}: it opens Novo bloco")
+        check("Novo bloco" not in opts and sheet.locator("h3").inner_text().strip() == "Nova folha", f"{tag}: Nova folha, sem o Novo bloco ({opts})")
         pg.go_back()
         pg.wait_for_timeout(400)
         check(a.locator(".sheet").count() == 0, f"{tag}: Back closes it")

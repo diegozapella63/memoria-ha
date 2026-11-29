@@ -26,7 +26,7 @@ Numa tela larga (a partir de 1200 px ao lado da barra lateral, ou de 1100 px na 
 
 ### Modo de ver: Caderno ou Rolar
 
-Em **Mais › Configurações › Opções › Modo de ver**. **Caderno** (de início) mostra uma folha de cada vez, com as argolas e a página que vira. **Rolar** mostra as folhas do bloco uma embaixo da outra, como as páginas de um PDF: a tela rola e a folha aparece inteira, sem rolar por dentro. Toque numa folha para marcar as caixas, abrir os links ou escrever nela; **Folha nova** fica no fim. No Agora, a folha de agora aparece inteira. Vale para a casa toda; a Tela cheia continua um caderno.
+Em **Mais › Configurações › Opções › Modo de ver**. **Caderno** (de início) mostra uma folha de cada vez, com as argolas e a página que vira. **Rolar** mostra as folhas do bloco uma embaixo da outra, como as páginas de um PDF: a tela rola e a folha aparece inteira, sem rolar por dentro. Toque numa folha para marcar as caixas, abrir os links ou escrever nela; o botão **Nova folha** fica no fim. No Agora, a folha de agora aparece inteira. Vale para a casa toda; a Tela cheia continua um caderno.
 
 ### Tela cheia
 
@@ -124,9 +124,7 @@ No botão **Adicionar** (o do meio, embaixo):
 - **Colar mensagem**: cole uma mensagem do WhatsApp, e-mail ou anotação. A IA tira horários, nomes e saudações e deixa como uma anotação limpa. Também dá para usar **Como está**.
 - **Escolher fotos ou PDF**: prints ou fotos da galeria, até 6, ou um PDF (uma ata, um texto): a IA passa o texto para a folha. No app Android do Home Assistant é uma foto por vez (limitação da versão atual do app); use **Mais fotos** na revisão para juntar outras.
 - **Digitalizar com IA**: abre a câmera dentro do MemorIA para fotografar uma anotação em papel, mesmo escrita à mão. Dá para tirar várias páginas e usar a lanterna. Sem https, abre a câmera do próprio celular, uma foto por vez.
-- **Novo bloco**: um caderno novo, com nome, cor, papel e horário (o mesmo do **+** da tela **Blocos**).
-
-Na tela **Blocos**, o **+** da barra de baixo é o **Novo bloco**; em **Mais › Categorias**, a **Nova categoria**.
+Na tela **Blocos**, o **+** da barra de baixo é o **Novo bloco** (um caderno novo, com nome, cor, papel e horário); em **Mais › Categorias**, a **Nova categoria**.
 
 Você revisa e corrige o texto antes de criar a folha.
 

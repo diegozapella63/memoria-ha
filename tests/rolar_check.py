@@ -1,6 +1,6 @@
 # MemorIA 1.43.0: Mais > Configurações > Opções > Modo de ver: Caderno (como sempre) ou Rolar. No Rolar, as folhas do bloco
 # ficam uma embaixo da outra, como páginas (sem as argolas e sem virar), a tela rola e a folha não rola por dentro; um
-# toque numa folha abre essa folha ali mesmo, para ler as caixas e os links ou escrever; no fim, Folha nova. No Agora, a
+# toque numa folha abre essa folha ali mesmo, para ler as caixas e os links ou escrever; no fim, a Nova folha. No Agora, a
 # folha de agora inteira. A Tela cheia continua um caderno. 390 e 320 px, claro e escuro.
 #
 # Usa a prévia (sem servidor): cd frontend && npm run build, depois
@@ -72,7 +72,7 @@ with sync_playwright() as p:
         check(not m["rolaDentro"], f"{w}: nenhuma folha rola por dentro")
         check(m["tela"][0] > m["tela"][1], f"{w}: a tela rola ({m['tela']})")
         check(not m["lado"], f"{w}: nada passa da largura")
-        check(m["nova"] == 1 and a.locator(".roll-new").inner_text().strip() == "Folha nova" and a.locator(".roll-new svg").count() == 1, f"{w}: no fim, Folha nova (com ícone)")
+        check(m["nova"] == 1 and a.locator(".roll-new").inner_text().strip() == "Nova folha" and a.locator(".roll-new svg").count() == 1 and "outline" in a.locator(".roll-new").get_attribute("class"), f"{w}: no fim, a Nova folha (o botão com contorno, com ícone)")
         tops = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.pad .leaf')].map(l => Math.round(l.getBoundingClientRect().top))")
         check(tops[1] > tops[0], f"{w}: a segunda embaixo da primeira ({tops})")
         pg.screenshot(path=str(SHOTS / f"rolar-bloco-{w}.png"))

@@ -5717,7 +5717,7 @@ ${l}`:l,provider:n.provider||null,note:null,error:null})}catch(n){if(!r())return
       </div>`;return c`<div class="pad roll ${t.tall?"tall":""}" style=${this._cv(a)}>
         ${_.map(($,C)=>r&&$.id===r.id?g[0]:w($,t.tall?C:o))}
         ${r?f:g[0]}
-        ${t.tall&&r&&!p?c`<button class="btn ghost roll-new" @click=${()=>this._openPage(a.id,"new")}>${u("plus")}Folha nova</button>`:f}
+        ${t.tall&&r&&!p?c`<button class="btn outline roll-new" @click=${()=>this._openPage(a.id,"new")}>${u("plus")}Nova folha</button>`:f}
       </div>`}return c`
       <div class="pad ${t.tall?"tall":""} ${x?"spread":""}" style=${this._cv(a)} @touchstart=${_=>this._touchStart(_)} @touchend=${_=>this._touchEnd(_)}>
         <div class="pad-cover"></div>
@@ -6285,11 +6285,6 @@ ${o.indent}${Zt} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
                 <span class="imp-tx"><b>Digitalizar com IA</b><small>Fotografe uma anotação em papel</small></span>
                 ${u("chevron-right")}
               </button>`}
-        <button class="imp-opt" data-new-block @click=${()=>this._openBlockSheet(null)}>
-          <span class="imp-ic">${u("notebook")}</span>
-          <span class="imp-tx"><b>Novo bloco</b><small>Um caderno novo, com cor e horário</small></span>
-          ${u("chevron-right")}
-        </button>
       </div>
       ${!e.images&&!e.off?c`<div class="imp-error soft">${u("sparkles")}<span>${e.reason||"Para ler fotos, o Home Assistant precisa de uma integra\xE7\xE3o de IA com tarefa de IA que entenda imagens."}
             <button class="text-btn inline" @click=${()=>this._openAiSettings()}>${u("sparkles")}Ver IA</button></span></div>`:f}

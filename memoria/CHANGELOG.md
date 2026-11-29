@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.61.2
+
+- A janela **Nova folha** do **+** não tem mais o **Novo bloco**: ela é só para folhas. O bloco novo se cria no **+** da tela **Blocos**.
+- No modo **Rolar**, o botão do fim do bloco se chama **Nova folha** e tem o contorno, como os outros botões dos apps.
+
 ## 1.61.1
 
 - Em **Blocos**, saiu o botão **Novo bloco** do fim da lista: o **+** da barra de baixo já cria o bloco. Ele só aparece enquanto a casa não tem nenhum bloco.

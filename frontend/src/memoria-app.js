@@ -2838,7 +2838,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ${all.map((p, i) => (page && p.id === page.id ? leaves[0] : still(p, opts.tall ? i : idx)))}
         ${!page ? leaves[0] : nothing}
         ${opts.tall && page && !readOnly
-          ? html`<button class="btn ghost roll-new" @click=${() => this._openPage(b.id, "new")}>${icon("plus")}Folha nova</button>`
+          ? html`<button class="btn outline roll-new" @click=${() => this._openPage(b.id, "new")}>${icon("plus")}Nova folha</button>`
           : nothing}
       </div>`;
     }
@@ -4946,11 +4946,6 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                 <span class="imp-tx"><b>Digitalizar com IA</b><small>Fotografe uma anotação em papel</small></span>
                 ${icon("chevron-right")}
               </button>`}
-        <button class="imp-opt" data-new-block @click=${() => this._openBlockSheet(null)}>
-          <span class="imp-ic">${icon("notebook")}</span>
-          <span class="imp-tx"><b>Novo bloco</b><small>Um caderno novo, com cor e horário</small></span>
-          ${icon("chevron-right")}
-        </button>
       </div>
       ${!ai.images && !ai.off
         ? html`<div class="imp-error soft">${icon("sparkles")}<span>${ai.reason || "Para ler fotos, o Home Assistant precisa de uma integração de IA com tarefa de IA que entenda imagens."}
