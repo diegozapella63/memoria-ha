@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.62.5
+
+- No computador, nas escolhas em botões (como Prazo, Onde e Cômodo), as setas para cima e para baixo vão para a linha de cima ou de baixo, na mesma coluna. Sem linha ali, vão para o campo de antes ou o seguinte.
+
 ## 1.62.4
 
 - Os **Filtros** de Blocos e do Buscar (De quem e as categorias) descem para a linha de baixo quando não cabem, três por linha no celular, todos do mesmo tamanho. Antes, a linha rolava para o lado e as últimas ficavam escondidas. Um nome comprido termina em «…».
