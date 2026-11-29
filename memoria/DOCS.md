@@ -275,6 +275,8 @@ Em **Mais › Sobre**, a última linha do Mais: quem faz o app (**CorrerIA Code*
 
 ## Busca rápida e mudanças sem salvar
 
+**Abrir tudo e Fechar tudo**: à direita, embaixo do campo de busca das Configurações, um toque fecha todos os cartões abertos (**Fechar tudo**) ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um.
+
 Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Buscar** do app procura nas folhas.
 
 Numa janela com **Salvar** (um bloco, uma categoria, o Alterar vários), se você mudou algo e toca no X, fora da janela ou no Voltar, o app pergunta **Salvar as mudanças?**. **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta, ou o Voltar de novo, continua editando.

@@ -1,5 +1,6 @@
 import { LitElement, html, nothing, repeat, live, unsafeSVG, unsafeCSS } from "../vendor/lit-all.min.js";
 import "./teclas.js"; // 1.61.0: o Tab e as setas no computador (o mesmo arquivo em todos os apps)
+import "./dobrartudo.js"; // Abrir tudo e Fechar tudo (o mesmo arquivo em todos os apps)
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
 import { BuscaMixin, buscaStyles } from "./busca.js";
@@ -403,7 +404,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   firstUpdated() {
-    window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa", adicionar: ".side-add, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
+    window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa", adicionar: ".add-top, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
+    window.dobrarTudo.observar(this.renderRoot); // o Abrir tudo e o Fechar tudo
     const foldOf = (e) => {
       const head = e.target.closest && e.target.closest(".panel.dobra > .mais-head");
       return head && !e.target.closest("button, a, input, select, textarea, label") ? head : null;
@@ -2569,7 +2571,6 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const item = (name, path, label, ic) => html`<button class="side-link" aria-current=${cur === name ? "page" : "false"} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span></button>`;
     return html`<aside class="side" aria-label="Navegação">
       <div class="side-brand">${appIcon()}Memor<span>IA</span></div>
-      <button class="btn primary side-add" aria-label=${this._addLabel(view)} @click=${() => this._addHere(view)}>${icon("plus")}Adicionar</button>
       <div class="side-nav">
         ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Buscar", "search")}
         ${item("shelf", "/blocos", "Blocos", "library")}
@@ -2619,6 +2620,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     `;
   }
 
+  /** 1.63.0 (o dono: "No resolvia em tela grande o adicionar fica no lado direito e no memória no lado esquerdo, deixa do
+   * lado direito também"): no computador, o Adicionar no alto, à direita, depois do Conversar e do Falar (a barra lateral
+   * fica só com as telas e os blocos); no celular, é o + da barra de baixo. */
+  _renderAddTop() {
+    const v = this._view();
+    return html`<button class="btn nova add-top" aria-label=${this._addLabel(v)} @click=${() => this._addHere(v)}>${icon("plus")}Adicionar</button>`;
+  }
+
   /** The top of a screen; up: a screen of Mais, with "‹ Mais" above the title; fit: a name (it shrinks to fit, never broken). */
   _renderHead(title, status, up = false, fit = false, ic = "", full = false, side = nothing) {
     const name = this._userName();
@@ -2626,7 +2635,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // título, só o aviso de que a conexão caiu e o Espiando, que tem o Voltar para agora
     const st = !this._online ? { text: "Reconectando ao MemorIA…", tone: "off" } : status && status.extra ? status : null;
     return html`<header class="brand-head">
-      <div class="head-row"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}</div>
+      <div class="head-row"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}${this._renderAddTop()}</div>
       ${up ? html`<button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>` : nothing}
       ${side !== nothing
         ? html`<div class="title-row"><h1 class="page-title ${fit ? "fit-title" : ""}"><span class="mais-ic page-ic" aria-hidden="true">${icon(PAGE_IC[ic || title] || "notebook")}</span>${title}</h1>${side}</div>`
@@ -2646,7 +2655,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ${first
           ? html`<button class="btn outline" @click=${() => this._pickImport()}>${icon("upload")}Importar backup</button>`
           : html`<button class="btn outline" @click=${() => this._goTab("/blocos")}>${icon("library")}Ver blocos</button>`}
-        <button class="btn primary" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button>
+        <button class="btn nova" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button>
       </div>
     </section>`;
   }
@@ -2838,7 +2847,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ${all.map((p, i) => (page && p.id === page.id ? leaves[0] : still(p, opts.tall ? i : idx)))}
         ${!page ? leaves[0] : nothing}
         ${opts.tall && page && !readOnly
-          ? html`<button class="btn outline roll-new" @click=${() => this._openPage(b.id, "new")}>${icon("plus")}Nova folha</button>`
+          ? html`<button class="btn nova roll-new" @click=${() => this._openPage(b.id, "new")}>${icon("plus")}Nova folha</button>`
           : nothing}
       </div>`;
     }
@@ -3661,7 +3670,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   _novoBloco() {
-    return html`<div class="btn-row nova-fim"><button class="btn outline nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>`;
+    return html`<div class="btn-row nova-fim"><button class="btn nova nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>`;
   }
 
   /** The covers of some blocks (and, with add, Novo bloco at the end: only while the house has no block yet; then the + of the bar creates). */
@@ -3758,7 +3767,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <div class="detail-head">
           <!-- 1.57.2 (PADROES.md, «O alto das telas»): a linha do MemorIA no alto, como nas outras telas; embaixo, o Voltar,
                o nome do bloco e os ajustes -->
-          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderFullBtn()}</div>
+          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderFullBtn()}${this._renderAddTop()}</div>
           <div class="dh-row dh-title-row">
             <button class="icon-btn" @click=${() => this._back()} aria-label="Voltar">${icon("chevron-left")}</button>
           <div class="dh-text">
@@ -3906,13 +3915,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             ? nothing
             : results.length
             ? html`<p class="page-sub" style="margin-top:0">${plural(results.length, "folha encontrada", "folhas encontradas")}</p>
-                <div class="panel">
+                <div class="panel" data-resultados>
                   ${results.map((p) => {
                     const b = this._block(p.block);
                     // links as their names (the search also finds the address)
                     const text = linksToText(p.text);
                     const title = firstLine(text) || "Folha sem título";
-                    return html`<button class="result" style=${this._cv(b)} @click=${() => this._openPage(b.id, p.id)}>
+                    return html`<button class="result" data-resultado style=${this._cv(b)} @click=${() => this._openPage(b.id, p.id)}>
                       <span class="dot"></span>
                       <span class="r-main">
                         <span class="r-title">${this._highlight(clip(title, 70), q)}</span>
@@ -4254,6 +4263,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       <section class="page config-page">
         ${this._renderHead("Configurações", null, true)}
         ${this._buscaCampo("config", "Procurar nas configurações")}<p class="busca-nada" id="config-nada" hidden>Nenhuma configuração com isso.</p>
+        <div class="dobrar-linha"><button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".page" hidden></button></div>
         ${busca
           ? html`<div class="config-tudo">${body}</div>`
           : html`<div class="tabs-wrap"><div class="seg compact more-tabs" role="tablist" aria-label="Seções de Configurações" @scroll=${() => this._markTabs()}>
@@ -4457,7 +4467,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                 },
               )}`
           : html`<div class="empty"><div class="em-icon">${icon("tag")}</div><h3>Agrupe os blocos</h3><p>Por exemplo Trabalho, Casa e Estudos. Em Blocos, filtre por categoria.</p></div>`}
-        ${cats.length ? nothing : html`<div class="btn-row nova-fim"><button class="btn outline nova-cat" @click=${() => this._openCategorySheet(null)}>${icon("plus")}Nova categoria</button></div>`}
+        ${cats.length ? nothing : html`<div class="btn-row nova-fim"><button class="btn nova nova-cat" @click=${() => this._openCategorySheet(null)}>${icon("plus")}Nova categoria</button></div>`}
       </div>
     </section>`;
   }
@@ -4555,7 +4565,6 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
               </select>
             </label>`
         : nothing}
-      <div class="ai-actions"><button class="btn outline" ?disabled=${this._aiChecking} @click=${() => this._refreshAi()}>${icon("rotate-ccw")}Verificar de novo</button></div>
       ${ai.ready && ai.images
         ? nothing
         : html`<div class="steps-box">
@@ -4568,6 +4577,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             </ol>
           </div>`}
       </div></div>
+      ${/* o dono: "Botões devem ter a mesma largura": o Verificar de novo fora do quadro recuado, no fim do cartão, com a mesma largura e o mesmo lado dos outros botões */ ""}
+      <div class="ai-actions"><button class="btn outline" ?disabled=${this._aiChecking} @click=${() => this._refreshAi()}>${icon("rotate-ccw")}Verificar de novo</button></div>
     </div>`;
   }
 

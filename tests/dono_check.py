@@ -190,7 +190,7 @@ with sync_playwright() as p:
 
         # ---- a new block is everyone's
         fab = a.locator("nav .tab.fab")  # 1.61.1: o + da barra (no computador, o Adicionar da lateral) cria o bloco
-        (fab if fab.is_visible() else a.locator(".side-add")).click()
+        (fab if fab.is_visible() else a.locator(".add-top")).click()
         pg.wait_for_timeout(500)
         check(a.locator(".sheet .owner-pick .pick.on").inner_text().strip() == "Todos", f"{tag}: a new block: Todos")
         pg.go_back()

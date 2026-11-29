@@ -20,7 +20,7 @@ PREVIEW = os.environ.get("MEMORIA_PREVIEW_URL") or (REPO / "preview" / "memoria-
 # 1.35.0: com 1000 px ou mais, a barra lateral no lugar da barra de baixo: o que estiver à vista
 TAB = "nav .tab:visible, .side-link:visible"
 TAB_ON = "nav .tab.on:visible, .side-link[aria-current=page]:visible"
-FAB = "nav .tab.fab:visible, .side-add:visible"
+FAB = "nav .tab.fab:visible, .add-top:visible"
 SHOTS = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("MEMORIA_SHOTS", Path(tempfile.gettempdir()) / "memoria-shots"))
 SHOTS.mkdir(parents=True, exist_ok=True)
 VERSION = re.search(r'^version:\s*"?([\d.]+)', (REPO / "memoria" / "config.yaml").read_text(), re.M).group(1)
@@ -119,7 +119,7 @@ with sync_playwright() as p:
         else:
             # 1.35.0: on the computer, the sidebar of the family: Adicionar, then Agora, Buscar, Blocos and Mais (three dots)
             labels = [t.strip() for t in a.locator(".side-link").all_inner_texts()]
-            check(labels == ["Agora", "Buscar", "Blocos", "Mais"] and a.locator(".side-add").inner_text().strip() == "Adicionar", f"{tag}: the sidebar ({labels})")
+            check(labels == ["Agora", "Buscar", "Blocos", "Mais"] and a.locator(".add-top").inner_text().strip() == "Adicionar", f"{tag}: the sidebar ({labels})")
             check(a.locator(".side-link").last.locator("svg circle").count() == 3, f"{tag}: Mais with three dots")
         tabs = [t.strip() for t in a.locator(".more-tabs button").all_inner_texts()]
         check(tabs == ["Integrações", "Dados", "Aparência", "Opções"], f"{tag}: the four tabs ({tabs})")

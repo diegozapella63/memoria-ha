@@ -15,7 +15,7 @@ PREVIEW = os.environ.get("MEMORIA_PREVIEW_URL") or (REPO / "preview" / "memoria-
 # 1.35.0: com 1000 px ou mais, a barra lateral no lugar da barra de baixo: o que estiver à vista
 TAB = "nav .tab:visible, .side-link:visible"
 TAB_ON = "nav .tab.on:visible, .side-link[aria-current=page]:visible"
-FAB = "nav .tab.fab:visible, .side-add:visible"
+FAB = "nav .tab.fab:visible, .add-top:visible"
 SHOTS = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("MEMORIA_SHOTS", Path(tempfile.gettempdir()) / "memoria-shots"))
 SHOTS.mkdir(parents=True, exist_ok=True)
 

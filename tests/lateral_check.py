@@ -81,8 +81,10 @@ with sync_playwright() as p:
         shelf = a.evaluate("(el) => el._blocks().filter((b) => el._ofWho(b, el._shelfWho())).map((b) => b.name)")
         check(names == shelf and len(names) >= 2, f"{tag}: os blocos em uso, na ordem ({names})")
         check(a.locator(".side-foot").inner_text().startswith("MemorIA "), f"{tag}: a versão embaixo")
-        add = a.evaluate(BOX, ".side-add")
-        check(add[2] == 243 and add[3] - add[1] == 50, f"{tag}: o Adicionar na largura da lateral, com 50 ({add})")
+        # 1.63.0 (o dono: "deixa do lado direito também"): o Adicionar no alto, à direita, como no ResolvIA
+        check(a.locator(".side .side-add").count() == 0, f"{tag}: sem o Adicionar na lateral")
+        add = a.evaluate(BOX, ".add-top")
+        check(add[0] > 900 and add[3] - add[1] == 44, f"{tag}: o Adicionar no alto, à direita ({add})")
         check(not a.evaluate(SEEN, ".eyebrow .brand") and "olá" in a.locator(".eyebrow").first.inner_text().lower(), f"{tag}: no alto, só o Olá")
         pg.screenshot(path=str(SHOTS / f"lateral-agora-{scheme}.png"))
 
@@ -111,7 +113,7 @@ with sync_playwright() as p:
         check(a.evaluate(CUR) == ["Mais"], f"{tag}: nas Configurações, Mais marcado")
 
         # ---- Adicionar: a janela no meio do resto da tela
-        a.locator(".side-add").click()
+        a.locator(".add-top").click()
         pg.wait_for_timeout(600)
         sh = a.evaluate(BOX, ".sheet")
         check(sh[0] > 272 and sh[3] < H - 20 and sh[1] > 20, f"{tag}: a janela no meio, fora da lateral ({sh})")
