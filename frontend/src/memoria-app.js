@@ -3689,12 +3689,11 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
     return html`
       <section class="page">
         <div class="detail-head">
-          <div class="dh-row">
+          <!-- 1.57.2 (PADROES.md, «O alto das telas»): a linha do MemorIA no alto, como nas outras telas; embaixo, o Voltar,
+               o nome do bloco e os ajustes -->
+          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderFullBtn()}</div>
+          <div class="dh-row dh-title-row">
             <button class="icon-btn" @click=${() => this._back()} aria-label="Voltar">${icon("chevron-left")}</button>
-            <span class="grow"></span>
-            ${this._renderChatBtn()}${this._renderMicBtn()}${this._renderFullBtn()}
-            <button class="icon-btn" @click=${() => this._openBlockSheet(b)} aria-label="Ajustes do bloco">${icon("sliders-horizontal")}</button>
-          </div>
           <div class="dh-text">
             ${(() => {
               // 1.42.0: só o que a tela não diz em outro lugar: a categoria e de quem é (quantas folhas há está no canto da
@@ -3703,6 +3702,8 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
               return over ? html`<div class="overline">${over}</div>` : nothing;
             })()}
             <h1 class="display fit-title">${b.name}</h1>
+          </div>
+            <button class="icon-btn" @click=${() => this._openBlockSheet(b)} aria-label="Ajustes do bloco">${icon("sliders-horizontal")}</button>
           </div>
         </div>
         ${b.archived
@@ -4355,8 +4356,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       ${this._renderHead("Categorias", { text: cats.length ? plural(cats.length, "categoria", "categorias") : "Nenhuma categoria ainda" }, true)}
       <div class="panel cats-panel">
         ${cats.length
-          ? html`<p class="panel-lead">Toque numa categoria para mudar o nome ou a cor.</p>
-              ${repeat(
+          ? html`${repeat(
                 cats,
                 (c) => c.id,
                 (c) => {
@@ -4399,9 +4399,9 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
       <div class="panel">
         ${this._secHead("download", "Exportar")}
         <ul class="opts">
-          ${exp("zip", "Tudo (ZIP)", "Um arquivo de texto por bloco, a planilha e os dados completos.", "Baixar ZIP")}
           ${exp("csv", "Planilha (CSV)", "Abre no Excel e no Google Planilhas, com uma folha por linha.", "Baixar CSV")}
           ${exp("json", "Dados completos (JSON)", "Todos os campos, para backup ou para outro sistema.", "Baixar JSON")}
+          ${exp("zip", "Tudo (ZIP)", "Um arquivo de texto por bloco, a planilha e os dados completos.", "Baixar ZIP")}
         </ul>
       </div>
       <div class="panel">

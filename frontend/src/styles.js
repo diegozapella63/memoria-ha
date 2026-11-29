@@ -570,6 +570,16 @@ export const styles = css`
     min-width: 0;
     padding: 2px 8px 0 14px;
   }
+  .detail-head .dh-brand {
+    margin: 0 8px 4px 12px;
+  }
+  .detail-head .dh-title-row {
+    align-items: flex-start;
+  }
+  .detail-head .dh-title-row .dh-text {
+    flex: 1;
+    padding: 4px 4px 0 2px;
+  }
   .detail-head h1 {
     font-size: clamp(34px, 9vw, 46px);
     overflow-wrap: normal;
@@ -3796,7 +3806,8 @@ export const notebookStyles = css`
   }
   /* 1.30.0: Tela cheia (telas largas): só o caderno. Somem a linha dos botões e a de quando abre sozinho; a barra de
      baixo fica escondida, com uma faixa fina à vista, e aparece com o mouse nela */
-  :host([full]) .detail-head .dh-row,
+  :host([full]) .detail-head .dh-brand,
+  :host([full]) .detail-head .dh-row > .icon-btn,
   :host([full]) .brand-head .head-row,
   :host([full]) .when-line,
   :host([full]) .arch-card {

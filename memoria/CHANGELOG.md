@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.57.2
+
+- A tela de um bloco ganhou o alto das outras telas: a linha do MemorIA com o Conversar e o Falar; embaixo, o Voltar, o nome do bloco e os ajustes.
+- Na Memória da IA, o botão de apagar uma frase ficou vermelho, como todo botão que apaga.
+- Em **Exportar**, a ordem dos outros apps: Planilha (CSV), Dados completos (JSON) e Tudo (ZIP).
+- **Mais › Categorias** sem a frase que explicava o toque.
+
 ## 1.57.1
 
 - Gravando, o **Voltar** do celular só para de gravar: a janela continua aberta.
