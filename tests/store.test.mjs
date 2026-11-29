@@ -23,6 +23,20 @@ test("a new store starts with the two sample blocks", () => {
   store.flush();
 });
 
+test("1.57.0 (PADROES.md: De início, o básico): a new install starts with the sensor and the Controle por pessoa off; one from before keeps them on", () => {
+  const { dir, store } = fresh();
+  assert.equal(store.data.app.sensor, false);
+  assert.equal(store.data.app.owners_off, true, "and the Controle por pessoa off, like the De quem é of the ResolvIA");
+  store.flush();
+  const raw = JSON.parse(fs.readFileSync(path.join(dir, "memoria.json"), "utf8"));
+  delete raw.app.sensor; // a house from before, that never touched the switches
+  delete raw.app.owners_off;
+  fs.writeFileSync(path.join(dir, "memoria.json"), JSON.stringify(raw));
+  const again = new Store(dir, log);
+  assert.equal(again.data.app.sensor, undefined, "stays as it was (on)");
+  assert.equal(again.data.app.owners_off, undefined);
+});
+
 test("Cor do dia: on unless turned off; choosing a color turns it off; null turns it back on", () => {
   const { store } = fresh();
   assert.equal(store.data.app.accent_daily, undefined);

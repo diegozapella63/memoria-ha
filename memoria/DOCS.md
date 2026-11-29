@@ -79,7 +79,7 @@ O app sabe quem está usando pelo login do Home Assistant: a pessoa ligada àque
 No alto da tela **Blocos**, **De quem**: você (os seus blocos e os de **Todos**, como começa), cada pessoa da casa (os dela e os de todos) ou **Todos**, no fim, à direita (todos os blocos, de todo mundo, com "de Ana" na etiqueta da capa). A escolha fica guardada no aparelho, e a tela do bloco também diz de quem é. Se o Home Assistant não responder, dá para escrever o nome da pessoa.
 
 
-Sem usar o controle por pessoa, desligue **Controle por pessoa** em **Mais › Configurações › Opções**: some o **De quem é** dos blocos e o filtro **De quem**, e todo bloco abre no **Agora** de todos. Ligado de novo, cada bloco volta a ser de quem era.
+Numa instalação nova, o **Controle por pessoa** começa desligado: ligue em **Mais › Configurações › Opções** para dizer de quem é cada bloco. Sem usar o controle por pessoa, desligue **Controle por pessoa** em **Mais › Configurações › Opções**: some o **De quem é** dos blocos e o filtro **De quem**, e todo bloco abre no **Agora** de todos. Ligado de novo, cada bloco volta a ser de quem era.
 
 ## Arquivar um bloco
 
@@ -192,7 +192,7 @@ content: >
   {{ state_attr('sensor.memoria_agora', 'texto') }}
 ```
 
-Junto vem `sensor.memoria_ia_hoje`, com as chamadas de IA do dia (os erros, os tokens estimados e os tipos nos atributos). Os dois saem com **Criar sensores** desligado, em **Mais › Configurações › Integrações › Sensores no Home Assistant** (ligado, a lista dos sensores fica embaixo da chave).
+Junto vem `sensor.memoria_ia_hoje`, com as chamadas de IA do dia (os erros, os tokens estimados e os tipos nos atributos). Numa instalação nova, o **Criar sensores** começa desligado. Os dois saem com **Criar sensores** desligado, em **Mais › Configurações › Integrações › Sensores no Home Assistant** (ligado, a lista dos sensores fica embaixo da chave).
 
 ## CorrerIA
 

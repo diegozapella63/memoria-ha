@@ -230,6 +230,10 @@ export class Store {
     for (const b of this.data.blocks) fix(b, "color", "lilas");
     for (const c of this.data.categories) fix(c, "color", "grafite");
     fix(this.data.app, "accent", undefined);
+    // 1.57.0 (o PADROES.md: "De início, o básico"; os sensores começam desligados): numa instalação nova, o sensor do
+    // trecho de agora e o Controle por pessoa (como o De quem é do ResolvIA) começam desligados; uma casa que já usava
+    // (sem a chave gravada) fica como estava, com os dois ligados
+    if (first) Object.assign(this.data.app, { sensor: false, owners_off: true });
     if (first || moved) this.save();
   }
 

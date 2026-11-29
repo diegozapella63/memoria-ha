@@ -62,7 +62,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(900)
 
         # ---- the two buttons at the top right, on every screen
-        both = ["Conversar com a IA", "Falar: criar uma folha falando"]
+        both = ["Conversar com a IA", "Falar: adicionar folha falando"]
         for tab, name in (("Agora", "now"), ("Blocos", "shelf"), ("Buscar", "search"), ("Mais", "more")):
             a.locator("nav .tab", has_text=tab).click()
             pg.wait_for_timeout(400)

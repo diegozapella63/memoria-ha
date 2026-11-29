@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.57.0
+
+- Numa instalação nova, o **Criar sensores** e o **Controle por pessoa** começam desligados. Ligue os dois em **Mais › Configurações** quando quiser. Quem já usava o app continua como estava.
+- O botão do microfone no alto se chama **Falar: adicionar folha falando**, como nos outros apps.
+
 ## 1.56.0
 
 - O **+** da barra de baixo sabe onde está: na tela **Blocos**, cria um bloco (**Novo bloco**); em **Mais › Categorias**, uma categoria (**Nova categoria**). Nas outras telas, continua o **Adicionar**.

@@ -1463,7 +1463,7 @@ class MemoriaApp extends MemoriaIaMixin(ChatMixin(LitElement)) {
   /** Falar, at the top right of the screens: say a sheet; the AI organizes it and you review. */
   _renderMicBtn() {
     if (!this._aiOn() || !this._voice || !this._voice.ready) return nothing;
-    return html`<button class="mic-top" aria-label="Falar: criar uma folha falando" title="Falar" @click=${() => this._openNew("voice")}>${icon("mic")}</button>`;
+    return html`<button class="mic-top" aria-label="Falar: adicionar folha falando" title="Falar" @click=${() => this._openNew("voice")}>${icon("mic")}</button>`;
   }
 
   async _startVoice() {

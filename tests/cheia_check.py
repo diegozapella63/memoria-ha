@@ -54,7 +54,7 @@ with sync_playwright() as p:
 
         # ---- o botão, ao lado do Conversar e do Falar
         row = [x.get_attribute("aria-label") for x in a.locator(".dh-row button").all()]
-        check(row == ["Voltar", "Conversar com a IA", "Falar: criar uma folha falando", "Tela cheia", "Ajustes do bloco"], f"{tag}: Tela cheia ao lado do Conversar e do Falar ({row})")
+        check(row == ["Voltar", "Conversar com a IA", "Falar: adicionar folha falando", "Tela cheia", "Ajustes do bloco"], f"{tag}: Tela cheia ao lado do Conversar e do Falar ({row})")
         before = a.evaluate(LEAF)
         btn.click()
         pg.wait_for_timeout(500)
