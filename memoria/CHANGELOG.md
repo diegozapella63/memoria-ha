@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.70.2
+
+- No computador, a barra de rolagem ficou fina e discreta, sem as setas, na cor do tema.
+
 ## 1.70.1
 
 - **Blocos** e **Buscar**: no computador, os blocos de cada grupo em duas colunas, sem linhas entre eles. Cada grupo volta a ocupar a largura toda.

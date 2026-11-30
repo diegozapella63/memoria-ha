@@ -118,6 +118,36 @@ export const styles = css`
     white-space: nowrap;
   }
 
+  /* 1.70.2 (o dono: "esses scrolls dos apps são muito feios, não tem como melhorar?"; o PADROES.md, «Rolagem fina»): no
+     computador (o mouse), toda rolagem fina, sem as setas, a barra na cor do texto bem clara e o fundo transparente; no
+     celular, a do aparelho. Nada de scrollbar-width fora do @supports: no Chrome, ele passa por cima destas e as setas
+     voltam. O que rola sem barra de propósito (as abas, a linha do dia) continua sem ela. */
+  @media (hover: hover) and (pointer: fine) {
+    *::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    *::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, currentColor 22%, transparent);
+      border: 3px solid transparent;
+      border-radius: 99px;
+      background-clip: padding-box;
+    }
+    *::-webkit-scrollbar-button {
+      display: none;
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, currentColor 25%, transparent) transparent;
+      }
+    }
+  }
+
   /* ---------- shell ---------- */
   .root {
     display: contents;
@@ -1641,7 +1671,6 @@ export const styles = css`
       overflow-y: auto;
       border-right: 1px solid var(--rv-line);
       background: var(--rv-bg);
-      scrollbar-width: thin;
     }
     /* a barra de baixo sai (a de escrever fica) */
     :host(:not([full])) nav:not(.write) {
