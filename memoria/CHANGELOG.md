@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.69.0
+
+- **Barra lateral** (no computador): o **Procurar** dos blocos fica sempre à vista, também com um bloco só. Ele acha o bloco pelo nome e pelo que está escrito nas folhas.
+- **Buscar**: o **Abrir tudo** e o **Fechar tudo** dos grupos ficam na linha da contagem, ao lado do **Selecionar**.
+
 ## 1.68.1
 
 - **Buscar** e **Blocos**: o **Abrir tudo** e o **Fechar tudo** aparecem também com um grupo só. Antes, só com dois ou mais.

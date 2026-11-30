@@ -188,7 +188,13 @@ with sync_playwright() as p:
             a.locator(".panel.alto-lista .agrupar-seg button", has_text="De quem é").click()
             pg.wait_for_timeout(300)
             check(a.locator(".shelf-grp .search-blocks .block-row").count() >= 1, f"{tag}: agrupado por De quem é, cada grupo num cartão")
-            check(a.locator(".busca-linha > .dobrar-tudo").is_visible(), f"{tag}: o Abrir tudo e o Fechar tudo ao lado da busca, à vista também com um grupo só (1.68.1)")
+            # 1.69.0 (o dono: "o fechar tudo deve ficar na mesma linha do selecionar ali, igual os outros apps")
+            check(a.locator(".sel-head > .dobrar-tudo").is_visible() and a.locator(".busca-linha > .dobrar-tudo").count() == 0,
+                  f"{tag}: o Abrir tudo e o Fechar tudo na linha da contagem, à vista também com um grupo só (1.68.1)")
+            sel = a.locator(".sel-head > [data-sel-start]")
+            if sel.count():
+                d, s = a.locator(".sel-head > .dobrar-tudo").bounding_box(), sel.bounding_box()
+                check(d["x"] + d["width"] <= s["x"] and s["x"] - (d["x"] + d["width"]) < 40, f"{tag}: colado à esquerda do Selecionar ({d}, {s})")
             a.locator(".panel.alto-lista .agrupar-seg button", has_text="Nenhum").click()
             pg.wait_for_timeout(300)
 

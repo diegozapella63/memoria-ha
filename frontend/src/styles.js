@@ -2649,6 +2649,11 @@ export const styles = css`
   .sel-head .icon-btn {
     margin-left: -8px;
   }
+  /* 1.69.0: o Abrir tudo e o Fechar tudo dos grupos, colado à esquerda do Selecionar */
+  .sel-head > .dobrar-tudo {
+    flex: none;
+    margin-right: 8px;
+  }
   .search-blocks {
     margin-bottom: 16px;
   }

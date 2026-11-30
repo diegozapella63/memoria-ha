@@ -80,6 +80,11 @@ with sync_playwright() as p:
         names = [x.strip() for x in a.locator(".side-list .sl-name").all_inner_texts()]
         shelf = a.evaluate("(el) => el._blocks().filter((b) => el._ofWho(b, el._shelfWho())).map((b) => b.name)")
         check(names == shelf and len(names) >= 2, f"{tag}: os blocos em uso, na ordem ({names})")
+        # 1.69.0 (o dono: "opção de busca aqui, sempre visivel para buscar o conteudo de dentro dos blocos"): o Procurar à
+        # vista também com um bloco só (o Blocos de uma pessoa só mostra um), e ele acha pelo que está escrito nas folhas
+        check(a.locator(".side-busca input").is_visible(), f"{tag}: o Procurar na lateral")
+        src = (Path(__file__).resolve().parent.parent / "frontend" / "src" / "memoria-app.js").read_text(encoding="utf-8")
+        check("${blocks.length > 1\n" not in src and '<label class="side-busca">' in src, f"{tag}: o Procurar sem depender de dois blocos")
         check(a.locator(".side-foot").inner_text().startswith("MemorIA "), f"{tag}: a versão embaixo")
         # 1.63.0 (o dono: "deixa do lado direito também"): o Adicionar no alto, à direita, como no ResolvIA
         check(a.locator(".side .side-add").count() == 0, f"{tag}: sem o Adicionar na lateral")

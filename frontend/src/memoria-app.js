@@ -2693,9 +2693,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       </div>
       ${blocks.length
         ? html`<div class="side-h"><span>Blocos</span><small>${blocks.length}</small></div>
-            ${blocks.length > 1
-              ? html`<label class="side-busca">${icon("search")}<input type="search" placeholder="Procurar" aria-label="Procurar nos blocos" .value=${this._sideQ || ""} @input=${(e) => (this._sideQ = e.target.value)} /></label>`
-              : nothing}
+            ${/* 1.69.0 (o dono, com o print da lateral com um bloco só: "opção de busca aqui, sempre visivel para buscar o
+               conteudo de dentro dos blocos"): o Procurar à vista com qualquer número de blocos */ nothing}
+            <label class="side-busca">${icon("search")}<input type="search" placeholder="Procurar" aria-label="Procurar nos blocos" .value=${this._sideQ || ""} @input=${(e) => (this._sideQ = e.target.value)} /></label>
             <div class="side-lists">
               ${sideShown.length ? nothing : html`<p class="side-vazio">Nenhum bloco com isso.</p>`}
               ${repeat(
@@ -4073,7 +4073,6 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             <input type="search" placeholder="Buscar nos blocos" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Buscar" />
             ${this._query ? html`<button class="icon-btn" style="width:40px;height:40px" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
           </label>
-          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>
         </div>
         ${this._renderSearchFilters(who, withArch, blocks.length ? this._renderBuscaAgrupar(ags, como) : nothing)}
         ${blocks.length ? this._renderSearchBlocks(blocks, q, como) : nothing}
@@ -4168,6 +4167,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         </div>`
       : html`<div class="sel-head">
           <span class="sel-n">${plural(blocks.length, "bloco", "blocos")}</span>
+          ${/* 1.69.0 (o dono, com o print do Buscar: "o fechar tudo deve ficar na mesma linha do selecionar ali, igual os outros
+             apps"): o Abrir tudo e o Fechar tudo dos grupos na linha da contagem, à esquerda do Selecionar */ nothing}
+          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>
           ${can ? html`<button class="text-btn" data-sel-start @click=${() => this._selStart()}>${icon("list-checks")}Selecionar</button>` : nothing}
         </div>`;
     const lista = (bs) => html`<div class="panel shelf-list search-blocks">
