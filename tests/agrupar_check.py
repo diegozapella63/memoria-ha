@@ -112,6 +112,8 @@ with sync_playwright() as p:
         a.locator(".agrupar .ver-seg button", has_text="Lista").click()
         pg.wait_for_timeout(300)
         check(a.locator(".shelf-grp .shelf-list .block-row").count() >= 1 and a.locator(".nova-bloco").count() == 0, f"{tag}: em lista, os grupos com as linhas, sem o Novo bloco")
+        # 1.70.1: as duas colunas dos blocos de um grupo são só do computador; no celular, uma coluna, com as linhas
+        check(a.locator(".shelf-grp .shelf-list").first.evaluate("(e) => getComputedStyle(e).display") != "grid", f"{tag}: 1.70.1: no celular, os blocos de um grupo numa coluna só")
         check(not pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"), f"{tag}: nada passa da largura")
         pg.screenshot(path=str(SHOTS / f"agrupar-lista-{scheme}-{w}.png"), full_page=True)
         # o bloco fecha pelo título, com o escolhido ao lado; o aparelho lembra

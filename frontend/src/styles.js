@@ -1656,26 +1656,19 @@ export const styles = css`
     :host(:not([full])) .page:has(.pad.spread) {
       max-width: 1320px;
     }
-    /* 1.70.0 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; o PADROES.md, «Tela grande»): os grupos de
-       Blocos e do Buscar em duas colunas, na ordem de sempre; os dois de uma linha com a altura do maior, e um fechado fica
-       só com o título */
-    :host(:not([full])) .grupos.two {
+    /* 1.70.1 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; no ResolvIA, o modelo: "o que é duas
+       colunas é os itens dentro de cada lista" e "deixa sem as linhas, fica mais bonito"): cada grupo de Blocos (em Lista)
+       e do Buscar na largura toda, com os blocos dele em duas colunas, na ordem de sempre (uma linha e depois a outra), sem
+       as linhas entre eles; um bloco sozinho fica na coluna da esquerda. As capas ficam na grade delas */
+    :host(:not([full])) .shelf-grp > .panel.shelf-list {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
-      align-items: stretch;
-      margin-bottom: 18px;
+      column-gap: 28px;
+      align-content: start;
     }
-    :host(:not([full])) .grupos.two > .shelf-grp {
+    :host(:not([full])) .shelf-grp > .panel.shelf-list > .row {
       min-width: 0;
-      margin: 0;
-    }
-    :host(:not([full])) .grupos.two > .shelf-grp.shut {
-      align-self: start;
-    }
-    /* as capas de um grupo, duas por linha (na coluna estreita, uma só ficava enorme) */
-    :host(:not([full])) .grupos.two > .shelf-grp > .shelf {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 0;
     }
     /* o nome do app já está na barra lateral: no alto, o "Olá, Ana" */
     :host(:not([full])) .eyebrow .brand,

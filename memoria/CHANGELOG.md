@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.70.1
+
+- **Blocos** e **Buscar**: no computador, os blocos de cada grupo em duas colunas, sem linhas entre eles. Cada grupo volta a ocupar a largura toda.
+
 ## 1.70.0
 
 - No computador, a **Tela cheia** do alto tem o nome ao lado do ícone, como o **Conversar** e o **Falar**.

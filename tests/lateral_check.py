@@ -114,27 +114,52 @@ with sync_playwright() as p:
         room = a.evaluate("(el) => el.renderRoot.querySelector('main').clientWidth")
         mid = a.evaluate("(el) => { const m = el.renderRoot.querySelector('main').getBoundingClientRect(), p = el.renderRoot.querySelector('.page').getBoundingClientRect(); return Math.round((p.left - m.left) - (m.left + el.renderRoot.querySelector('main').clientWidth - p.right)); }")
         check(pw[2] == min(1040, room) and abs(mid) <= 1, f"{tag}: 1.70.0: a tela com até 1040, no meio do resto ({pw}, {room})")
-        # 1.70.0 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; o PADROES.md, «Tela grande»): os grupos
-        # em duas colunas, na ordem de sempre; os dois de uma linha com a altura do maior; um fechado só com o título
-        GRPS = "(el) => [...el.renderRoot.querySelectorAll('.grupos > .shelf-grp')].map((g) => { const r = g.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), g.querySelector('.grp-h b').textContent]; })"
-        check(a.evaluate("(el) => el._shelfComo()") == "cat", f"{tag}: agrupado por Categoria, de início")
-        g = a.evaluate(GRPS)
-        nomes = a.evaluate("(el) => el._shelfGroups(el._blocks().filter((b) => el._ofWho(b, el._shelfWho())), el._shelfComo()).map((x) => x.nome)")
-        check(len(g) >= 2 and g[0][1] == g[1][1] and g[1][0] > g[0][0] + g[0][2] and abs(g[0][2] - g[1][2]) <= 1 and g[0][3] == g[1][3], f"{tag}: 1.70.0: Blocos: os grupos em duas colunas, lado a lado, da mesma altura ({g})")
-        check([x[4] for x in g] == nomes, f"{tag}: 1.70.0: na ordem de sempre ({[x[4] for x in g]})")
-        a.locator(".grupos > .shelf-grp .grp-h").first.click()
-        pg.wait_for_timeout(300)
-        g2 = a.evaluate(GRPS)
-        check(g2[0][3] < g[0][3] and g2[1][3] == g[1][3], f"{tag}: 1.70.0: um grupo fechado fica só com o título ({g2})")
-        a.locator(".grupos > .shelf-grp .grp-h").first.click()
-        pg.wait_for_timeout(300)
+        # 1.70.1 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; no ResolvIA: "o que é duas colunas é os
+        # itens dentro de cada lista" e "deixa sem as linhas"): cada grupo na largura toda, um embaixo do outro, e os blocos
+        # dele (em Lista) em duas colunas, na ordem de sempre (uma linha e depois a outra), sem linhas; um sozinho à esquerda
+        GRPS = "(el) => [...el.renderRoot.querySelectorAll('.page .shelf-grp')].map((g) => { const r = g.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.bottom), g.querySelector('.grp-h b').textContent]; })"
+        ROWS = """(el) => [...el.renderRoot.querySelectorAll('.page .shelf-grp')].map((g) => { const l = g.querySelector('.panel.shelf-list'); if (!l) return null; const lr = l.getBoundingClientRect();
+          return { lista: [Math.round(lr.left), Math.round(lr.width)], linhas: [...l.querySelectorAll('.block-row')].map((r) => { const b = r.getBoundingClientRect(), s = getComputedStyle(r);
+            return [Math.round(b.left), Math.round(b.top), Math.round(b.width), s.borderTopWidth, s.borderBottomWidth, r.querySelector('.label').textContent.trim()]; }) }; })"""
+        dentro = a.evaluate("(el) => { const r = el.renderRoot.querySelector('.page').getBoundingClientRect(), s = getComputedStyle(el.renderRoot.querySelector('.page')); return Math.round(r.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)); }")
+
+        def grupos_ok(nome):
+            g = a.evaluate(GRPS)
+            check(len(g) >= 2 and all(abs(x[2] - dentro) <= 1 and x[0] == g[0][0] for x in g) and all(g[i + 1][1] >= g[i][3] for i in range(len(g) - 1)),
+                  f"{tag}: 1.70.1: {nome}: cada grupo na largura toda, um embaixo do outro ({g}, {dentro})")
+            rs = [x for x in a.evaluate(ROWS) if x]
+            dois = [x for x in rs if len(x["linhas"]) >= 2]
+            check(bool(dois), f"{tag}: 1.70.1: {nome}: um grupo com dois blocos ou mais ({rs})")
+            for x in dois:
+                l = x["linhas"]
+                check(l[0][1] == l[1][1] and l[1][0] > l[0][0] + l[0][2] - 1 and l[0][2] < x["lista"][1] / 2 + 1
+                      and (len(l) < 3 or (l[2][0] == l[0][0] and l[2][1] > l[0][1])), f"{tag}: 1.70.1: {nome}: os blocos em duas colunas, uma linha e depois a outra ({l})")
+            um = [x for x in rs if len(x["linhas"]) == 1]
+            for x in um:
+                l = x["linhas"][0]
+                check(l[0] == x["lista"][0] and l[2] < x["lista"][1] / 2 + 1, f"{tag}: 1.70.1: {nome}: um bloco sozinho fica à esquerda, na meia largura ({x})")
+            lin = [r for x in rs for r in x["linhas"]]
+            check(lin and all(r[3] == "0px" and r[4] == "0px" for r in lin), f"{tag}: 1.70.1: {nome}: sem linhas entre os blocos ({sorted({(r[3], r[4]) for r in lin})})")
+
+        a.locator(".who-filter .pick", has_text="Todos").click()
+        a.locator(".agrupar-seg:not(.ver-seg) button", has_text="De quem").click()
+        a.locator(".agrupar .ver-seg button", has_text="Lista").click()
+        pg.wait_for_timeout(400)
+        grupos_ok("Blocos")
         pg.screenshot(path=str(SHOTS / f"lateral-blocos-{scheme}.png"), full_page=True)
+        # em Capas, cada grupo na largura toda, com as capas na grade delas (mais de duas por linha)
+        a.locator(".agrupar .ver-seg button", has_text="Capas").click()
+        pg.wait_for_timeout(400)
+        cols = a.evaluate("(el) => { const s = el.renderRoot.querySelector('.shelf-grp > .shelf'); return s ? getComputedStyle(s).gridTemplateColumns.split(' ').length : 0; }")
+        check(cols >= 3, f"{tag}: 1.70.1: em Capas, a grade das capas de sempre ({cols} colunas)")
         # o Buscar também
         a.locator('.side-link:has-text("Buscar")').click()
         pg.wait_for_timeout(500)
-        if a.locator(".grupos > .shelf-grp").count() >= 2:
-            g = a.evaluate(GRPS)
-            check(g[0][1] == g[1][1] and g[1][0] > g[0][0] + g[0][2], f"{tag}: 1.70.0: Buscar: os grupos em duas colunas ({g})")
+        a.locator(".who-filter .pick", has_text="Todos").click()
+        a.locator(".agrupar-seg button", has_text="De quem").click()
+        pg.wait_for_timeout(400)
+        grupos_ok("Buscar")
+        pg.screenshot(path=str(SHOTS / f"lateral-buscar-{scheme}.png"), full_page=True)
         a.locator('.side-link:has-text("Blocos")').click()
         pg.wait_for_timeout(500)
         a.locator('.side-link:has-text("Mais")').click()

@@ -20,7 +20,7 @@ Na primeira vez já existem dois blocos de exemplo, **Diário** (abre à noite) 
 
 ### Caderno aberto na tela grande
 
-No computador (a partir de 1000 px de largura), a barra de baixo vira a barra lateral dos outros apps: o **Adicionar**, **Agora**, **Buscar**, **Blocos** e **Mais**, e os seus blocos (os do De quem é escolhido em Blocos), um toque abre. O **Procurar** acima deles acha um bloco pelo nome ou pelo que está escrito nas folhas. As janelas abrem no meio da tela. As telas ficam com até 1040 px de largura, como as do ResolvIA, e os grupos de **Blocos** e do **Buscar** ficam em duas colunas: os dois de uma linha com a mesma altura, e um grupo fechado só com o título.
+No computador (a partir de 1000 px de largura), a barra de baixo vira a barra lateral dos outros apps: o **Adicionar**, **Agora**, **Buscar**, **Blocos** e **Mais**, e os seus blocos (os do De quem é escolhido em Blocos), um toque abre. O **Procurar** acima deles acha um bloco pelo nome ou pelo que está escrito nas folhas. As janelas abrem no meio da tela. As telas ficam com até 1040 px de largura, como as do ResolvIA. Nos grupos de **Blocos** (em **Lista**) e do **Buscar**, cada grupo ocupa a largura toda e os blocos dele ficam em duas colunas, na ordem de sempre, sem linhas entre eles.
 
 **Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla.
 

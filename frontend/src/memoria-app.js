@@ -3810,8 +3810,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   /** Blocos grouped: each group with the icon, the name and how many, folding by its title; then Novo bloco. */
-  /** 1.70.0 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"): os cartões dos grupos no .grupos, que no
-   *  computador (a partir de 1000 px, fora da Tela cheia) fica em duas colunas, na ordem de sempre (.grupos.two). */
+  /** 1.70.1 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; no ResolvIA: "o que é duas colunas é os
+   *  itens dentro de cada lista"): cada grupo na largura toda e, em Lista, no computador (a partir de 1000 px, fora da Tela
+   *  cheia), os blocos dele em duas colunas (o CSS de .shelf-grp > .panel.shelf-list). */
   _renderShelfGroups(blocks, como) {
     const shut = new Set(local.get(GRUPOS_KEY, []) || []);
     const list = this._shelfList();
@@ -3820,8 +3821,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       local.set(GRUPOS_KEY, [...shut]);
       this.requestUpdate();
     };
-    const grupos = this._shelfGroups(blocks, como);
-    return html`<div class="grupos ${grupos.length > 1 ? "two" : ""}">${grupos.map((g) => {
+    return html`${this._shelfGroups(blocks, como).map((g) => {
         const id = `${como}:${g.k || "-"}`;
         const off = shut.has(id);
         const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
@@ -3831,7 +3831,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           </button>
           ${off ? nothing : list ? this._renderShelfList(g.blocks, false) : this._renderCovers(g.blocks, false)}
         </section>`;
-      })}</div>`;  // 1.61.1 (o dono: "eliminar o botão de novo bloco ali, já tem o botão padrão lá embaixo"): o + da barra cria
+      })}`;  // 1.61.1 (o dono: "eliminar o botão de novo bloco ali, já tem o botão padrão lá embaixo"): o + da barra cria
   }
 
   _novoBloco() {
@@ -4208,11 +4208,10 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         )}
       </div>`;
     if (!como) return html`${head}${lista(blocks)}`;
-    // 1.66.0: agrupados, cada grupo é um cartão (o .shelf-grp de Blocos), que fecha pelo título (BUSCA_GRUPOS_KEY). 1.70.0:
-    // no computador, em duas colunas, como os grupos de Blocos (.grupos.two)
+    // 1.66.0: agrupados, cada grupo é um cartão (o .shelf-grp de Blocos), que fecha pelo título (BUSCA_GRUPOS_KEY). 1.70.1:
+    // no computador, os blocos de cada grupo em duas colunas, como em Blocos
     const shut = new Set(local.get(BUSCA_GRUPOS_KEY, []) || []);
-    const grupos = this._shelfGroups(blocks, como);
-    return html`${head}<div class="grupos ${grupos.length > 1 ? "two" : ""}">${grupos.map((g) => {
+    return html`${head}${this._shelfGroups(blocks, como).map((g) => {
       const id = `${como}:${g.k || "-"}`;
       const off = shut.has(id);
       const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
@@ -4224,7 +4223,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         }}><span class="tile">${icon(g.ic)}</span><b>${g.nome}</b><span class="grp-n">${plural(g.blocks.length, "bloco", "blocos")}</span>${icon("chevron-down", "seta")}</button>
         ${off ? nothing : lista(g.blocks)}
       </section>`;
-    })}</div>`;
+    })}`;
   }
 
   /** 1.66.0 (o dono, com o print do Buscar: "opção de agrupar por nenhum, categoria ou pessoa, e claro a opção de abrir
