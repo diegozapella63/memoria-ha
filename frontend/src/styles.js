@@ -1647,12 +1647,35 @@ export const styles = css`
     :host(:not([full])) nav:not(.write) {
       display: none;
     }
+    /* 1.70.0 (o dono: "no memoria aumentar para ele caber mais em telas maiores nas laterais, deixa da mesma largura do
+       resolvia"): a tela com 1040 px, como a do ResolvIA no computador (era 880) */
     :host(:not([full])) .page {
-      max-width: 880px;
+      max-width: 1040px;
       padding: 30px 40px 56px;
     }
     :host(:not([full])) .page:has(.pad.spread) {
       max-width: 1320px;
+    }
+    /* 1.70.0 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; o PADROES.md, «Tela grande»): os grupos de
+       Blocos e do Buscar em duas colunas, na ordem de sempre; os dois de uma linha com a altura do maior, e um fechado fica
+       só com o título */
+    :host(:not([full])) .grupos.two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+    :host(:not([full])) .grupos.two > .shelf-grp {
+      min-width: 0;
+      margin: 0;
+    }
+    :host(:not([full])) .grupos.two > .shelf-grp.shut {
+      align-self: start;
+    }
+    /* as capas de um grupo, duas por linha (na coluna estreita, uma só ficava enorme) */
+    :host(:not([full])) .grupos.two > .shelf-grp > .shelf {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     /* o nome do app já está na barra lateral: no alto, o "Olá, Ana" */
     :host(:not([full])) .eyebrow .brand,
@@ -2759,8 +2782,21 @@ export const styles = css`
     flex: 1;
     min-width: 0;
   }
-  .hint-card.arch-card > .i {
+  .hint-card.arch-card > .i,
+  .hint-card.arch-card > .arch-txt > .i {
+    flex: none;
     color: var(--rv-muted);
+  }
+  /* 1.70.0: sem o botão dos ajustes no alto, o texto do arquivado abre o Ajustes do bloco (como o Abre sozinho) */
+  .hint-card.arch-card > .arch-txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    line-height: inherit;
+    -webkit-tap-highlight-color: transparent;
   }
   /* the block's sheet: Arquivar bloco, a row above the buttons */
   .sheet .menu-row.arch-toggle {

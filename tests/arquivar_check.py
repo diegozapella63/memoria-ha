@@ -102,6 +102,15 @@ with sync_playwright() as p:
         check(a.locator(".when-line").count() == 0, f"{tag}: no Abre sozinho")
         check(a.evaluate(OVER) == [], f"{tag}: nothing out of the screen on its screen {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"arquivar-{scheme}-{w}-arquivado.png"))
+        # 1.70.0 (o dono: "no memoria tira esse botão"): sem o botão dos ajustes ao lado do nome, o texto do Arquivado em
+        # abre o Ajustes do bloco
+        check(a.locator('.detail-head [aria-label="Ajustes do bloco"]').count() == 0, f"{tag}: 1.70.0: sem o botão dos ajustes ao lado do nome")
+        card.locator(".arch-txt").click()
+        pg.wait_for_timeout(500)
+        check(a.locator(".sheet h3").inner_text().strip() == "Ajustes do bloco" and a.locator(".sheet .arch-toggle").inner_text().strip() == "Desarquivar bloco", f"{tag}: 1.70.0: o texto do arquivado abre o Ajustes do bloco")
+        pg.go_back()
+        pg.wait_for_timeout(400)
+        check(a.evaluate("(el) => el._sheet") is None and view(a) == "block", f"{tag}: 1.70.0: o Voltar fecha, o bloco fica")
         card.locator(".text-btn", has_text="Desarquivar").click()
         pg.wait_for_timeout(500)
         check(a.locator(".toast").inner_text().strip() == "Bloco de volta aos blocos", f"{tag}: Desarquivar says so")
@@ -109,14 +118,14 @@ with sync_playwright() as p:
         check("Viagem" in in_agora(a), f"{tag}: back in Agora at 08:00")
 
         # ---- Arquivar bloco in its sheet (with the rest of the sheet); the phone's Back closes the sheet
-        a.locator('[aria-label="Ajustes do bloco"]').click()
+        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
         pg.wait_for_timeout(500)
         row = a.locator(".sheet .arch-toggle")
         check(row.count() == 1 and row.inner_text().strip() == "Arquivar bloco", f"{tag}: Arquivar bloco in the block's sheet")
         pg.go_back()
         pg.wait_for_timeout(400)
         check(a.evaluate("(el) => el._sheet") is None and view(a) == "block", f"{tag}: Back closes the sheet, the block stays")
-        a.locator('[aria-label="Ajustes do bloco"]').click()
+        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
         pg.wait_for_timeout(500)
         a.locator(".sheet input[type=text]").first.fill("Viagem da serra")
         a.locator(".sheet").evaluate("(e) => e.scrollTop = 99999")

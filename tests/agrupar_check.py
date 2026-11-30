@@ -1,7 +1,8 @@
 # MemorIA 1.51.0 (o dono: "do mesmo jeito que criamos esse agrupar por… a gente precisa adicionar ele em outros locais"; o
 # modelo é o dos Consumíveis do InventarIA): Blocos › Agrupar por Nenhum (como sempre), Categoria, De quem é e Horário, numa
 # barra só, do mesmo tamanho; cada grupo com o ícone, o nome e quantos, que fecha pelo título; o título Agrupar por fecha o
-# bloco (com o escolhido ao lado); o aparelho lembra. Em blocos e em lista. 390 e 320 px, claro e escuro.
+# bloco (com o escolhido ao lado); o aparelho lembra. Em blocos e em lista. 390 e 320 px, claro e escuro. 1.70.0: o Procurar
+# bloco à vista também com um bloco só, com o Abrir tudo e o Fechar tudo à direita dele.
 #
 # Usa a prévia (sem servidor): cd frontend && npm run build, depois
 #   python3 tests/agrupar_check.py [pasta das capturas]
@@ -128,6 +129,24 @@ with sync_playwright() as p:
         a.locator(".agrupar .ver-seg button", has_text="Capas").click()
         pg.wait_for_timeout(300)
         check(a.locator(".shelf-grp").count() == 0 and a.locator(".shelf .cover:not(.add)").count() == n_blocos, f"{tag}: de volta ao Nenhum")
+        # 1.70.0 (o dono: "na parte de blocos colocar a busca rapida, ao lado esquerdo do abrir e fechar, igual nos outros
+        # apps"): o Procurar bloco à vista também com um bloco só, com o Abrir tudo e o Fechar tudo à direita dele
+        a.evaluate("(el) => { el._data = { ...el._data, blocks: el._data.blocks.filter((b) => b.id === 'ideias00001') }; el.requestUpdate(); }")
+        pg.wait_for_timeout(400)
+        a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Horário").click()
+        pg.wait_for_timeout(400)
+        campo, dob = a.locator(".busca-linha #busca-blocos"), a.locator(".busca-linha > .dobrar-tudo")
+        check(a.evaluate("(el) => el._allBlocks().length") == 1 and campo.is_visible(), f"{tag}: 1.70.0: com um bloco só, o Procurar bloco à vista")
+        cb, db = campo.bounding_box(), dob.bounding_box() if dob.is_visible() else None
+        check(db is not None and db["x"] >= cb["x"] + cb["width"] and abs((db["y"] + db["height"] / 2) - (cb["y"] + cb["height"] / 2)) < 2 and db["x"] + db["width"] <= w,
+              f"{tag}: 1.70.0: o Abrir tudo e o Fechar tudo à direita da busca, na mesma linha ({cb}, {db})")
+        check(a.locator(".page > .dobrar-linha").count() == 0, f"{tag}: 1.70.0: sem a linha fina sozinha")
+        campo.fill("zzz")
+        pg.wait_for_timeout(300)
+        check(a.locator(".busca-nada").inner_text().strip() == "Nenhum bloco com isso.", f"{tag}: 1.70.0: a busca diz quando nada casa")
+        a.locator(".busca-linha .busca-x").click()
+        pg.wait_for_timeout(300)
+        check(a.locator(".shelf .cover:not(.add)").count() == 1 and not pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"), f"{tag}: 1.70.0: o X limpa, nada passa da largura")
         check(not errs, f"{tag}: sem erros na tela ({errs[:2]})")
         ctx.close()
     b.close()

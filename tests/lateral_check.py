@@ -56,7 +56,7 @@ with sync_playwright() as p:
             a.evaluate("(el) => el._go('/bloco/ideias00001')")
             pg.wait_for_timeout(600)
             check(a.evaluate(SEEN, ".side"), f"{tag}: a lateral antes da Tela cheia")
-            a.locator(".dh-row .full-btn").click()
+            a.locator(".dh-brand .full-btn").click()
             pg.wait_for_timeout(500)
             check(not a.evaluate(SEEN, ".side"), f"{tag}: na Tela cheia, sem a lateral")
             check(a.evaluate(SEEN, "nav .tabs"), f"{tag}: na Tela cheia, a faixa da barra de baixo, como antes")
@@ -75,7 +75,8 @@ with sync_playwright() as p:
         check(a.evaluate(BOX, "main")[0] == 272, f"{tag}: a tela no resto")
         check(a.locator(".side-brand").inner_text().strip() == "MemorIA" and a.locator(".side-brand svg.app-ic").count() == 1, f"{tag}: o nome com o ícone")
         links = [x.strip() for x in a.locator(".side-link").all_inner_texts()]
-        check(links == ["Agora", "Buscar", "Blocos", "Mais"], f"{tag}: Agora, Buscar, Blocos e Mais ({links})")
+        # 1.60.0: o Relatório também, antes do Mais
+        check(links == ["Agora", "Buscar", "Blocos", "Relatório", "Mais"], f"{tag}: Agora, Buscar, Blocos, Relatório e Mais ({links})")
         check(a.evaluate(CUR) == ["Agora"], f"{tag}: o Agora marcado ({a.evaluate(CUR)})")
         names = [x.strip() for x in a.locator(".side-list .sl-name").all_inner_texts()]
         shelf = a.evaluate("(el) => el._blocks().filter((b) => el._ofWho(b, el._shelfWho())).map((b) => b.name)")
@@ -84,7 +85,8 @@ with sync_playwright() as p:
         # vista também com um bloco só (o Blocos de uma pessoa só mostra um), e ele acha pelo que está escrito nas folhas
         check(a.locator(".side-busca input").is_visible(), f"{tag}: o Procurar na lateral")
         src = (Path(__file__).resolve().parent.parent / "frontend" / "src" / "memoria-app.js").read_text(encoding="utf-8")
-        check("${blocks.length > 1\n" not in src and '<label class="side-busca">' in src, f"{tag}: o Procurar sem depender de dois blocos")
+        side = src[src.index("  _renderSide(view) {"):src.index("  _olharHaPath() {")]
+        check("blocks.length > 1" not in side and '<label class="side-busca">' in side, f"{tag}: o Procurar sem depender de dois blocos")
         check(a.locator(".side-foot").inner_text().startswith("MemorIA "), f"{tag}: a versão embaixo")
         # 1.63.0 (o dono: "deixa do lado direito também"): o Adicionar no alto, à direita, como no ResolvIA
         check(a.locator(".side .side-add").count() == 0, f"{tag}: sem o Adicionar na lateral")
@@ -108,8 +110,33 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         check(a.evaluate(CUR) == ["Blocos"], f"{tag}: Blocos marcado ({a.evaluate(CUR)})")
         pw = a.evaluate(BOX, ".page")
-        check(pw[2] == 880 and abs((pw[0] - 272) - (w - pw[0] - pw[2])) <= 1, f"{tag}: a tela com 880, no meio do resto ({pw})")
-        pg.screenshot(path=str(SHOTS / f"lateral-blocos-{scheme}.png"))
+        # 1.70.0 (o dono: "deixa da mesma largura do resolvia"): a tela com até 1040 px, como no ResolvIA (era 880)
+        room = a.evaluate("(el) => el.renderRoot.querySelector('main').clientWidth")
+        mid = a.evaluate("(el) => { const m = el.renderRoot.querySelector('main').getBoundingClientRect(), p = el.renderRoot.querySelector('.page').getBoundingClientRect(); return Math.round((p.left - m.left) - (m.left + el.renderRoot.querySelector('main').clientWidth - p.right)); }")
+        check(pw[2] == min(1040, room) and abs(mid) <= 1, f"{tag}: 1.70.0: a tela com até 1040, no meio do resto ({pw}, {room})")
+        # 1.70.0 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; o PADROES.md, «Tela grande»): os grupos
+        # em duas colunas, na ordem de sempre; os dois de uma linha com a altura do maior; um fechado só com o título
+        GRPS = "(el) => [...el.renderRoot.querySelectorAll('.grupos > .shelf-grp')].map((g) => { const r = g.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), g.querySelector('.grp-h b').textContent]; })"
+        check(a.evaluate("(el) => el._shelfComo()") == "cat", f"{tag}: agrupado por Categoria, de início")
+        g = a.evaluate(GRPS)
+        nomes = a.evaluate("(el) => el._shelfGroups(el._blocks().filter((b) => el._ofWho(b, el._shelfWho())), el._shelfComo()).map((x) => x.nome)")
+        check(len(g) >= 2 and g[0][1] == g[1][1] and g[1][0] > g[0][0] + g[0][2] and abs(g[0][2] - g[1][2]) <= 1 and g[0][3] == g[1][3], f"{tag}: 1.70.0: Blocos: os grupos em duas colunas, lado a lado, da mesma altura ({g})")
+        check([x[4] for x in g] == nomes, f"{tag}: 1.70.0: na ordem de sempre ({[x[4] for x in g]})")
+        a.locator(".grupos > .shelf-grp .grp-h").first.click()
+        pg.wait_for_timeout(300)
+        g2 = a.evaluate(GRPS)
+        check(g2[0][3] < g[0][3] and g2[1][3] == g[1][3], f"{tag}: 1.70.0: um grupo fechado fica só com o título ({g2})")
+        a.locator(".grupos > .shelf-grp .grp-h").first.click()
+        pg.wait_for_timeout(300)
+        pg.screenshot(path=str(SHOTS / f"lateral-blocos-{scheme}.png"), full_page=True)
+        # o Buscar também
+        a.locator('.side-link:has-text("Buscar")').click()
+        pg.wait_for_timeout(500)
+        if a.locator(".grupos > .shelf-grp").count() >= 2:
+            g = a.evaluate(GRPS)
+            check(g[0][1] == g[1][1] and g[1][0] > g[0][0] + g[0][2], f"{tag}: 1.70.0: Buscar: os grupos em duas colunas ({g})")
+        a.locator('.side-link:has-text("Blocos")').click()
+        pg.wait_for_timeout(500)
         a.locator('.side-link:has-text("Mais")').click()
         pg.wait_for_timeout(500)
         check(a.evaluate("(el) => el._view().name") == "more" and a.evaluate(CUR) == ["Mais"], f"{tag}: Mais marcado")

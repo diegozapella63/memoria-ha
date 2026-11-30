@@ -2843,7 +2843,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       return this._renderNowEmpty(
         { text: period.label, tone: "off" },
         "Nada com horário",
-        html`<p>Um bloco ou uma folha com horário abre aqui sozinho. Escolha nos ajustes do bloco ou no ⋯ da folha.</p>${whose ? html`<p class="now-whose">${whose}</p>` : nothing}`,
+        html`<p>Um bloco ou uma folha com horário abre aqui sozinho. Escolha o horário na tela do bloco ou no ⋯ da folha.</p>${whose ? html`<p class="now-whose">${whose}</p>` : nothing}`,
       );
     }
     const period = periodOf(periodAt(min, periodTimes(this._data)));
@@ -2961,7 +2961,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ></textarea>
       ${writing && hasFormat(text) ? this._renderMirror(text, hand) : nothing}
     `;
-    const top = this._renderLeafTop({ created: page ? page.created : null, times: page ? page.times : [], num: idx + 1, total }, !!page, !readOnly, this._editing != null && this._editing === pad.page);
+    // 1.70.0 (o dono: "no modo tela cheia do memoria, não deve habilitar os ... para alterar a folha"): na Tela cheia, só
+    // leitura, sem o ⋯ da folha
+    const top = this._renderLeafTop({ created: page ? page.created : null, times: page ? page.times : [], num: idx + 1, total }, !!page && !readOnly, !readOnly, this._editing != null && this._editing === pad.page);
     const leaves = sp
       ? [
           html`<div class="leaf ${b.paper} left">
@@ -3681,10 +3683,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // 1.68.1 (o dono, com o print do Buscar com um grupo só: "faltou o abrir e fechar tudo aqui"): nos grupos de uma lista,
     // já com um (data-min="1", o PADROES.md)
     const dobrar = html`<button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h, .page > .panel > .mais-head" data-escopo=".page" data-min="1" hidden></button>`;
+    // 1.70.0 (o dono: "na parte de blocos colocar a busca rapida, ao lado esquerdo do abrir e fechar, igual nos outros
+    // apps"): o Procurar bloco à vista já com um bloco, com o Abrir tudo e o Fechar tudo à direita dele (.busca-linha)
     return html`
       <section class="page">
         ${this._renderHead("Blocos", null)}
-        ${all.length > 1 ? this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, "Nenhum bloco com isso.", dobrar) : all.length ? html`<div class="dobrar-linha">${dobrar}</div>` : nothing}
+        ${all.length ? this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, "Nenhum bloco com isso.", dobrar) : nothing}
         ${all.length
           ? html`<div class="panel alto-lista">
               ${this._whoOn() || (this._catsOn() && this._cats().length)
@@ -3806,6 +3810,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   /** Blocos grouped: each group with the icon, the name and how many, folding by its title; then Novo bloco. */
+  /** 1.70.0 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"): os cartões dos grupos no .grupos, que no
+   *  computador (a partir de 1000 px, fora da Tela cheia) fica em duas colunas, na ordem de sempre (.grupos.two). */
   _renderShelfGroups(blocks, como) {
     const shut = new Set(local.get(GRUPOS_KEY, []) || []);
     const list = this._shelfList();
@@ -3814,7 +3820,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       local.set(GRUPOS_KEY, [...shut]);
       this.requestUpdate();
     };
-    return html`${this._shelfGroups(blocks, como).map((g) => {
+    const grupos = this._shelfGroups(blocks, como);
+    return html`<div class="grupos ${grupos.length > 1 ? "two" : ""}">${grupos.map((g) => {
         const id = `${como}:${g.k || "-"}`;
         const off = shut.has(id);
         const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
@@ -3824,7 +3831,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           </button>
           ${off ? nothing : list ? this._renderShelfList(g.blocks, false) : this._renderCovers(g.blocks, false)}
         </section>`;
-      })}`;  // 1.61.1 (o dono: "eliminar o botão de novo bloco ali, já tem o botão padrão lá embaixo"): o + da barra cria
+      })}</div>`;  // 1.61.1 (o dono: "eliminar o botão de novo bloco ali, já tem o botão padrão lá embaixo"): o + da barra cria
   }
 
   _novoBloco() {
@@ -3923,8 +3930,10 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`
       <section class="page">
         <div class="detail-head">
-          <!-- 1.57.2 (PADROES.md, «O alto das telas»): a linha do MemorIA no alto, como nas outras telas; embaixo, o Voltar,
-               o nome do bloco e os ajustes -->
+          <!-- 1.57.2 (PADROES.md, «O alto das telas»): a linha do MemorIA no alto, como nas outras telas; embaixo, o Voltar
+               e o nome do bloco. 1.70.0 (o dono: "no memoria tira esse botão, lá na aba de blocos já tem essa alteração"):
+               saiu o botão dos ajustes (o ícone sliders-horizontal); o Ajustes do bloco abre pela linha do Abre sozinho e,
+               num arquivado, pelo texto do Arquivado em -->
           <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderFullBtn()}${this._renderAddTop()}</div>
           <div class="dh-row dh-title-row">
             <button class="icon-btn" @click=${() => this._back()} aria-label="Voltar">${icon("chevron-left")}</button>
@@ -3937,11 +3946,10 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             })()}
             <h1 class="display fit-title">${b.name}</h1>
           </div>
-            <button class="icon-btn" @click=${() => this._openBlockSheet(b)} aria-label="Ajustes do bloco">${icon("sliders-horizontal")}</button>
           </div>
         </div>
         ${b.archived
-          ? html`<div class="hint-card arch-card">${icon("archive")}<span>Arquivado ${this._day(b.archived)}. Não abre sozinho.</span><button class="text-btn" @click=${() => this._setArchived(b, false)}>${icon("archive-restore")}Desarquivar</button></div>`
+          ? html`<div class="hint-card arch-card"><button type="button" class="arch-txt" title="Ajustes do bloco" @click=${() => this._openBlockSheet(b)}>${icon("archive")}<span>Arquivado ${this._day(b.archived)}. Não abre sozinho.</span></button><button class="text-btn" @click=${() => this._setArchived(b, false)}>${icon("archive-restore")}Desarquivar</button></div>`
           : html`<button class="when-line" @click=${() => this._openBlockSheet(b)}>
           ${when.length
             ? html`${icon("calendar-clock")}<span>Abre sozinho: ${when.map((w, i) => html`${i ? " · " : ""}<b>${w}</b>`)}</span>`
@@ -3996,7 +4004,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (!this._wide || !this._fullAllowed()) return nothing;
     // on already: the same button leaves it (in Tela cheia the top hides; Sair da tela cheia is in the bar, and Esc)
     const label = this._full ? "Sair da tela cheia" : "Tela cheia";
-    return html`<button class="icon-btn full-btn ${this._full ? "on" : ""}" @click=${() => this._setFull(!this._full)} aria-label=${label} title=${label}>${icon(this._full ? "minimize" : "maximize")}</button>`;
+    // 1.70.0 (o dono: "no modo tela grande pode colocar o label ali de tela cheia"): o mesmo botão do Conversar e do Falar
+    // (.mic-top), com o nome ao lado do ícone no computador (.top-lbl)
+    return html`<button class="mic-top full-btn ${this._full ? "on" : ""}" @click=${() => this._setFull(!this._full)} aria-label=${label} title=${label}>${icon(this._full ? "minimize" : "maximize")}<span class="top-lbl">${label}</span></button>`;
   }
 
   /**
@@ -4198,9 +4208,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         )}
       </div>`;
     if (!como) return html`${head}${lista(blocks)}`;
-    // 1.66.0: agrupados, cada grupo é um cartão (o .shelf-grp de Blocos), que fecha pelo título (BUSCA_GRUPOS_KEY)
+    // 1.66.0: agrupados, cada grupo é um cartão (o .shelf-grp de Blocos), que fecha pelo título (BUSCA_GRUPOS_KEY). 1.70.0:
+    // no computador, em duas colunas, como os grupos de Blocos (.grupos.two)
     const shut = new Set(local.get(BUSCA_GRUPOS_KEY, []) || []);
-    return html`${head}${this._shelfGroups(blocks, como).map((g) => {
+    const grupos = this._shelfGroups(blocks, como);
+    return html`${head}<div class="grupos ${grupos.length > 1 ? "two" : ""}">${grupos.map((g) => {
       const id = `${como}:${g.k || "-"}`;
       const off = shut.has(id);
       const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
@@ -4212,7 +4224,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         }}><span class="tile">${icon(g.ic)}</span><b>${g.nome}</b><span class="grp-n">${plural(g.blocks.length, "bloco", "blocos")}</span>${icon("chevron-down", "seta")}</button>
         ${off ? nothing : lista(g.blocks)}
       </section>`;
-    })}`;
+    })}</div>`;
   }
 
   /** 1.66.0 (o dono, com o print do Buscar: "opção de agrupar por nenhum, categoria ou pessoa, e claro a opção de abrir

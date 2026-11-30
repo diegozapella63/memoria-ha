@@ -20,7 +20,7 @@ Na primeira vez já existem dois blocos de exemplo, **Diário** (abre à noite) 
 
 ### Caderno aberto na tela grande
 
-No computador (a partir de 1000 px de largura), a barra de baixo vira a barra lateral dos outros apps: o **Adicionar**, **Agora**, **Buscar**, **Blocos** e **Mais**, e os seus blocos (os do De quem é escolhido em Blocos), um toque abre. O **Procurar** acima deles acha um bloco pelo nome ou pelo que está escrito nas folhas. As janelas abrem no meio da tela.
+No computador (a partir de 1000 px de largura), a barra de baixo vira a barra lateral dos outros apps: o **Adicionar**, **Agora**, **Buscar**, **Blocos** e **Mais**, e os seus blocos (os do De quem é escolhido em Blocos), um toque abre. O **Procurar** acima deles acha um bloco pelo nome ou pelo que está escrito nas folhas. As janelas abrem no meio da tela. As telas ficam com até 1040 px de largura, como as do ResolvIA, e os grupos de **Blocos** e do **Buscar** ficam em duas colunas: os dois de uma linha com a mesma altura, e um grupo fechado só com o título.
 
 **Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla.
 
@@ -32,7 +32,7 @@ Em **Mais › Configurações › Opções › Modo de ver**. **Caderno** (de in
 
 ### Tela cheia
 
-Numa tela larga, o botão **Tela cheia** (ao lado do Conversar e do Falar, no bloco aberto e no Agora) deixa só o caderno, na largura toda da tela: somem a linha dos botões e a de quando o bloco abre sozinho, e a folha cresce. A tela cheia é para ler: um clique no texto não começa a escrever (as caixas de marcar e os links funcionam, e as setas viram as folhas). As setas **←** e **→** do teclado também passam as folhas, em roda: depois da última vem a primeira, e antes da primeira, a última. A barra de baixo fica escondida, com uma faixa fina à vista; passe o mouse nela para a barra aparecer, com **Sair da tela cheia**. O **Esc** também sai. No navegador, a tela cheia ocupa o monitor todo (sem a barra lateral do Home Assistant), quando o navegador deixa. Na tela cheia, o Agora é o da casa, como numa TV: valem os blocos de todos, não só os de quem está usando (o De quem é não filtra); o botão também fica no Agora quando não há nada agora, e a tela cheia esconde o alto e a barra do mesmo jeito.
+Numa tela larga, o botão **Tela cheia** (ao lado do Conversar e do Falar, com o nome ao lado do ícone, no bloco aberto e no Agora) deixa só o caderno, na largura toda da tela: somem a linha dos botões e a de quando o bloco abre sozinho, e a folha cresce. A tela cheia é para ler: um clique no texto não começa a escrever e a folha fica sem o **⋯** (as caixas de marcar e os links funcionam, e as setas viram as folhas). As setas **←** e **→** do teclado também passam as folhas, em roda: depois da última vem a primeira, e antes da primeira, a última. A barra de baixo fica escondida, com uma faixa fina à vista; passe o mouse nela para a barra aparecer, com **Sair da tela cheia**. O **Esc** também sai. No navegador, a tela cheia ocupa o monitor todo (sem a barra lateral do Home Assistant), quando o navegador deixa. Na tela cheia, o Agora é o da casa, como numa TV: valem os blocos de todos, não só os de quem está usando (o De quem é não filtra); o botão também fica no Agora quando não há nada agora, e a tela cheia esconde o alto e a barra do mesmo jeito.
 
 ### Caixas de marcar e Pronto
 
@@ -61,7 +61,7 @@ Em **⋯ › Adicionar link**, cole o **Link** e, se quiser, um **Nome** (por ex
 
 ## Abrir sozinho: períodos e horários
 
-Em **Blocos**, abra um bloco e toque na linha **Abre sozinho** (ou no ícone de ajustes). Em **Quando abrir sozinho**:
+Em **Blocos**, abra um bloco e toque na linha **Abre sozinho** (num bloco arquivado, no texto **Arquivado em**): ela abre os ajustes do bloco. Em **Quando abrir sozinho**:
 
 - **Períodos**: Manhã, Tarde e Noite. O começo de cada um fica em **Mais › Configurações › Opções** (padrão 05:00, 12:00 e 18:00), numa caixa com os horários de meia em meia hora.
 - **Horários exatos**: por exemplo Treino às 07:00 e Diário às 22:00. Em **Horário exato** (ou **Outro horário**), escolha a hora e, em seguida, os minutos (de 5 em 5); para um horário qualquer (07:12), toque em **Digitar o horário**, no começo da lista das horas, escreva só os números e toque no ✓.
@@ -89,7 +89,7 @@ Numa instalação nova, o **Controle por pessoa** começa desligado: ligue em **
 
 Um bloco que não se usa mais, mas que vale guardar: nos ajustes dele, toque em **Arquivar bloco**. Nada é apagado: o bloco só sai da estante, do **Agora** (não abre mais sozinho), do **Adicionar**, do **Buscar** e da conversa com a IA. Logo depois, **Desfazer** traz de volta.
 
-Os arquivados ficam em **Arquivados**, recolhido no fim da tela **Blocos**, com o número deles; toque para ver e toque num deles para abrir. Ele abre normalmente, com o aviso **Arquivado em …** no alto e o botão **Desarquivar**, que devolve o bloco à estante com tudo como era (inclusive os horários). Nos ajustes, o mesmo lugar vira **Desarquivar bloco**.
+Os arquivados ficam em **Arquivados**, recolhido no fim da tela **Blocos**, com o número deles; toque para ver e toque num deles para abrir. Ele abre normalmente, com o aviso **Arquivado em …** no alto e o botão **Desarquivar**, que devolve o bloco à estante com tudo como era (inclusive os horários). Um toque no aviso abre os ajustes do bloco, onde o mesmo lugar vira **Desarquivar bloco**.
 
 ## Categorias
 
@@ -277,7 +277,7 @@ Em **Mais › Sobre**, a última linha do Mais: quem faz o app (**CorrerIA Code*
 
 **Abrir tudo e Fechar tudo**: na linha do campo de busca das Configurações, à direita, um toque fecha todos os cartões abertos, de todas as abas (**Fechar tudo**), ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um. Nas janelas com dois campos que fecham ou mais, o mesmo fica logo abaixo do título, à direita.
 
-Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Buscar** do app procura nas folhas.
+Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Procurar bloco** fica sempre à vista, também com um bloco só, e acha pelo nome, a categoria ou de quem é; o **Abrir tudo** e o **Fechar tudo** dos grupos ficam à direita dele. O **Buscar** do app procura nas folhas.
 
 Numa janela com **Salvar** (um bloco, uma categoria, o Alterar vários), se você mudou algo e toca no X, fora da janela ou no Voltar, o app pergunta **Salvar as mudanças?**. **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta continua editando; o Voltar de novo fecha sem salvar.
 

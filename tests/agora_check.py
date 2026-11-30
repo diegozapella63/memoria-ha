@@ -141,7 +141,10 @@ with sync_playwright() as p:
         t = a.evaluate(TITLE)
         check(t["lines"] == 1 and t["fits"], f"{tag}: Planejamento on one line, whole ({t})")
         check(t["width"] >= w - 50, f"{tag}: the name has the whole width ({t['width']} of {w})")
-        check(a.evaluate("(el) => { const r = el.renderRoot; return r.querySelector('.detail-head h1').getBoundingClientRect().top > r.querySelector('[aria-label=\"Ajustes do bloco\"]').getBoundingClientRect().bottom - 2; }"), f"{tag}: below the buttons")
+        check(a.evaluate("(el) => { const r = el.renderRoot; return r.querySelector('.detail-head h1').getBoundingClientRect().top > r.querySelector('.detail-head .dh-brand').getBoundingClientRect().bottom - 2; }"), f"{tag}: below the buttons")
+        # 1.70.0 (o dono: "no memoria tira esse botão, lá na aba de blocos já tem essa alteração"): sem o botão dos ajustes
+        # (sliders-horizontal) ao lado do nome; o Ajustes do bloco abre pelo Abre sozinho
+        check(a.locator('.detail-head [aria-label="Ajustes do bloco"]').count() == 0 and a.locator(".dh-title-row button").count() == 1, f"{tag}: 1.70.0: ao lado do nome, só o Voltar")
         check(a.evaluate(OVER) == [], f"{tag}: nothing out of the screen on the block {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"agora-{scheme}-{w}-bloco.png"))
         # a word longer than the screen: smaller letters, never broken
@@ -156,7 +159,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(SHOTS / f"agora-{scheme}-{w}-nome-longo.png"))
 
         # ---- the block's sheet: the choices in a grid of the same size
-        a.locator('[aria-label="Ajustes do bloco"]').click()
+        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
         pg.wait_for_timeout(500)
         for sel, what in ((".cat-pick .pick", "Categoria"), (".owner-pick .pick", "De quem é"), (".periods-pick .pick", "Manhã, Tarde, Noite")):
             ws = a.locator(f".sheet {sel}").evaluate_all(WIDTHS)

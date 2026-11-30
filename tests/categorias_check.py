@@ -171,7 +171,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(600)
         over = (a.locator(".detail-head .overline").inner_text() if a.locator(".detail-head .overline").count() else "").strip().lower()
         check("pessoal" not in over and "folha" not in over and "quadriculado" not in over, f"{tag}: Treino has no category on its screen, and (1.42.0) no count of sheets nor the paper ({over})")
-        a.locator(".detail-head .icon-btn[aria-label='Ajustes do bloco']").click()
+        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
         pg.wait_for_timeout(500)
         picks = texts(sheet.locator(".cat-pick .pick"))
         check(picks == ["Sem categoria", "Trabalho", "Cursos", "Nova"], f"{tag}: the block's sheet: {picks}")
@@ -188,7 +188,7 @@ with sync_playwright() as p:
         made = a.evaluate("(el) => { const c = el._cats().find((x) => x.name === 'Saúde'); const b = el._data.blocks.find((x) => x.name === 'Treino'); return [!!c, c && b.category === c.id]; }")
         check(made == [True, True], f"{tag}: Saúde created and Treino in it ({made})")
         check(a.locator(".detail-head .overline").inner_text().strip().lower().startswith("saúde"), f"{tag}: the block's screen says the category")
-        a.locator(".detail-head .icon-btn[aria-label='Ajustes do bloco']").click()
+        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
         pg.wait_for_timeout(500)
         sheet.locator(".cat-pick .pick", has_text="Cursos").click()
         sheet.locator(".btn.primary", has_text="Salvar").click()

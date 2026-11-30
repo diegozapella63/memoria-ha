@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.70.0
+
+- No computador, a **Tela cheia** do alto tem o nome ao lado do ícone, como o **Conversar** e o **Falar**.
+- Na **Tela cheia**, a folha é só para ler: os três pontinhos da folha não aparecem.
+- Na tela do bloco, saiu o botão dos ajustes ao lado do nome. O **Ajustes do bloco** abre na linha **Abre sozinho** e, num bloco arquivado, no texto **Arquivado em**.
+- Em **Blocos**, o **Procurar bloco** fica sempre à vista, também com um bloco só. O **Abrir tudo** e o **Fechar tudo** ficam à direita dele.
+- No computador, os grupos de **Blocos** e do **Buscar** ficam em duas colunas. Os dois de uma linha têm a mesma altura, e um grupo fechado fica só com o título.
+- No computador, as telas ficam mais largas, como as do ResolvIA.
+
 ## 1.69.0
 
 - **Barra lateral** (no computador): o **Procurar** dos blocos fica sempre à vista, também com um bloco só. Ele acha o bloco pelo nome e pelo que está escrito nas folhas.

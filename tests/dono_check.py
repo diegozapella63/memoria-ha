@@ -56,7 +56,7 @@ def open_sheet(a, pg, name):
     pg.wait_for_timeout(400)
     a.locator(".cover", has_text=name).click()
     pg.wait_for_timeout(500)
-    a.locator('[aria-label="Ajustes do bloco"]').click()
+    a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
     pg.wait_for_timeout(500)
 
 
@@ -156,7 +156,7 @@ with sync_playwright() as p:
         a.locator(".cover", has_text="Treino").click()
         pg.wait_for_timeout(500)
         check("de beto" in a.locator(".detail-head .overline").inner_text().lower(), f"{tag}: the block's screen says whose")
-        a.locator('[aria-label="Ajustes do bloco"]').click()
+        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
         pg.wait_for_timeout(500)
         pick = a.locator(".sheet .owner-pick .pick")
         check(texts(pick) == ["Todos", "Ana", "Beto"], f"{tag}: De quem é: Todos and the people of the house ({texts(pick)})")
