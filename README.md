@@ -32,10 +32,11 @@ A primeira instalação leva alguns minutos, porque o app é montado no próprio
 - **Abre sozinho**: cada bloco pode ter períodos (manhã, tarde, noite, com horários de início ajustáveis) e horários exatos.
 - **Trechos com horário**: uma folha específica pode aparecer às 10h, por exemplo a pauta de uma reunião.
 - **Tela Agora** com o horário de agora e os dois próximos: toque num deles para espiar o que vem depois. Cada horário fica no Agora até o próximo ou pelo tempo escolhido (**Fica no Agora**), e as caixas marcadas ali valem só para aquela vez.
-- **Estante de blocos** com o **Seu dia**: os horários de hoje, com o de agora marcado.
-- **No computador**: a barra lateral dos outros apps, com o Adicionar, as telas e os seus blocos a um toque.
+- **Estante de blocos** com o **Seu dia**: os horários de hoje, com o de agora marcado. Os blocos ficam em capas ou em lista, e o **Agrupar** junta por categoria, de quem é ou horário.
+- **No computador**: a barra lateral dos outros apps, com as telas e os seus blocos a um toque. O **Procurar** dela acha um bloco pelo nome ou pelo que está escrito. Numa tela larga, o caderno aberto mostra a folha nas duas páginas.
+- **Tela cheia** (se você ligar, em **Opções › Modo de ver**): só o caderno, na largura toda, para ler num monitor ou tablet.
 - **Categorias** para agrupar os blocos (Trabalho, Casa, Estudos…), com filtro na estante.
-- **De quem é**: um bloco de uma pessoa da casa só abre sozinho no Agora dela; os de Todos, para todo mundo.
+- **De quem é** (com o **Controle por pessoa** ligado): um bloco de uma pessoa da casa só abre sozinho no Agora dela; os de Todos, para todo mundo.
 - **Arquivar bloco**: sai da estante, do Agora e da busca sem apagar nada e fica em **Arquivados**, no fim de Blocos.
 - **Relatório de anotações**, com os blocos e as folhas e **Baixar PDF** (funciona no app do Home Assistant no celular).
 - **No ⋯ da folha**: horário próprio, mover para outro bloco, adicionar link, copiar o texto ou arrancar a folha, com Desfazer.
@@ -45,9 +46,9 @@ A primeira instalação leva alguns minutos, porque o app é montado no próprio
 - **Nova folha de mensagem ou foto**: cole uma mensagem do WhatsApp, escolha fotos ou digitalize uma anotação em papel; a IA configurada no Home Assistant (Claude, OpenAI, Gemini ou Ollama) transcreve e você revisa. Escolha qual em **Mais → Configurações → Integrações**.
 - **Falar e Conversar com a IA**, no alto das telas: diga uma anotação (a fala para texto do Home Assistant transcreve e a IA organiza) ou converse sobre os blocos; o que a IA propõe escrever só acontece depois do seu toque. A **Memória da IA** é uma só, da casa, compartilhada por todos os apps da família.
 - **Buscar** em todas as folhas, sem se importar com acentos, com os blocos já na tela: **Selecionar** vários para mudar a categoria e de quem é de uma vez.
-- **Sensor** `sensor.memoria_agora` com o bloco e a folha do momento, para painéis e automações.
-- **No CronologIA**: o trecho de agora e os dois próximos aparecem no Agora do CronologIA (ligue lá, em Integrações).
-- **CorrerIA**: com o app CorrerIA, o WhatsApp e qualquer IA com MCP leem e mudam os blocos (buscar, ler, criar e editar folhas, links, blocos e categorias), e a **Ronda das anotações** de lá passa pelos blocos parados. Ligue em **Mais → Configurações → Integrações**.
+- **Sensores** (se você ligar): `sensor.memoria_agora`, com o bloco e a folha do momento, para painéis e automações, e as chamadas de IA do dia.
+- **No CronologIA**: a folha que vale agora aparece no Agora do CronologIA, no mesmo papel e com a mesma letra. Na Tela cheia de lá, as setas passam para os próximos horários. Ligue lá, em Integrações.
+- **CorrerIA**: com o app CorrerIA, o WhatsApp e qualquer IA com MCP leem e mudam os blocos (buscar, ler, criar e editar folhas, links, blocos e categorias). Eles também guardam num bloco o texto de uma foto ou de um PDF. A **Ronda das anotações** de lá revê os blocos parados, sem horário e sem categoria. Os blocos abertos agora aparecem nos **Gráficos** do CorrerIA. Ligue em **Mais → Configurações → Integrações**.
 - **Salvo no Home Assistant**: sincroniza na hora entre aparelhos e entra no backup.
 - **Dados**: exportar (ZIP com um arquivo de texto por bloco, CSV e JSON), backup na pasta `share/memoria`, importar, versões anteriores automáticas e começar do zero.
 - **Mais** em menu, como nos outros apps: **Categorias**, **Relatório de anotações**, **Configurações** em abas (Integrações, Dados, Aparência e Opções) e **Sobre**. Embaixo, **Agora**, **Buscar**, **Adicionar**, **Blocos** e **Mais**; arrastar o dedo para os lados troca de aba.
