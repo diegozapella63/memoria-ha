@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.68.1
+
+- **Buscar** e **Blocos**: o **Abrir tudo** e o **Fechar tudo** aparecem também com um grupo só. Antes, só com dois ou mais.
+
 ## 1.68.0
 
 - Com a Conversa larga (um tablet ou uma janela grande), cada botão da barra dela mostra o nome ao lado do ícone: **Anexar**, **Perguntas prontas**, **Falar** e **Enviar**. No celular e na Conversa na lateral do computador, continua só o ícone.

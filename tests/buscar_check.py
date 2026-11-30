@@ -188,7 +188,7 @@ with sync_playwright() as p:
             a.locator(".panel.alto-lista .agrupar-seg button", has_text="De quem é").click()
             pg.wait_for_timeout(300)
             check(a.locator(".shelf-grp .search-blocks .block-row").count() >= 1, f"{tag}: agrupado por De quem é, cada grupo num cartão")
-            check(a.locator(".busca-linha > .dobrar-tudo").count() == 1, f"{tag}: o Abrir tudo e o Fechar tudo ao lado da busca")
+            check(a.locator(".busca-linha > .dobrar-tudo").is_visible(), f"{tag}: o Abrir tudo e o Fechar tudo ao lado da busca, à vista também com um grupo só (1.68.1)")
             a.locator(".panel.alto-lista .agrupar-seg button", has_text="Nenhum").click()
             pg.wait_for_timeout(300)
 

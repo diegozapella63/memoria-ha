@@ -3678,7 +3678,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // apps"): os grupos do Agrupar e o Seu dia; ao lado da busca ou, sem ela, no fim de uma linha fina. O Filtros e o Agrupar
     // e ver como num cartão só (.panel.alto-lista; o dono: "colocar os filtros e o agrupar por dentro de algum card para
     // ficar com as bordas padrões dos apps"), com o que mostram abertos
-    const dobrar = html`<button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h, .page > .panel > .mais-head" data-escopo=".page" hidden></button>`;
+    // 1.68.1 (o dono, com o print do Buscar com um grupo só: "faltou o abrir e fechar tudo aqui"): nos grupos de uma lista,
+    // já com um (data-min="1", o PADROES.md)
+    const dobrar = html`<button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h, .page > .panel > .mais-head" data-escopo=".page" data-min="1" hidden></button>`;
     return html`
       <section class="page">
         ${this._renderHead("Blocos", null)}
@@ -4071,7 +4073,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             <input type="search" placeholder="Buscar nos blocos" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Buscar" />
             ${this._query ? html`<button class="icon-btn" style="width:40px;height:40px" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
           </label>
-          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" hidden></button>
+          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>
         </div>
         ${this._renderSearchFilters(who, withArch, blocks.length ? this._renderBuscaAgrupar(ags, como) : nothing)}
         ${blocks.length ? this._renderSearchBlocks(blocks, q, como) : nothing}
