@@ -8,7 +8,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import vm from "node:vm";
 import { campoRecusado } from "../frontend/src/teclado.js";
 
 const ler = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -79,15 +78,7 @@ test("1.72.0: campoRecusado: o foco só no computador; no celular, só a rolagem
   assert.deepEqual(fora.feito, [["rolou", { block: "center" }]]);
 });
 
-test("1.72.0: o Abrir tudo e o Fechar tudo ficam fora do Tab (dobrartudo.js, igual em todos os apps)", () => {
-  const ctx = { window: { requestAnimationFrame: (f) => f() } };
-  vm.runInNewContext(ler("frontend/src/dobrartudo.js"), ctx);
-  const attrs = {};
-  const b = { hidden: true, title: "", innerHTML: "", getAttribute: (k) => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => (attrs[k] = String(v)), hasAttribute: (k) => k in attrs };
-  const h = { getAttribute: () => "true", hasAttribute: () => true, getClientRects: () => [1] };
-  ctx.window.dobrarTudo.rotular({ querySelectorAll: (sel) => (sel === ".dobrar-tudo" ? [b] : [h, h]) });
-  assert.deepEqual([attrs.tabindex, b.hidden], ["-1", false]);
-});
+// 1.72.0: o Abrir tudo e o Fechar tudo fora do Tab: no tests/dobrartudo.test.mjs (pelo import, que a cobertura conta).
 
 test("1.72.0: o X da janela e a lixeira de uma linha ficam fora do Tab", () => {
   assert.match(app, /_sheetHead\(title, back, ic = ""\) \{[\s\S]{0,400}<button class="icon-btn" tabindex="-1" @click=\$\{\(\) => this\._sheetBack\(\)\} aria-label="Fechar">/);
