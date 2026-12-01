@@ -92,7 +92,7 @@ with sync_playwright() as p:
         # 1.63.0 (o dono: "deixa do lado direito também"): o Adicionar no alto, à direita, como no ResolvIA
         check(a.locator(".side .side-add").count() == 0, f"{tag}: sem o Adicionar na lateral")
         add = a.evaluate(BOX, ".add-top")
-        check(add[0] > 900 and add[3] - add[1] == 44, f"{tag}: o Adicionar no alto, à direita ({add})")
+        check(add[0] > 900 and add[3] - add[1] == 50, f"{tag}: o Adicionar no alto, à direita, com 50 px (1.73.1, a altura da família) ({add})")
         check(not a.evaluate(SEEN, ".eyebrow .brand") and "olá" in a.locator(".eyebrow").first.inner_text().lower(), f"{tag}: no alto, só o Olá")
         pg.screenshot(path=str(SHOTS / f"lateral-agora-{scheme}.png"))
 
