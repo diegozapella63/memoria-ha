@@ -197,9 +197,14 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         tap(pg, pg.locator(".ss-wrap.in .ss-opt", has_text="10:45"))
         pg.wait_for_timeout(600)
-        page = a.evaluate("(el) => el._page(el._form.page).times")
-        check(page == ["10:45"] and a.evaluate("(el) => el._sheet") == "pagemenu", f"{tag}: the sheet at 10:45 ({page})")
+        # 1.67.0 (o dono: "faltou botão de salvar aqui, igual os outros padrões"): o horário fica na janela até o Salvar
+        form, pid = a.evaluate("(el) => [el._form.times, el._form.page]")
+        check(form == ["10:45"] and a.evaluate("(el) => el._sheet") == "pagemenu", f"{tag}: 10:45 in the window ({form})")
         pg.screenshot(path=str(SHOTS / f"horarios-{scheme}-{w}-folha.png"))
+        tap(pg, a.locator(".sheet .sheet-actions .btn.primary"))
+        pg.wait_for_timeout(600)
+        page = a.evaluate("(el, pid) => el._page(pid).times", pid)
+        check(page == ["10:45"] and not a.evaluate("(el) => el._sheet"), f"{tag}: Salvar: the sheet at 10:45 ({page})")
 
         # ---- the other screens: nothing native
         for path in ("/", "/blocos", "/buscar", "/mais", "/categorias", "/config/dados", "/config/aparencia", "/sobre"):

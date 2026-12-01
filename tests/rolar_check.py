@@ -52,7 +52,9 @@ with sync_playwright() as p:
         seg.first.wait_for()
         check(seg.all_inner_texts() == ["Caderno", "Rolar"], f"{w}: Opções › Modo de ver: Caderno e Rolar")
         check(a.locator('#modo-ver .view-seg button[aria-checked="true"]').inner_text() == "Caderno", f"{w}: começa em Caderno")
-        check(a.locator("#modo-ver .mais-head svg, #modo-ver .sec-head svg").count() >= 1 and a.locator("#modo-ver .label svg").count() == 1 and seg.locator("svg").count() == 2,
+        # 1.67.0: a Tela cheia também no cartão, com o ícone dela: cada linha com o ícone
+        labels = a.locator("#modo-ver .label")
+        check(a.locator("#modo-ver .mais-head svg, #modo-ver .sec-head svg").count() >= 1 and labels.count() >= 1 and a.locator("#modo-ver .label svg").count() == labels.count() and seg.locator("svg").count() == 2,
               f"{w}: o cartão, a linha e os botões com ícone")
         a.evaluate("(el) => el._go('/bloco/treino00001')")
         pg.wait_for_timeout(600)
@@ -73,7 +75,8 @@ with sync_playwright() as p:
         check(not m["rolaDentro"], f"{w}: nenhuma folha rola por dentro")
         check(m["tela"][0] > m["tela"][1], f"{w}: a tela rola ({m['tela']})")
         check(not m["lado"], f"{w}: nada passa da largura")
-        check(m["nova"] == 1 and a.locator(".roll-new").inner_text().strip() == "Nova folha" and a.locator(".roll-new svg").count() == 1 and "outline" in a.locator(".roll-new").get_attribute("class"), f"{w}: no fim, a Nova folha (o botão com contorno, com ícone)")
+        # 1.63.0: a Nova folha em laranja (o .btn.nova), a cor de criar algo novo em todos os apps
+        check(m["nova"] == 1 and a.locator(".roll-new").inner_text().strip() == "Nova folha" and a.locator(".roll-new svg").count() == 1 and "nova" in a.locator(".roll-new").get_attribute("class").split(), f"{w}: no fim, a Nova folha (o botão laranja, com ícone)")
         tops = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.pad .leaf')].map(l => Math.round(l.getBoundingClientRect().top))")
         check(tops[1] > tops[0], f"{w}: a segunda embaixo da primeira ({tops})")
         pg.screenshot(path=str(SHOTS / f"rolar-bloco-{w}.png"))

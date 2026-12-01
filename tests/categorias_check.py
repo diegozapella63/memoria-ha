@@ -239,8 +239,8 @@ with sync_playwright() as p:
         a.locator(".cat-filter").wait_for()
         pg.wait_for_timeout(500)
         check(a.locator(".cat-filter .pick.on").inner_text().strip() == "Pessoal", f"{tag}: the choice is kept after a reload")
-        # a new block from here goes into Pessoal
-        a.locator(".nova-bloco").click()
+        # a new block from here goes into Pessoal (1.61.1: the + of the bar makes it; no Novo bloco at the end)
+        a.locator("nav .tab.fab").click()
         pg.wait_for_timeout(500)
         check(sheet.locator(".cat-pick .pick.on").inner_text().strip() == "Pessoal", f"{tag}: a new block from Pessoal comes in Pessoal")
         pg.go_back()

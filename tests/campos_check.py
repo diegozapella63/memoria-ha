@@ -1,7 +1,7 @@
 # MemorIA 1.21.0, the rule of the family: the text fields (Colar mensagem, the text of the review) grow by pulling the
 # corner and keep the size on the device (textareas.js, the same file in every app); opened again, the field comes back
 # as it was left. The sheet of the notepad (it fills the page) and the box of the Conversa (it grows by itself) stay
-# out. Verificar de novo at the width of the card on the phone, 250 px on the computer. 390 px dark and 1280 px light.
+# out. Verificar de novo at the width of the card on the phone, 280 px on the computer. 390 px dark and 1280 px light.
 #
 # Uses the preview (no server): cd frontend && npm run build, then
 #   python3 tests/campos_check.py [folder for the screenshots]
@@ -33,6 +33,16 @@ def config(a, pg):
     pg.wait_for_timeout(450)
     a.locator(".more-row", has_text="Configurações").click()
     pg.wait_for_timeout(500)
+
+
+def back_out(a, pg):
+    """The Colar mensagem opens over the Nova folha: Back goes to it, and Back again closes it (o PADROES.md: uma janela
+    aberta de dentro de outra volta para ela no Voltar)."""
+    pg.go_back()
+    pg.wait_for_timeout(400)
+    if a.locator(".sheet").count():
+        pg.go_back()
+    a.locator(".sheet").wait_for(state="detached")
 
 
 def paste(a, pg):
@@ -69,15 +79,13 @@ with sync_playwright() as p:
     check("Você revisa" not in note and "limpa a mensagem" not in note, "Colar mensagem: no note that only takes room")
     ta.evaluate("(e) => { e.style.height = '260px'; }")
     pg.wait_for_timeout(700)
-    pg.go_back()
-    pg.wait_for_timeout(500)
+    back_out(a, pg)
     ta = paste(a, pg)
     h = ta.evaluate("(e) => Math.round(parseFloat(e.style.height))")
     check(h == 260, f"opened again, the size it was left ({h})")
     keys = pg.evaluate("Object.keys(localStorage).filter((k) => k.startsWith('textareas:'))")
     check(keys == ["textareas:MemorIA:Cole aqui a mensagem do WhatsApp, e-mail ou anotação…"], f"kept in the device, with the name of the app ({keys})")
-    pg.go_back()
-    pg.wait_for_timeout(500)
+    back_out(a, pg)
 
     # the sheet of the notepad fills the page: out
     a.evaluate("(el) => el._openPage('ideias00001', 'new')")
@@ -86,7 +94,7 @@ with sync_playwright() as p:
     check(not errs, f"no page errors {errs}")
     ctx.close()
 
-    # the computer: 250 px
+    # the computer: 280 px (o PADROES.md: os botões de ação com 280 px)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.set_default_timeout(8000)
     pg.goto(PREVIEW)
@@ -96,7 +104,7 @@ with sync_playwright() as p:
     a.evaluate("(el) => el._go('/config')")
     pg.wait_for_timeout(600)
     w = a.evaluate(WIDTHS, ".ai-actions .btn")
-    check(w and all(x == 250 for x, _ in w), f"computer: Verificar de novo with 250 px ({w})")
+    check(w and all(x == 280 for x, _ in w), f"computer: Verificar de novo with 280 px ({w})")
     b.close()
 
 print(f"{n_ok} checks passed" if not failed else f"{len(failed)} FAILED of {n_ok + len(failed)}")

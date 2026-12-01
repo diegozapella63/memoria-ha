@@ -49,7 +49,10 @@ TITLE = """(el) => {
   const r = document.createRange();
   r.selectNodeContents(h);
   const lines = new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
-  return { lines, fits: h.scrollWidth <= h.clientWidth + 1, width: h.clientWidth, font: parseFloat(getComputedStyle(h).fontSize) };
+  // 1.70.0: o Voltar fica ao lado do nome; o nome tem o resto da linha (a .dh-text, flex: 1)
+  const row = h.closest('.dh-title-row'), back = row && row.querySelector('button'), box = h.parentElement, cs = getComputedStyle(box);
+  const room = row ? row.getBoundingClientRect().right - (back ? back.getBoundingClientRect().right : row.getBoundingClientRect().left) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(getComputedStyle(row).columnGap || 0) : h.clientWidth;
+  return { lines, fits: h.scrollWidth <= h.clientWidth + 1, width: h.clientWidth, room: Math.round(room), font: parseFloat(getComputedStyle(h).fontSize) };
 }"""
 
 WIDTHS = """(els) => els.map((e) => Math.round(e.getBoundingClientRect().width))"""
@@ -105,8 +108,8 @@ with sync_playwright() as p:
         # ---- Agora of Ana: nothing hers with a time; no block of the moment
         check(a.evaluate("(el) => el._pad") is None, f"{tag}: no block is put in Agora")
         check(a.locator(".page-title").first.inner_text().strip() == "Agora", f"{tag}: the title is Agora, not a block")
-        status = a.locator(".page .status").first.inner_text().strip()
-        check(status and "nada" not in status.lower() and a.locator(".page .empty h3").inner_text().strip() == "Nada com horário", f"{tag}: the status is the period; Nada com horário is said once, in the card ({status})")
+        # 1.61.0: the line under the title went away (only the lost connection and the Espiando stay): Nada com horário only in the card
+        check(a.locator(".page .status").count() == 0 and a.locator(".page .empty h3").inner_text().strip() == "Nada com horário", f"{tag}: no status line; Nada com horário is said once, in the card")
         empty = a.locator(".now-empty")
         check(empty.locator("h3").inner_text().strip() == "Nada com horário", f"{tag}: Nada com horário")
         check(empty.locator(".now-whose").inner_text().strip() == "Treino é de Beto: só abre no Agora de Beto.", f"{tag}: whose the block with a time is")
@@ -141,7 +144,7 @@ with sync_playwright() as p:
         open_block(a, pg, "Planejamento")
         t = a.evaluate(TITLE)
         check(t["lines"] == 1 and t["fits"], f"{tag}: Planejamento on one line, whole ({t})")
-        check(t["width"] >= w - 50, f"{tag}: the name has the whole width ({t['width']} of {w})")
+        check(t["width"] >= t["room"] - 2, f"{tag}: the name has the whole width beside the Voltar ({t['width']} of {t['room']})")
         check(a.evaluate("(el) => { const r = el.renderRoot; return r.querySelector('.detail-head h1').getBoundingClientRect().top > r.querySelector('.detail-head .dh-brand').getBoundingClientRect().bottom - 2; }"), f"{tag}: below the buttons")
         # 1.70.0 (o dono: "no memoria tira esse botão, lá na aba de blocos já tem essa alteração"): sem o botão dos ajustes
         # (sliders-horizontal) ao lado do nome; o Ajustes do bloco abre pelo Abre sozinho

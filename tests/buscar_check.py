@@ -57,10 +57,11 @@ with sync_playwright() as p:
         sheet = a.locator(".sheet")
 
         # ---- the blocks come already
-        check(a.evaluate(NAMES) == ["Trabalho", "Diário", "Ideias"], f"{tag}: Buscar shows Ana's blocks and everyone's ({a.evaluate(NAMES)})")
+        # 1.66.0: Buscar › Agrupar por Categoria de início: os blocos na ordem dos grupos (Pessoal, Trabalho, sem categoria)
+        check(a.evaluate(NAMES) == ["Diário", "Trabalho", "Ideias"], f"{tag}: Buscar shows Ana's blocks and everyone's ({a.evaluate(NAMES)})")
         check(a.locator(".sel-head .sel-n").inner_text().strip() == "3 blocos", f"{tag}: how many")
         hint = a.locator(".search-blocks .block-row .hint").first.inner_text()
-        check(hint.startswith("Trabalho · "), f"{tag}: the category in the line ({hint})")
+        check(hint.startswith("Pessoal · "), f"{tag}: the category in the line ({hint})")
         check(a.evaluate(OVER) == [], f"{tag}: inside the screen {a.evaluate(OVER)}")
         # 1.46.5: opening the tab does not focus the field (the keyboard of the phone stays down), as in ResolvIA
         check(a.evaluate("(el) => !el.renderRoot.activeElement || el.renderRoot.activeElement.tagName !== 'INPUT'"), f"{tag}: Buscar opens without the focus in the field")
@@ -147,7 +148,7 @@ with sync_playwright() as p:
         # only one person's view: Todos shows Beto's Treino too
         a.locator(".who-filter .pick", has_text="Todos").click()
         pg.wait_for_timeout(300)
-        check(a.evaluate(NAMES) == ["Treino", "Trabalho", "Diário", "Ideias"], f"{tag}: De quem Todos: Beto's too ({a.evaluate(NAMES)})")
+        check(a.evaluate(NAMES) == ["Treino", "Diário", "Trabalho", "Ideias"], f"{tag}: De quem Todos: Beto's too ({a.evaluate(NAMES)})")
         a.locator(".search-opts .pick").click()
         pg.wait_for_timeout(300)
         check("Viagem" in a.evaluate(NAMES), f"{tag}: Incluir arquivados: the archived one too")

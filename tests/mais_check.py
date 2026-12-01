@@ -118,9 +118,10 @@ with sync_playwright() as p:
             check(fab.get_attribute("aria-label") == "Adicionar" and abs((fb["y"] + fb["height"] / 2) - (tb["y"] + tb["height"] / 2)) <= 3, f"{tag}: Adicionar only the +, in the middle of the bar")
             check(a.locator("nav .tab").last.locator("svg circle").count() == 3, f"{tag}: Mais with three dots")
         else:
-            # 1.35.0: on the computer, the sidebar of the family: Adicionar, then Agora, Buscar, Blocos and Mais (three dots)
+            # 1.35.0: on the computer, the sidebar of the family: Adicionar, then Agora, Buscar, Blocos and Mais (three dots);
+            # 1.73.0: the Relatório, a screen of the app, in the sidebar before Mais
             labels = [t.strip() for t in a.locator(".side-link").all_inner_texts()]
-            check(labels == ["Agora", "Buscar", "Blocos", "Mais"] and a.locator(".add-top").inner_text().strip() == "Adicionar", f"{tag}: the sidebar ({labels})")
+            check(labels == ["Agora", "Buscar", "Blocos", "Relatório", "Mais"] and a.locator(".add-top").inner_text().strip() == "Adicionar", f"{tag}: the sidebar ({labels})")
             check(a.locator(".side-link").last.locator("svg circle").count() == 3, f"{tag}: Mais with three dots")
         tabs = [t.strip() for t in a.locator(".more-tabs button").all_inner_texts()]
         check(tabs == ["Integrações", "Dados", "Aparência", "Opções"], f"{tag}: the four tabs ({tabs})")
