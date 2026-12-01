@@ -504,7 +504,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       if (el.dataset.fit === key) continue;
       el.style.fontSize = "";
       let size = parseFloat(getComputedStyle(el).fontSize) || 34;
-      while (el.scrollWidth > el.clientWidth + 1 && size > 20) {
+      // 1.73.1: até 16 px; com o Voltar ao lado do nome (1.70.0), em 320 px uma palavra comprida não cabia com 20 px
+      while (el.scrollWidth > el.clientWidth + 1 && size > 16) {
         size -= 2;
         el.style.fontSize = `${size}px`;
       }

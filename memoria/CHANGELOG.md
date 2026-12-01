@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.73.1
+
+- No computador, o **Adicionar** do alto tem a altura dos outros botões (50 px), como nos outros apps.
+- Num celular de tela baixa, o nome comprido de um bloco fica um pouco menor, e a tela do bloco não rola mais.
+- Um nome de bloco feito de uma palavra só muito comprida diminui até caber, também com o Voltar ao lado.
+
 ## 1.73.0
 
 - O **Relatório de anotações** virou uma tela do app, como no InventarIA: no computador, a barra lateral continua à vista; em cima ficam o **‹ Mais**, a categoria, o bloco e o **Baixar PDF**; o Voltar volta para a tela de onde você veio, sem sair do app nem carregar a página de novo. O relatório e o PDF continuam os mesmos.

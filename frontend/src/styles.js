@@ -618,6 +618,13 @@ export const styles = css`
     line-height: 1.02;
     text-wrap: balance;
   }
+  /* 1.73.1: numa tela baixa (até 640 px), o nome do bloco um pouco menor: com o Voltar ao lado (1.70.0), um nome comprido
+     em 320 × 600 ocupava cinco linhas, e a tela do bloco rolava (1.41.0: ela não rola, e a folha fica com 170 px ou mais) */
+  @media (max-height: 640px) {
+    .detail-head h1 {
+      font-size: clamp(28px, 8vw, 46px);
+    }
+  }
   .fit-title {
     min-width: 0;
     overflow-wrap: normal;
@@ -3003,7 +3010,8 @@ export const styles = css`
   .top-lbl {
     display: none;
   }
-  /* 1.63.0: o Adicionar do alto, só no computador (fora da Tela cheia), à direita */
+  /* 1.63.0: o Adicionar do alto, só no computador (fora da Tela cheia), à direita; 1.73.1 (o PADROES.md, «uma altura só,
+     50 px»): com 50 px, como o Adicionar do alto do InventarIA (o Conversar e o Falar ficam com 44) */
   .head-row > .add-top {
     display: none;
   }
@@ -3012,8 +3020,8 @@ export const styles = css`
       display: inline-flex;
       flex: none;
       width: auto;
-      min-height: 44px;
-      height: 44px;
+      min-height: 50px;
+      height: 50px;
       padding: 0 18px 0 14px;
       border-radius: 10px;
       font-size: 14px;
