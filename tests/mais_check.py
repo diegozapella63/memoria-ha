@@ -79,6 +79,7 @@ with sync_playwright() as p:
         tag = f"{scheme} {w}px"
         phone = w < 1000
         ctx = b.new_context(viewport={"width": w, "height": 844 if phone else 900}, device_scale_factor=2, color_scheme=scheme, has_touch=phone, is_mobile=phone)
+        ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))

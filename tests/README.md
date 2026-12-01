@@ -35,6 +35,8 @@ Cada uma aceita a pasta das capturas: `python3 tests/mais_check.py /tmp/capturas
 numa porta livre (`MEMORIA_PREVIEW_URL`): aberta como arquivo (file://), o Chromium mais novo nem sempre guarda a escolha
 da tela (localStorage) depois de recarregar.
 
+Um clique ou uma leitura que não acha o que procura desiste em 8 s (o `set_default_timeout(8000)` de cada página ou contexto; o padrão do Playwright é 30 s). No GitHub, as conferências rodam em 3 máquinas ao mesmo tempo: `E2E_PARTE=k E2E_PARTES=n tests/e2e/run.sh` roda uma a cada n, a partir da k-ésima.
+
 ## Cobertura
 
 `tests/run.sh --cobertura`: a cobertura de linhas, ramos e funções do servidor (`memoria/rootfs/app`), pela do próprio Node

@@ -53,6 +53,7 @@ with sync_playwright() as p:
     for scheme, w in (("light", 390), ("dark", 390), ("light", 320)):
         tag = f"{scheme} {w}px"
         ctx = b.new_context(viewport={"width": w, "height": 844}, device_scale_factor=2, color_scheme=scheme, has_touch=True, is_mobile=True, permissions=["microphone"])
+        ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -271,6 +272,7 @@ with sync_playwright() as p:
 
     # ---- without https: no microphone; Falar explains
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    ctx.set_default_timeout(8000)
     ctx.add_init_script("Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true }); Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });")
     pg = ctx.new_page()
     errs = []

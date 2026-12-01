@@ -77,6 +77,7 @@ try:
         for scheme, w in (("light", 390), ("dark", 390), ("light", 320)):
             tag = f"{scheme} {w}px"
             ctx = b.new_context(viewport={"width": w, "height": 844}, device_scale_factor=2, color_scheme=scheme, has_touch=True, is_mobile=True)
+            ctx.set_default_timeout(8000)
             pg = ctx.new_page()
             errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -167,6 +168,7 @@ try:
             ctx.close()
         # on the computer: the side bar stays, Relatório marked; Voltar goes back to where it was
         ctx = b.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light")
+        ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))

@@ -43,6 +43,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     for w, h in ((390, 844), (320, 700), (1280, 860)):
         pg = b.new_page(viewport={"width": w, "height": h})
+        pg.set_default_timeout(8000)
         pg.goto(PREVIEW)
         pg.wait_for_timeout(1500)
         off(pg, f"{w} px › Agora")

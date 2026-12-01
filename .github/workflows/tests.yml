@@ -18,9 +18,14 @@ jobs:
       - run: npm test
 
   visual:
-    name: Visuais (Playwright)
+    name: Visuais (Playwright), parte ${{ matrix.parte }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # os scripts em 3 máquinas ao mesmo tempo: cada uma roda um a cada 3 (E2E_PARTE e E2E_PARTES no tests/e2e/run.sh)
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       # the preview in the repository (built with cd frontend && npm run build); Node for the server of the report
@@ -32,10 +37,13 @@ jobs:
           python-version: "3.12"
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - run: tests/visual.sh "${{ runner.temp }}/capturas"
+        env:
+          E2E_PARTE: ${{ matrix.parte }}
+          E2E_PARTES: ${{ strategy.job-total }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: capturas
+          name: capturas-${{ matrix.parte }}
           path: ${{ runner.temp }}/capturas
           retention-days: 7
 

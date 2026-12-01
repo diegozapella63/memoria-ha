@@ -37,6 +37,7 @@ with sync_playwright() as p:
         tag = f"{scheme} {w}px"
         H = 950
         ctx = b.new_context(viewport={"width": w, "height": H}, color_scheme=scheme)
+        ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))

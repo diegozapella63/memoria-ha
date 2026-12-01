@@ -39,6 +39,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     # outside Home Assistant: no card
     pg = b.new_page(viewport={"width": 390, "height": 844})
+    pg.set_default_timeout(8000)
     pg.goto(PREVIEW)
     a = pg.locator("memoria-app")
     a.locator(".page-title").first.wait_for()
@@ -48,6 +49,7 @@ with sync_playwright() as p:
     for scheme, w in (("dark", 390), ("light", 320)):
         tag = f"{scheme} {w}px"
         ctx = b.new_context(viewport={"width": w, "height": 844}, device_scale_factor=2, color_scheme=scheme, has_touch=True, is_mobile=True)
+        ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))

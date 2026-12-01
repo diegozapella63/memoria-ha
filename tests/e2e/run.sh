@@ -18,6 +18,11 @@ for _ in $(seq 50); do
 done
 export MEMORIA_PREVIEW_URL="http://127.0.0.1:$port/memoria-preview.html"
 if [ $# -gt 0 ]; then checks=(); for n in "$@"; do checks+=("tests/${n%_check}_check.py"); done; else checks=(tests/*_check.py); fi
+# E2E_PARTE=k e E2E_PARTES=n (a matrix do GitHub, uma máquina por parte): só um script a cada n, a partir do k-ésimo
+if [ -n "${E2E_PARTES:-}" ]; then
+  parte=(); for i in "${!checks[@]}"; do [ $((i % E2E_PARTES + 1)) -eq "${E2E_PARTE:-1}" ] && parte+=("${checks[$i]}"); done
+  checks=("${parte[@]}")
+fi
 fail=0
 for t in "${checks[@]}"; do
   echo "== $t"

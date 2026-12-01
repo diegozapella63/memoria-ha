@@ -37,6 +37,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     for w, tema in ((390, "dark"), (320, "light")):
         ctx = b.new_context(viewport={"width": w, "height": 700}, device_scale_factor=2, color_scheme=tema, has_touch=True, is_mobile=True)
+        ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         erros = []
         pg.on("pageerror", lambda e: erros.append(str(e)))

@@ -34,6 +34,7 @@ with sync_playwright() as p:
     for w, h, scheme in ((390, 844, "dark"), (320, 600, "light"), (390, 640, "light")):
         tag = f"{w}x{h} {scheme}"
         ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, color_scheme=scheme, has_touch=True, is_mobile=True)
+        ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -63,6 +64,7 @@ with sync_playwright() as p:
 
     # ---- os campos que fecham e abrem, no Novo bloco e nos Ajustes do bloco
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, color_scheme="dark", has_touch=True, is_mobile=True)
+    ctx.set_default_timeout(8000)
     pg = ctx.new_page()
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
