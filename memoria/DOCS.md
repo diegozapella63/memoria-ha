@@ -22,7 +22,9 @@ Na primeira vez já existem dois blocos de exemplo, **Diário** (abre à noite) 
 
 No computador (a partir de 1000 px de largura), a barra de baixo vira a barra lateral dos outros apps: o **Adicionar**, **Agora**, **Buscar**, **Blocos** e **Mais**, e os seus blocos (os do De quem é escolhido em Blocos), um toque abre. O **Procurar** acima deles acha um bloco pelo nome ou pelo que está escrito nas folhas. As janelas abrem no meio da tela. As telas ficam com até 1040 px de largura, como as do ResolvIA. Nos grupos de **Blocos** (em **Lista**) e do **Buscar**, cada grupo ocupa a largura toda e os blocos dele ficam em duas colunas, na ordem de sempre, sem linhas entre eles.
 
-**Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla.
+**Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla. O Tab passa pelos campos e botões, mas não pelo **Abrir tudo**, pelo **Fechar tudo**, pelo X das janelas (o **Esc** fecha) nem pela lixeira de uma linha.
+
+**Campo obrigatório**: o nome de uma categoria tem a borda na cor do app. Tocar em **Salvar** com ele vazio deixa a borda vermelha até você escrever; no computador, o cursor vai para ele; no celular, o teclado não abre sozinho.
 
 Numa tela larga (a partir de 1200 px ao lado da barra lateral, ou de 1100 px na Tela cheia), o bloco aberto e o Agora mostram o caderno aberto, com a folha atual nas duas páginas. A página da esquerda não rola: as linhas que não cabem nela vão para a página da direita, que rola. Nada se repete, e uma linha nunca fica dividida entre as duas. Dá para escrever nas duas páginas: escrevendo, as linhas passam de uma para a outra e o cursor vai junto. As setas do teclado atravessam a espiral, e o Backspace no começo da direita junta a primeira linha dela com a última da esquerda. As caixas e os links funcionam nas duas, e as setas das bordas viram uma folha por vez.
 
@@ -277,7 +279,7 @@ Em **Mais › Sobre**, a última linha do Mais: quem faz o app (**CorrerIA Code*
 
 **Abrir tudo e Fechar tudo**: na linha do campo de busca das Configurações, à direita, um toque fecha todos os cartões abertos, de todas as abas (**Fechar tudo**), ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um. Nas janelas com dois campos que fecham ou mais, o mesmo fica logo abaixo do título, à direita.
 
-Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Procurar bloco** fica sempre à vista, também com um bloco só, e acha pelo nome, a categoria ou de quem é; o **Abrir tudo** e o **Fechar tudo** dos grupos ficam à direita dele. O **Buscar** do app procura nas folhas.
+Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Procurar** fica sempre à vista, também com um bloco só, e acha pelo nome, a categoria ou de quem é; o **Abrir tudo** e o **Fechar tudo** dos grupos ficam à direita dele. O **Buscar** do app procura nas folhas.
 
 Numa janela com **Salvar** (um bloco, uma categoria, o Alterar vários), se você mudou algo e toca no X, fora da janela ou no Voltar, o app pergunta **Salvar as mudanças?**. **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta continua editando; o Voltar de novo fecha sem salvar.
 

@@ -64,6 +64,13 @@ with sync_playwright() as p:
         # 1.46.5: opening the tab does not focus the field (the keyboard of the phone stays down), as in ResolvIA
         check(a.evaluate("(el) => !el.renderRoot.activeElement || el.renderRoot.activeElement.tagName !== 'INPUT'"), f"{tag}: Buscar opens without the focus in the field")
         pg.screenshot(path=str(SHOTS / f"buscar-{scheme}-{w}-blocos.png"))
+        # 1.72.0 (o PADROES.md, «Toda busca igual»; o dono: "falta de padrão dos buscar"): só «Procurar» dentro, e o fundo
+        # cinza do Procurar das Configurações (era branco)
+        campo = a.locator(".search-box input")
+        check(campo.get_attribute("placeholder") == "Procurar" and campo.get_attribute("aria-label") == "Procurar nos blocos", f"{tag}: Procurar inside")
+        caixa = a.locator(".search-box").evaluate("b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).borderRadius, b.offsetHeight]")
+        cartao = a.evaluate("(el) => getComputedStyle(el.renderRoot.querySelector('.panel')).backgroundColor")
+        check(caixa[0] != cartao and caixa[1] == "12px" and caixa[2] == 50, f"{tag}: the gray of the fields, not the card ({caixa}, {cartao})")
         a.locator(".search-box input").fill("diar")
         pg.wait_for_timeout(300)
         check(a.evaluate(NAMES) == ["Diário"], f"{tag}: a word filters the blocks by name, accents don't matter ({a.evaluate(NAMES)})")

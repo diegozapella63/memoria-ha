@@ -931,16 +931,26 @@ export const styles = css`
   }
 
   /* ---------- search ---------- */
+  /* 1.72.0 (o PADROES.md, «Toda busca igual»; o dono: "falta de padrão dos buscar… o buscar deve ser aquele com fundo mais
+     cinza"): a busca do Buscar (era branca) com o visual do Procurar das Configurações (o .busca-rapida do busca.js): o
+     fundo cinza, a borda fina, os cantos de 12 px, 50 px e a lupa dentro, à esquerda */
   .search-box {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: var(--rv-surface);
-    border: 1.5px solid var(--rv-line-strong);
-    border-radius: 18px;
-    padding: 4px 6px 4px 16px;
+    box-sizing: border-box;
+    min-height: 50px;
+    background: var(--rv-surface-2);
+    border: 1px solid var(--rv-line-strong);
+    border-radius: 12px;
+    padding: 0 4px 0 14px;
     margin-bottom: 14px;
     color: var(--rv-muted);
+  }
+  .search-box > .i {
+    width: 18px;
+    height: 18px;
+    flex: none;
   }
   /* 1.67.0 (o dono: "o adicionar link, copiar texto deve ficar dentro de uma sessão retraível chamado Opções, igual no
      resolvia"): o campo Opções da janela da folha, os itens num quadro recuado (o PADROES.md, «Itens dentro de um campo») */
@@ -955,6 +965,7 @@ export const styles = css`
   }
   /* 1.67.0 (o dono, com o print da barra lateral: "um botão procurar aqui igual no correria para pesquisar conteudos"):
      o Procurar dos blocos */
+  /* 1.72.0 («Toda busca igual»): o fundo cinza, a borda e os cantos do Procurar das Configurações */
   .side-busca {
     display: flex;
     align-items: center;
@@ -962,14 +973,17 @@ export const styles = css`
     margin: 0 4px 8px;
     padding: 0 10px;
     min-height: 40px;
-    border: 1px solid var(--rv-line);
-    border-radius: 10px;
-    background: var(--rv-surface);
+    border: 1px solid var(--rv-line-strong);
+    border-radius: 12px;
+    background: var(--rv-surface-2);
     color: var(--rv-muted);
   }
+  .side-busca:focus-within {
+    border-color: var(--rv-accent);
+  }
   .side-busca .i {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     flex: none;
   }
   .side-busca input {
@@ -1296,6 +1310,13 @@ export const styles = css`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* 1.72.0 (o dono: "seu dia deixa na mesma fonte e tamanho do de cima"): o título do Seu dia como o dos grupos de Blocos
+     (Manhã, Tarde, Noite): a fonte condensada em 20 px, peso 600 */
+  .panel.seu-dia > .mais-head h2 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: normal;
   }
   .shelf-grp > .grp-h .grp-n {
     flex: none;
@@ -1878,6 +1899,23 @@ export const styles = css`
   .field textarea:focus,
   .field input:focus {
     border-color: var(--rv-accent);
+  }
+  /* 1.72.0 (o PADROES.md, «Campo obrigatório»; o dono: "campos obrigatórios deve ter talvez uma borda diferente"): o
+     campo que o Salvar recusa vazio (o nome de uma categoria) tem a borda na cor do app, com a mesma espessura; recusado
+     (aria-invalid), a borda vermelha, a do Apagar, até a pessoa escrever */
+  .field textarea[aria-required="true"],
+  .field input[aria-required="true"] {
+    border-color: color-mix(in srgb, var(--rv-accent) 55%, var(--rv-line-strong));
+  }
+  .field textarea[aria-required="true"]:focus,
+  .field input[aria-required="true"]:focus {
+    border-color: var(--rv-accent);
+  }
+  .field textarea[aria-invalid="true"],
+  .field input[aria-invalid="true"],
+  .field textarea[aria-invalid="true"]:focus,
+  .field input[aria-invalid="true"]:focus {
+    border-color: var(--rv-late);
   }
   .field .time-row {
     display: flex;

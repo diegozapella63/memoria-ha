@@ -5,6 +5,7 @@ import "./dobrartudo.js"; // Abrir tudo e Fechar tudo (o mesmo arquivo em todos 
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
 import { BuscaMixin, buscaStyles } from "./busca.js";
+import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório recusado (o foco só no computador)
 import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { paintFieldVals } from "./campovalor.js";
 import { ensureFonts } from "./fonts.js";
@@ -159,6 +160,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     _sel: { state: true },
     _sheet: { state: true },
     _form: { state: true },
+    _falta: { state: true }, // 1.72.0: o campo obrigatório que o Salvar recusou vazio (a borda vermelha)
     _toast: { state: true },
     _query: { state: true },
     _sideQ: { state: true }, // 1.67.0: o Procurar dos blocos da barra lateral
@@ -1454,6 +1456,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (!wasOpen && this._popping) await this._popping;
     this._sheet = sheet;
     this._form = form;
+    this._falta = "";
     this._guardaAbriu(); // 1.58.0: o que era, para perguntar antes de fechar sem salvar
     // 1.61.0: no computador, o foco vai para a janela (o Tab seguinte é o primeiro campo dela), não fica na tela de trás
     if (!wasOpen && matchMedia("(hover: hover) and (pointer: fine)").matches)
@@ -1539,7 +1542,18 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   _setForm(changes) {
+    if (this._falta && this._falta in changes) this._falta = ""; // escreveu: sai o vermelho
     this._form = { ...this._form, ...changes };
+  }
+
+  /** 1.72.0 (o PADROES.md, «Campo obrigatório»; o dono: "o foco deve ir para o campo obrigatório quando rodado em desktop,
+   *  no celular nunca ir para o campo automático, pois isso iria disparar o teclado do celular"): o Salvar recusou o campo
+   *  vazio (o data-obrigatorio dele); a borda vermelha (aria-invalid, até a pessoa escrever) e, no computador, o foco nele;
+   *  no celular, nunca o foco: só a rolagem até ele, quando está fora da tela. */
+  async _recusar(campo) {
+    this._falta = campo;
+    await this.updateComplete;
+    campoRecusado(this.renderRoot && this.renderRoot.querySelector(`.sheet [data-obrigatorio="${campo}"]`));
   }
 
   // ------------------------------------------------------------ feedback
@@ -2064,7 +2078,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   async _saveCategorySheet() {
     const f = this._form;
     const name = (f.name || "").trim();
-    if (!name || f.busy) return;
+    if (f.busy) return;
+    if (!name) return this._recusar("name");
     this._setForm({ busy: true });
     try {
       const saved = await this.api.saveCategory({ ...(f.id ? { id: f.id } : {}), name, color: f.color });
@@ -4080,7 +4095,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <div class="busca-linha">
           <label class="search-box">
             ${icon("search")}
-            <input type="search" placeholder="Buscar nos blocos" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Buscar" />
+            <input type="search" placeholder="Procurar" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Procurar nos blocos" />
             ${this._query ? html`<button class="icon-btn" style="width:40px;height:40px" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
           </label>
         </div>
@@ -4864,7 +4879,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`<div class="sheet-head">
       ${back ? html`<button class="icon-btn back" @click=${back} aria-label="Voltar">${icon("chevron-left")}</button>` : nothing}
       <h3 class="display">${icon(ic || sheetIc(title), "sh-ic")}${title}</h3>
-      <button class="icon-btn" @click=${() => this._sheetBack()} aria-label="Fechar">${icon("x")}</button>
+      <button class="icon-btn" tabindex="-1" @click=${() => this._sheetBack()} aria-label="Fechar">${icon("x")}</button>
     </div>`;
   }
 
@@ -5056,7 +5071,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ${this._sheetHead(f.id ? "Categoria" : "Nova categoria")}
       <label class="field">
         <span class="flabel">${icon("pencil", "lbl-ic")}Nome</span>
-        <input type="text" maxlength="40" .value=${f.name} placeholder="Ex.: Trabalho, Casa, Estudos" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => e.key === "Enter" && this._saveCategorySheet()} />
+        <input type="text" maxlength="40" data-obrigatorio="name" aria-required="true" aria-invalid=${this._falta === "name" ? "true" : "false"} .value=${f.name} placeholder="Ex.: Trabalho, Casa, Estudos" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => e.key === "Enter" && this._saveCategorySheet()} />
       </label>
       <div class="field">
         <span class="flabel">${icon("palette", "lbl-ic")}Cor</span>
@@ -5066,7 +5081,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       </div>
       <div class="sheet-actions">
         ${f.id ? html`<button class="btn danger" @click=${() => this._confirmDeleteCategory()} aria-label="Apagar categoria">${icon("trash")}</button>` : nothing}
-        <button class="btn primary" ?disabled=${!(f.name || "").trim() || f.busy} @click=${() => this._saveCategorySheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Criar categoria"}</button>
+        <button class="btn primary" ?disabled=${f.busy} @click=${() => this._saveCategorySheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Criar categoria"}</button>
       </div>
     `;
   }

@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.72.0
+
+- Toda busca tem o mesmo jeito, o do **Procurar** das Configurações: o fundo cinza dos campos (a do **Buscar** era branca), a lupa dentro e o X no fim. Dentro dela está escrito só **Procurar** (no Buscar, na barra lateral, em Blocos, nas Categorias e na Memória da IA).
+- O nome de uma categoria tem a borda na cor do app: é o campo que não pode ficar vazio. Salvar sem ele deixa a borda vermelha até você escrever; no computador, o cursor vai para ele, e no celular o teclado não abre sozinho.
+- O título do **Seu dia**, em Blocos, ficou com a mesma letra e o mesmo tamanho dos grupos de cima (Manhã, Tarde, Noite).
+- No computador, o Tab não para mais no **Abrir tudo** e no **Fechar tudo**, no X das janelas (o Esc fecha) nem na lixeira de uma frase da Memória da IA.
+
 ## 1.71.0
 
 - A IA e o CorrerIA leem tudo o que abre sozinho hoje no Agora da casa (os horários dos blocos e das folhas, as manhãs, tardes e noites), na ordem do dia e com o que já passou. Com isso, o CorrerIA 1.79.0 tem o quadro **Lembretes de hoje**.
