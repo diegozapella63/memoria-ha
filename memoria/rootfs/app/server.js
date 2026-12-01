@@ -642,7 +642,7 @@ function handleReport(url, res, pdf) {
     return res.end(file);
   }
   const tema = url.searchParams.get("tema");
-  const body = Buffer.from(reportHtml(rep, { tema: tema === "claro" || tema === "escuro" ? tema : null, cor, faltam: emojis.missing(need) }), "utf8");
+  const body = Buffer.from(reportHtml(rep, { tema: tema === "claro" || tema === "escuro" ? tema : null, cor, faltam: emojis.missing(need), parte: url.searchParams.get("parte") === "1" }), "utf8");
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Length": body.length, "X-Content-Type-Options": "nosniff" });
   res.end(body);
 }

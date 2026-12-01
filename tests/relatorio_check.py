@@ -4,6 +4,10 @@
 # PDF side by side, the charts, the blocks with their sheets and the mark of CorrerIA Code at the end. The page in the
 # theme of the app; the PDF made by the server. An invented house (tests/fixtures/casa.mjs).
 #
+# 1.73.0 (o dono: "pq o relatório do inventaria trás e deixa o menu lateral e quando eu faço isso no do memoria e no do
+# resolvia ele faz totalmente diferente?"; "Igual ao InventarIA"): a screen of the app (/relatorio), with the top of
+# every screen (‹ Mais) and the side bar on the computer; the report is the part the server makes (relatorio?parte=1)
+# in the <rel-corpo>; the category, the block and Baixar PDF on top; Voltar returns to where it was.
 # Starts dev/fake-ha.mjs and the server (Node 22) on free ports:
 #   python3 tests/relatorio_check.py [folder for the screenshots]
 import json, os, socket, subprocess, sys, tempfile, time
@@ -83,87 +87,103 @@ try:
             a.locator("nav .tab", has_text="Mais").click()
             pg.wait_for_timeout(500)
             accent = a.evaluate("(el) => el._accent().fill")
+            url0 = pg.url
             a.locator(".more-row", has_text="Relatório").click()
-            pg.wait_for_url("**/relatorio?**")
-            pg.wait_for_timeout(600)
-            tema = "escuro" if scheme == "dark" else "claro"
-            check(f"tema={tema}" in pg.url and "cor=%23" in pg.url, f"{tag}: opens in the theme and the color of the app ({pg.url})")
-            check(pg.evaluate("() => document.documentElement.dataset.theme") == ("dark" if scheme == "dark" else "light"), f"{tag}: the page in the theme of the app")
-            check(pg.evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--a').trim()").upper() == accent.upper(), f"{tag}: the color of the app ({accent})")
+            pg.locator("rel-corpo .cab").wait_for()
+            pg.wait_for_timeout(300)
+            check(pg.url == url0 and a.evaluate("(el) => el._view().name") == "relatorio", f"{tag}: a screen of the app, the same page ({pg.url})")
+            check(a.locator(".brand-head .uplink", has_text="Mais").count() == 1, f"{tag}: the top of every screen, with ‹ Mais")
+            corpo = "(el) => el.renderRoot.querySelector('rel-corpo')"
+            tema = a.evaluate(f"(el) => {{ const r = ({corpo})(el).shadowRoot; return [getComputedStyle(r.querySelector('.cab')).backgroundColor, getComputedStyle(r.querySelector('main')).getPropertyValue('--a').trim()]; }}")
+            lum = sum(int(x) for x in __import__("re").findall(r"\d+", tema[0])[:3])
+            check(lum < 200 if scheme == "dark" else lum > 600, f"{tag}: the report in the theme of the app ({tema[0]})")
+            check(tema[1].upper() == accent.upper(), f"{tag}: the color of the app ({tema[1]} {accent})")
             # the header of the apps
-            cab = pg.locator(".cab")
+            cab = pg.locator("rel-corpo .cab")
             check(" ".join(cab.locator(".app").inner_text().split()) == "MemorIA · anotações", f"{tag}: MemorIA · anotações")
-            ia = pg.evaluate("() => { const b = document.querySelector('.cab .wm b'); return [b.textContent, getComputedStyle(b).color, getComputedStyle(b.parentElement).color]; }")
+            ia = a.evaluate(f"(el) => {{ const b = ({corpo})(el).shadowRoot.querySelector('.cab .wm b'); return [b.textContent, getComputedStyle(b).color, getComputedStyle(b.parentElement).color]; }}")
             check(ia[0] == "IA" and ia[1] != ia[2], f"{tag}: the IA in the color of the app")
-            stripe = pg.evaluate("() => [getComputedStyle(document.querySelector('.cab')).borderLeftWidth, getComputedStyle(document.querySelector('.cab')).borderLeftColor]")
+            stripe = a.evaluate(f"(el) => {{ const c = ({corpo})(el).shadowRoot.querySelector('.cab'); return [getComputedStyle(c).borderLeftWidth, getComputedStyle(c).borderLeftColor]; }}")
             check(stripe[0] == "6px", f"{tag}: the stripe ({stripe})")
             check(cab.locator("h1").inner_text().strip() == "Relatório de anotações", f"{tag}: the title")
             sub = cab.locator("p").inner_text().strip()
             check(sub.startswith("4 blocos · 5 folhas · ") and " às " in sub, f"{tag}: the count and when ({sub})")
             check(cab.locator("svg.ic").count() == 1, f"{tag}: the icon")
-            # Voltar and Baixar PDF side by side, the same size
-            bx = pg.evaluate("() => [...document.querySelectorAll('.barra a')].map((x) => { const r = x.getBoundingClientRect(); return [x.textContent.trim(), Math.round(r.width), Math.round(r.top), Math.round(r.height)]; })")
-            check([x[0] for x in bx] == ["Voltar", "Baixar PDF"] and bx[0][1] == bx[1][1] and bx[0][2] == bx[1][2], f"{tag}: Voltar and Baixar PDF side by side ({bx})")
-            heads = [h.strip() for h in pg.locator(".g h3").all_inner_texts()]
+            # on top: the category, the block and Baixar PDF, the same width
+            bx = [a.locator(s).bounding_box() for s in (".rep-tools select[aria-label=Categoria]", ".rep-tools select[aria-label=Bloco]", ".rep-tools a.btn")]
+            check(len({round(x["width"]) for x in bx}) == 1 and (a.locator(".rep-tools a.btn").inner_text()).strip() == "Baixar PDF", f"{tag}: the category, the block and Baixar PDF on top ({[round(x['width']) for x in bx]})")
+            heads = [h.strip() for h in pg.locator("rel-corpo .g h3").all_inner_texts()]
             check(heads == ["Por categoria", "Por bloco"], f"{tag}: the charts ({heads})")
-            blocks = [h.strip() for h in pg.locator(".bloco h2 > span:first-child").all_inner_texts()]
-            check(pg.locator(".bloco h2 .hic svg, .g h3 .hic svg, .barra a > svg").count() == len(blocks) + len(heads) + 2, f"{tag}: 1.23.0: each part, Voltar and Baixar PDF with the icon")
+            blocks = [h.strip() for h in pg.locator("rel-corpo .bloco h2 > span:first-child").all_inner_texts()]
             check(blocks == ["Mercado", "Reforma da cozinha", "Inglês", "Ideias soltas"], f"{tag}: the blocks ({blocks})")
-            check(pg.locator(".folha").count() == 5, f"{tag}: the sheets with text")
-            marca = pg.locator(".marca")
+            check(pg.locator("rel-corpo .folha").count() == 5, f"{tag}: the sheets with text")
+            marca = pg.locator("rel-corpo .marca")
             check(" ".join(marca.inner_text().split()).lower() == "correria code desenvolvimento de softwares" and marca.locator(".raio svg").count() == 1, f"{tag}: the mark of CorrerIA Code at the end")
-            check(pg.locator("text=Ana Souza").count() == 0 and "Casa de" not in pg.content(), f"{tag}: no name of the house")
+            check(pg.locator("text=Ana Souza").count() == 0, f"{tag}: no name of the house")
             check(not pg.evaluate(OVER), f"{tag}: nothing past the edge {pg.evaluate(OVER)}")
             pg.screenshot(path=str(SHOTS / f"relatorio-{scheme}-{w}.png"))
-            pg.screenshot(path=str(SHOTS / f"relatorio-{scheme}-{w}-tudo.png"), full_page=True)
 
             # the category, in a box in the look of the app
-            sel = pg.locator("select[name=categoria]")
-            sel.scroll_into_view_if_needed()
+            sel = a.locator(".rep-tools select[aria-label=Categoria]")
             r = sel.bounding_box()
             pg.touchscreen.tap(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
             pg.wait_for_timeout(500)
             sheet = pg.locator(".ss-wrap.in .ss-sheet")
             opts = [o.strip() for o in sheet.locator(".ss-opt").all_inner_texts()] if sheet.count() else []
             check(opts == ["Todas as categorias", "Casa", "Estudos", "Sem categoria"], f"{tag}: the categories in the look of the app ({opts})")
-            pg.screenshot(path=str(SHOTS / f"relatorio-categoria-{scheme}-{w}.png"))
             pg.touchscreen.tap(*(lambda bb: (bb["x"] + 40, bb["y"] + bb["height"] / 2))(sheet.locator(".ss-opt", has_text="Casa").bounding_box()))
-            pg.wait_for_url("**categoria=catcasa0001**")
-            pg.wait_for_timeout(500)
-            sub = pg.locator(".cab p").inner_text().strip()
+            pg.wait_for_timeout(1200)
+            sub = pg.locator("rel-corpo .cab p").inner_text().strip()
             check(sub.startswith("Casa · 2 blocos · 3 folhas"), f"{tag}: Casa ({sub})")
-            opts = [o.strip() for o in pg.locator("select[name=bloco] option").all_inner_texts()]
+            opts = [o.strip() for o in a.locator(".rep-tools select[aria-label=Bloco] option").all_inner_texts()]
             check(opts == ["Todos os blocos dela", "Mercado", "Reforma da cozinha"], f"{tag}: the blocks of Casa ({opts})")
-            pg.select_option("select[name=bloco]", "reforma0001")
-            pg.wait_for_url("**bloco=reforma0001**")
-            pg.wait_for_timeout(400)
-            check(pg.locator(".cab p").inner_text().strip().startswith("Reforma da cozinha · 1 folha"), f"{tag}: one block")
-            check(pg.locator(".g").count() == 0, f"{tag}: one block, no charts")
+            a.locator(".rep-tools select[aria-label=Bloco]").select_option("reforma0001")
+            pg.wait_for_timeout(1200)
+            check(pg.locator("rel-corpo .cab p").inner_text().strip().startswith("Reforma da cozinha · 1 folha"), f"{tag}: one block")
+            check(pg.locator("rel-corpo .g").count() == 0, f"{tag}: one block, no charts")
             kept = json.loads(pg.evaluate("() => localStorage.getItem('memoria.relatorio')"))
             check(kept == {"categoria": "catcasa0001", "bloco": "reforma0001"}, f"{tag}: the choice is kept ({kept})")
             # Baixar PDF: the file of what is on screen
-            href = pg.locator("a.pdf").get_attribute("href")
-            check(href.startswith("relatorio.pdf?") and "categoria=catcasa0001" in href and "bloco=reforma0001" in href, f"{tag}: Baixar PDF of what is chosen ({href})")
-            res = pg.request.get(BASE + href)
+            href = a.locator(".rep-tools a.btn").get_attribute("href")
+            check("/relatorio.pdf?" in href and "categoria=catcasa0001" in href and "bloco=reforma0001" in href, f"{tag}: Baixar PDF of what is chosen ({href})")
+            res = pg.request.get(href)
             body = res.body()
             check(res.status == 200 and res.headers["content-type"] == "application/pdf" and body[:8] == b"%PDF-1.4", f"{tag}: the PDF comes")
             check('filename="anotacoes-reforma-da-cozinha-' in res.headers.get("content-disposition", ""), f"{tag}: its name ({res.headers.get('content-disposition')})")
-            check(pg.locator("a.pdf").get_attribute("download").startswith("anotacoes-reforma-da-cozinha-"), f"{tag}: download with the name")
-            # Voltar: back to the app, on Mais; opening again keeps the choice
-            pg.locator(".barra a", has_text="Voltar").click()
-            a.locator(".page-title").first.wait_for()
+            check(a.locator(".rep-tools a.btn").get_attribute("download").startswith("anotacoes-reforma-da-cozinha-"), f"{tag}: download with the name")
+            # Voltar: back to Mais; opening again keeps the choice
+            pg.go_back()
             pg.wait_for_timeout(800)
             check(a.evaluate("(el) => el._view().name") == "more", f"{tag}: Voltar goes back to Mais ({pg.url})")
             a.locator(".more-row", has_text="Relatório").click()
-            pg.wait_for_url("**/relatorio?**")
-            pg.wait_for_timeout(500)
-            check("categoria=catcasa0001" in pg.url and "bloco=reforma0001" in pg.url, f"{tag}: opening again, the same choice ({pg.url})")
-            pg.select_option("select[name=categoria]", "")
-            pg.wait_for_timeout(600)
-            check(pg.locator(".cab p").inner_text().strip().startswith("4 blocos · 5 folhas"), f"{tag}: Todas as categorias: everything again")
+            pg.locator("rel-corpo .cab").wait_for()
+            pg.wait_for_timeout(800)
+            check(a.locator(".rep-tools select[aria-label=Bloco]").input_value() == "reforma0001" and pg.locator("rel-corpo .cab p").inner_text().strip().startswith("Reforma da cozinha"), f"{tag}: opening again, the same choice")
+            a.locator(".rep-tools select[aria-label=Categoria]").select_option("")
+            pg.wait_for_timeout(1200)
+            check(pg.locator("rel-corpo .cab p").inner_text().strip().startswith("4 blocos · 5 folhas"), f"{tag}: Todas as categorias: everything again")
             check(json.loads(pg.evaluate("() => localStorage.getItem('memoria.relatorio')")) == {"categoria": "", "bloco": ""}, f"{tag}: and that is kept")
             check(not errs, f"{tag}: no page errors {errs}")
             ctx.close()
+        # on the computer: the side bar stays, Relatório marked; Voltar goes back to where it was
+        ctx = b.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light")
+        pg = ctx.new_page()
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(BASE)
+        a = pg.locator("memoria-app")
+        a.locator(".page-title").first.wait_for()
+        pg.wait_for_timeout(600)
+        a.locator(".side .side-link", has_text="Relatório").click()
+        pg.locator("rel-corpo .cab").wait_for()
+        cur = a.locator('.side .side-link[aria-current="page"]').inner_text().strip()
+        check(a.locator(".side").is_visible() and cur == "Relatório", f"computer: the side bar stays, with Relatório marked ({cur!r})")
+        pg.screenshot(path=str(SHOTS / "relatorio-computador.png"))
+        pg.go_back()
+        pg.wait_for_timeout(800)
+        check(a.evaluate("(el) => el._view().name") == "now", f"computer: Voltar goes back to Agora ({a.evaluate('(el) => el._view().name')})")
+        check(not errs, f"computer: no page errors {errs}")
+        ctx.close()
         b.close()
 finally:
     for pr in procs:

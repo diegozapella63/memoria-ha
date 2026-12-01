@@ -347,11 +347,57 @@ const query = (rep, extra = {}) => {
   return q.toString();
 };
 
+/** The look of the report (the header, the charts, the blocks and the mark), the same on the page and on the screen of
+ * the app (1.73.0: the report is a screen of the app, the part of the page inside it); the colors of the text between. */
+const CSS_A = `.cab{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--linha);border-left:6px solid var(--a);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.cab .ic{width:52px;height:52px;flex:none;color:var(--fg)}
+.cab .app{font:600 13.5px/1.2 Barlow,sans-serif;color:var(--mut)}
+.cab .app .wm{font:700 19px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--fg);letter-spacing:.01em}
+.cab .app .wm b{color:var(--a)}
+.cab h1{font:700 30px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:4px 0 4px;letter-spacing:-.01em}
+.cab p{margin:0;color:var(--mut);font-size:13.5px}
+section{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:6px 16px 10px;margin-top:14px}
+h2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;border-bottom:2px solid var(--b,var(--a));padding:8px 0 6px;margin:0 0 4px}
+h2 span{font:700 20px/1.2 "Barlow Condensed",Barlow,sans-serif}
+h2 small{color:var(--mut);font-size:13px;font-weight:400}
+.folha{padding:10px 0 12px;border-bottom:1px solid var(--linha2)}
+.folha:last-child{border-bottom:0}
+.fm{margin:0;color:var(--mut);font-size:12.5px}
+.folha h3{margin:2px 0 0;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.tx{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
+.folha .fb{font-weight:700}.folha .fg{font-size:1.25em;line-height:1.2}`;
+const CSS_B = `.folha a{color:inherit;text-decoration-color:var(--a);text-decoration-thickness:2px;text-underline-offset:2px}
+.vazio{color:var(--mut);margin:10px 0}
+.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:14px;align-items:start}
+.graficos section{margin:0;padding:12px 16px}
+.g h3{display:flex;align-items:center;gap:10px;font:700 20px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:2px 0 10px}
+.hic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--b,var(--a)) 22%,transparent);color:var(--fg)}
+.hic .i{width:17px;height:17px}
+h2 > span:first-child{display:inline-flex;align-items:center;gap:10px}
+.split{display:flex;gap:2px;height:10px;margin:0 0 8px}
+.split i{display:block;min-width:4px}
+.split i:first-child{border-radius:5px 0 0 5px}
+.split i:last-child{border-radius:0 5px 5px 0}
+.gl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;align-items:center;padding:7px 0}
+.nm{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden}
+.nm b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v{font:700 19px/1 "Barlow Condensed",Barlow,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:7px;border-radius:4px;background:var(--linha2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+.gpe{margin:6px 0 2px;font-size:13px;color:var(--mut)}
+.gpe b{color:var(--fg);font-weight:600}
+.marca{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:28px;padding-top:20px;border-top:1px solid var(--linha)}
+.raio{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;background:var(--a);transform:rotate(-8deg);box-shadow:0 8px 18px -10px var(--a)}
+.raio svg{width:19px;height:19px;fill:#1a1210}
+.marca .nome{display:block;font:700 20px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--fg)}
+.marca .nome i{font-style:normal;color:var(--a)}
+.marca small{display:block;margin-top:4px;color:var(--mut);font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}`;
+
 /**
  * The page (HTML). tema: "claro" | "escuro" (the one of the app; none: the one of the device); cor: the color of the
  * app (#rrggbb). On paper it is always light.
  */
-export function reportHtml(rep, { tema = null, cor = DEFAULT_COLOR, faltam = [] } = {}) {
+export function reportHtml(rep, { tema = null, cor = DEFAULT_COLOR, faltam = [], parte = false } = {}) {
   const accent = okColor(cor);
   const attr = tema === "claro" ? ' data-theme="light"' : tema === "escuro" ? ' data-theme="dark"' : "";
   const pdfHref = `relatorio.pdf?${query(rep, { cor: accent })}`;
@@ -380,6 +426,31 @@ export function reportHtml(rep, { tema = null, cor = DEFAULT_COLOR, faltam = [] 
   const charts = graficos(rep);
   const claro = "--bg:var(--ha-bg-light,#fafafa);--card:var(--ha-card-light,#fff);--fg:#141a22;--mut:#5b6573;--linha:#e3e7ec;--linha2:#eef1f4;--borda:#d6dbe2;--g2:#aab3bd";
   const escuro = "--bg:var(--ha-bg-dark,#111111);--card:var(--ha-card-dark,#1c1c1c);--fg:#e8edf3;--mut:#9aa6b4;--linha:#2a3340;--linha2:#1f2732;--borda:#334051;--g2:#66727f";
+  const conteudo = `<header class="cab">${ICON(accent)}<div><div class="app"><span class="wm">Memor<b>IA</b></span> · anotações</div><h1>Relatório de anotações</h1><p>${esc(countText(rep))} · ${whenGenerated(rep.at)}</p></div></header>
+${charts.length ? `<div class="graficos">${charts.map(chartHtml).join("")}</div>` : ""}
+${rep.sections.length ? rep.sections.map(section).join("") : `<p class="vazio">${emptyText(rep)}</p>`}
+${MARCA}`;
+  // 1.73.0 (o dono: "pq o relatório do inventaria trás e deixa o menu lateral e quando eu faço isso no do memoria e no do
+  // resolvia ele faz totalmente diferente?"; "Igual ao InventarIA"): the part that goes inside the screen of the app (in a
+  // shadow root: its look stays its own), in the theme of the app; the app draws the top of the screen, the choices (from
+  // data-escolhas) and Baixar PDF, and draws the emojis the PDF has not (data-faltam), as the page did
+  if (parte) {
+    const ink = tema === "escuro" ? { ...FORMAT_INK, ...FORMAT_INK_DARK } : FORMAT_INK;
+    const escolhas = {
+      categorias: rep.categories.map((c) => ({ id: c.id, nome: c.name })),
+      sem: !!rep.hasNone,
+      categoria: rep.cat || "",
+      blocos: rep.blocks.map((b) => ({ id: b.id, nome: b.name, arquivado: !!b.archived })),
+      bloco: rep.block || "",
+      pdf: pdfName(rep),
+    };
+    return `<style>:host{display:block;--a:${accent};${tema === "escuro" ? escuro : claro};color:var(--fg);font:15px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+main{display:block}
+${CSS_A}
+${Object.keys(ink).map((c) => `.fc-${c}{color:${ink[c]}}`).join("")}
+${CSS_B}</style><main class="relatorio" data-escolhas="${esc(JSON.stringify(escolhas))}" data-faltam="${esc(JSON.stringify((faltam || []).slice(0, 150)))}">${conteudo}</main>`;
+  }
   return `<!doctype html><html lang="pt-BR"${attr}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -402,63 +473,19 @@ main{max-width:860px;margin:0 auto}
 .barra .i{width:18px;height:18px;flex:none}
 .barra select{grid-column:1/-1;text-align:left;font-size:15px;padding:10px 40px 10px 14px;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 20px) 52%,calc(100% - 14px) 52%;background-size:6px 6px;background-repeat:no-repeat}
 .barra .pdf{background:var(--a);border-color:transparent;color:#1a1210}
-.cab{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--linha);border-left:6px solid var(--a);border-radius:16px;padding:16px 18px;margin-bottom:14px}
-.cab .ic{width:52px;height:52px;flex:none;color:var(--fg)}
-.cab .app{font:600 13.5px/1.2 Barlow,sans-serif;color:var(--mut)}
-.cab .app .wm{font:700 19px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--fg);letter-spacing:.01em}
-.cab .app .wm b{color:var(--a)}
-.cab h1{font:700 30px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:4px 0 4px;letter-spacing:-.01em}
-.cab p{margin:0;color:var(--mut);font-size:13.5px}
-section{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:6px 16px 10px;margin-top:14px}
-h2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;border-bottom:2px solid var(--b,var(--a));padding:8px 0 6px;margin:0 0 4px}
-h2 span{font:700 20px/1.2 "Barlow Condensed",Barlow,sans-serif}
-h2 small{color:var(--mut);font-size:13px;font-weight:400}
-.folha{padding:10px 0 12px;border-bottom:1px solid var(--linha2)}
-.folha:last-child{border-bottom:0}
-.fm{margin:0;color:var(--mut);font-size:12.5px}
-.folha h3{margin:2px 0 0;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.tx{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
-.folha .fb{font-weight:700}.folha .fg{font-size:1.25em;line-height:1.2}
+${CSS_A}
 ${Object.keys(FORMAT_INK).map((c) => `.fc-${c}{color:${FORMAT_INK[c]}}`).join("")}
 ${Object.keys(FORMAT_INK_DARK).map((c) => `:root[data-theme="dark"] .fc-${c}{color:${FORMAT_INK_DARK[c]}}`).join("")}
 @media (prefers-color-scheme:dark){${Object.keys(FORMAT_INK_DARK).map((c) => `:root:not([data-theme="light"]) .fc-${c}{color:${FORMAT_INK_DARK[c]}}`).join("")}}
 @media print{${Object.keys(FORMAT_INK).map((c) => `:root .fc-${c},:root[data-theme] .fc-${c},:root:not([data-theme="light"]) .fc-${c}{color:${FORMAT_INK[c]}}`).join("")}}
-.folha a{color:inherit;text-decoration-color:var(--a);text-decoration-thickness:2px;text-underline-offset:2px}
-.vazio{color:var(--mut);margin:10px 0}
-.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:14px;align-items:start}
-.graficos section{margin:0;padding:12px 16px}
-.g h3{display:flex;align-items:center;gap:10px;font:700 20px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:2px 0 10px}
-.hic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--b,var(--a)) 22%,transparent);color:var(--fg)}
-.hic .i{width:17px;height:17px}
-h2 > span:first-child{display:inline-flex;align-items:center;gap:10px}
-.split{display:flex;gap:2px;height:10px;margin:0 0 8px}
-.split i{display:block;min-width:4px}
-.split i:first-child{border-radius:5px 0 0 5px}
-.split i:last-child{border-radius:0 5px 5px 0}
-.gl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;align-items:center;padding:7px 0}
-.nm{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden}
-.nm b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.v{font:700 19px/1 "Barlow Condensed",Barlow,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
-.bar{grid-column:1/-1;height:7px;border-radius:4px;background:var(--linha2);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:4px}
-.gpe{margin:6px 0 2px;font-size:13px;color:var(--mut)}
-.gpe b{color:var(--fg);font-weight:600}
-.marca{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:28px;padding-top:20px;border-top:1px solid var(--linha)}
-.raio{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;background:var(--a);transform:rotate(-8deg);box-shadow:0 8px 18px -10px var(--a)}
-.raio svg{width:19px;height:19px;fill:#1a1210}
-.marca .nome{display:block;font:700 20px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--fg)}
-.marca .nome i{font-style:normal;color:var(--a)}
-.marca small{display:block;margin-top:4px;color:var(--mut);font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+${CSS_B}
 @media print{:root,:root[data-theme],:root:not([data-theme="light"]){${claro};--bg:#fff;color-scheme:light} .barra{display:none} body{padding:0} .folha,.marca{break-inside:avoid-page} .cab,section{border-color:#d6dbe2} .raio{box-shadow:none}}
 </style><script src="selectsheet.js"></script><script src="hatema.js"></script></head><body><main>
 <div class="barra">
 ${catSel}${blockSel}
 <a href="./" onclick="if(history.length>1){history.back();return false}">${svg("chevron-left")}<span>Voltar</span></a><a class="pdf" href="${esc(pdfHref)}" download="${esc(pdfName(rep))}" onclick="${BAIXAR}">${svg("download")}<span>Baixar PDF</span></a>
 </div>
-<header class="cab">${ICON(accent)}<div><div class="app"><span class="wm">Memor<b>IA</b></span> · anotações</div><h1>Relatório de anotações</h1><p>${esc(countText(rep))} · ${whenGenerated(rep.at)}</p></div></header>
-${charts.length ? `<div class="graficos">${charts.map(chartHtml).join("")}</div>` : ""}
-${rep.sections.length ? rep.sections.map(section).join("") : `<p class="vazio">${emptyText(rep)}</p>`}
-${MARCA}
+${conteudo}
 </main>${faltam && faltam.length ? `<script>${emojiScript(faltam)}</script>` : ""}</body></html>`;
 }
 

@@ -3857,8 +3857,7 @@ export const notebookStyles = css`
     opacity: 0.45;
     transition: opacity 0.15s, background 0.15s;
   }
-  .edge:active .hint,
-  .edge:hover .hint {
+  .edge:active .hint {
     opacity: 1;
     background: var(--rv-accent-soft);
     color: var(--rv-accent-ink);
@@ -4193,8 +4192,7 @@ export const notebookStyles = css`
     filter: drop-shadow(-2px -2px 2px rgba(0, 0, 0, 0.12));
     transition: width 0.15s, height 0.15s;
   }
-  .edge.next:active::after,
-  .edge.next:hover::after {
+  .edge.next:active::after {
     width: 40px;
     height: 40px;
   }
@@ -5273,5 +5271,56 @@ export const notebookStyles = css`
   .sheet [role="radio"]:focus-visible {
     outline: 2px solid var(--rv-accent);
     outline-offset: 2px;
+  }
+
+  /* 1.73.0 (o PADROES.md, «O contorno do foco só com o teclado»; o dono: "percebi que o foco em vários campos fica muito
+     estranho", com o print de uma linha de categoria e do Adicionar link): o contorno só com o teclado (o data-foco="teclado"
+     que o teclas.js põe no host), na cor do app, 2 px, com os cantos do próprio elemento; nas linhas de lista, por dentro.
+     Com o mouse e o dedo, e no foco que o app põe de volta depois de desenhar a tela, nada (o campo de texto fica com a borda). */
+  .more-row:focus-visible,
+  .cat-row:focus-visible,
+  .side-link:focus-visible,
+  .side-list:focus-visible,
+  .row:focus-visible,
+  .menu-row:focus-visible,
+  .day-row:focus-visible,
+  .grp-h:focus-visible {
+    outline-offset: -2px;
+  }
+  :host(:not([data-foco="teclado"])) :focus-visible,
+  :host(:not([data-foco="teclado"])) .switch input:focus-visible + .track {
+    outline: none !important;
+  }
+
+  /* 1.73.0 (o dono: "pq o relatório do inventaria trás e deixa o menu lateral…"; "Igual ao InventarIA"): a tela do
+     Relatório, como a do InventarIA: as escolhas e o Baixar PDF lado a lado, e o relatório embaixo (o <rel-corpo>) */
+  .rep-tools {
+    display: grid;
+    grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0 0;
+    max-width: calc(280px * var(--n, 2));
+  }
+  .rep-tools .btn {
+    justify-content: center;
+    min-width: 0;
+    text-decoration: none;
+  }
+  .rep-tools .btn[aria-disabled="true"] {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .rep-tools .select {
+    min-width: 0;
+    width: 100%;
+  }
+  @media (max-width: 560px) {
+    .rep-tools {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  rel-corpo {
+    display: block;
+    margin-top: 14px;
   }
 `;

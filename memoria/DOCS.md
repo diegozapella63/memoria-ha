@@ -49,7 +49,7 @@ Escrevendo, a barra de baixo (no lugar das abas, logo acima do teclado) vira a b
 - Num item, o **Enter** já faz outro item embaixo. Enter num item vazio acaba a lista.
 - Fora da escrita, cada item mostra uma caixa: um toque marca como feito (o texto fica riscado), outro toque desmarca. Tocar no texto abre a escrita, como sempre.
 - No **Agora**, marcar vale só para aquela vez do trecho: a folha não muda (em **Blocos** ela aparece como está) e, na próxima vez que o trecho aparecer, as caixas voltam desmarcadas. Serve para listas de todo dia, como as refeições ou os remédios. Fora do Agora, em **Blocos**, marcar grava na folha.
-- Na folha, a caixa fica guardada como ☐ (a fazer) e ☑ (feito); listas escritas como `[ ]` e `[x]` também viram caixas. No PDF do Relatório, aparecem como [ ] e [x]; os emojis saem como figuras, no lugar deles (a tela do Relatório desenha cada um e o app guarda a figura).
+- Na folha, a caixa fica guardada como ☐ (a fazer) e ☑ (feito); listas escritas como `[ ]` e `[x]` também viram caixas. No PDF do Relatório, aparecem como [ ] e [x]; os emojis saem como figuras, no lugar deles (a tela do Relatório desenha cada um e o app guarda a figura; o **Baixar PDF** espera isso, até 4 segundos).
 
 ### Links
 
@@ -220,16 +220,16 @@ O **CronologIA** (o calendário da família) pode mostrar no **Agora** dele a fo
 
 ## Relatório
 
-Em **Mais › Relatório de anotações**, os blocos e as folhas escritas numa página para ver, imprimir ou salvar:
+Em **Mais › Relatório de anotações** (no computador, também na barra lateral), os blocos e as folhas escritas numa tela do app, como as outras: a barra lateral continua à vista no computador, o **‹ Mais** fica no alto e o Voltar volta para a tela de onde você veio:
 
 - no alto, a **categoria** e o **bloco** (só os da categoria escolhida); a escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora de "Todos os blocos", mas aparecem no fim da lista, em **Arquivados (N)**, para escolher um deles;
-- **Voltar** e **Baixar PDF** lado a lado. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
+- o **Baixar PDF**, ao lado da escolha. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
 - o cabeçalho, igual ao dos relatórios dos outros apps da família: o ícone, **MemorIA · anotações**, quantos blocos e folhas e quando foi gerado;
 - os gráficos **Por categoria** e **Por bloco** (quantas folhas em cada), quando há mais de um;
 - cada bloco com a categoria, de quem é, quantas folhas e quando abre sozinho, e cada folha com o número, o dia em que foi escrita, o horário próprio (se tiver) e o texto, com o negrito, o maior e as cores de cada parte;
 - no fim, a marca da **CorrerIA Code**, como no **Sobre** (no PDF, no pé de cada página, com o número da página).
 
-A página abre no tema e na cor do app; o PDF e o papel são sempre brancos.
+O relatório vem no tema e na cor do app; o PDF é sempre branco.
 
 ## Dados e backup
 

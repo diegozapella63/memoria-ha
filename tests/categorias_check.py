@@ -2,7 +2,7 @@
 # recolor and delete (confirmed; the blocks stay, without a category; Back, a tap outside and Cancelar return
 # to the category). The block's sheet: Sem categoria, the categories and Nova (written right there). Blocos: chips by
 # category (only with categories; Sem categoria when some block has none), the choice kept on this device; a new
-# block from a filtered shelf goes into that category. Mais › Relatório in the preview only explains.
+# block from a filtered shelf goes into that category. Mais › Relatório in the preview only explains (1.73.0: on its screen).
 # 390 and 320 px, light and dark.
 #
 # Uses the preview (no server): cd frontend && npm run build, then
@@ -70,11 +70,13 @@ with sync_playwright() as p:
         rows = [" ".join(r.split()) for r in texts(a.locator(".more-menu .more-row b"))]
         check(rows == ["Categorias", "Relatório de anotações", "Configurações", "Sobre"], f"{tag}: the menu ({rows})")
         check(texts(a.locator(".more-row", has_text="Categorias").locator(".mb > span")) == ["Pessoal, Trabalho."], f"{tag}: Categorias says which")
-        # Relatório in the preview: it explains (the page is made by the server)
+        # Relatório in the preview: the screen of the report (1.73.0), which explains (the report is made by the server); Back
+        # goes back to the menu
         a.locator(".more-row", has_text="Relatório").click()
         pg.wait_for_timeout(500)
-        toast = a.locator(".toast")
-        check(toast.count() == 1 and "Na prévia o relatório não abre" in toast.inner_text() and view(a) == "more", f"{tag}: Relatório in the preview explains")
+        check(view(a) == "relatorio" and "Na prévia, o relatório não abre." in pg.locator("rel-corpo p").inner_text(), f"{tag}: Relatório in the preview explains")
+        pg.go_back()
+        pg.wait_for_timeout(500)
 
         # ---- Mais › Categorias
         a.locator(".more-row", has_text="Categorias").click()

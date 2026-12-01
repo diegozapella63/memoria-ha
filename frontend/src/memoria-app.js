@@ -2,6 +2,7 @@ import { LitElement, html, nothing, repeat, live, unsafeSVG, unsafeCSS } from ".
 import "./teclas.js"; // 1.61.0: o Tab e as setas no computador (o mesmo arquivo em todos os apps)
 import "./abanova.js"; // a tela numa aba nova pelo botão do meio (o mesmo arquivo em todos os apps)
 import "./dobrartudo.js"; // Abrir tudo e Fechar tudo (o mesmo arquivo em todos os apps)
+import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 1.73.0: o relatório numa tela do app (o <rel-corpo>)
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
 import { BuscaMixin, buscaStyles } from "./busca.js";
@@ -31,10 +32,10 @@ const TURN_MS = 600;
 const PAPER_LABEL = { pautado: "Pautado", quadriculado: "Quadriculado", pontilhado: "Pontilhado", liso: "Liso" };
 const RINGS = Array.from({ length: 14 }, () => html`<i></i>`);
 // The screens of Mais (a menu, like the other apps): each one goes over the menu, and Back returns to it.
-const IN_MORE = ["categorias", "config", "sobre"];
+const IN_MORE = ["categorias", "relatorio", "config", "sobre"];
 // 1.66.0 (o dono: "se as opções aparecem na barra lateral na tela, não faz sentido aparecer no mais, ajustar isto em todos
 // os apps"): as linhas do Mais que são também uma linha da barra lateral (_renderSide); com ela à vista, ficam só lá
-const NA_LATERAL = ["relatorio"];
+const NA_LATERAL = ["/relatorio"];
 const SHELF_KEY = "memoria.blocos.categoria";
 // 1.66.0: Buscar › Agrupar por (cat, quem ou nenhum), o bloco fechado e os grupos fechados, no aparelho
 const BUSCA_AGRUPAR_KEY = "memoria.buscar.agrupar";
@@ -462,6 +463,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   updated(changed) {
     this.toggleAttribute("dark", this._dark);
+    this._repLoad(); // 1.73.0: a parte do relatório, na tela do relatório
     this._buscaConfig();
     this._overSync();
     this.toggleAttribute("full", this._fullOn());
@@ -1202,9 +1204,10 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if ((m = p.match(/^\/bloco\/([a-z0-9]+)$/i))) return { name: "block", id: m[1] };
     if (p === "/blocos") return { name: "shelf" };
     if (p === "/buscar") return { name: "search" };
-    // Mais is a menu (/mais): Categorias (/categorias), Relatório (a page of the server), Configurações
+    // Mais is a menu (/mais): Categorias (/categorias), Relatório (/relatorio; 1.73.0: a screen of the app), Configurações
     // (/config/<aba>) and, last, Sobre (/sobre)
     if (p === "/mais") return { name: "more" };
+    if (p === "/relatorio") return { name: "relatorio" };
     if (p === "/categorias") return { name: "categorias" };
     if (p === "/sobre") return { name: "sobre" };
     if ((m = p.match(/^\/config(?:\/(integracoes|dados|aparencia|opcoes))?$/))) return { name: "config", tab: m[1] || "integracoes" };
@@ -1236,23 +1239,135 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   /** A row of the menu Mais: its screen goes over the menu, so Back returns to it. */
   _openFromMenu(path) {
     this._haptic("light");
-    if (path === "relatorio") return this._openReport();
     this._go(path, false, { rvUp: true });
   }
 
   /**
-   * Mais › Relatório: a page of the server (like the other apps), in the theme and the color of the app, with the
-   * category and the block chosen last time (the page keeps them in memoria.relatorio).
+   * Mais › Relatório de anotações (1.73.0; o dono: "pq o relatório do inventaria trás e deixa o menu lateral e quando eu faço
+   * isso no do memoria e no do resolvia ele faz totalmente diferente?"; "Igual ao InventarIA"): uma tela do app
+   * (/relatorio), com a barra lateral e o ‹ Mais; o relatório é a parte que o servidor faz (relatorio?parte=1), no
+   * <rel-corpo> (relatorio.js); a categoria e o bloco escolhidos ficam para a próxima vez (memoria.relatorio).
    */
   _openReport() {
-    if (!this.api.reportUrl) return this._showToast("Na prévia o relatório não abre. No app, ele abre pronto para imprimir ou baixar em PDF.");
+    if (this._view().name !== "relatorio") this._go("/relatorio");
+  }
+
+  /** As consultas do relatório: a parte da tela (com o tema) e o PDF (a categoria, o bloco e a cor do app). */
+  _repQuery(parte) {
     const last = local.get(REPORT_KEY, {}) || {};
     const q = new URLSearchParams();
+    if (parte) q.set("parte", "1");
     if (last.categoria && (last.categoria === "sem" || this._cat(last.categoria))) q.set("categoria", last.categoria);
     if (last.bloco && this._block(last.bloco)) q.set("bloco", last.bloco);
-    q.set("tema", this._dark ? "escuro" : "claro");
+    if (parte) q.set("tema", this._dark ? "escuro" : "claro");
     q.set("cor", this._accent().fill);
-    location.href = this.api.reportUrl(q.toString());
+    return q.toString();
+  }
+
+  /** Uma escolha do alto do relatório (a categoria tira o bloco), guardada para a próxima vez. */
+  _repEscolher(k, v) {
+    const last = { ...(local.get(REPORT_KEY, {}) || {}) };
+    last[k] = v || "";
+    if (k === "categoria") last.bloco = "";
+    local.set(REPORT_KEY, last);
+    this.requestUpdate();
+  }
+
+  /** Busca a parte do relatório quando a tela abre ou uma escolha, o tema ou a cor mudam (sair da tela esquece). */
+  _repLoad() {
+    if (this._view().name !== "relatorio") {
+      this._repKey = null;
+      return;
+    }
+    const aviso = (t) => `<p style="color:var(--rv-text-2,#888);margin:16px 0">${t}</p>`;
+    if (!this.api.reportUrl) {
+      if (this._repKey !== "previa") {
+        this._repKey = "previa";
+        this._repHtml = aviso("Na prévia, o relatório não abre.");
+        this.requestUpdate();
+      }
+      return;
+    }
+    const key = this._repQuery(true);
+    if (this._repKey === key) return;
+    this._repKey = key;
+    if (!this._repHtml) this._repHtml = aviso("Abrindo o relatório…");
+    fetch(this.api.reportUrl(key))
+      .then((res) => (res.ok ? res.text() : Promise.reject(new Error(String(res.status)))))
+      .then((t) => {
+        if (this._repKey !== key) return;
+        const d = dadosDaParte(t);
+        this._repHtml = t;
+        this._repEscolhas = d.escolhas;
+        this.requestUpdate();
+        this._repEmojis(d.faltam);
+      })
+      .catch(() => {
+        if (this._repKey !== key) return;
+        this._repKey = null;
+        this._repHtml = aviso("Não deu para abrir o relatório. Tente de novo.");
+        this.requestUpdate();
+      });
+  }
+
+  /** Os emojis que o PDF ainda não tem: desenhados aqui e mandados ao servidor; o Baixar PDF espera (até 4 segundos). */
+  _repEmojis(faltam) {
+    const g = faltam && faltam.length ? desenharEmojis(faltam) : {};
+    if (!Object.keys(g).length) return;
+    const fim = () => {
+      clearTimeout(t);
+      this._repEsperando = false;
+      this.requestUpdate();
+    };
+    const t = setTimeout(fim, 4000);
+    this._repEsperando = true;
+    this.requestUpdate();
+    fetch(new URL("relatorio/emojis", location.href), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ glifos: g }) }).then(fim, fim);
+  }
+
+  /** O Baixar PDF: pela página do Home Assistant (o app do Android); na prévia, o aviso. */
+  _baixarPdf(e) {
+    if (!this.api.reportUrl) {
+      e.preventDefault();
+      return this._showToast("Na prévia o PDF não é baixado.");
+    }
+    if (this._repEsperando) return e.preventDefault();
+    if (baixarNoTopo(e)) this._showToast("Baixando o PDF…");
+  }
+
+  /** A tela do relatório (como a do InventarIA): o alto de toda tela com o ‹ Mais, as escolhas e o Baixar PDF, e o relatório. */
+  _renderReport() {
+    const name = this._userName();
+    const esc = this._repEscolhas;
+    const pdf = this.api.reportUrl ? this.api.reportUrl(this._repQuery(false)).replace(/\/relatorio\?/, "/relatorio.pdf?") : "#";
+    const opt = (b) => html`<option value=${b.id} ?selected=${esc.bloco === b.id}>${b.nome}</option>`;
+    const arq = esc ? esc.blocos.filter((b) => b.arquivado) : [];
+    const sels = esc
+      ? html`${esc.categorias.length
+            ? html`<select class="select" aria-label="Categoria" @change=${(e) => this._repEscolher("categoria", e.target.value)}>
+                <option value="" ?selected=${!esc.categoria}>Todas as categorias</option>
+                ${esc.categorias.map((c) => html`<option value=${c.id} ?selected=${esc.categoria === c.id}>${c.nome}</option>`)}
+                ${esc.sem ? html`<option value="sem" ?selected=${esc.categoria === "sem"}>Sem categoria</option>` : nothing}
+              </select>`
+            : nothing}
+          <select class="select" aria-label="Bloco" @change=${(e) => this._repEscolher("bloco", e.target.value)}>
+            <option value="" ?selected=${!esc.bloco}>${esc.categoria ? "Todos os blocos dela" : "Todos os blocos"}</option>
+            ${esc.blocos.filter((b) => !b.arquivado).map(opt)}
+            ${arq.length ? html`<optgroup label=${`Arquivados (${arq.length})`}>${arq.map(opt)}</optgroup>` : nothing}
+          </select>`
+      : nothing;
+    const n = esc ? (esc.categorias.length ? 3 : 2) : 1;
+    return html`<section class="page relatorio-tela">
+      <header class="brand-head">
+        <div class="head-row"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div>
+        <button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>
+      </header>
+      <div class="rep-tools" style=${`--n:${n}`}>
+        ${sels}
+        <a class="btn primary" href=${pdf} download=${(esc && esc.pdf) || "anotacoes.pdf"} aria-disabled=${this._repEsperando ? "true" : "false"} @click=${(e) => this._baixarPdf(e)}>${icon("download")}Baixar PDF</a>
+      </div>
+      <rel-corpo class="rep-corpo" .html=${this._repHtml || ""}></rel-corpo>
+    </section>`;
   }
 
   /** A screen of Mais opened from its menu (Back returns to the menu). */
@@ -2660,6 +2775,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     else if (view.name === "more") page = this._renderMore();
     else if (view.name === "config") page = this._renderConfig();
     else if (view.name === "categorias") page = this._renderCategories();
+    else if (view.name === "relatorio") page = this._renderReport();
     else if (view.name === "sobre") page = this._renderAbout();
     else page = this._renderNow();
     return html`
@@ -2694,7 +2810,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const sq = fold((this._sideQ || "").trim());
     const sideShown = sq ? blocks.filter((b) => fold(b.name).includes(sq) || this._pagesOf(b.id).some((p) => fold(linksToText(p.text)).includes(sq))) : blocks;
     const listed = view.name === "block" && blocks.some((b) => b.id === view.id);
-    const cur = view.name === "block" ? (listed ? "" : "shelf") : IN_MORE.includes(view.name) ? "more" : view.name;
+    const cur = view.name === "block" ? (listed ? "" : "shelf") : view.name === "relatorio" ? "relatorio" : IN_MORE.includes(view.name) ? "more" : view.name;
     // 1.64.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
     const item = (name, path, label, ic) => html`<button class="side-link" data-caminho=${path || "/"} aria-current=${cur === name ? "page" : "false"} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span></button>`;
     // 1.66.0: a tela do Mais que tem uma linha aqui (o Relatório) sai do Mais com a lateral à vista (NA_LATERAL, _moreRows)
@@ -2703,7 +2819,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       <div class="side-nav">
         ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Buscar", "search")}
         ${item("shelf", "/blocos", "Blocos", "library")}
-        <button class="side-link" data-caminho="/relatorio" aria-current="false" @click=${() => this._openReport()}>${icon("clipboard-list")}<span>Relatório</span></button>
+        ${item("relatorio", "/relatorio", "Relatório", "clipboard-list")}
         ${item("more", "/mais", "Mais", "ellipsis")}
       </div>
       ${blocks.length
@@ -2739,10 +2855,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       if (p === visto) return;
       visto = p;
       if (!p) return;
-      if (p === "/relatorio") return this._openReport();
       const m = /^\/bloco\/([a-z0-9]+)$/i.exec(p);
       if (m) return this._sideOpen(m[1]);
-      const ir = p === "/agora" ? "" : /^\/(blocos|buscar|mais|categorias|sobre|config(\/(integracoes|dados|aparencia|opcoes))?)$/.test(p) ? p : null;
+      const ir = p === "/agora" ? "" : /^\/(blocos|buscar|mais|categorias|relatorio|sobre|config(\/(integracoes|dados|aparencia|opcoes))?)$/.test(p) ? p : null;
       if (ir !== null && ir !== this._path) this._go(ir);
     });
     try {
@@ -4447,7 +4562,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return [
       // without Usar categorias, no Categorias
       ...(this._catsOn() ? [["/categorias", "tag", "Categorias", cats.length ? `${clip(cats.map((c) => c.name).join(", "), 44)}.` : "Para agrupar os blocos."]] : []),
-      ["relatorio", "clipboard-list", "Relatório de anotações", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
+      ["/relatorio", "clipboard-list", "Relatório de anotações", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
       ["/config", "sliders-horizontal", "Configurações", cfg[0].toUpperCase() + cfg.slice(1)],
       ["/sobre", "info", "Sobre", "CorrerIA Code, os apps e o GitHub."],
     ].filter(([path]) => !(side && NA_LATERAL.includes(path)));
