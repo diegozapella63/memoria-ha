@@ -276,6 +276,14 @@ export const FERRAMENTAS = [
     descricao: "Em poucas linhas, os blocos da casa que estão abertos agora (com até quando e o título da folha) e os próximos que abrem sozinhos. Para o texto da folha, use memoria_ler_folha.",
     entrada: obj({}),
   },
+  // 1.71.0 (o dono, aos quadros novos do CorrerIA: "Todos"): o que abre sozinho hoje, na ordem do dia
+  {
+    nome: "lembretes_hoje",
+    titulo: "O que abre hoje",
+    grava: false,
+    descricao: "Tudo o que abre sozinho hoje no Agora da casa toda (os horários dos blocos, os das folhas e as manhãs, tardes e noites dos blocos; os arquivados não), na ordem do dia: o bloco, a hora, o título da folha quando o horário é de uma folha e se a hora já passou. Use para \"o que tem para hoje no caderno?\".",
+    entrada: obj({}),
+  },
 ];
 const AGORA_PROXIMOS = 3; // 1.54.0: the next ones in the agora
 const BY_NAME = new Map(FERRAMENTAS.map((f) => [f.nome, f]));
@@ -941,7 +949,32 @@ function agora(store, a, now) {
   return json({ linhas, total: linhas.length });
 }
 
-const READ = { resumo, buscar, ler_bloco: lerBloco, ler_folha: lerFolha, opcoes, agora };
+/**
+ * 1.71.0 (the owner, to the new quadros of the CorrerIA: "Todos"): what opens by itself today in the whole house (the
+ * buildSchedule of the Agora with no person: the times of the blocks, the times of the sheets and the periods; archived
+ * blocks out), in the order of the day: {hoje: [{bloco, hora, titulo?, passou}]}. titulo only when the time is a sheet's
+ * (its title); passou: the time already went today. At a minute when a sheet of the block has its time, the sheet is what
+ * opens (the Agora puts the sheet before the block), so the block's own entry at that minute stays out.
+ */
+function lembretesHoje(store, a, now) {
+  const data = store.data;
+  const blocks = new Map((data.blocks || []).map((b) => [b.id, b]));
+  const pages = new Map((data.pages || []).map((p) => [p.id, p]));
+  const entries = buildSchedule(data, { person: "" });
+  const daFolha = new Set(entries.filter((e) => e.page).map((e) => `${e.min}|${e.block}`));
+  const min = minutesOf(now);
+  const hoje = [];
+  for (const e of entries) {
+    const b = blocks.get(e.block);
+    if (!b || (!e.page && daFolha.has(`${e.min}|${e.block}`))) continue;
+    const page = e.page ? pages.get(e.page) : null;
+    const titulo = page ? oneLine(firstLine(linksToText(page.text || "")), 120) : "";
+    hoje.push({ bloco: oneLine(b.name, 90) || "(sem nome)", hora: fmtMin(e.min), ...(titulo ? { titulo } : {}), passou: e.min < min });
+  }
+  return json({ hoje });
+}
+
+const READ = { resumo, buscar, ler_bloco: lerBloco, ler_folha: lerFolha, opcoes, agora, lembretes_hoje: lembretesHoje };
 const WRITE = { nova_folha: novaFolha, acrescentar, editar_folha: editarFolha, adicionar_link: adicionarLink, apagar_folha: apagarFolha, novo_bloco: novoBloco, editar_bloco: editarBloco, nova_categoria: novaCategoria, apagar_bloco: apagarBloco, editar_categoria: editarCategoria, marcar_no_agora: marcarNoAgora, alterar_blocos: alterarBlocos, mudar_opcoes: mudarOpcoes, fazer_backup: fazerBackup };
 
 /**

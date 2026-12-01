@@ -323,7 +323,7 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   assert.equal(res.status, 200);
   const list = await res.json();
   assert.match(list.instrucoes, /memoria_resumo/);
-  assert.equal(list.ferramentas.length, 21);
+  assert.equal(list.ferramentas.length, 22);
   // 1.54.0: the agora (the Agora of the CorrerIA asks every minute) is not a use
   res = await call(info.chave, "agora");
   assert.equal(res.status, 200);

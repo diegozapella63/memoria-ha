@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.71.0
+
+- A IA e o CorrerIA leem tudo o que abre sozinho hoje no Agora da casa (os horários dos blocos e das folhas, as manhãs, tardes e noites), na ordem do dia e com o que já passou. Com isso, o CorrerIA 1.79.0 tem o quadro **Lembretes de hoje**.
+
 ## 1.70.2
 
 - No computador, a barra de rolagem ficou fina e discreta, sem as setas, na cor do tema.
