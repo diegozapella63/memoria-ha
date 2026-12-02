@@ -1104,7 +1104,8 @@ export const styles = css`
     min-height: 54px;
   }
   .panel > .overline + .row,
-  .panel > .row:first-child {
+  .panel > .row:first-child,
+  .panel > .bl-linha:first-child > .row {
     border-top: 0;
   }
   .row.col {
@@ -1723,8 +1724,12 @@ export const styles = css`
       column-gap: 28px;
       align-content: start;
     }
-    :host(:not([full])) .shelf-grp > .panel.shelf-list > .row {
+    :host(:not([full])) .shelf-grp > .panel.shelf-list > .row,
+    :host(:not([full])) .shelf-grp > .panel.shelf-list > .bl-linha {
       min-width: 0;
+      border-top: 0;
+    }
+    :host(:not([full])) .shelf-grp > .panel.shelf-list > .bl-linha > .row {
       border-top: 0;
     }
     /* o nome do app já está na barra lateral: no alto, o "Olá, Ana" */
@@ -4364,6 +4369,60 @@ export const notebookStyles = css`
   .cover .when .i {
     width: 12px;
     height: 12px;
+  }
+  /* 1.73.3: o lápis do bloco (Editar bloco): no caderno, embaixo à direita, na altura dos horários (que deixam o lugar
+     dele); na lista, no fim da linha, antes da seta (a linha guarda o lugar, .lapis-lugar); na Tela cheia, não há */
+  .capa,
+  .bl-linha {
+    position: relative;
+    min-width: 0;
+  }
+  .capa {
+    display: grid;
+  }
+  .capa > .cover .when {
+    padding-right: 34px;
+  }
+  .lapis {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+  .lapis.na-capa {
+    right: 8px;
+    bottom: 7px;
+    width: 30px;
+    height: 30px;
+    background: rgba(0, 0, 0, 0.16);
+    color: var(--rv-on-accent);
+  }
+  .lapis.na-capa .i {
+    width: 15px;
+    height: 15px;
+  }
+  .lapis.na-linha {
+    right: 34px;
+    top: 50%;
+    width: 38px;
+    height: 38px;
+    margin-top: -19px;
+    background: var(--rv-surface-2);
+    color: var(--rv-muted);
+  }
+  .lapis.na-linha .i {
+    width: 18px;
+    height: 18px;
+  }
+  .block-row .lapis-lugar {
+    flex: none;
+    width: 38px;
+  }
+  :host([full]) .lapis {
+    display: none;
+  }
+  :host([full]) .capa > .cover .when {
+    padding-right: 0;
   }
   .cover.add {
     background: none;

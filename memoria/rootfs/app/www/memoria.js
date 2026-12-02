@@ -1209,7 +1209,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     min-height: 54px;
   }
   .panel > .overline + .row,
-  .panel > .row:first-child {
+  .panel > .row:first-child,
+  .panel > .bl-linha:first-child > .row {
     border-top: 0;
   }
   .row.col {
@@ -1828,8 +1829,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       column-gap: 28px;
       align-content: start;
     }
-    :host(:not([full])) .shelf-grp > .panel.shelf-list > .row {
+    :host(:not([full])) .shelf-grp > .panel.shelf-list > .row,
+    :host(:not([full])) .shelf-grp > .panel.shelf-list > .bl-linha {
       min-width: 0;
+      border-top: 0;
+    }
+    :host(:not([full])) .shelf-grp > .panel.shelf-list > .bl-linha > .row {
       border-top: 0;
     }
     /* o nome do app já está na barra lateral: no alto, o "Olá, Ana" */
@@ -4468,6 +4473,60 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     width: 12px;
     height: 12px;
   }
+  /* 1.73.3: o lápis do bloco (Editar bloco): no caderno, embaixo à direita, na altura dos horários (que deixam o lugar
+     dele); na lista, no fim da linha, antes da seta (a linha guarda o lugar, .lapis-lugar); na Tela cheia, não há */
+  .capa,
+  .bl-linha {
+    position: relative;
+    min-width: 0;
+  }
+  .capa {
+    display: grid;
+  }
+  .capa > .cover .when {
+    padding-right: 34px;
+  }
+  .lapis {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+  .lapis.na-capa {
+    right: 8px;
+    bottom: 7px;
+    width: 30px;
+    height: 30px;
+    background: rgba(0, 0, 0, 0.16);
+    color: var(--rv-on-accent);
+  }
+  .lapis.na-capa .i {
+    width: 15px;
+    height: 15px;
+  }
+  .lapis.na-linha {
+    right: 34px;
+    top: 50%;
+    width: 38px;
+    height: 38px;
+    margin-top: -19px;
+    background: var(--rv-surface-2);
+    color: var(--rv-muted);
+  }
+  .lapis.na-linha .i {
+    width: 18px;
+    height: 18px;
+  }
+  .block-row .lapis-lugar {
+    flex: none;
+    width: 38px;
+  }
+  :host([full]) .lapis {
+    display: none;
+  }
+  :host([full]) .capa > .cover .when {
+    padding-right: 0;
+  }
   .cover.add {
     background: none;
     border: 2px dashed var(--rv-line-strong);
@@ -6153,17 +6212,23 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
             <span class="tile">${u(r.ic)}</span><b>${r.nome}</b><span class="grp-n">${N(r.blocks.length,"bloco","blocos")}</span>${u("chevron-down","seta")}
           </button>
           ${l?b:i?this._renderShelfList(r.blocks,!1):this._renderCovers(r.blocks,!1)}
-        </section>`})}`}_novoBloco(){return c`<div class="btn-row nova-fim"><button class="btn nova nova-bloco" @click=${()=>this._openBlockSheet(null)}>${u("plus")}Novo bloco</button></div>`}_renderCovers(t,e=!0){return c`<div class="shelf">
-      ${Et(t,a=>a.id,a=>{let i=this._pagesOf(a.id).length,o=this._whenParts(a);return c`<button class="cover" style=${this._cv(a)} @click=${()=>this._openPage(a.id)} aria-label="Abrir ${a.name}">
-            <div class="sticker"><b>${a.name}</b><small>${N(i,"folha","folhas")}${this._owner(a)?c` · <span class="owner">de ${I(this._owner(a),16)}</span>`:b}</small></div>
-            <div class="when">${o.length?o.map(r=>c`<span>${u(r.icon)}${r.label}</span>`):c`<span>${u("notebook")}Sem horário</span>`}</div>
-          </button>`})}
+        </section>`})}`}_novoBloco(){return c`<div class="btn-row nova-fim"><button class="btn nova nova-bloco" @click=${()=>this._openBlockSheet(null)}>${u("plus")}Novo bloco</button></div>`}_lapis(t,e){return c`<button type="button" class="lapis ${e}" aria-label="Editar bloco" title="Editar bloco" @click=${a=>{a.stopPropagation(),this._haptic("light"),this._openBlockSheet(t)}}>${u("pencil")}</button>`}_renderCovers(t,e=!0){return c`<div class="shelf">
+      ${Et(t,a=>a.id,a=>{let i=this._pagesOf(a.id).length,o=this._whenParts(a);return c`<div class="capa" style=${this._cv(a)}>
+            <button class="cover" @click=${()=>this._openPage(a.id)} aria-label="Abrir ${a.name}">
+              <div class="sticker"><b>${a.name}</b><small>${N(i,"folha","folhas")}${this._owner(a)?c` · <span class="owner">de ${I(this._owner(a),16)}</span>`:b}</small></div>
+              <div class="when">${o.length?o.map(r=>c`<span>${u(r.icon)}${r.label}</span>`):c`<span>${u("notebook")}Sem horário</span>`}</div>
+            </button>
+            ${this._lapis(a,"na-capa")}
+          </div>`})}
     </div>${e?this._novoBloco():b}`}_renderShelfList(t,e=!0){return!t.length&&!e?b:c`<div class="panel shelf-list">
-      ${Et(t,a=>a.id,a=>{let i=this._whenParts(a),o=[N(this._pagesOf(a.id).length,"folha","folhas"),this._owner(a)?`de ${this._owner(a)}`:"",i.length?i.map(r=>r.label).join(" \xB7 "):"Sem hor\xE1rio"].filter(Boolean).join(" \xB7 ");return c`<button class="row block-row" style=${this._cv(a)} @click=${()=>this._openPage(a.id)} aria-label="Abrir ${a.name}">
-            <span class="tile">${u("notebook")}</span>
-            <span class="grow"><span class="label">${a.name}</span><span class="hint">${o}</span></span>
-            ${u("chevron-right","chev")}
-          </button>`})}
+      ${Et(t,a=>a.id,a=>{let i=this._whenParts(a),o=[N(this._pagesOf(a.id).length,"folha","folhas"),this._owner(a)?`de ${this._owner(a)}`:"",i.length?i.map(r=>r.label).join(" \xB7 "):"Sem hor\xE1rio"].filter(Boolean).join(" \xB7 ");return c`<div class="bl-linha" style=${this._cv(a)}>
+            <button class="row block-row" @click=${()=>this._openPage(a.id)} aria-label="Abrir ${a.name}">
+              <span class="tile">${u("notebook")}</span>
+              <span class="grow"><span class="label">${a.name}</span><span class="hint">${o}</span></span>
+              <span class="lapis-lugar"></span>${u("chevron-right","chev")}
+            </button>
+            ${this._lapis(a,"na-linha")}
+          </div>`})}
       ${e?this._novoBloco():b}
     </div>`}_renderArchived(t){let e=this._archOpen;return c`<div class="panel arch-panel">
       <button class="row arch-head ${e?"open":""}" aria-expanded=${e?"true":"false"} @click=${()=>{this._haptic("light"),this._archOpen=!e,this.requestUpdate()}}>
@@ -6242,11 +6307,11 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
                   <span class="tile">${u("notebook")}</span>
                   <span class="grow"><span class="label">${this._highlight(h.name,e)}</span><span class="hint">${g}</span></span>
                   <span class="sel-mark" aria-hidden="true">${u("check")}</span>
-                </button>`:c`<button class="row block-row" style=${this._cv(h)} @click=${()=>this._openPage(h.id)} @contextmenu=${S=>{o&&(S.preventDefault(),this._selStart(h.id))}} aria-label="Abrir ${h.name}">
+                </button>`:c`<div class="bl-linha" style=${this._cv(h)}><button class="row block-row" @click=${()=>this._openPage(h.id)} @contextmenu=${S=>{o&&(S.preventDefault(),this._selStart(h.id))}} aria-label="Abrir ${h.name}">
                   <span class="tile">${u("notebook")}</span>
                   <span class="grow"><span class="label">${this._highlight(h.name,e)}</span><span class="hint">${g}</span></span>
-                  ${u("chevron-right","chev")}
-                </button>`})}
+                  <span class="lapis-lugar"></span>${u("chevron-right","chev")}
+                </button>${this._lapis(h,"na-linha")}</div>`})}
       </div>`;if(!a)return c`${l}${d(t)}`;let f=new Set(F.get(Fs,[])||[]);return c`${l}${this._shelfGroups(t,a).map(p=>{let h=`${a}:${p.k||"-"}`,m=f.has(h),g=p.cor?wt(Z(p.cor)||Z("grafite"),this._dark):"";return c`<section class="shelf-grp ${m?"shut":""}" data-grupo=${h}>
         <button type="button" class="grp-h" style=${g} tabindex="-1" aria-expanded=${m?"false":"true"} @click=${()=>{m?f.delete(h):f.add(h),F.set(Fs,[...f]),this.requestUpdate()}}><span class="tile">${u(p.ic)}</span><b>${p.nome}</b><span class="grp-n">${N(p.blocks.length,"bloco","blocos")}</span>${u("chevron-down","seta")}</button>
         ${m?b:d(p.blocks)}

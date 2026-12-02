@@ -3971,6 +3971,20 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`<div class="btn-row nova-fim"><button class="btn nova nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>`;
   }
 
+  /**
+   * 1.73.3 (o dono, com o print de um caderno em Blocos: "ao lado inferior direito colocar botão para abrir a edição do
+   * bloco, pensar também no modo lista para mostrar isso"): o lápis que abre o Ajustes do bloco (a janela de sempre) sem
+   * abrir o bloco; no caderno, embaixo à direita, na altura dos horários; na lista, no fim da linha, antes da seta. Fica
+   * no Tab (é um botão de ação); no Selecionar e na Tela cheia, não há.
+   */
+  _lapis(b, onde) {
+    return html`<button type="button" class="lapis ${onde}" aria-label="Editar bloco" title="Editar bloco" @click=${(e) => {
+      e.stopPropagation();
+      this._haptic("light");
+      this._openBlockSheet(b);
+    }}>${icon("pencil")}</button>`;
+  }
+
   /** The covers of some blocks (and, with add, Novo bloco at the end: only while the house has no block yet; then the + of the bar creates). */
   _renderCovers(blocks, add = true) {
     return html`<div class="shelf">
@@ -3980,10 +3994,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         (b) => {
           const n = this._pagesOf(b.id).length;
           const parts = this._whenParts(b);
-          return html`<button class="cover" style=${this._cv(b)} @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name}">
-            <div class="sticker"><b>${b.name}</b><small>${plural(n, "folha", "folhas")}${this._owner(b) ? html` · <span class="owner">de ${clip(this._owner(b), 16)}</span>` : nothing}</small></div>
-            <div class="when">${parts.length ? parts.map((p) => html`<span>${icon(p.icon)}${p.label}</span>`) : html`<span>${icon("notebook")}Sem horário</span>`}</div>
-          </button>`;
+          return html`<div class="capa" style=${this._cv(b)}>
+            <button class="cover" @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name}">
+              <div class="sticker"><b>${b.name}</b><small>${plural(n, "folha", "folhas")}${this._owner(b) ? html` · <span class="owner">de ${clip(this._owner(b), 16)}</span>` : nothing}</small></div>
+              <div class="when">${parts.length ? parts.map((p) => html`<span>${icon(p.icon)}${p.label}</span>`) : html`<span>${icon("notebook")}Sem horário</span>`}</div>
+            </button>
+            ${this._lapis(b, "na-capa")}
+          </div>`;
         },
       )}
     </div>${add ? this._novoBloco() : nothing}`;
@@ -3999,11 +4016,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         (b) => {
           const parts = this._whenParts(b);
           const hint = [plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", parts.length ? parts.map((p) => p.label).join(" · ") : "Sem horário"].filter(Boolean).join(" · ");
-          return html`<button class="row block-row" style=${this._cv(b)} @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name}">
-            <span class="tile">${icon("notebook")}</span>
-            <span class="grow"><span class="label">${b.name}</span><span class="hint">${hint}</span></span>
-            ${icon("chevron-right", "chev")}
-          </button>`;
+          return html`<div class="bl-linha" style=${this._cv(b)}>
+            <button class="row block-row" @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name}">
+              <span class="tile">${icon("notebook")}</span>
+              <span class="grow"><span class="label">${b.name}</span><span class="hint">${hint}</span></span>
+              <span class="lapis-lugar"></span>${icon("chevron-right", "chev")}
+            </button>
+            ${this._lapis(b, "na-linha")}
+          </div>`;
         },
       )}
       ${add ? this._novoBloco() : nothing}
@@ -4332,15 +4352,15 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                   <span class="grow"><span class="label">${this._highlight(b.name, q)}</span><span class="hint">${hint}</span></span>
                   <span class="sel-mark" aria-hidden="true">${icon("check")}</span>
                 </button>`
-              : html`<button class="row block-row" style=${this._cv(b)} @click=${() => this._openPage(b.id)} @contextmenu=${(e) => {
+              : html`<div class="bl-linha" style=${this._cv(b)}><button class="row block-row" @click=${() => this._openPage(b.id)} @contextmenu=${(e) => {
                   if (!can) return;
                   e.preventDefault(); // holding a finger: starts Selecionar with this one, like the ResolvIA
                   this._selStart(b.id);
                 }} aria-label="Abrir ${b.name}">
                   <span class="tile">${icon("notebook")}</span>
                   <span class="grow"><span class="label">${this._highlight(b.name, q)}</span><span class="hint">${hint}</span></span>
-                  ${icon("chevron-right", "chev")}
-                </button>`;
+                  <span class="lapis-lugar"></span>${icon("chevron-right", "chev")}
+                </button>${this._lapis(b, "na-linha")}</div>`;
           },
         )}
       </div>`;

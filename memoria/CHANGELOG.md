@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.73.3
+
+- Em **Blocos**, cada caderno tem um lápis embaixo à direita: ele abre os ajustes do bloco sem abrir o bloco. Na **Lista** e nas linhas do **Buscar**, o lápis fica no fim da linha, antes da seta. O toque no resto do caderno ou da linha continua abrindo o bloco.
+
 ## 1.73.2
 
 - No **Selecionar** do Buscar, cada bloco tem a caixinha no fim da linha: vazia antes do toque e marcada, na cor do app, depois.
