@@ -129,7 +129,7 @@ with sync_playwright() as p:
         check(a.locator(".now-idle h3").count() == 1 and a.locator(".now-idle h3").inner_text().strip() == "Nada agora", f"{tag}: 23:10: Nada agora")
         check(a.locator(".page .status").count() == 0, f"{tag}: no text above the times (Nada agora is in the card)")
         chips = a.evaluate(CHIPS)
-        check(chips == ["05:00", "10:00", "12:00"], f"{tag}: the next times, none on ({chips})")
+        check(chips == ["05:00", "10:00", "12:00", "18:00"], f"{tag}: the next times, none on ({chips})")  # 1.73.4: quatro cartões (AGORA_CARTOES)
         check(a.evaluate(OVER) == [], f"{tag}: Nada agora inside the screen {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"tempo-{scheme}-{w}-nada.png"))
         at(10, 6, 52)
