@@ -18,6 +18,7 @@ import { chatStyles, chatFiles, chatAberto, chatFresh } from "./chat.js";
 import { usagePanel, usageStyles } from "./usage-panel.js";
 import { ChatMixin } from "./chat-panel.js";
 import { appIcon } from "./appicon.js";
+import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
 import { PALETTE, colorById, colorVars, hexToRgba, fold, foldKeepLength, plural, clip, writtenAt, hm, newId, firstLine, prepareImage } from "./util.js";
 import { parentHass, detectDark } from "./api.js";
@@ -150,6 +151,7 @@ const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-r
 
 class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement)))) {
   static properties = {
+    janela: { attribute: false }, // 1.74.0: {tipo} no modo janela (o main.js lê o ?novo=<tipo>&janela=1), ou null
     _busca: { state: true }, // 1.58.0: a busca rápida ({chave: texto})
     _sair: { state: true }, // 1.58.0: «Salvar as mudanças?»
     api: { attribute: false },
@@ -437,7 +439,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       e.detail.espera = this.updateComplete;
     });
     window.abaNova.ligar(this.renderRoot); // 1.64.0: a tela numa aba nova pelo botão do meio do mouse
-    this._olharHaPath();
+    // 1.74.0: no modo janela, a página em volta é o CorrerIA (não o painel do Home Assistant): só as ordens dele
+    if (this.janela) {
+      this.toggleAttribute("janela", true);
+      ouvirOrdens(() => this._janelaFechar());
+    } else this._olharHaPath();
     const foldOf = (e) => {
       const head = e.target.closest && e.target.closest(".panel.dobra > .mais-head");
       return head && !e.target.closest("button, a, input, select, textarea, label") ? head : null;
@@ -464,6 +470,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   updated(changed) {
     this.toggleAttribute("dark", this._dark);
+    // 1.74.0: no modo janela, a janela fechou sem salvar (o X, o Cancelar, o Descartar, a ordem fechar)
+    const j = this._janelaEst;
+    if (j && j.aberta && !j.fim && !this._sheet && !this._cam) this._janelaFim({ novo: "fechou", tipo: j.tipo });
     this._repLoad(); // 1.73.0: a parte do relatório, na tela do relatório
     this._buscaConfig();
     this._overSync();
@@ -580,6 +589,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         this._loadVoice();
       }
       if (!this._pad || !this._block(this._pad.block)) this._enterView();
+      if (this.janela) this._janelaAbrir();
+      else if (this._novoDepois) {
+        const t = this._novoDepois;
+        this._novoDepois = null;
+        this._abrirNovo(t);
+      }
       if (again) for (const [id, s] of this._saving) if (s.dirty) this._flushSave(id);
       this._tick();
     } catch (err) {
@@ -2114,12 +2129,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         this._setForm({ category: cat.id, newCat: null });
       }
       const saved = await this.api.saveBlock(block);
+      this._janelaSalvou(saved.name); // 1.74.0: no modo janela, o aviso salvo antes de fechar
       await this._closeSheet();
       this._onEvent({ kind: "block", block: saved });
       this._haptic("success");
       if ("archived" in extra) this._afterArchive(saved, !!extra.archived);
-      else if (!f.id) this._openPage(saved.id, "new");
-      else this._showToast("Bloco salvo");
+      else if (!f.id) {
+        if (!this.janela) this._openPage(saved.id, "new");
+      } else this._showToast("Bloco salvo");
     } catch (err) {
       this._showToast(`Não consegui salvar o bloco: ${err.message}`);
     }
@@ -2201,6 +2218,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     try {
       const saved = await this.api.saveCategory({ ...(f.id ? { id: f.id } : {}), name, color: f.color });
       this._putCategory(saved);
+      this._janelaSalvou(saved.name);
       this._closeSheet();
       this._haptic("success");
       this._showToast(f.id ? "Categoria salva" : "Categoria criada");
@@ -2492,6 +2510,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   _write() {
+    // 1.74.0: no modo janela não há o caderno atrás: o Escrever é um passo da janela (o texto e o Criar folha)
+    if (this.janela) {
+      this._passoEntra();
+      this._setForm({ step: "escrever", result: "", error: null, note: null });
+      return;
+    }
     const target = this._form.target;
     this._closeSheet();
     this._openPage(target, "new");
@@ -2613,6 +2637,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   _createFromText(text) {
     const target = this._form.target;
     if (!this._block(target) || !text.trim()) return;
+    if (this.janela) return this._janelaCriarFolha(target, text);
     const now = Date.now();
     const page = { id: newId(), block: target, text: text.trim(), times: [], created: now, updated: now };
     this._putPage(page);
@@ -2772,6 +2797,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const style =
       `--rv-accent:${accent.fill};--rv-accent-ink:${dark ? accent.fill : accent.ink};` +
       `--rv-accent-soft:${hexToRgba(accent.fill, dark ? 0.18 : 0.14)};--rv-accent-ink-light:${accent.ink};--mm-cor-app:${app.fill};`;
+    // 1.74.0: no modo janela, só a janela de cadastro (e o que abre dela: a câmera, a pergunta, o aviso), na página toda
+    if (this.janela) {
+      return html`<div class="root" style=${style}>
+        ${this._renderSheet()} ${this._renderToast()} ${this._renderCamera()}
+        <input id="mm-photos" class="sr" type="file" accept="image/*,application/pdf" ?multiple=${!this._isHaAndroid()} tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
+        <input id="mm-scan" class="sr" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
+      </div>`;
+    }
     let page;
     if (view.name === "block") page = this._renderBlock(view.id);
     else if (view.name === "shelf") page = this._renderShelf();
@@ -2861,6 +2894,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       if (!p) return;
       const m = /^\/bloco\/([a-z0-9]+)$/i.exec(p);
       if (m) return this._sideOpen(m[1]);
+      // 1.74.0: /novo/<tipo> (o Adicionar do CorrerIA sem o endereço da tela): o app, com a janela daquele tipo aberta
+      const nv = /^\/novo\/([a-z_]{1,20})$/.exec(p);
+      if (nv) return this._abrirNovo(nv[1]);
       const ir = p === "/agora" ? "" : /^\/(blocos|buscar|mais|categorias|relatorio|sobre|config(\/(integracoes|dados|aparencia|opcoes))?)$/.test(p) ? p : null;
       if (ir !== null && ir !== this._path) this._go(ir);
     });
@@ -2869,6 +2905,91 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     } catch (e) {
       /* fora do Home Assistant */
     }
+  }
+
+  /** 1.74.0: o que o + daqui cria, pelo tipo do contrato do CorrerIA (os novos do correria.json): a janela de cada um, ou
+   *  null (um tipo que não há, ou a categoria sem as categorias). */
+  _abridorDe(tipo) {
+    switch (tipo) {
+      case "folha":
+        return () => this._openNew();
+      case "bloco":
+        return () => this._openBlockSheet(null);
+      case "categoria":
+        return this._catsOn() ? () => this._openCategorySheet(null) : null;
+      default:
+        return null;
+    }
+  }
+
+  /** 1.74.0: /novo/<tipo> (o painel do Home Assistant passa o caminho): a janela daquele tipo, no app de sempre. */
+  _abrirNovo(tipo) {
+    if (!this._ready) {
+      this._novoDepois = tipo;
+      return;
+    }
+    const abrir = this._abridorDe(tipo);
+    if (!abrir) return;
+    this._closeSheet();
+    abrir();
+  }
+
+  /** 1.74.0: o modo janela, depois de carregar: a janela do tipo pedido e o aviso pronto (um tipo que não há: fechou). */
+  async _janelaAbrir() {
+    if (!this._janelaEst) this._janelaEst = { tipo: this.janela.tipo, aberta: false, fim: false };
+    const j = this._janelaEst;
+    if (j.aberta || j.fim) return;
+    const abrir = this._abridorDe(j.tipo);
+    if (!abrir) return this._janelaFim({ novo: "fechou", tipo: j.tipo, erro: "tipo" });
+    j.aberta = true;
+    await abrir();
+    await this.updateComplete;
+    if (!j.fim) avisar({ novo: "pronto", tipo: j.tipo });
+  }
+
+  /** O último aviso da janela (salvo ou fechou): um só. */
+  _janelaFim(msg) {
+    const j = this._janelaEst || (this._janelaEst = { tipo: this.janela.tipo, aberta: false, fim: false });
+    if (j.fim) return;
+    j.fim = true;
+    avisar(msg);
+    this.requestUpdate();
+  }
+
+  /** Salvou de verdade (o bloco, a categoria, a folha): no modo janela, o aviso salvo com o nome. */
+  _janelaSalvou(nome) {
+    if (!this.janela) return;
+    this._janelaFim({ novo: "salvo", tipo: this.janela.tipo, ...(nome ? { nome: String(nome).slice(0, 80) } : {}) });
+  }
+
+  /** A folha escrita (ou lida) no modo janela: gravada já (sem esperar o caderno), e então o aviso salvo e a janela fecha. */
+  async _janelaCriarFolha(target, text) {
+    if (this._form.busy) return;
+    this._setForm({ busy: true });
+    const now = Date.now();
+    const page = { id: newId(), block: target, text: text.trim(), times: [], created: now, updated: now };
+    try {
+      const saved = await this.api.savePage({ id: page.id, block: target, text: page.text, created: now });
+      this._base.set(page.id, saved.updated);
+      this._putPage({ ...page, ...saved });
+      this._haptic("success");
+      this._janelaSalvou(firstLine(linksToText(page.text)) || "Folha");
+      this._closeSheet();
+    } catch (err) {
+      if (this._sheet === "new") this._setForm({ busy: false });
+      this._showToast(`Não consegui salvar a folha: ${err.message}`);
+    }
+  }
+
+  /** A ordem fechar do CorrerIA: o mesmo que o X (com mudança, a pergunta; com a pergunta aberta, fecha sem salvar). */
+  async _janelaFechar() {
+    const j = this._janelaEst;
+    if (!this.janela || (j && j.fim)) return;
+    if (!j || !j.aberta || !this._sheet) return this._janelaFim({ novo: "fechou", tipo: this.janela.tipo }); // ainda carregando
+    if (this._sair && this._mudou()) return this._sairDescartar();
+    if (this._cam) this._closeCamera();
+    if (this._parentSheet) await this._popEntry("rvSub"); // uma confirmação aberta: volta para a janela dela
+    this._fechar();
   }
 
   /** A block of the sidebar: its screen (also the one open on the Agora), on the last sheet seen. */
@@ -5321,6 +5442,18 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     }
 
     if (f.step === "voice") return this._renderVoiceStep(this._sheetHead("Falar", () => (this._stopVoice(), toPick())));
+
+    // 1.74.0: o Escrever no modo janela (no app, o Escrever abre a folha nova no caderno)
+    if (f.step === "escrever") {
+      return html`
+        ${this._sheetHead("Escrever", toPick, "pen-line")}
+        <textarea class="review-text" .value=${f.result || ""} aria-label="Texto da folha" placeholder="Escreva a folha…" @input=${(e) => this._setForm({ result: e.target.value })}></textarea>
+        ${targets}
+        <div class="sheet-actions">
+          <button class="btn primary" ?disabled=${!(f.result || "").trim() || f.busy} @click=${() => this._createFromText(f.result)}>${icon("plus")}Criar folha${target ? ` em ${clip(target.name, 18)}` : ""}</button>
+        </div>
+      `;
+    }
 
     if (f.step === "loading") {
       return html`

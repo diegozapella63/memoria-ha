@@ -26,7 +26,7 @@ import { VERSION } from "./lib/version.js";
 import { Backups, backupZip, toCSV, parseImport, listVersions, readVersion, fileStamp } from "./lib/data.js";
 import { anotacoes, reportHtml, reportPdf, pdfName, emojisOf } from "./lib/report.js";
 import { Emojis } from "./lib/emojis.js";
-import { Correria, ROTA as TOOLS_ROUTE } from "./lib/correria.js";
+import { Correria, ROTA as TOOLS_ROUTE, lembrarTela, telaGuardada } from "./lib/correria.js";
 import { Integracao, ROUTE as NOW_ROUTE, trechos, clockOf, panelOf } from "./lib/integracao.js";
 import { listTools, callTool, lerArquivo, ToolError, UnknownTool } from "./lib/ferramentas.js";
 import { sameName } from "./lib/schedule.js";
@@ -72,12 +72,33 @@ function countAi(kind, { entity = "", input = 0, output = 0, images = 0, started
 const backups = new Backups({ dir: SHARE_DIR });
 // Mais › Configurações › Integrações › CorrerIA (off unless turned on; it doesn't need Usar IA: the AI is the CorrerIA's,
 // the Claude's or the Gemini's)
+// 1.74.0 («Adicionar pelo CorrerIA»; o dono: "não queria escrever as telas do zero no correria para inserir, ele deveria
+// abrir a tela do próprio app"): o correria.json leva também a tela (o endereço da tela no navegador, do X-Ingress-Path,
+// guardado em /data/tela.txt) e os novos (o que o + daqui cria, só o que está ligado), e o CorrerIA abre a janela de
+// cadastro daqui por cima dele (<tela>/?novo=<tipo>&janela=1)
+const TELA_FILE = path.join(DATA_DIR, "tela.txt");
+let tela = telaGuardada(TELA_FILE);
 const correria = new Correria({
   about: { app: "memoria", nome: "MemorIA", assunto: "anotações em blocos (cadernos): folhas, categorias e links" },
   dir: SHARE_DIR, dataDir: DATA_DIR, port: PORT, version: VERSION, log, enabled: () => correriaOn(),
   url: process.env.MEMORIA_URL_INTERNA || "",
+  extra: () => ({ ...(tela ? { tela } : {}), novos: novosDaqui() }),
 });
 const correriaOn = () => store.data.app.correria === true;
+/** O que o + daqui cria, na ordem dele (a folha, o bloco e, em Mais › Categorias, a categoria); sem as categorias, sem ela. */
+function novosDaqui() {
+  return [
+    { tipo: "folha", nome: "Folha", ic: "notebook-text" },
+    { tipo: "bloco", nome: "Bloco", ic: "notebook" },
+    ...(store.data.app.cats_off === true ? [] : [{ tipo: "categoria", nome: "Categoria", ic: "tag" }]),
+  ];
+}
+/** Um pedido da tela (pelo ingress): o endereço dela, guardado; mudou, o correria.json de novo. */
+function notarTela(req) {
+  const t = lembrarTela(req.headers, TELA_FILE);
+  tela = t.tela;
+  if (t.mudou && correriaOn()) correria.publish();
+}
 // as lembranças da casa (do CorrerIA) vão para a IA daqui, só com a opção CorrerIA ligada
 // 1 memória só, da casa, de todos os apps da família: na pasta share do Home Assistant, fora da pasta de cada app
 const MEMORIA_ARQ = process.env.MEMORIA_IA_ARQ || path.join(path.dirname(SHARE_DIR), "familia", "memoria_ia.json");
@@ -321,6 +342,7 @@ class Session {
 function applySettings({ periods, app }) {
   if (app && "voice_engine" in app) voice.forget();
   const wasOn = correriaOn();
+  const novosAntes = JSON.stringify(novosDaqui());
   // 1.53.1 (o dono: "se o usar IA tá desativado não faz sentido esse sensor de IA"): o sensor de IA só com o Usar IA ligado
   const iaWas = usage.enabled();
   const settings = store.saveSettings({ periods, app });
@@ -328,7 +350,7 @@ function applySettings({ periods, app }) {
   if (correriaOn() !== wasOn) {
     correria.publish();
     log.info(`CorrerIA ${correriaOn() ? "ligado" : "desligado"}`);
-  }
+  } else if (correriaOn() && JSON.stringify(novosDaqui()) !== novosAntes) correria.publish(); // 1.74.0: as categorias ligadas ou não
   return settings;
 }
 
@@ -667,6 +689,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(403).end("Forbidden");
     return;
   }
+  notarTela(req);
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/api/extract" && req.method === "POST") return handleExtract(req, res);
   if (url.pathname === "/api/chat" && req.method === "POST") return handleChat(req, res);
@@ -719,6 +742,7 @@ server.on("upgrade", (req, socket, head) => {
     socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
     return;
   }
+  notarTela(req);
   const ws = acceptUpgrade(req, socket, head);
   if (ws) new Session(ws, req.headers);
 });

@@ -303,7 +303,8 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   assert.equal(fs.statSync(shareFile).mode & 0o777, 0o600);
   const info = JSON.parse(fs.readFileSync(shareFile, "utf8"));
   const version = fs.readFileSync(path.join(ROOT, "memoria/config.yaml"), "utf8").match(/version: "([\d.]+)"/)[1];
-  assert.deepEqual(Object.keys(info).sort(), ["app", "assunto", "chave", "ferramentas", "gravado_em", "ip_url", "nome", "url", "versao"]);
+  // 1.74.0: e os novos («Adicionar pelo CorrerIA»; a tela só depois de um pedido da tela pelo ingress: tests/adicionar.test.mjs)
+  assert.deepEqual(Object.keys(info).sort(), ["app", "assunto", "chave", "ferramentas", "gravado_em", "ip_url", "nome", "novos", "url", "versao"]);
   assert.equal(info.app, "memoria");
   assert.equal(info.nome, "MemorIA");
   assert.equal(info.versao, version);

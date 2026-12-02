@@ -3496,6 +3496,25 @@ export const notebookStyles = css`
   .tchip.peek {
     border-color: var(--rv-accent);
   }
+  /* 1.74.0: o modo janela (?novo=<tipo>&janela=1, dentro do CorrerIA): a janela é a página toda, sem o fundo escuro, a
+     alça, os cantos e a sombra; o CorrerIA põe a moldura */
+  :host([janela]) .root .sheet {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+    padding: 16px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+  :host([janela]) .root .scrim,
+  :host([janela]) .root .sheet .grab {
+    display: none;
+  }
   /* 1.73.4: a seta entre um cartão e o seguinte (o próximo é o do lado): fina, sem caixa, cinza, no meio da altura */
   .tseta {
     flex: none;

@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.74.0
+
+- O **Adicionar** do CorrerIA abre a janela de cadastro do MemorIA por cima dele: a **Nova folha**, o **Novo bloco** e, com as categorias ligadas, a **Nova categoria**, as mesmas do **+** daqui. Salvou, a janela fecha e o CorrerIA avisa. Precisa da opção **CorrerIA** ligada e de o MemorIA ter sido aberto uma vez depois de atualizar.
+- Dentro dessa janela, o **Escrever** da Nova folha é um campo de texto com o **Criar folha**.
+
 ## 1.73.4
 
 - No alto do **Agora**, a linha dos horários mostra mais um: o de agora e os três seguintes. Entre um horário e o seguinte há uma seta fina, que diz que o próximo é o do lado. No celular, a linha rola para o lado, com as setas junto.
