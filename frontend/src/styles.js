@@ -2760,8 +2760,26 @@ export const styles = css`
   .block-row.selr.on + .block-row {
     border-top-color: transparent;
   }
-  .block-row.selr.on .tile {
-    background: var(--rv-accent);
+  /* 1.73.2: a caixinha do Selecionar no fim da linha: vazia (a borda das linhas) e, marcada, cheia na cor do app com o ✓ */
+  .block-row.selr .sel-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    border-radius: 7px;
+    border: 2px solid var(--rv-line-strong);
+    color: transparent;
+  }
+  .block-row.selr .sel-mark .i {
+    width: 15px;
+    height: 15px;
+    stroke-width: 3;
+  }
+  .block-row.selr.on .sel-mark {
+    background: var(--mm-cor-app, var(--rv-accent));
+    border-color: var(--mm-cor-app, var(--rv-accent));
     color: var(--rv-on-accent);
   }
   .sel-bar {

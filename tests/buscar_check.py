@@ -39,6 +39,20 @@ OVER = """(el) => {
 NAMES = "(el) => [...el.renderRoot.querySelectorAll('.search-blocks .block-row .label')].map((x) => x.textContent.trim())"
 PRESSED = "(el) => [...el.renderRoot.querySelectorAll('.search-blocks .block-row.selr.on .label')].map((x) => x.textContent.trim())"
 BLOCK = "(el) => Object.fromEntries(el._data.blocks.map((b) => [b.name, [b.category || '', b.owner || '']]))"
+# 1.73.2 (o dono: "modo selecionar não está mostrando a opção de checkbox de seleção"): a caixinha no fim de cada linha,
+# à vista (24 px, a borda de 2 px, dentro da linha); vazia (sem fundo, o ✓ transparente) ou marcada (cheia na cor do app)
+MARKS = """(el) => {
+  const h = getComputedStyle(el.renderRoot.querySelector('.root')).getPropertyValue('--mm-cor-app').trim().replace('#', '');
+  const app = `rgb(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)})`;
+  return [...el.renderRoot.querySelectorAll('.search-blocks .block-row.selr')].map((r) => {
+    const m = r.querySelector('.sel-mark');
+    if (!m) return [r.querySelector('.label').textContent.trim(), 'sem caixinha'];
+    const b = m.getBoundingClientRect(), rr = r.getBoundingClientRect(), cs = getComputedStyle(m), ck = getComputedStyle(m.querySelector('svg')).color;
+    const vista = b.width >= 22 && b.height >= 22 && b.left >= rr.left && b.right <= rr.right + 1 && b.top >= rr.top && b.bottom <= rr.bottom && cs.visibility === 'visible' && cs.borderTopWidth === '2px' && cs.borderTopStyle === 'solid';
+    const fundo = cs.backgroundColor === app ? 'app' : cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'vazia' : cs.backgroundColor;
+    return [r.querySelector('.label').textContent.trim(), vista, fundo, ck === 'rgba(0, 0, 0, 0)' ? 'sem ✓' : 'com ✓', r.getAttribute('aria-checked')];
+  });
+}"""
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -89,11 +103,16 @@ with sync_playwright() as p:
         a.locator("[data-sel-start]").click()
         pg.wait_for_timeout(300)
         check(a.locator(".search-blocks .block-row.selr").count() == 3, f"{tag}: each line becomes a mark")
+        marks = a.evaluate(MARKS)
+        check(marks == [[n, True, "vazia", "sem ✓", "false"] for n in ("Diário", "Trabalho", "Ideias")], f"{tag}: the empty box at the end of each line ({marks})")
         check(a.locator("[data-sel-change]").is_disabled(), f"{tag}: nothing marked: Alterar off")
         a.locator(".search-blocks .block-row.selr", has_text="Diário").click()
         a.locator(".search-blocks .block-row.selr", has_text="Ideias").click()
         pg.wait_for_timeout(300)
         check(a.evaluate(PRESSED) == ["Diário", "Ideias"], f"{tag}: a tap marks (and doesn't open)")
+        marks = a.evaluate(MARKS)
+        want = [["Diário", True, "app", "com ✓", "true"], ["Trabalho", True, "vazia", "sem ✓", "false"], ["Ideias", True, "app", "com ✓", "true"]]
+        check(marks == want, f"{tag}: the box marked in the color of the app, the other one empty ({marks})")
         check(a.locator(".sel-head .sel-n").inner_text().strip() == "2 selecionados", f"{tag}: how many marked")
         check(a.locator("[data-sel-change]").inner_text().strip() == "Alterar 2 blocos", f"{tag}: Alterar 2 blocos")
         nav = a.locator("nav").bounding_box()

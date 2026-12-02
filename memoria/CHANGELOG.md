@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.73.2
+
+- No **Selecionar** do Buscar, cada bloco tem a caixinha no fim da linha: vazia antes do toque e marcada, na cor do app, depois.
+
 ## 1.73.1
 
 - No computador, o **Adicionar** do alto tem a altura dos outros botões (50 px), como nos outros apps.

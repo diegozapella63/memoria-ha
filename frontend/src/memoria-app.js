@@ -2766,9 +2766,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const padBlock = (view.name === "now" || view.name === "block") && this._pad ? this._block(this._pad.block) : null;
     const accent = padBlock ? this._colorOf(padBlock) : this._accent();
     const dark = this._dark;
+    // --mm-cor-app: a cor do app, também onde uma linha pinta o --rv-accent com a cor do bloco (a caixinha do Selecionar)
+    const app = this._accent();
     const style =
       `--rv-accent:${accent.fill};--rv-accent-ink:${dark ? accent.fill : accent.ink};` +
-      `--rv-accent-soft:${hexToRgba(accent.fill, dark ? 0.18 : 0.14)};--rv-accent-ink-light:${accent.ink};`;
+      `--rv-accent-soft:${hexToRgba(accent.fill, dark ? 0.18 : 0.14)};--rv-accent-ink-light:${accent.ink};--mm-cor-app:${app.fill};`;
     let page;
     if (view.name === "block") page = this._renderBlock(view.id);
     else if (view.name === "shelf") page = this._renderShelf();
@@ -4321,10 +4323,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             const cat = this._cat(b.category);
             const hint = [cat ? cat.name : "", plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", b.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
             const on = sel && sel.has(b.id);
+            // 1.73.2 (o dono, com o print do Selecionar: "modo selecionar não está mostrando a opção de checkbox de seleção"):
+            // a caixinha no fim de cada linha, vazia, e marcada na cor do app (o .cat-mark da CronologIA; o PADROES.md,
+            // «Selecionar»); antes, só o ícone do bloco virava um ✓ depois do toque
             return sel
-              ? html`<button class="row block-row selr ${on ? "on" : ""}" style=${this._cv(b)} aria-pressed=${on ? "true" : "false"} @click=${() => this._selToggle(b.id)}>
-                  <span class="tile">${on ? icon("check") : icon("notebook")}</span>
+              ? html`<button class="row block-row selr ${on ? "on" : ""}" style=${this._cv(b)} role="checkbox" aria-checked=${on ? "true" : "false"} @click=${() => this._selToggle(b.id)}>
+                  <span class="tile">${icon("notebook")}</span>
                   <span class="grow"><span class="label">${this._highlight(b.name, q)}</span><span class="hint">${hint}</span></span>
+                  <span class="sel-mark" aria-hidden="true">${icon("check")}</span>
                 </button>`
               : html`<button class="row block-row" style=${this._cv(b)} @click=${() => this._openPage(b.id)} @contextmenu=${(e) => {
                   if (!can) return;
