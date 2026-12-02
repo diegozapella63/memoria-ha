@@ -39,10 +39,13 @@ Um clique ou uma leitura que não acha o que procura desiste em 8 s (o `set_defa
 
 ## Cobertura
 
-`tests/run.sh --cobertura`: a cobertura de linhas, ramos e funções do servidor (`memoria/rootfs/app`), pela do próprio Node
-(`--experimental-test-coverage`, sem instalar nada; o servidor de verdade do `server.test.mjs` entra junto). Na 1.17.1: 96,9%
-das linhas (antes, 91,8%). `ha.test.mjs`, `ws.test.mjs` e `voice.test.mjs` são os do ResolvIA (os arquivos são iguais; ao
-mudar lá, copie). A tela não entra na conta: ela vai num pacote só, minificado, com o Lit (`npm run build`), e as conferências
-visuais acima passam por todas as telas.
+`npm run test:coverage` (o GitHub roda a cada push) ou `tests/run.sh --cobertura`: a cobertura de linhas, caminhos (ramos) e
+funções do servidor (`memoria/rootfs/app`) e dos arquivos da tela que os testes carregam (`frontend/src`), pela do próprio
+Node (`--experimental-test-coverage`, sem instalar nada), com o mínimo de 95% em cada uma (o PADROES.md, «Toda mudança»):
+abaixo disso, o GitHub reprova. No Linux, o servidor de verdade do `server.test.mjs` entra junto (ele sai pelo SIGTERM e grava
+a cobertura dele); no Windows, o kill mata sem gravar e o `server.js` fica fora da conta. Em 2/12/2026, no Linux: 99,1% das
+linhas, 96,0% dos caminhos e 98,5% das funções (sem o servidor, 99,8 · 97,5 · 98,9). `ha.test.mjs`, `ws.test.mjs` e
+`voice.test.mjs` são os do ResolvIA (os arquivos são iguais; ao mudar lá, copie). O `memoria-app.js` e o `styles.js` não
+entram (nenhum teste de Node os carrega): as conferências visuais acima passam por todas as telas.
 
 Toda mudança ou correção vem com o teste dela. Dados de exemplo sempre inventados (Ana, Beto).
