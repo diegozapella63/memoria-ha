@@ -29,6 +29,7 @@ import { PERIODS, PAPERS, DURATIONS, fmtDur, buildSchedule, currentAt, nextAfter
 const THEME_KEY = "memoria.theme";
 const SAVE_DELAY = 600;
 const TURN_MS = 600;
+const AGORA_CARTOES = 4; // 1.73.4: os cartões da linha do alto do Agora (o de agora e os três seguintes; eram três)
 const PAPER_LABEL = { pautado: "Pautado", quadriculado: "Quadriculado", pontilhado: "Pontilhado", liso: "Liso" };
 const RINGS = Array.from({ length: 14 }, () => html`<i></i>`);
 // The screens of Mais (a menu, like the other apps): each one goes over the menu, and Back returns to it.
@@ -2960,7 +2961,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         // 1.28.0: the times are in the line of the day; no text above it saying them again
         return html`<section class="page">
           ${this._renderHead("Agora", null, false, false, "", true)}
-          ${this._renderTline(ahead(entries, min), null)}
+          ${this._renderTline(ahead(entries, min, AGORA_CARTOES), null)}
           <div class="panel now-empty now-idle"><div class="empty"><div class="em-icon">${icon("calendar-clock")}</div><h3>Nada agora</h3><p>Toque num horário para espiar.</p></div></div>
         </section>`;
       }
@@ -2980,8 +2981,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       );
     }
     const period = periodOf(periodAt(min, periodTimes(this._data)));
-    // what holds now first, then the next two times (past midnight too); the whole day is in Blocos › Seu dia
-    const groups = ahead(entries, min);
+    // what holds now first, then the next three times (past midnight too); the whole day is in Blocos › Seu dia
+    const groups = ahead(entries, min, AGORA_CARTOES);
     const active = this._peek || cur;
     let status;
     if (this._peek) {
@@ -3015,17 +3016,22 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     `;
   }
 
-  /** The line at the top of Agora: what holds now (on), then the next times; the one peeked at, marked. */
+  /**
+   * The line at the top of Agora: what holds now (on), then the next times; the one peeked at, marked. 1.73.4 (o dono, com
+   * o print do alto do Agora: "coloca mais um card ali e coloca de forma bonita uma flecha, para indicar que o próximo é o
+   * do lado"): quatro cartões (AGORA_CARTOES; era três) e, entre um e o seguinte, a seta fina (.tseta, sem caixa, cinza,
+   * no meio da altura), nunca depois do último; a linha rola para o lado com as setas.
+   */
   _renderTline(groups, cur) {
-    if (!groups.length) return nothing;
+    const gs = groups.filter((g) => this._block(g.main.block));
+    if (!gs.length) return nothing;
     return html`<div class="tline" role="list" aria-label="Agora e a seguir">
-      ${groups.map((g) => {
+      ${gs.map((g, i) => {
         const gb = this._block(g.main.block);
-        if (!gb) return nothing;
         const on = cur && g.min === cur.min && !this._peek;
         const peek = this._peek && this._peek.min === g.min;
         const kind = g.main.kind === "page" ? "pin" : g.main.kind === "period" ? periodOf(g.main.period).icon : "clock";
-        return html`<button class="tchip ${on ? "on" : ""} ${peek ? "peek" : ""}" role="listitem" style=${this._cv(gb)} @click=${() => this._peekAt(g)} aria-label="${fmtMin(g.min)} ${gb.name}">
+        return html`${i ? html`<span class="tseta" aria-hidden="true">${icon("chevron-right")}</span>` : nothing}<button class="tchip ${on ? "on" : ""} ${peek ? "peek" : ""}" role="listitem" style=${this._cv(gb)} @click=${() => this._peekAt(g)} aria-label="${fmtMin(g.min)} ${gb.name}">
           ${icon(kind)}<b>${fmtMin(g.min)}</b><span class="dot"></span><span>${clip(gb.name, 18)}${g.entries.length > 1 ? ` +${g.entries.length - 1}` : ""}</span>
         </button>`;
       })}

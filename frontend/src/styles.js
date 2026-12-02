@@ -3435,7 +3435,7 @@ export const notebookStyles = css`
   /* ---------- timeline of the day ---------- */
   .tline {
     display: flex;
-    gap: 8px;
+    gap: 4px;
     overflow-x: auto;
     margin: -4px -18px 16px;
     padding: 2px 18px 6px;
@@ -3495,6 +3495,20 @@ export const notebookStyles = css`
   }
   .tchip.peek {
     border-color: var(--rv-accent);
+  }
+  /* 1.73.4: a seta entre um cartão e o seguinte (o próximo é o do lado): fina, sem caixa, cinza, no meio da altura */
+  .tseta {
+    flex: none;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    color: var(--rv-faint);
+  }
+  .tseta .i {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.25;
   }
   .switcher {
     display: flex;

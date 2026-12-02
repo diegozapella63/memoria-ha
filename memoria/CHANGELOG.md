@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.73.4
+
+- No alto do **Agora**, a linha dos horários mostra mais um: o de agora e os três seguintes. Entre um horário e o seguinte há uma seta fina, que diz que o próximo é o do lado. No celular, a linha rola para o lado, com as setas junto.
+
 ## 1.73.3
 
 - Em **Blocos**, cada caderno tem um lápis embaixo à direita: ele abre os ajustes do bloco sem abrir o bloco. Na **Lista** e nas linhas do **Buscar**, o lápis fica no fim da linha, antes da seta. O toque no resto do caderno ou da linha continua abrindo o bloco.
