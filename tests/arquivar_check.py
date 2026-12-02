@@ -115,18 +115,18 @@ with sync_playwright() as p:
         card.locator(".text-btn", has_text="Desarquivar").click()
         pg.wait_for_timeout(500)
         check(a.locator(".toast").inner_text().strip() == "Bloco de volta aos blocos", f"{tag}: Desarquivar says so")
-        check(a.locator(".arch-card").count() == 0 and a.locator(".when-line").count() == 1, f"{tag}: back to normal (Abre sozinho: 08:00)")
+        check(a.locator(".arch-card").count() == 0 and a.locator(".when-line").count() == 0, f"{tag}: back to normal (1.74.2: sem a linha do Abre sozinho)")
         check("Viagem" in in_agora(a), f"{tag}: back in Agora at 08:00")
 
         # ---- Arquivar bloco in its sheet (with the rest of the sheet); the phone's Back closes the sheet
-        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
+        a.evaluate("(el) => el._openBlockSheet(el._block(el._view().id))")  # 1.74.2: sem a linha do Abre sozinho, o Ajustes do bloco (o lápis de Blocos)
         pg.wait_for_timeout(500)
         row = a.locator(".sheet .arch-toggle")
         check(row.count() == 1 and row.inner_text().strip() == "Arquivar bloco", f"{tag}: Arquivar bloco in the block's sheet")
         pg.go_back()
         pg.wait_for_timeout(400)
         check(a.evaluate("(el) => el._sheet") is None and view(a) == "block", f"{tag}: Back closes the sheet, the block stays")
-        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
+        a.evaluate("(el) => el._openBlockSheet(el._block(el._view().id))")  # 1.74.2: sem a linha do Abre sozinho, o Ajustes do bloco (o lápis de Blocos)
         pg.wait_for_timeout(500)
         a.locator(".sheet input[type=text]").first.fill("Viagem da serra")
         a.locator(".sheet").evaluate("(e) => e.scrollTop = 99999")

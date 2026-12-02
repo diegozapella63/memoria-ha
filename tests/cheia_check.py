@@ -2,7 +2,8 @@
 # Agora. Ligada, somem a linha dos botões e a de quando o bloco abre sozinho, a folha cresce e a barra de baixo fica
 # escondida (uma faixa fina à vista), aparecendo com o mouse nela, com Sair da tela cheia. Esc também sai. Abaixo de
 # 1100 px, nada de Tela cheia. 1660 px (claro e escuro), 1100 e 1099 px. 1.70.0: o botão com o nome ao lado do ícone, sem o
-# botão dos ajustes ao lado do nome do bloco e, na Tela cheia, sem o ⋯ da folha.
+# botão dos ajustes ao lado do nome do bloco e, na Tela cheia, sem o ⋯ da folha. 1.74.2: o botão só no Agora (o bloco
+# sem ele e sem a linha do Abre sozinho); ligada ali, o bloco também abre na Tela cheia.
 #
 # Usa a prévia (sem servidor): cd frontend && npm run build, depois
 #   python3 tests/cheia_check.py [pasta das capturas]
@@ -47,29 +48,41 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         a.evaluate("(el) => el._go('/bloco/ideias00001')")
         pg.wait_for_timeout(700)
-        # 1.57.2: a linha do MemorIA (com o Conversar, o Falar e a Tela cheia) é a .dh-brand; embaixo, o Voltar e o nome
-        btn = a.locator(".dh-brand .full-btn")
+        # 1.74.2 (o dono: "o botão de tela cheia do memoria só deve aparecer na aba agora e não dentro da aba dos blocos"):
+        # na tela do bloco, a linha do MemorIA (.dh-brand) só com o Conversar e o Falar (e o Adicionar)
+        check(a.locator(".dh-brand .full-btn").count() == 0, f"{tag}: 1.74.2: no bloco, sem a Tela cheia")
+        AGORA = "(el) => el._go('/', true)"
         if w < 1100:
-            check(btn.count() == 0, f"{tag}: abaixo de 1100 px, sem Tela cheia")
+            a.evaluate(AGORA)
+            pg.wait_for_timeout(500)
+            check(a.locator(".full-btn").count() == 0, f"{tag}: abaixo de 1100 px, sem Tela cheia também no Agora")
             check(not errs, f"{tag}: sem erros {errs}")
             ctx.close()
             continue
 
-        # ---- o botão, ao lado do Conversar e do Falar
         row = [x.get_attribute("aria-label") for x in a.locator(".dh-brand button").all() if x.is_visible()]
-        check(row[:3] == ["Conversar com a IA", "Falar: adicionar folha falando", "Tela cheia"], f"{tag}: Tela cheia ao lado do Conversar e do Falar ({row})")
-        # 1.70.0 (o dono: "no modo tela grande pode colocar o label ali de tela cheia"): o nome ao lado do ícone, como o
-        # Conversar e o Falar (o .mic-top com o .top-lbl), da mesma altura
-        lbl = btn.locator(".top-lbl")
-        check(lbl.count() == 1 and lbl.is_visible() and lbl.inner_text().strip() == "Tela cheia" and btn.locator("svg").count() == 1, f"{tag}: 1.70.0: Tela cheia com o nome ao lado do ícone")
-        alt = [round(x.bounding_box()["height"]) for x in a.locator(".dh-brand .mic-top").all() if x.is_visible()]
-        check(len(alt) >= 2 and len(set(alt)) == 1, f"{tag}: 1.70.0: do mesmo tamanho do Conversar e do Falar ({alt})")
+        check(row[:2] == ["Conversar com a IA", "Falar: adicionar folha falando"] and "Tela cheia" not in row, f"{tag}: no bloco, o Conversar e o Falar, sem a Tela cheia ({row})")
         # 1.70.0 (o dono: "no memoria tira esse botão"): ao lado do nome, só o Voltar (sem o botão dos ajustes)
         tit = [x.get_attribute("aria-label") for x in a.locator(".dh-title-row button").all()]
         check(tit == ["Voltar"], f"{tag}: 1.70.0: sem o botão dos ajustes ao lado do nome ({tit})")
         check(a.locator('.leaf-top [aria-label="Opções da folha"]').count() >= 1, f"{tag}: fora da Tela cheia, o ⋯ da folha")
         before = a.evaluate(LEAF)
+        # ---- o botão fica no Agora, ao lado do Conversar e do Falar
+        a.evaluate(AGORA)
+        pg.wait_for_timeout(600)
+        btn = a.locator(".brand-head .full-btn")
+        row = [x.get_attribute("aria-label") for x in a.locator(".brand-head .head-row button").all() if x.is_visible()]
+        check(btn.count() == 1 and row[:3] == ["Conversar com a IA", "Falar: adicionar folha falando", "Tela cheia"], f"{tag}: no Agora, a Tela cheia ao lado do Conversar e do Falar ({row})")
+        # 1.70.0 (o dono: "no modo tela grande pode colocar o label ali de tela cheia"): o nome ao lado do ícone, como o
+        # Conversar e o Falar (o .mic-top com o .top-lbl), da mesma altura
+        lbl = btn.locator(".top-lbl")
+        check(lbl.count() == 1 and lbl.is_visible() and lbl.inner_text().strip() == "Tela cheia" and btn.locator("svg").count() == 1, f"{tag}: 1.70.0: Tela cheia com o nome ao lado do ícone")
+        alt = [round(x.bounding_box()["height"]) for x in a.locator(".brand-head .head-row .mic-top").all() if x.is_visible()]
+        check(len(alt) >= 2 and len(set(alt)) == 1, f"{tag}: 1.70.0: do mesmo tamanho do Conversar e do Falar ({alt})")
         btn.click()
+        pg.wait_for_timeout(400)
+        # ligada no Agora, o bloco também abre na Tela cheia
+        a.evaluate("(el) => el._go('/bloco/ideias00001')")
         pg.wait_for_timeout(500)
         check(a.evaluate("(el) => el.hasAttribute('full')"), f"{tag}: ligada")
         check(not a.evaluate(SEEN, ".dh-brand") and not a.evaluate(SEEN, ".dh-title-row .icon-btn") and not a.evaluate(SEEN, ".when-line"), f"{tag}: somem os botões do alto e o Abre sozinho")
@@ -77,11 +90,19 @@ with sync_playwright() as p:
         check(a.locator('.leaf-top [aria-label="Opções da folha"]').count() == 0, f"{tag}: 1.70.0: na Tela cheia, sem o ⋯ da folha")
         check(a.evaluate(SEEN, ".dh-text h1"), f"{tag}: o nome do bloco fica")
         after = a.evaluate(LEAF)
-        check(after > before + 40, f"{tag}: a folha cresce (1.42.0: o alto ficou mais baixo, a folha já começa maior) ({before} → {after})")
+        check(after > before + 20, f"{tag}: a folha cresce (1.42.0 e 1.74.2: o alto ficou mais baixo, a folha já começa maior) ({before} → {after})")
         span = a.evaluate("(el) => { const r = el.renderRoot.querySelector('.pad').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }")
         check(span[0] <= 60 and span[1] >= w - 60, f"{tag}: o caderno na largura toda, pouca borda dos lados ({span} de {w})")
         nav = a.evaluate(NAV)
         check(nav[0] >= H - 10, f"{tag}: a barra de baixo escondida, só uma faixa fina ({nav})")
+        # 1.74.2 (o dono: "ao entrar na tela cheia, ter botão lá no topo direito de sair da tela cheia, igual o correria")
+        sair = a.locator(".full-sair")
+        sb = sair.bounding_box() if sair.count() == 1 else None
+        check(sb is not None and sb["y"] <= 20 and sb["x"] + sb["width"] >= w - 24 and round(sb["height"]) == 44 and sair.inner_text().strip() == "Sair da tela cheia", f"{tag}: 1.74.2: o Sair da tela cheia no alto à direita ({sb})")
+        # o fim do texto do nome (o h1 ocupa a linha toda) e o alto do caderno
+        fim = a.evaluate("(el) => { const r = document.createRange(); r.selectNodeContents(el.renderRoot.querySelector('.dh-text h1')); return Math.round(r.getBoundingClientRect().right); }")
+        topo = a.evaluate("(el) => Math.round(el.renderRoot.querySelector('.pad').getBoundingClientRect().top)")
+        check(sb is not None and fim < sb["x"] and sb["y"] + sb["height"] <= topo + 1, f"{tag}: 1.74.2: sem cobrir o nome do bloco nem o caderno ({fim}, {topo}, {sb})")
         pg.screenshot(path=str(SHOTS / f"cheia-{scheme}-{w}.png"))
         # o mouse na faixa: a barra aparece, com Sair da tela cheia
         pg.mouse.move(w / 2, H - 3)
@@ -182,6 +203,13 @@ with sync_playwright() as p:
         a.locator("nav .full-exit").click()
         pg.wait_for_timeout(400)
         check(not a.evaluate("(el) => el.hasAttribute('full')"), f"{tag}: Sair da tela cheia sai")
+        check(a.locator(".full-sair").count() == 0, f"{tag}: 1.74.2: fora da Tela cheia, sem o Sair do alto")
+        # 1.74.2: o do alto à direita também sai
+        a.locator(".brand-head .full-btn").click()
+        pg.wait_for_timeout(300)
+        a.locator(".full-sair").click()
+        pg.wait_for_timeout(300)
+        check(not a.evaluate("(el) => el.hasAttribute('full')") and a.locator(".full-sair").count() == 0, f"{tag}: 1.74.2: o Sair do alto sai")
         check(not errs, f"{tag}: sem erros {errs}")
         ctx.close()
     b.close()

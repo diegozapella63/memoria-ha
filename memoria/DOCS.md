@@ -34,7 +34,7 @@ Em **Mais › Configurações › Opções › Modo de ver**. **Caderno** (de in
 
 ### Tela cheia
 
-Numa tela larga, o botão **Tela cheia** (ao lado do Conversar e do Falar, com o nome ao lado do ícone, no bloco aberto e no Agora) deixa só o caderno, na largura toda da tela: somem a linha dos botões e a de quando o bloco abre sozinho, e a folha cresce. A tela cheia é para ler: um clique no texto não começa a escrever e a folha fica sem o **⋯** (as caixas de marcar e os links funcionam, e as setas viram as folhas). As setas **←** e **→** do teclado também passam as folhas, em roda: depois da última vem a primeira, e antes da primeira, a última. A barra de baixo fica escondida, com uma faixa fina à vista; passe o mouse nela para a barra aparecer, com **Sair da tela cheia**. O **Esc** também sai. No navegador, a tela cheia ocupa o monitor todo (sem a barra lateral do Home Assistant), quando o navegador deixa. Na tela cheia, o Agora é o da casa, como numa TV: valem os blocos de todos, não só os de quem está usando (o De quem é não filtra); o botão também fica no Agora quando não há nada agora, e a tela cheia esconde o alto e a barra do mesmo jeito.
+Numa tela larga, o botão **Tela cheia** (no Agora, ao lado do Conversar e do Falar, com o nome ao lado do ícone) deixa só o caderno, na largura toda da tela: some a linha dos botões e a folha cresce. Ligada, um bloco aberto também fica na tela cheia. A tela cheia é para ler: um clique no texto não começa a escrever e a folha fica sem o **⋯** (as caixas de marcar e os links funcionam, e as setas viram as folhas). As setas **←** e **→** do teclado também passam as folhas, em roda: depois da última vem a primeira, e antes da primeira, a última. A barra de baixo fica escondida, com uma faixa fina à vista; passe o mouse nela para a barra aparecer, com **Sair da tela cheia**. O **Sair da tela cheia** também fica no alto, à direita, e o **Esc** também sai. No navegador, a tela cheia ocupa o monitor todo (sem a barra lateral do Home Assistant), quando o navegador deixa. Na tela cheia, o Agora é o da casa, como numa TV: valem os blocos de todos, não só os de quem está usando (o De quem é não filtra); o botão também fica no Agora quando não há nada agora, e a tela cheia esconde o alto e a barra do mesmo jeito.
 
 ### Caixas de marcar e Pronto
 
@@ -63,7 +63,7 @@ Em **⋯ › Adicionar link**, cole o **Link** e, se quiser, um **Nome** (por ex
 
 ## Abrir sozinho: períodos e horários
 
-Em **Blocos**, abra um bloco e toque na linha **Abre sozinho** (num bloco arquivado, no texto **Arquivado em**): ela abre os ajustes do bloco. Em **Quando abrir sozinho**:
+Em **Blocos**, toque no lápis de um bloco, embaixo à direita (num bloco arquivado, também no texto **Arquivado em**, dentro dele): ele abre os ajustes do bloco. Em **Quando abrir sozinho**:
 
 - **Períodos**: Manhã, Tarde e Noite. O começo de cada um fica em **Mais › Configurações › Opções** (padrão 05:00, 12:00 e 18:00), numa caixa com os horários de meia em meia hora.
 - **Horários exatos**: por exemplo Treino às 07:00 e Diário às 22:00. Em **Horário exato** (ou **Outro horário**), escolha a hora e, em seguida, os minutos (de 5 em 5); para um horário qualquer (07:12), toque em **Digitar o horário**, no começo da lista das horas, escreva só os números e toque no ✓.
@@ -112,7 +112,7 @@ E uma folha pode ter horário próprio (um "trecho"): no **⋯** da folha, **Mos
 
 A tela **Agora** mostra o que vale no momento: o último horário que já começou, contando o dia anterior, até chegar o próximo. Valem os horários dos blocos e os das folhas: uma folha com horário abre o bloco dela mesmo que o bloco não tenha horário. Quando dois coincidem, a folha com horário vem antes do horário do bloco, que vem antes do período. A linha do tempo no topo mostra o horário de agora (destacado) e os próximos, sem outro texto repetindo os horários: toque num horário para espiar e em **Voltar para agora** para voltar.
 
-Quando nada seu (nem de **Todos**) tem horário, o Agora não abre um bloco qualquer: ele diz **Nada com horário** e, se houver blocos com horário de outras pessoas, de quem são ("Treino é de Beto: só abre no Agora de Beto"). Na tela de um bloco, a linha **Abre sozinho** mostra os horários dele e as folhas com horário ("folha 3 às 18:00").
+Quando nada seu (nem de **Todos**) tem horário, o Agora não abre um bloco qualquer: ele diz **Nada com horário** e, se houver blocos com horário de outras pessoas, de quem são ("Treino é de Beto: só abre no Agora de Beto"). Os horários de um bloco ficam nos ajustes dele, pelo lápis em **Blocos**.
 
 Se você estiver escrevendo quando chega a hora de outro bloco, a troca espera o teclado fechar.
 

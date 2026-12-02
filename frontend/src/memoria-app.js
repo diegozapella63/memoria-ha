@@ -381,8 +381,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const shut = this._closedFields();
     for (const field of root.querySelectorAll(".sheet .field")) {
       const lab = field.querySelector(":scope > .flabel");
-      // not the ones of Alterar vários blocos (a window with one or two fields: nothing to tidy up)
-      if (!lab || field.querySelector(":scope > .bulk-pick") || !field.querySelector(":scope > .chip-row, :scope > .swatches, :scope > .papers, :scope > .time-list, :scope > .opt-rows")) continue;
+      // 1.74.2 (o dono, com o print do Alterar 1 bloco: "deixar opção de abrir/retrair tudo"): os do Alterar vários blocos
+      // (.bulk-pick) também, e com dois o dobrartudo.js põe o Abrir tudo e o Fechar tudo no alto da janela
+      if (!lab || !field.querySelector(":scope > .chip-row, :scope > .swatches, :scope > .papers, :scope > .time-list, :scope > .opt-rows")) continue;
       const key = fieldKeyOf(field);
       if (!key) continue;
       const off = shut.has(key);
@@ -2824,6 +2825,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           ${!this._online ? html`<div class="offline">${icon("wifi-off")}<span>Sem conexão com o MemorIA. Reconectando…</span></div>` : nothing}
           ${this._renderSide(view)}
           <main @touchstart=${(e) => this._onSwipeStart(e)} @touchend=${(e) => this._onSwipeEnd(e)}>${page}</main>
+          ${/* 1.74.2 (o dono: "ao entrar na tela cheia, ter botão lá no topo direito de sair da tela cheia, igual o correria"):
+            o Sair da tela cheia à vista, no alto à direita (o da barra de baixo continua, e o Esc) */ ""}
+          ${this._fullOn() ? html`<button class="mic-top full-sair" @click=${() => this._setFull(false)} aria-label="Sair da tela cheia" title="Sair da tela cheia (Esc)">${icon("minimize")}<span class="top-lbl">Sair da tela cheia</span></button>` : nothing}
           ${this._editing != null ? this._renderWriteBar() : this._renderNav(view)}
         </div>
         ${this._renderSheet()} ${this._renderToast()} ${this._renderCamera()}
@@ -4199,22 +4203,15 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <button class="btn outline" style="width:100%" @click=${() => this._go("/blocos", true)}>${icon("library")}Ver blocos</button>
       </section>`;
     }
-    const parts = this._whenParts(b, false);
-    const n = this._pagesOf(b.id).length;
-    // the sheets with their own time open it too (folha 3 às 18:00)
-    const pinned = this._pagesOf(b.id)
-      .map((p, i) => ({ n: i + 1, times: p.times || [] }))
-      .filter((x) => x.times.length);
-    const pins = pinned.length > 2 ? [plural(pinned.length, "folha com horário", "folhas com horário")] : pinned.map((x) => `folha ${x.n} às ${x.times.join(", ")}`);
-    const when = [...parts.map((p) => (p.icon === "clock" ? p.label : `${p.label} ${p.time}`)), ...pins];
     return html`
       <section class="page">
         <div class="detail-head">
           <!-- 1.57.2 (PADROES.md, «O alto das telas»): a linha do MemorIA no alto, como nas outras telas; embaixo, o Voltar
                e o nome do bloco. 1.70.0 (o dono: "no memoria tira esse botão, lá na aba de blocos já tem essa alteração"):
-               saiu o botão dos ajustes (o ícone sliders-horizontal); o Ajustes do bloco abre pela linha do Abre sozinho e,
-               num arquivado, pelo texto do Arquivado em -->
-          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderFullBtn()}${this._renderAddTop()}</div>
+               saiu o botão dos ajustes (o ícone sliders-horizontal). 1.74.2 (o dono: "pode tirar essa info abre sozinho… essa
+               linha pode morrer"; "o botão de tela cheia do memoria só deve aparecer na aba agora"): sem a linha do Abre
+               sozinho e sem a Tela cheia; o Ajustes do bloco abre pelo lápis de Blocos e, num arquivado, pelo Arquivado em -->
+          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div>
           <div class="dh-row dh-title-row">
             <button class="icon-btn" @click=${() => this._back()} aria-label="Voltar">${icon("chevron-left")}</button>
           <div class="dh-text">
@@ -4230,11 +4227,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         </div>
         ${b.archived
           ? html`<div class="hint-card arch-card"><button type="button" class="arch-txt" title="Ajustes do bloco" @click=${() => this._openBlockSheet(b)}>${icon("archive")}<span>Arquivado ${this._day(b.archived)}. Não abre sozinho.</span></button><button class="text-btn" @click=${() => this._setArchived(b, false)}>${icon("archive-restore")}Desarquivar</button></div>`
-          : html`<button class="when-line" @click=${() => this._openBlockSheet(b)}>
-          ${when.length
-            ? html`${icon("calendar-clock")}<span>Abre sozinho: ${when.map((w, i) => html`${i ? " · " : ""}<b>${w}</b>`)}</span>`
-            : html`${icon("calendar-clock")}<span>Não abre sozinho. <b>Escolher horário</b></span>`}
-        </button>`}
+          : nothing}
         ${this._renderPad({ tall: true })}
       </section>
     `;

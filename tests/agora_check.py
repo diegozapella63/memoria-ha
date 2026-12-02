@@ -137,8 +137,7 @@ with sync_playwright() as p:
 
         # ---- the block's screen: whose Agora, the sheet with a time; the name with the whole width
         open_block(a, pg, "Treino")
-        line = " ".join(a.locator(".when-line").inner_text().split())
-        check(line == "Abre sozinho: folha 2 às 18:00", f"{tag}: the sheet with a time opens it; whose it is, only once, above the name ({line})")
+        check(a.locator(".when-line").count() == 0, f"{tag}: 1.74.2: sem a linha do Abre sozinho")
         over = a.locator(".detail-head .overline").inner_text().strip().lower()
         check(over.endswith("de beto") and "folha" not in over and "quadriculado" not in over and "liso" not in over, f"{tag}: 1.42.0: above the name only the category and whose ({over})")
         open_block(a, pg, "Planejamento")
@@ -163,7 +162,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(SHOTS / f"agora-{scheme}-{w}-nome-longo.png"))
 
         # ---- the block's sheet: the choices in a grid of the same size
-        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
+        a.evaluate("(el) => el._openBlockSheet(el._block(el._view().id))")  # 1.74.2: sem a linha do Abre sozinho, o Ajustes do bloco (o lápis de Blocos)
         pg.wait_for_timeout(500)
         for sel, what in ((".cat-pick .pick", "Categoria"), (".owner-pick .pick", "De quem é"), (".periods-pick .pick", "Manhã, Tarde, Noite")):
             ws = a.locator(f".sheet {sel}").evaluate_all(WIDTHS)

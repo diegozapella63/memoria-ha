@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.74.2
+
+- A **Tela cheia** fica só no **Agora**. Na tela de um bloco o botão saiu; ligada no Agora, o bloco também abre nela.
+- Na Tela cheia, o **Sair da tela cheia** fica à vista no alto, à direita, como no CorrerIA.
+- Saiu a linha **Abre sozinho** da tela do bloco. Os horários continuam no **Ajustes do bloco**, pelo lápis em **Blocos**.
+- No **Alterar** dos blocos selecionados, a Categoria e o De quem é fecham pelo título, com o **Abrir tudo** e o **Fechar tudo** no alto da janela.
+
 ## 1.74.1
 
 - Correção: no celular, o teclado não abre mais sozinho logo depois que uma janela abre. Havia um instante em que o app ainda conseguia pôr o cursor num campo sem você tocar nele.
@@ -32,6 +39,7 @@
 - O **Relatório de anotações** virou uma tela do app, como no InventarIA: no computador, a barra lateral continua à vista; em cima ficam o **‹ Mais**, a categoria, o bloco e o **Baixar PDF**; o Voltar volta para a tela de onde você veio, sem sair do app nem carregar a página de novo. O relatório e o PDF continuam os mesmos.
 - No computador, o contorno do foco aparece só quando você anda pelo teclado (o Tab e as setas): na cor do app, com os cantos do botão, e por dentro nas linhas (as categorias, o **Adicionar link** das Opções da folha). Um clique ou um toque não deixa mais o contorno em volta do que você tocou.
 - Passar o mouse não pinta mais nada: a beirada de virar a folha, as cores da Aparência, os apps do Sobre e as opções das caixas de seleção ficam como estão (só a barra lateral continua com o fundo claro).
+
 ## 1.72.0
 
 - Toda busca tem o mesmo jeito, o do **Procurar** das Configurações: o fundo cinza dos campos (a do **Buscar** era branca), a lupa dentro e o X no fim. Dentro dela está escrito só **Procurar** (no Buscar, na barra lateral, em Blocos, nas Categorias e na Memória da IA).
@@ -87,6 +95,7 @@
 - No **Buscar**, o **Agrupar por**: **Categoria**, **De quem é** ou **Nenhum**. Cada grupo é um cartão, e o **Abrir tudo** e o **Fechar tudo** ficam ao lado da busca.
 - O **Novo bloco** já vem com a pessoa escolhida em **Filtros › De quem** de Blocos, como já vinha com a categoria.
 - No computador, o **Relatório** fica só na barra lateral, e não também no **Mais**.
+
 ## 1.65.1
 
 - No computador, o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre a tela numa aba nova também com o app aberto pela barra lateral do Home Assistant. Antes, ali, nada acontecia.

@@ -126,6 +126,16 @@ with sync_playwright() as p:
         check(sheet.locator("h3").inner_text().strip() == "Alterar 2 blocos", f"{tag}: the window")
         heads = [t.strip() for t in sheet.locator(".flabel").all_inner_texts()]
         check(heads == ["Categoria", "De quem é"], f"{tag}: Categoria and De quem é ({heads})")
+        # 1.74.2 (o dono: "deixar opção de abrir/retrair tudo"): os dois campos fecham, e o Fechar tudo no alto da janela
+        dt = sheet.locator(".dt-janela .dobrar-tudo")
+        check(dt.count() == 1 and dt.is_visible() and sheet.locator(".field.dobravel").count() == 2, f"{tag}: 1.74.2: o Abrir tudo e o Fechar tudo no Alterar")
+        dt.click()
+        pg.wait_for_timeout(250)
+        vals = [x.get_attribute("data-val") for x in sheet.locator(".field.shut > .flabel").all()]
+        check(vals == ["Manter", "Manter"], f"{tag}: 1.74.2: fechados, o Manter ao lado do título ({vals})")
+        dt.click()
+        pg.wait_for_timeout(250)
+        check(sheet.locator(".field.shut").count() == 0, f"{tag}: 1.74.2: o Abrir tudo abre de novo")
         ons = [t.strip() for t in sheet.locator(".bulk-pick .pick.on").all_inner_texts()]
         check(ons == ["Manter", "Manter"], f"{tag}: both start on Manter ({ons})")
         check(sheet.locator("[data-bulk-ok]").is_disabled(), f"{tag}: nothing changed: Aplicar off")

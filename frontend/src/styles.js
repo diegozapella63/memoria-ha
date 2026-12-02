@@ -4140,7 +4140,6 @@ export const notebookStyles = css`
   :host([full]) .detail-head .dh-brand,
   :host([full]) .detail-head .dh-row > .icon-btn,
   :host([full]) .brand-head .head-row,
-  :host([full]) .when-line,
   :host([full]) .arch-card {
     display: none;
   }
@@ -4172,6 +4171,29 @@ export const notebookStyles = css`
   :host([full]) .pad .ink-view,
   :host([full]) .pad .ink.blank {
     cursor: default;
+  }
+  /* 1.74.2: o Sair da tela cheia no alto à direita, como o do CorrerIA: o Conversar e o Falar do computador (44 px, o nome
+     ao lado do ícone), por cima do canto vazio da linha do título */
+  .full-sair {
+    position: fixed;
+    top: 12px;
+    right: 16px;
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    height: 44px;
+    margin: 0;
+    padding: 0 16px 0 12px;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .full-sair .top-lbl {
+    display: inline;
   }
   .full-exit {
     position: absolute;
@@ -4764,25 +4786,6 @@ export const notebookStyles = css`
   }
   .hint-card .text-btn {
     flex: none;
-  }
-  .when-line {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 2px 16px;
-    font-size: 14px;
-    color: var(--rv-muted);
-    text-align: left;
-  }
-  .when-line .i {
-    width: 17px;
-    height: 17px;
-    color: var(--rv-accent-ink);
-  }
-  .when-line b {
-    color: var(--rv-text-2);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
   }
   .day-row {
     display: flex;

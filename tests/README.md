@@ -28,7 +28,18 @@
 | `tests/about_check.py` | Mais › Sobre (o mesmo dos outros apps) e a versão igual em todos os lugares |
 | `tests/secoes_check.py` | o padrão da família (1.23.0): ícone em cada título de tela, janela, opção, campo e botão; sem linha entre as opções; a IA e o CorrerIA num quadro embaixo da chave; a seta nas abas que não cabem; cada seção contrai e expande, guardado no aparelho; 390 e 320 px, claro e escuro |
 | `tests/selects_check.py` | as caixas de seleção no visual do app (`frontend/src/selectsheet.js`) |
-| `tests/horarios_check.py` | os horários no visual do app, sem o relógio do celular nem AM/PM: Períodos do dia numa caixa igual às outras (de meia em meia hora), Horário exato e Escolher horário (a hora e depois os minutos), o X e o Voltar; nenhum campo nativo de hora ou data nem `<datalist>` nas telas; 390 e 320 px, claro e escuro |
+| `tests/horarios_check.py` | os horários no visual do app, sem o relógio do celular nem AM/PM: Períodos do dia numa caixa igual às outras (de meia em meia hora), Horário exato e Escolher horário (a hora e depois os minutos), o X e o Voltar; nenhum campo nativo de hora ou data nem `<datalist>` nas telas; 390 e 320 px, claro e escuro |
+| `tests/agrupar_check.py` | Blocos › Agrupar e ver como (Categoria, De quem é, Horário, Nenhum; Capas ou Lista), os grupos que fecham, o Filtros e o Procurar de Blocos, as duas colunas no computador |
+| `tests/alturas_check.py` | uma altura só, 50 px: botões, campos, caixas de seleção e escolhas em botões, nas Configurações e no Adicionar, no celular e no computador |
+| `tests/atalho_check.py` | Mais › Configurações › Opções › Atalho no celular: o caminho do painel com Copiar e os passos do app do Home Assistant |
+| `tests/bloco_check.py` | a tela do bloco não rola (a folha ocupa o que sobra), os campos do Novo bloco e do Ajustes do bloco que fecham pelo título, com o escolhido ao lado |
+| `tests/cheia_check.py` | a Tela cheia: o botão só no Agora (1.74.2), a folha só para ler, a barra de baixo escondida com o Sair, o Esc, as setas que passam as folhas e o Agora da casa |
+| `tests/folhas_check.py` | o caderno aberto numa tela larga: a folha nas duas páginas, escrever nas duas, as setas e o Backspace atravessando a espiral |
+| `tests/formato_check.py` | a barra de escrever: Caixa de marcar, Negrito, Cor, Emoji e Pronto; o negrito e a cor numa parte do texto; a folha que volta ao tamanho depois do teclado |
+| `tests/janela_check.py` | o Adicionar pelo CorrerIA (1.74.0): o `?novo=<tipo>&janela=1` num quadro da mesma origem, só a janela de cadastro, os avisos pronto, salvo e fechou, e a ordem fechar |
+| `tests/lapis_check.py` | o lápis (Editar bloco) em cada caderno e em cada linha da Lista e do Buscar: abre o Ajustes do bloco sem abrir o bloco |
+| `tests/lateral_check.py` | a barra lateral do computador (1000 px ou mais): o Adicionar, as telas, os blocos com o Procurar e a versão; sem ela na Tela cheia e abaixo de 1000 px |
+| `tests/tema_ha_check.py` | o fundo e os cartões do tema do Home Assistant (`hatema.js`, igual em todos os apps), no claro e no escuro, também mudando com o app aberto |
 
 Cada uma aceita a pasta das capturas: `python3 tests/mais_check.py /tmp/capturas`. Todas: `tests/e2e/run.sh` (ou só algumas:
 `tests/e2e/run.sh arquivar mais`; as capturas em `$MEMORIA_SHOTS`) ou `tests/visual.sh [pasta]`, que servem a prévia por http

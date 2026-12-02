@@ -88,7 +88,7 @@ with sync_playwright() as p:
         a.locator(".cover", has_text="Treino").click()
         pg.wait_for_timeout(500)
         check("Pessoal" not in (a.locator(".detail-head .overline").inner_text() if a.locator(".detail-head .overline").count() else ""), f"{tag}: the block's screen without the category")
-        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
+        a.evaluate("(el) => el._openBlockSheet(el._block(el._view().id))")  # 1.74.2: sem a linha do Abre sozinho, o Ajustes do bloco (o lápis de Blocos)
         pg.wait_for_timeout(500)
         flabels = texts(a.locator(".sheet .flabel"))
         check("Categoria" not in flabels and "De quem é" in flabels, f"{tag}: the sheet without Categoria ({flabels})")
@@ -112,7 +112,7 @@ with sync_playwright() as p:
         a.locator(".cover", has_text="Treino").click()
         pg.wait_for_timeout(500)
         check("de beto" not in (a.locator(".detail-head .overline").inner_text() if a.locator(".detail-head .overline").count() else "").lower(), f"{tag}: the block's screen without whose")
-        a.locator(".when-line").click()  # 1.70.0: o Ajustes do bloco abre pelo Abre sozinho
+        a.evaluate("(el) => el._openBlockSheet(el._block(el._view().id))")  # 1.74.2: sem a linha do Abre sozinho, o Ajustes do bloco (o lápis de Blocos)
         pg.wait_for_timeout(500)
         flabels = texts(a.locator(".sheet .flabel"))
         check("De quem é" not in flabels and "Categoria" not in flabels, f"{tag}: the sheet without De quem é ({flabels})")
