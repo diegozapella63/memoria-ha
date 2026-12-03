@@ -3157,11 +3157,15 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   /* 1.63.0: o Adicionar do alto, só no computador (fora da Tela cheia), à direita; 1.73.1 (o PADROES.md, «uma altura só,
      50 px»): com 50 px, como o Adicionar do alto do InventarIA (o Conversar e o Falar ficam com 44) */
-  .head-row > .add-top {
+  /* 1.78.0: os botões do alto juntos (no celular, como se não houvesse a caixa) */
+  .head-row > .top-acts {
+    display: contents;
+  }
+  .head-row .add-top {
     display: none;
   }
   @media (min-width: 1000px) {
-    :host(:not([full])) .head-row > .add-top {
+    :host(:not([full])) .head-row .add-top {
       display: inline-flex;
       flex: none;
       width: auto;
@@ -3175,7 +3179,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   /* 1.60.0 (o PADROES.md; o dono: "quando aberto em tela grande os botões lá de cima pode deixar com labels e não só o
      ícone"): no computador, o Conversar e o Falar com o nome */
   @media (min-width: 1000px) {
-    .head-row > .mic-top {
+    .head-row .mic-top {
       display: inline-flex;
       align-items: center;
       width: auto;
@@ -3187,8 +3191,58 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       font-weight: 600;
       line-height: 1;
     }
-    .head-row > .mic-top .top-lbl {
+    .head-row .mic-top .top-lbl {
       display: inline;
+    }
+    /* 1.78.0 (o dono: "deixar o cabeçalho dos outros apps igual do correria, onde ele se adequa ao tamanho da tela, do
+       zoom"): o alto é uma grade; à esquerda o MemorIA e o título, à direita os botões, que guardam o lugar deles só com
+       o ícone (284 px): um título comprido quebra a linha. Sem lugar, o nome dos botões some (fica o ícone, o Adicionar
+       com o nome) e, por último, os botões quebram a linha. Nunca por cima do título. */
+    :host(:not([full])) .brand-head {
+      display: grid;
+      grid-template-columns: minmax(0, max-content) minmax(284px, 1fr);
+      column-gap: 20px;
+      align-items: start;
+    }
+    :host(:not([full])) .brand-head > *,
+    :host(:not([full])) .brand-head > .head-row > * {
+      grid-column: 1;
+    }
+    :host(:not([full])) .brand-head > .head-row {
+      display: contents;
+    }
+    .head-row > .top-acts {
+      display: flex;
+      flex: 1 1 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      align-content: flex-start;
+      gap: 8px;
+      min-width: 0;
+      container-type: inline-size;
+    }
+    :host(:not([full])) .brand-head > .head-row > .top-acts {
+      grid-column: 2;
+      grid-row: 1 / span 4;
+      justify-self: stretch;
+    }
+    .head-row > .top-acts .mic-top {
+      margin: 0;
+    }
+    .head-row.dh-brand > .eyebrow {
+      flex: 0 1 auto;
+    }
+  }
+  @container (max-width: 372px) {
+    .head-row > .top-acts .mic-top .top-lbl {
+      display: none;
+    }
+    .head-row > .top-acts .mic-top {
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 50%;
     }
   }
   /* in a block: on the line of Voltar and the settings, at the top */
@@ -5995,7 +6049,7 @@ ${t}`:String(t)}var bs=(s,t,e="")=>ua(s,gs(t,e)),vs=/^([ \t]*)(☐|☑|\[ \]|\[[
             ${o.length?c`<optgroup label=${`Arquivados (${o.length})`}>${o.map(i)}</optgroup>`:b}
           </select>`:b,n=e?e.categorias.length?3:2:1;return c`<section class="page relatorio-tela">
       <header class="brand-head">
-        <div class="head-row"><p class="eyebrow">${this._marca("brand")}${t?c`<span class="sep"> · </span>Olá, ${t}`:""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div>
+        <div class="head-row"><p class="eyebrow">${this._marca("brand")}${t?c`<span class="sep"> · </span>Olá, ${t}`:""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div></div>
         <button class="uplink" @click=${()=>this._toMenu()}>${u("chevron-left")}Mais</button>
       </header>
       <div class="rep-tools" style=${`--n:${n}`}>
@@ -6114,7 +6168,7 @@ ${l}`:l,provider:n.provider||null,note:null,error:null})}catch(n){if(!o())return
         ${this._full&&this._wide?c`<button class="full-exit" @click=${()=>this._setFull(!1)}>${u("minimize")}<span>Sair da tela cheia</span></button>`:b}
       </nav>
     `}_renderAddTop(){let t=this._view();return c`<button class="btn nova add-top" aria-label=${this._addLabel(t)} @click=${()=>this._addHere(t)}>${u("plus")}Adicionar</button>`}_renderHead(t,e,a=!1,i=!1,o="",r=!1,n=b){let l=this._userName(),d=this._online?e&&e.extra?e:null:{text:"Reconectando ao MemorIA\u2026",tone:"off"};return c`<header class="brand-head">
-      <div class="head-row"><p class="eyebrow">${this._marca("brand")}${l?c`<span class="sep"> · </span>Olá, ${l}`:""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${r?this._renderFullBtn():b}${this._renderAddTop()}</div>
+      <div class="head-row"><p class="eyebrow">${this._marca("brand")}${l?c`<span class="sep"> · </span>Olá, ${l}`:""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${r?this._renderFullBtn():b}${this._renderAddTop()}</div></div>
       ${a?c`<button class="uplink" @click=${()=>this._toMenu()}>${u("chevron-left")}Mais</button>`:b}
       ${n!==b?c`<div class="title-row"><h1 class="page-title ${i?"fit-title":""}"><span class="mais-ic page-ic" aria-hidden="true">${u(Zs[o||t]||"notebook")}</span>${t}</h1>${n}</div>`:c`<h1 class="page-title ${i?"fit-title":""}"><span class="mais-ic page-ic" aria-hidden="true">${u(Zs[o||t]||"notebook")}</span>${t}</h1>`}
       ${d?c`<p class="status"><span class="dot ${d.tone||""}" aria-hidden="true"></span><span>${d.text}</span>${d.extra||b}</p>`:b}
@@ -6308,7 +6362,7 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
                saiu o botão dos ajustes (o ícone sliders-horizontal). 1.74.2 (o dono: "pode tirar essa info abre sozinho… essa
                linha pode morrer"; "o botão de tela cheia do memoria só deve aparecer na aba agora"): sem a linha do Abre
                sozinho e sem a Tela cheia; o Ajustes do bloco abre pelo lápis de Blocos e, num arquivado, pelo Arquivado em -->
-          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${Ma()}Memor<span>IA</span></span>${this._userName()?c`<span class="sep"> · </span>Olá, ${this._userName()}`:""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div>
+          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${Ma()}Memor<span>IA</span></span>${this._userName()?c`<span class="sep"> · </span>Olá, ${this._userName()}`:""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div></div>
           <div class="dh-row dh-title-row">
             <button class="icon-btn" @click=${()=>this._back()} aria-label="Voltar">${u("chevron-left")}</button>
           <div class="dh-text">

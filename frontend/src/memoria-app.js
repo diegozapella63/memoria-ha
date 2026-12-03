@@ -1377,7 +1377,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const n = esc ? (esc.categorias.length ? 3 : 2) : 1;
     return html`<section class="page relatorio-tela">
       <header class="brand-head">
-        <div class="head-row"><p class="eyebrow">${this._marca("brand")}${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div>
+        <div class="head-row"><p class="eyebrow">${this._marca("brand")}${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div></div>
         <button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>
       </header>
       <div class="rep-tools" style=${`--n:${n}`}>
@@ -3046,7 +3046,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // título, só o aviso de que a conexão caiu e o Espiando, que tem o Voltar para agora
     const st = !this._online ? { text: "Reconectando ao MemorIA…", tone: "off" } : status && status.extra ? status : null;
     return html`<header class="brand-head">
-      <div class="head-row"><p class="eyebrow">${this._marca("brand")}${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}${this._renderAddTop()}</div>
+      <div class="head-row"><p class="eyebrow">${this._marca("brand")}${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}${this._renderAddTop()}</div></div>
       ${up ? html`<button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>` : nothing}
       ${side !== nothing
         ? html`<div class="title-row"><h1 class="page-title ${fit ? "fit-title" : ""}"><span class="mais-ic page-ic" aria-hidden="true">${icon(PAGE_IC[ic || title] || "notebook")}</span>${title}</h1>${side}</div>`
@@ -4219,7 +4219,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                saiu o botão dos ajustes (o ícone sliders-horizontal). 1.74.2 (o dono: "pode tirar essa info abre sozinho… essa
                linha pode morrer"; "o botão de tela cheia do memoria só deve aparecer na aba agora"): sem a linha do Abre
                sozinho e sem a Tela cheia; o Ajustes do bloco abre pelo lápis de Blocos e, num arquivado, pelo Arquivado em -->
-          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div>
+          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div></div>
           <div class="dh-row dh-title-row">
             <button class="icon-btn" @click=${() => this._back()} aria-label="Voltar">${icon("chevron-left")}</button>
           <div class="dh-text">

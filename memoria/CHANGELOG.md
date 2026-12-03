@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.78.0
+
+- No computador, os botões do alto (Conversar, Falar, Adicionar…) ficam à direita do título e se ajustam à largura da janela e ao zoom: sem lugar, passam para a linha de baixo e ficam só com o ícone. Um título comprido quebra a linha em vez de ficar embaixo dos botões.
+
 ## 1.77.0
 
 - No Buscar, o **Selecionar** volta para a direita da linha da contagem, como era. No Selecionar, a caixinha de cada bloco fica na ponta esquerda da linha, antes do ícone, o mesmo lugar em todos os apps (antes ficava no fim da linha).

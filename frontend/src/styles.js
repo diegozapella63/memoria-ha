@@ -3052,11 +3052,15 @@ export const styles = css`
   }
   /* 1.63.0: o Adicionar do alto, só no computador (fora da Tela cheia), à direita; 1.73.1 (o PADROES.md, «uma altura só,
      50 px»): com 50 px, como o Adicionar do alto do InventarIA (o Conversar e o Falar ficam com 44) */
-  .head-row > .add-top {
+  /* 1.78.0: os botões do alto juntos (no celular, como se não houvesse a caixa) */
+  .head-row > .top-acts {
+    display: contents;
+  }
+  .head-row .add-top {
     display: none;
   }
   @media (min-width: 1000px) {
-    :host(:not([full])) .head-row > .add-top {
+    :host(:not([full])) .head-row .add-top {
       display: inline-flex;
       flex: none;
       width: auto;
@@ -3070,7 +3074,7 @@ export const styles = css`
   /* 1.60.0 (o PADROES.md; o dono: "quando aberto em tela grande os botões lá de cima pode deixar com labels e não só o
      ícone"): no computador, o Conversar e o Falar com o nome */
   @media (min-width: 1000px) {
-    .head-row > .mic-top {
+    .head-row .mic-top {
       display: inline-flex;
       align-items: center;
       width: auto;
@@ -3082,8 +3086,58 @@ export const styles = css`
       font-weight: 600;
       line-height: 1;
     }
-    .head-row > .mic-top .top-lbl {
+    .head-row .mic-top .top-lbl {
       display: inline;
+    }
+    /* 1.78.0 (o dono: "deixar o cabeçalho dos outros apps igual do correria, onde ele se adequa ao tamanho da tela, do
+       zoom"): o alto é uma grade; à esquerda o MemorIA e o título, à direita os botões, que guardam o lugar deles só com
+       o ícone (284 px): um título comprido quebra a linha. Sem lugar, o nome dos botões some (fica o ícone, o Adicionar
+       com o nome) e, por último, os botões quebram a linha. Nunca por cima do título. */
+    :host(:not([full])) .brand-head {
+      display: grid;
+      grid-template-columns: minmax(0, max-content) minmax(284px, 1fr);
+      column-gap: 20px;
+      align-items: start;
+    }
+    :host(:not([full])) .brand-head > *,
+    :host(:not([full])) .brand-head > .head-row > * {
+      grid-column: 1;
+    }
+    :host(:not([full])) .brand-head > .head-row {
+      display: contents;
+    }
+    .head-row > .top-acts {
+      display: flex;
+      flex: 1 1 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      align-content: flex-start;
+      gap: 8px;
+      min-width: 0;
+      container-type: inline-size;
+    }
+    :host(:not([full])) .brand-head > .head-row > .top-acts {
+      grid-column: 2;
+      grid-row: 1 / span 4;
+      justify-self: stretch;
+    }
+    .head-row > .top-acts .mic-top {
+      margin: 0;
+    }
+    .head-row.dh-brand > .eyebrow {
+      flex: 0 1 auto;
+    }
+  }
+  @container (max-width: 372px) {
+    .head-row > .top-acts .mic-top .top-lbl {
+      display: none;
+    }
+    .head-row > .top-acts .mic-top {
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 50%;
     }
   }
   /* in a block: on the line of Voltar and the settings, at the top */
