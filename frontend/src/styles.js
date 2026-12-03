@@ -1137,20 +1137,22 @@ export const styles = css`
     width: 20px;
     height: 20px;
   }
+  /* 1.75.0 (o dono, na CronologIA, com o print do O placar fecha: "colocar os botões no modelo padrão, isso tem que estar
+     no nosso padroes.md, esse jeito sem borda não fica bom"; à pergunta, "Em todo lugar"): a barra de escolhas é feita dos
+     mesmos botões das escolhas (o .pick), com a borda, do mesmo tamanho, lado a lado; a marcada cheia na cor do app.
+     Nunca a barra cinza com a escolhida em branco. */
   .seg {
     display: flex;
-    background: var(--rv-surface-2);
-    border-radius: 14px;
-    padding: 4px;
-    gap: 4px;
+    gap: 8px;
   }
   .seg button {
     flex: 1;
     padding: 9px 6px;
-    border-radius: 10px;
+    border: 1.5px solid var(--rv-line-strong);
+    border-radius: 12px;
     font-weight: 500;
     font-size: 14px;
-    color: var(--rv-muted);
+    color: var(--rv-text-2);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1161,13 +1163,10 @@ export const styles = css`
     height: 17px;
   }
   .seg button.on {
-    background: var(--rv-surface);
-    color: var(--rv-text);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    background: var(--rv-accent);
+    border-color: var(--rv-accent);
+    color: var(--rv-on-accent);
     font-weight: 600;
-  }
-  :host([dark]) .seg button.on {
-    background: var(--rv-line-strong);
   }
   /* 1.51.0: Agrupar por, no padrão da família (o dos Consumíveis do InventarIA): o título pequeno que fecha o bloco (fechado,
      o escolhido ao lado), as escolhas numa barra só, do mesmo tamanho; cada grupo com o ícone, o nome e quantos */
@@ -1574,6 +1573,20 @@ export const styles = css`
   }
   .side-brand span {
     color: var(--rv-accent-ink);
+  }
+  /* o ícone e o nome do app são um botão que leva ao Agora */
+  button.marca {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button.brand.marca {
+    padding: 0;
+  }
+  button.side-brand.marca {
+    display: block;
   }
   .app-ic {
     display: inline-block;
@@ -2898,7 +2911,7 @@ export const styles = css`
      other apps; a long name goes to a second line inside its button */
   .chip-row.grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8em), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
     gap: 8px;
   }
   .chip-row.grid .pick {
@@ -2929,6 +2942,10 @@ export const styles = css`
     flex-basis: 100%;
   }
   .chip-row.grid.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 1.75.0 (o PADROES.md, «Escolhas em botões»: as pessoas duas por linha, na largura do campo) */
+  .chip-row.grid.owner-pick {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   /* Blocos: whose the block is, on its sticker */
@@ -4589,7 +4606,7 @@ export const notebookStyles = css`
   /* the times and Escolher horário: the grid of the choices, as in the other apps (1.23.0) */
   .time-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8em), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
     gap: 8px;
     align-items: stretch;
   }
@@ -5181,13 +5198,13 @@ export const notebookStyles = css`
     justify-content: flex-end;
     padding-right: 6px;
     border-radius: 0 12px 12px 0;
-    background: linear-gradient(to right, transparent, var(--rv-surface-2) 62%);
+    background: linear-gradient(to right, transparent, var(--rv-bg) 62%);
   }
   .tabs-fim.esq {
     left: 1px;
     padding-left: 6px;
     border-radius: 12px 0 0 12px;
-    background: linear-gradient(to left, transparent, var(--rv-surface-2) 62%);
+    background: linear-gradient(to left, transparent, var(--rv-bg) 62%);
   }
   .tabs-fim .i {
     width: 18px;

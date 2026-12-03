@@ -1377,7 +1377,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const n = esc ? (esc.categorias.length ? 3 : 2) : 1;
     return html`<section class="page relatorio-tela">
       <header class="brand-head">
-        <div class="head-row"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div>
+        <div class="head-row"><p class="eyebrow">${this._marca("brand")}${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div>
         <button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>
       </header>
       <div class="rep-tools" style=${`--n:${n}`}>
@@ -2842,6 +2842,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
    * 1.35.0: no computador (1000 px ou mais, fora da Tela cheia), a barra lateral dos outros apps no lugar da barra de
    * baixo: o Adicionar, Agora, Buscar, Blocos e Mais, os blocos (um toque abre) e a versão.
    */
+  /**
+   * 1.75.0 (o dono: "quando eu clicar no ícone (vale para todos apps) ir para a janela inicial"): o ícone e o nome do
+   * app, no alto e na barra lateral, levam ao Agora.
+   */
+  _marca(cls) {
+    return html`<button type="button" class="${cls} marca" tabindex="-1" aria-label="Ir para o Agora" title="Agora" @click=${() => this._goTab("")}>${appIcon()}Memor<span>IA</span></button>`;
+  }
+
   _renderSide(view) {
     // the blocks of the person chosen in Blocos (De quem é), like the shelf
     const who = this._shelfWho();
@@ -2856,7 +2864,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const item = (name, path, label, ic) => html`<button class="side-link" data-caminho=${path || "/"} aria-current=${cur === name ? "page" : "false"} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span></button>`;
     // 1.66.0: a tela do Mais que tem uma linha aqui (o Relatório) sai do Mais com a lateral à vista (NA_LATERAL, _moreRows)
     return html`<aside class="side" aria-label="Navegação">
-      <div class="side-brand">${appIcon()}Memor<span>IA</span></div>
+      ${this._marca("side-brand")}
       <div class="side-nav">
         ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Buscar", "search")}
         ${item("shelf", "/blocos", "Blocos", "library")}
@@ -3038,7 +3046,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // título, só o aviso de que a conexão caiu e o Espiando, que tem o Voltar para agora
     const st = !this._online ? { text: "Reconectando ao MemorIA…", tone: "off" } : status && status.extra ? status : null;
     return html`<header class="brand-head">
-      <div class="head-row"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}${this._renderAddTop()}</div>
+      <div class="head-row"><p class="eyebrow">${this._marca("brand")}${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p>${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}${this._renderAddTop()}</div>
       ${up ? html`<button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>` : nothing}
       ${side !== nothing
         ? html`<div class="title-row"><h1 class="page-title ${fit ? "fit-title" : ""}"><span class="mais-ic page-ic" aria-hidden="true">${icon(PAGE_IC[ic || title] || "notebook")}</span>${title}</h1>${side}</div>`

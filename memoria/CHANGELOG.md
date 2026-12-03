@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.75.0
+
+- Tocar no ícone ou no nome do app, no alto ou na barra lateral, leva ao **Agora**.
+- As escolhas em botões (o Agrupar e ver como, o Tema, as abas) têm a borda, como as outras escolhas; a marcada fica cheia na cor do app.
+- As grades de escolhas vão até a borda do campo, e o **De quem é** fica com duas pessoas por linha.
+
 ## 1.74.2
 
 - A **Tela cheia** fica só no **Agora**. Na tela de um bloco o botão saiu; ligada no Agora, o bloco também abre nela.
