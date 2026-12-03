@@ -2757,17 +2757,10 @@ export const styles = css`
   .sel-head .icon-btn {
     margin-left: -8px;
   }
-  /* 1.76.0: fora da seleção, o Selecionar na ponta esquerda e a contagem à direita (o PADROES.md, «O alto das listas») */
-  .sel-head:not(.on) > [data-sel-start] {
-    margin-left: -6px;
-  }
-  .sel-head:not(.on) .sel-n {
-    text-align: right;
-  }
-  /* 1.69.0: o Abrir tudo e o Fechar tudo dos grupos; 1.76.0: colado à direita do Selecionar */
+  /* 1.69.0: o Abrir tudo e o Fechar tudo dos grupos, colado à esquerda do Selecionar */
   .sel-head > .dobrar-tudo {
     flex: none;
-    margin-left: 4px;
+    margin-right: 8px;
   }
   .search-blocks {
     margin-bottom: 16px;
@@ -2785,7 +2778,7 @@ export const styles = css`
   .block-row.selr.on + .block-row {
     border-top-color: transparent;
   }
-  /* 1.73.2: a caixinha do Selecionar no fim da linha: vazia (a borda das linhas) e, marcada, cheia na cor do app com o ✓ */
+  /* 1.73.2: a caixinha do Selecionar (1.77.0: na ponta esquerda da linha): vazia (a borda das linhas) e, marcada, cheia na cor do app com o ✓ */
   .block-row.selr .sel-mark {
     flex: none;
     display: grid;

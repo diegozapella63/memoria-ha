@@ -4457,11 +4457,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           <button class="text-btn" data-sel-all @click=${() => this._selAll(blocks, all)}>${icon(all ? "x" : "square-check")}${all ? "Nenhum" : "Todos"}</button>
         </div>`
       : html`<div class="sel-head">
-          ${/* 1.76.0 (o dono: "padronizar tudo na esquerda, em todos os apps"): o Selecionar na ponta esquerda, o Abrir tudo e
-             o Fechar tudo dos grupos logo depois dele (1.69.0: "na mesma linha do selecionar") e a contagem à direita */ nothing}
-          ${can ? html`<button class="text-btn" data-sel-start @click=${() => this._selStart()}>${icon("list-checks")}Selecionar</button>` : nothing}
-          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>
           <span class="sel-n">${plural(blocks.length, "bloco", "blocos")}</span>
+          ${/* 1.69.0 (o dono, com o print do Buscar: "o fechar tudo deve ficar na mesma linha do selecionar ali, igual os outros
+             apps"): o Abrir tudo e o Fechar tudo dos grupos na linha da contagem, à esquerda do Selecionar */ nothing}
+          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>
+          ${can ? html`<button class="text-btn" data-sel-start @click=${() => this._selStart()}>${icon("list-checks")}Selecionar</button>` : nothing}
         </div>`;
     const lista = (bs) => html`<div class="panel shelf-list search-blocks">
         ${repeat(
@@ -4472,13 +4472,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             const hint = [cat ? cat.name : "", plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", b.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
             const on = sel && sel.has(b.id);
             // 1.73.2 (o dono, com o print do Selecionar: "modo selecionar não está mostrando a opção de checkbox de seleção"):
-            // a caixinha no fim de cada linha, vazia, e marcada na cor do app (o .cat-mark da CronologIA; o PADROES.md,
-            // «Selecionar»); antes, só o ícone do bloco virava um ✓ depois do toque
+            // a caixinha na ponta esquerda de cada linha, vazia, e marcada na cor do app (o PADROES.md, «Selecionar»; 1.77.0,
+            // o dono: "o check de seleção de cada linha fique em um lugar só na esquerda"); antes, no fim da linha
             return sel
               ? html`<button class="row block-row selr ${on ? "on" : ""}" style=${this._cv(b)} role="checkbox" aria-checked=${on ? "true" : "false"} @click=${() => this._selToggle(b.id)}>
+                  <span class="sel-mark" aria-hidden="true">${icon("check")}</span>
                   <span class="tile">${icon("notebook")}</span>
                   <span class="grow"><span class="label">${this._highlight(b.name, q)}</span><span class="hint">${hint}</span></span>
-                  <span class="sel-mark" aria-hidden="true">${icon("check")}</span>
                 </button>`
               : html`<div class="bl-linha" style=${this._cv(b)}><button class="row block-row" @click=${() => this._openPage(b.id)} @contextmenu=${(e) => {
                   if (!can) return;

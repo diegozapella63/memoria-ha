@@ -39,8 +39,9 @@ OVER = """(el) => {
 NAMES = "(el) => [...el.renderRoot.querySelectorAll('.search-blocks .block-row .label')].map((x) => x.textContent.trim())"
 PRESSED = "(el) => [...el.renderRoot.querySelectorAll('.search-blocks .block-row.selr.on .label')].map((x) => x.textContent.trim())"
 BLOCK = "(el) => Object.fromEntries(el._data.blocks.map((b) => [b.name, [b.category || '', b.owner || '']]))"
-# 1.73.2 (o dono: "modo selecionar não está mostrando a opção de checkbox de seleção"): a caixinha no fim de cada linha,
-# à vista (24 px, a borda de 2 px, dentro da linha); vazia (sem fundo, o ✓ transparente) ou marcada (cheia na cor do app)
+# 1.73.2 (o dono: "modo selecionar não está mostrando a opção de checkbox de seleção"): a caixinha de cada linha,
+# à vista (24 px, a borda de 2 px, dentro da linha); vazia (sem fundo, o ✓ transparente) ou marcada (cheia na cor do app).
+# 1.77.0 (o dono: "o check de seleção de cada linha fique em um lugar só na esquerda"): na ponta esquerda, antes do ícone
 MARKS = """(el) => {
   const h = getComputedStyle(el.renderRoot.querySelector('.root')).getPropertyValue('--mm-cor-app').trim().replace('#', '');
   const app = `rgb(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)})`;
@@ -48,7 +49,8 @@ MARKS = """(el) => {
     const m = r.querySelector('.sel-mark');
     if (!m) return [r.querySelector('.label').textContent.trim(), 'sem caixinha'];
     const b = m.getBoundingClientRect(), rr = r.getBoundingClientRect(), cs = getComputedStyle(m), ck = getComputedStyle(m.querySelector('svg')).color;
-    const vista = b.width >= 22 && b.height >= 22 && b.left >= rr.left && b.right <= rr.right + 1 && b.top >= rr.top && b.bottom <= rr.bottom && cs.visibility === 'visible' && cs.borderTopWidth === '2px' && cs.borderTopStyle === 'solid';
+    const vista = b.width >= 22 && b.height >= 22 && b.left >= rr.left && b.right <= rr.right + 1 && b.top >= rr.top && b.bottom <= rr.bottom && cs.visibility === 'visible' && cs.borderTopWidth === '2px' && cs.borderTopStyle === 'solid'
+      && r.firstElementChild === m && b.right <= r.querySelector('.tile').getBoundingClientRect().left;
     const fundo = cs.backgroundColor === app ? 'app' : cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'vazia' : cs.backgroundColor;
     return [r.querySelector('.label').textContent.trim(), vista, fundo, ck === 'rgba(0, 0, 0, 0)' ? 'sem ✓' : 'com ✓', r.getAttribute('aria-checked')];
   });
@@ -232,12 +234,7 @@ with sync_playwright() as p:
             sel = a.locator(".sel-head > [data-sel-start]")
             if sel.count():
                 d, s = a.locator(".sel-head > .dobrar-tudo").bounding_box(), sel.bounding_box()
-                # 1.76.0 (o dono: "padronizar tudo na esquerda, em todos os apps"): o Selecionar na ponta esquerda, o Abrir
-                # tudo logo depois dele e a contagem à direita
-                n = a.locator(".sel-head > .sel-n").bounding_box()
-                check(s["x"] + s["width"] <= d["x"] and d["x"] - (s["x"] + s["width"]) < 40, f"{tag}: colado à direita do Selecionar ({d}, {s})")
-                caixa = a.locator(".search-blocks").first.bounding_box()
-                check(abs(s["x"] - caixa["x"]) < 12 and n["x"] > d["x"] + d["width"], f"{tag}: o Selecionar na ponta esquerda, a contagem à direita ({s}, {n})")
+                check(d["x"] + d["width"] <= s["x"] and s["x"] - (d["x"] + d["width"]) < 40, f"{tag}: colado à esquerda do Selecionar ({d}, {s})")
             a.locator(".panel.alto-lista .agrupar-seg button", has_text="Nenhum").click()
             pg.wait_for_timeout(300)
 

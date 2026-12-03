@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.77.0
+
+- No Buscar, o **Selecionar** volta para a direita da linha da contagem, como era. No Selecionar, a caixinha de cada bloco fica na ponta esquerda da linha, antes do ícone, o mesmo lugar em todos os apps (antes ficava no fim da linha).
+
 ## 1.76.0
 
 - No Buscar, o **Selecionar** fica à esquerda da linha da contagem, como em todos os apps; o **Abrir tudo** e o **Fechar tudo** vêm logo depois dele, e a contagem vai para a direita.
