@@ -232,7 +232,12 @@ with sync_playwright() as p:
             sel = a.locator(".sel-head > [data-sel-start]")
             if sel.count():
                 d, s = a.locator(".sel-head > .dobrar-tudo").bounding_box(), sel.bounding_box()
-                check(d["x"] + d["width"] <= s["x"] and s["x"] - (d["x"] + d["width"]) < 40, f"{tag}: colado à esquerda do Selecionar ({d}, {s})")
+                # 1.76.0 (o dono: "padronizar tudo na esquerda, em todos os apps"): o Selecionar na ponta esquerda, o Abrir
+                # tudo logo depois dele e a contagem à direita
+                n = a.locator(".sel-head > .sel-n").bounding_box()
+                check(s["x"] + s["width"] <= d["x"] and d["x"] - (s["x"] + s["width"]) < 40, f"{tag}: colado à direita do Selecionar ({d}, {s})")
+                caixa = a.locator(".search-blocks").first.bounding_box()
+                check(abs(s["x"] - caixa["x"]) < 12 and n["x"] > d["x"] + d["width"], f"{tag}: o Selecionar na ponta esquerda, a contagem à direita ({s}, {n})")
             a.locator(".panel.alto-lista .agrupar-seg button", has_text="Nenhum").click()
             pg.wait_for_timeout(300)
 

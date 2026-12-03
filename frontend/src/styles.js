@@ -2757,10 +2757,17 @@ export const styles = css`
   .sel-head .icon-btn {
     margin-left: -8px;
   }
-  /* 1.69.0: o Abrir tudo e o Fechar tudo dos grupos, colado à esquerda do Selecionar */
+  /* 1.76.0: fora da seleção, o Selecionar na ponta esquerda e a contagem à direita (o PADROES.md, «O alto das listas») */
+  .sel-head:not(.on) > [data-sel-start] {
+    margin-left: -6px;
+  }
+  .sel-head:not(.on) .sel-n {
+    text-align: right;
+  }
+  /* 1.69.0: o Abrir tudo e o Fechar tudo dos grupos; 1.76.0: colado à direita do Selecionar */
   .sel-head > .dobrar-tudo {
     flex: none;
-    margin-right: 8px;
+    margin-left: 4px;
   }
   .search-blocks {
     margin-bottom: 16px;

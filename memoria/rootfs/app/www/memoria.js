@@ -2862,10 +2862,17 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   .sel-head .icon-btn {
     margin-left: -8px;
   }
-  /* 1.69.0: o Abrir tudo e o Fechar tudo dos grupos, colado à esquerda do Selecionar */
+  /* 1.76.0: fora da seleção, o Selecionar na ponta esquerda e a contagem à direita (o PADROES.md, «O alto das listas») */
+  .sel-head:not(.on) > [data-sel-start] {
+    margin-left: -6px;
+  }
+  .sel-head:not(.on) .sel-n {
+    text-align: right;
+  }
+  /* 1.69.0: o Abrir tudo e o Fechar tudo dos grupos; 1.76.0: colado à direita do Selecionar */
   .sel-head > .dobrar-tudo {
     flex: none;
-    margin-right: 8px;
+    margin-left: 4px;
   }
   .search-blocks {
     margin-bottom: 16px;
@@ -6356,10 +6363,10 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
           <span class="sel-n">${r?N(r,"selecionado","selecionados"):"Selecionar"}</span>
           <button class="text-btn" data-sel-all @click=${()=>this._selAll(t,n)}>${u(n?"x":"square-check")}${n?"Nenhum":"Todos"}</button>
         </div>`:c`<div class="sel-head">
-          <span class="sel-n">${N(t.length,"bloco","blocos")}</span>
           ${b}
-          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>
           ${o?c`<button class="text-btn" data-sel-start @click=${()=>this._selStart()}>${u("list-checks")}Selecionar</button>`:b}
+          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>
+          <span class="sel-n">${N(t.length,"bloco","blocos")}</span>
         </div>`,d=p=>c`<div class="panel shelf-list search-blocks">
         ${Et(p,h=>h.id,h=>{let m=this._cat(h.category),g=[m?m.name:"",N(this._pagesOf(h.id).length,"folha","folhas"),this._owner(h)?`de ${this._owner(h)}`:"",h.archived?"arquivado":""].filter(Boolean).join(" \xB7 "),_=i&&i.has(h.id);return i?c`<button class="row block-row selr ${_?"on":""}" style=${this._cv(h)} role="checkbox" aria-checked=${_?"true":"false"} @click=${()=>this._selToggle(h.id)}>
                   <span class="tile">${u("notebook")}</span>

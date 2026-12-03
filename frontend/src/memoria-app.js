@@ -4457,11 +4457,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           <button class="text-btn" data-sel-all @click=${() => this._selAll(blocks, all)}>${icon(all ? "x" : "square-check")}${all ? "Nenhum" : "Todos"}</button>
         </div>`
       : html`<div class="sel-head">
-          <span class="sel-n">${plural(blocks.length, "bloco", "blocos")}</span>
-          ${/* 1.69.0 (o dono, com o print do Buscar: "o fechar tudo deve ficar na mesma linha do selecionar ali, igual os outros
-             apps"): o Abrir tudo e o Fechar tudo dos grupos na linha da contagem, à esquerda do Selecionar */ nothing}
-          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>
+          ${/* 1.76.0 (o dono: "padronizar tudo na esquerda, em todos os apps"): o Selecionar na ponta esquerda, o Abrir tudo e
+             o Fechar tudo dos grupos logo depois dele (1.69.0: "na mesma linha do selecionar") e a contagem à direita */ nothing}
           ${can ? html`<button class="text-btn" data-sel-start @click=${() => this._selStart()}>${icon("list-checks")}Selecionar</button>` : nothing}
+          <button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>
+          <span class="sel-n">${plural(blocks.length, "bloco", "blocos")}</span>
         </div>`;
     const lista = (bs) => html`<div class="panel shelf-list search-blocks">
         ${repeat(
