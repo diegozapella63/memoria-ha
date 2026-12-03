@@ -1720,12 +1720,13 @@ export const styles = css`
     }
     /* 1.70.0 (o dono: "no memoria aumentar para ele caber mais em telas maiores nas laterais, deixa da mesma largura do
        resolvia"): a tela com 1040 px, como a do ResolvIA no computador (era 880) */
+    /* 1.79.0 (o dono: "quero que a tela inteira se adeque a tela do notebook, igual o correria faz"; "os outros ficam presos e sobram os lados"): a tela na largura toda, ao lado da barra lateral, como a Conversa do CorrerIA */
     :host(:not([full])) .page {
-      max-width: 1040px;
+      max-width: none;
       padding: 30px 40px 56px;
     }
     :host(:not([full])) .page:has(.pad.spread) {
-      max-width: 1320px;
+      max-width: none;
     }
     /* 1.70.1 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; no ResolvIA, o modelo: "o que é duas
        colunas é os itens dentro de cada lista" e "deixa sem as linhas, fica mais bonito"): cada grupo de Blocos (em Lista)
@@ -4290,9 +4291,9 @@ export const notebookStyles = css`
     height: 18px;
   }
   /* 1.29.1: numa tela larga, o caderno aberto: a página da esquerda não rola (as linhas que não cabem vão para a da
-     direita, que rola); as duas com um número inteiro de linhas (a espiral no meio) */
+     direita, que rola); as duas com um número inteiro de linhas (a espiral no meio); 1.79.0: na largura toda */
   .page:has(.pad.spread) {
-    max-width: 1320px;
+    max-width: none;
   }
   .pad.spread {
     display: grid;
