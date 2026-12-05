@@ -19,6 +19,7 @@ import { usagePanel, usageStyles } from "./usage-panel.js";
 import { ChatMixin } from "./chat-panel.js";
 import { appIcon } from "./appicon.js";
 import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.86.0: o mesmo do ResolvIA e da CronologIA
+import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, como na CronologIA e no ResolvIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
 import { PALETTE, colorById, colorVars, hexToRgba, fold, foldKeepLength, plural, clip, writtenAt, hm, newId, firstLine, prepareImage } from "./util.js";
@@ -127,6 +128,8 @@ const FOLD_KEY = "memoria-fechadas";
 const FIELD_KEY = "memoria-campos";
 export const fieldKeyOf = (field) => {
   const l = field && field.querySelector(":scope > .flabel");
+  // 1.87.0: um título que muda com a escolha (Cômodo/Cômodos, Equipamento/Equipamentos) guarda pelo data-chave
+  if (l && field.dataset && field.dataset.chave) return field.dataset.chave;
   return l ? l.textContent.trim().replace(/\s*\(.*\)$/, "") : "";
 };
 export const foldKeyOf = (card) => {
@@ -387,7 +390,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       const lab = field.querySelector(":scope > .flabel");
       // 1.74.2 (o dono, com o print do Alterar 1 bloco: "deixar opção de abrir/retrair tudo"): os do Alterar vários blocos
       // (.bulk-pick) também, e com dois o dobrartudo.js põe o Abrir tudo e o Fechar tudo no alto da janela
-      if (!lab || !field.querySelector(":scope > .chip-row, :scope > .swatches, :scope > .papers, :scope > .time-list, :scope > .opt-rows")) continue;
+      // 1.86.3 (o dono: o Equipamento também fecha pelo título): o equip-picker.js (.eq-pick, ou o .eq-sel de um só)
+      if (!lab || !field.querySelector(":scope > .chip-row, :scope > .swatches, :scope > .papers, :scope > .time-list, :scope > .opt-rows, :scope > .eq-pick, :scope > .eq-sel, :scope > .seg.where")) continue;
       const key = fieldKeyOf(field);
       if (!key) continue;
       const off = shut.has(key);
@@ -5053,6 +5057,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ${this._secHead("house", "InventarIA", "Para ligar um bloco a um cômodo ou a um equipamento da casa.")}
       ${sw("Usar cômodos", "door-open", on, "Cada bloco pode ter cômodos, e Blocos agrupa por cômodo.", "rooms_on")}
       ${sw("Usar equipamentos", "package", eon, "Cada bloco pode ser de um equipamento. O InventarIA mostra as anotações na ficha dele.", "equips_on")}
+      ${(on || eon) && (!r.encontrado || r.bens) ? sw("Usar bens", "car", this._app("bens_on", false) === true, "Um bloco pode ser de um bem, como a casa ou o carro.", "bens_on") : nothing}
       ${state}
     </div>`;
   }
@@ -5465,22 +5470,38 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   /**
    * 1.86.0: no Ajustes do bloco, o Cômodo (Nenhum, Todos e um botão por cômodo, como no ResolvIA) e o Equipamento (a escolha
    * com busca do ResolvIA e da CronologIA, o equip-picker.js; até 10), cada um só com a opção ligada e o InventarIA lido.
+   * 1.87.0 (o dono: "no memoria faltou o recurso de dizer se é comodo, bens, enfim, igual nos outros apps"): com a área Bens
+   * do InventarIA, antes deles o **Onde** (Nenhum, Casa ou Bens; o onde.js): Casa mostra os cômodos e os equipamentos da
+   * casa; Bens, só os bens (o bloco fica com o cômodo da área Bens); Nenhum, nada.
    */
   _renderInvFields(f) {
-    const rooms = this._roomsOn() ? this._invRooms() : [];
-    const items = this._equipsOn() ? this._invItems() : [];
-    const sel = f.rooms || [];
+    const roomsOn = this._roomsOn();
+    const all = roomsOn || this._equipsOn() ? this._invRooms() : [];
+    const allItems = this._equipsOn() ? this._invItems() : [];
+    if (!(roomsOn && all.length) && !allItems.length) return nothing;
     const eqs = f.equips || [];
+    const o = ondeDe({ rooms: all, items: allItems, sel: f.rooms || [], eqs, where: f.where || "" });
+    const rooms = roomsOn ? o.rooms : [];
+    const items = o.items;
+    const sel = (f.rooms || []).filter((id) => id !== o.bensId);
+    const opt = (id, ic, label) =>
+      html`<button class=${o.now === id ? "on" : ""} aria-pressed=${o.now === id ? "true" : "false"} @click=${() => o.now !== id && this._setForm(ondeVai(id, { bensId: o.bensId, items: allItems, eqs }))}>${icon(ic)}<span>${label}</span></button>`;
+    const whereField = o.bensId
+      ? html`<div class="field where-field" data-chave="Onde">
+          <span class="flabel">${icon("map-pin", "lbl-ic")}Onde</span>
+          <div class="seg where" role="group" aria-label="Nenhum, Casa ou Bens">${opt("nenhum", "x", "Nenhum")}${opt("casa", "house", "Casa")}${opt("bens", "car", "Bens")}</div>
+        </div>`
+      : nothing;
     let roomField = nothing;
     if (rooms.length) {
       const toggle = (id) => this._setForm({ rooms: sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id] });
-      const all = rooms.length > 1 && rooms.every((c) => sel.includes(c.id));
-      roomField = html`<div class="field">
+      const todos = rooms.length > 1 && rooms.every((c) => sel.includes(c.id));
+      roomField = html`<div class="field" data-chave="Cômodo">
         <span class="flabel">${icon("door-open", "lbl-ic")}${sel.length > 1 ? "Cômodos" : "Cômodo"}</span>
         <div class="chip-row grid room-pick">
           <button class="pick ${!sel.length ? "on" : ""}" aria-pressed=${!sel.length ? "true" : "false"} @click=${() => this._setForm({ rooms: [] })}>${icon("x")}<span>Nenhum</span></button>
           ${rooms.length > 1
-            ? html`<button class="pick all-rooms ${all ? "on" : ""}" aria-pressed=${all ? "true" : "false"} @click=${() => this._setForm({ rooms: all ? [] : rooms.map((c) => c.id) })}>${icon("house")}<span>Todos</span></button>`
+            ? html`<button class="pick all-rooms ${todos ? "on" : ""}" aria-pressed=${todos ? "true" : "false"} @click=${() => this._setForm({ rooms: todos ? [] : rooms.map((c) => c.id) })}>${icon("house")}<span>Todos</span></button>`
             : nothing}
           ${rooms.map((c) => html`<button class="pick ${sel.includes(c.id) ? "on" : ""}" aria-pressed=${sel.includes(c.id) ? "true" : "false"} @click=${() => toggle(c.id)}>${icon("door-open")}<span>${clip(c.nome, 22)}</span></button>`)}
         </div>
@@ -5488,15 +5509,16 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     }
     let equipField = nothing;
     if (items.length) {
-      const room = sel.find((id) => rooms.some((c) => c.id === id)) || null;
-      equipField = html`<div class="field" data-varios="Vários equipamentos">
-        <span class="flabel">${icon("package", "lbl-ic")}${eqs.length > 1 ? "Equipamentos" : "Equipamento"}</span>
+      const room = o.bens ? o.bensId : sel.find((id) => rooms.some((c) => c.id === id)) || null;
+      equipField = html`<div class="field" data-chave="Equipamento" data-varios=${o.bens ? "Vários bens" : "Vários equipamentos"}>
+        <span class="flabel">${icon(o.bens ? "car" : "package", "lbl-ic")}${o.bens ? (eqs.length > 1 ? "Bens" : "Bem") : eqs.length > 1 ? "Equipamentos" : "Equipamento"}</span>
         ${renderEquipPicker({
           lit: { html, nothing },
           icon: (n) => icon(n),
           items,
+          bens: o.bens,
           room,
-          roomName: room ? (rooms.find((c) => c.id === room) || {}).nome || "" : "",
+          roomName: room ? (all.find((c) => c.id === room) || {}).nome || "" : "",
           value: eqs,
           query: f.eqQ || "",
           adding: !!f.eqAdding,
@@ -5507,7 +5529,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         })}
       </div>`;
     }
-    return html`${roomField}${equipField}`;
+    return html`${whereField}${roomField}${equipField}`;
   }
 
   /**

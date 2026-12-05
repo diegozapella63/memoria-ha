@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.87.0
+
+- **Ajustes do bloco**: com a área Bens do InventarIA, o campo **Onde** (Nenhum, Casa ou Bens), como nos outros apps. Casa
+  mostra os cômodos e os equipamentos da casa; Bens, só os bens (a casa, o carro).
+- **InventarIA**: a chave **Usar bens**, nas Integrações.
+- O Cômodo, o Equipamento e o Onde fecham pelo título, com o escolhido ao lado.
+
 ## 1.86.2
 
 - **Relatório**: a tela mostra o título, com o ícone, como as outras. No computador, aberta pela barra lateral, fica sem o ‹ Mais.

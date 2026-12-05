@@ -112,7 +112,8 @@ const integracao = new Integracao({ dataDir: DATA_DIR, shareDir: SHARE_DIR, port
 // InventarIA › Usar cômodos e Usar equipamentos (desligados de início), lidos do InventarIA como no ResolvIA
 const roomsOn = () => store.data.app.rooms_on === true;
 const equipsOn = () => store.data.app.equips_on === true;
-const inventario = new Inventario({ shareDir: path.dirname(SHARE_DIR), log, enabled: roomsOn, items: equipsOn, onChange: () => broadcast({ kind: "rooms", rooms: inventario.state }) });
+const bensOn = () => store.data.app.bens_on === true; // 1.87.0: a área Bens do InventarIA
+const inventario = new Inventario({ shareDir: path.dirname(SHARE_DIR), log, enabled: roomsOn, items: equipsOn, bens: bensOn, onChange: () => broadcast({ kind: "rooms", rooms: inventario.state }) });
 /** O InventarIA para as ferramentas do CorrerIA: o que está ligado, os cômodos e os equipamentos lidos. */
 const invCtx = () => ({ rooms: roomsOn(), equips: equipsOn(), comodos: inventario.state.comodos || [], itens: inventario.state.itens || [] });
 const watchers = new Set(); // {session, id}
@@ -359,7 +360,7 @@ function applySettings({ periods, app }) {
   if (app && "voice_engine" in app) voice.forget();
   const wasOn = correriaOn();
   const novosAntes = JSON.stringify(novosDaqui());
-  const invAntes = `${roomsOn()}|${equipsOn()}`;
+  const invAntes = `${roomsOn()}|${equipsOn()}|${bensOn()}`;
   // 1.53.1 (o dono: "se o usar IA tá desativado não faz sentido esse sensor de IA"): o sensor de IA só com o Usar IA ligado
   const iaWas = usage.enabled();
   const settings = store.saveSettings({ periods, app });
@@ -368,7 +369,7 @@ function applySettings({ periods, app }) {
     correria.publish();
     log.info(`CorrerIA ${correriaOn() ? "ligado" : "desligado"}`);
   } else if (correriaOn() && JSON.stringify(novosDaqui()) !== novosAntes) correria.publish(); // 1.74.0: as categorias ligadas ou não
-  if (`${roomsOn()}|${equipsOn()}` !== invAntes) {
+  if (`${roomsOn()}|${equipsOn()}|${bensOn()}` !== invAntes) {
     // 1.86.0: lê o InventarIA de novo e, com os equipamentos ligados ou não, o integracao.json leva ou não as anotacoes
     inventario.refresh().catch(() => {});
     integracao.publish();

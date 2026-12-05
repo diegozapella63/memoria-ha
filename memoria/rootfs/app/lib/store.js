@@ -185,6 +185,7 @@ export function normalize(raw, current = {}) {
   if (a.full_off === true) app.full_off = true; // 1.67.0
   if (a.rooms_on === true) app.rooms_on = true; // 1.86.0
   if (a.equips_on === true) app.equips_on = true;
+  if (a.bens_on === true) app.bens_on = true; // 1.87.0
   // The AI and the speech-to-text belong to this Home Assistant, not to the file.
   if (current.ai_entity) app.ai_entity = current.ai_entity;
   if (current.ai_photos) app.ai_photos = current.ai_photos;
@@ -519,6 +520,8 @@ export class Store {
       // 1.86.0, Integrações › InventarIA: Usar cômodos e Usar equipamentos (desligados de início)
       if ("rooms_on" in app) next.rooms_on = app.rooms_on === true ? true : undefined;
       if ("equips_on" in app) next.equips_on = app.equips_on === true ? true : undefined;
+      // 1.87.0: Usar bens (a área Bens do InventarIA, e o Onde no Ajustes do bloco)
+      if ("bens_on" in app) next.bens_on = app.bens_on === true ? true : undefined;
       // Falar: the speech-to-text ("" = the one of the voice assistant)
       if ("voice_engine" in app) next.voice_engine = /^stt\.[a-z0-9_]+$/.test(app.voice_engine || "") ? app.voice_engine : undefined;
       // Integrações › CorrerIA (off unless turned on): the WhatsApp, the Claude and the Gemini read and change the blocks

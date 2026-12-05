@@ -257,7 +257,7 @@ export const FERRAMENTAS = [
     nome: "mudar_opcoes",
     titulo: "Mudar opções",
     grava: true,
-    descricao: "Muda opções de Mais › Configurações (só o que for mandado): quando começam manha, tarde e noite (HH:MM), letra_de_mao, modo_de_ver (caderno ou rolar), tela_cheia (o botão da Tela cheia no caderno), usar_categorias, controle_por_pessoa, sensor (a folha de agora no Home Assistant), sensor_ia (as chamadas de IA de hoje), usar_comodos e usar_equipamentos (a ligação com o InventarIA).",
+    descricao: "Muda opções de Mais › Configurações (só o que for mandado): quando começam manha, tarde e noite (HH:MM), letra_de_mao, modo_de_ver (caderno ou rolar), tela_cheia (o botão da Tela cheia no caderno), usar_categorias, controle_por_pessoa, sensor (a folha de agora no Home Assistant), sensor_ia (as chamadas de IA de hoje), usar_comodos, usar_equipamentos e usar_bens (a ligação com o InventarIA; usar_bens: a área Bens, como a casa e o carro).",
     entrada: obj({
       manha: { type: "string", description: "HH:MM" },
       tarde: { type: "string", description: "HH:MM" },
@@ -271,6 +271,7 @@ export const FERRAMENTAS = [
       sensor_ia: { type: "boolean" },
       usar_comodos: { type: "boolean" },
       usar_equipamentos: { type: "boolean" },
+      usar_bens: { type: "boolean" },
     }),
   },
   {
@@ -947,6 +948,7 @@ function opcoes(store) {
     usar_ia: app.ai_off !== true,
     usar_comodos: app.rooms_on === true,
     usar_equipamentos: app.equips_on === true,
+    usar_bens: app.bens_on === true,
   });
 }
 
@@ -975,6 +977,7 @@ function mudarOpcoes(store, a, now, people, ctx) {
   chave("sensor_ia", "sensor_ia", "sensor das chamadas de IA ligado", "sensor das chamadas de IA desligado", (v) => v);
   chave("usar_comodos", "rooms_on", "cômodos do InventarIA ligados", "cômodos do InventarIA desligados", (v) => v || null); // 1.86.0
   chave("usar_equipamentos", "equips_on", "equipamentos do InventarIA ligados", "equipamentos do InventarIA desligados", (v) => v || null);
+  chave("usar_bens", "bens_on", "bens do InventarIA ligados", "bens do InventarIA desligados", (v) => v || null); // 1.87.0
   if (has(a, "modo_de_ver")) {
     if (!["caderno", "rolar"].includes(a.modo_de_ver)) throw new ToolError("modo_de_ver: caderno ou rolar.");
     app.view = a.modo_de_ver === "rolar" ? "rolar" : "";

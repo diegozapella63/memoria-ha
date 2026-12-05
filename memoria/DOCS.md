@@ -225,9 +225,11 @@ Em **Mais › Configurações › Integrações › InventarIA**, duas chaves, d
 - **Usar equipamentos**: no Ajustes do bloco aparece o **Equipamento**, com a busca dos itens do InventarIA (até 10). O
   **Agrupar por** ganha **Equipamento**, e o InventarIA pode mostrar as anotações do bloco na ficha do item (ligue lá, em
   Integrações › MemorIA).
+- **Usar bens** (com o InventarIA que tem a área Bens): no Ajustes do bloco aparece o **Onde**: **Nenhum**, **Casa** (os
+  cômodos e os equipamentos da casa) ou **Bens** (só os bens, como a casa e o carro).
 
-Os cômodos e os itens vêm do InventarIA instalado neste Home Assistant, de 10 em 10 minutos ou no **Verificar de novo**. A
-área Bens do InventarIA fica de fora. Desligar uma chave não apaga o que os blocos tinham: ligada de novo, volta.
+Os cômodos e os itens vêm do InventarIA instalado neste Home Assistant, de 10 em 10 minutos ou no **Verificar de novo**. Sem o
+Usar bens, a área Bens do InventarIA fica de fora. Desligar uma chave não apaga o que os blocos tinham: ligada de novo, volta.
 
 ## CronologIA
 

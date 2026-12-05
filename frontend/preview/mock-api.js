@@ -45,6 +45,7 @@ const INV = {
     { id: "cozinha", nome: "Cozinha", itens: 2 },
     { id: "sala", nome: "Sala", itens: 2 },
     { id: "lavanderia", nome: "Lavanderia", itens: 1 },
+    { id: "bens", nome: "Bens", itens: 1, tipo: "bens" }, // 1.87.0: a área Bens (sem o Usar bens, fica de fora)
   ],
   itens: [
     { id: "geladeira", nome: "Geladeira", comodo: "cozinha", zona: "" },
@@ -52,6 +53,7 @@ const INV = {
     { id: "tv", nome: "TV", comodo: "sala", zona: "Rack" },
     { id: "ar-sala", nome: "Ar-condicionado", comodo: "sala", zona: "" },
     { id: "lavadora", nome: "Máquina de lavar", comodo: "lavanderia", zona: "" },
+    { id: "carro", nome: "Carro", comodo: "bens", zona: "" },
   ],
 };
 const invIds = (list, max) => (Array.isArray(list) ? [...new Set(list.filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(x)))].slice(0, max) : []);
@@ -67,7 +69,9 @@ export class MockApi {
     const on = this.data.app.rooms_on === true;
     const eon = this.data.app.equips_on === true;
     if (!on && !eon) return { encontrado: true, comodos: [], itens: [], erro: null, versao: null, at: null };
-    return { encontrado: true, comodos: clone(INV.comodos), itens: eon ? clone(INV.itens) : [], erro: null, versao: "1.153.0", at: new Date().toISOString() };
+    const bon = this.data.app.bens_on === true;
+    const fora = (x) => bon || (x.tipo !== "bens" && x.comodo !== "bens");
+    return { encontrado: true, comodos: clone(INV.comodos).filter(fora), itens: eon ? clone(INV.itens).filter(fora) : [], erro: null, versao: "1.153.0", at: new Date().toISOString(), bens: true };
   }
 
   async rooms() {
@@ -267,7 +271,7 @@ export class MockApi {
     }
     const res = { periods: clone(d.periods), app: clone(d.app) };
     this.emit({ kind: "settings", ...res });
-    if (app && ("rooms_on" in app || "equips_on" in app)) this.emit({ kind: "rooms", rooms: this.roomsState() });
+    if (app && ("rooms_on" in app || "equips_on" in app || "bens_on" in app)) this.emit({ kind: "rooms", rooms: this.roomsState() });
     return res;
   }
 
