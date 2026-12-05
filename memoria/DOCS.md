@@ -74,7 +74,7 @@ No alto do **Agora** aparece primeiro o que vale agora e, em seguida, os dois pr
 
 **Fica no Agora** diz por quanto tempo um horário vale: **Até o próximo** (o padrão: até começar o próximo horário) ou 1, 2, 3, 4, 6 ou 8 horas; em **Outro tempo**, escolha as horas e os minutos (de 5 minutos a 24 horas). Fica nos ajustes do bloco (embaixo de **Quando abrir sozinho**) e no ⋯ de uma folha com horário. Passado esse tempo, o Agora mostra **Nada agora** até o próximo horário, com os próximos no alto para espiar: a janta das 18:00 com 4 horas some às 22:00, em vez de ficar até a manhã.
 
-Nos mesmos ajustes ficam o nome, a **categoria**, **de quem é**, a **cor da capa**, o tipo de **folha** (pautada, quadriculada, pontilhada ou lisa), **Arquivar bloco** e o botão de excluir o bloco (as folhas dele vão junto). Para criar outro, toque no **+** da barra de baixo, na tela **Blocos**. Cada campo de escolher fecha num toque no título; fechado, o escolhido aparece ao lado (**Folha · Pautado**, **Quando abrir sozinho · Manhã**), e o aparelho lembra o que ficou fechado.
+Nos mesmos ajustes ficam o nome, a **categoria**, **de quem é**, a **cor da capa**, o tipo de **folha** (pautada, quadriculada, pontilhada ou lisa), o campo **Opções** (com a chave **Arquivar**) e o botão de apagar o bloco (as folhas dele vão junto). Para criar outro, toque no **+** da barra de baixo, na tela **Blocos**. Cada campo de escolher fecha num toque no título; fechado, o escolhido aparece ao lado (**Folha · Pautado**, **Quando abrir sozinho · Manhã**), e o aparelho lembra o que ficou fechado.
 
 ## De quem é
 
@@ -89,9 +89,9 @@ Numa instalação nova, o **Controle por pessoa** começa desligado: ligue em **
 
 ## Arquivar um bloco
 
-Um bloco que não se usa mais, mas que vale guardar: nos ajustes dele, toque em **Arquivar bloco**. Nada é apagado: o bloco só sai da estante, do **Agora** (não abre mais sozinho), do **Adicionar**, do **Buscar** e da conversa com a IA. Logo depois, **Desfazer** traz de volta.
+Um bloco que não se usa mais, mas que vale guardar: nos ajustes dele, em **Opções**, ligue a chave **Arquivar** e toque em **Salvar**. Nada é apagado: o bloco só sai da estante, do **Agora** (não abre mais sozinho), do **Adicionar**, do **Buscar** e da conversa com a IA. Logo depois, **Desfazer** traz de volta.
 
-Os arquivados ficam em **Arquivados**, recolhido no fim da tela **Blocos**, com o número deles; toque para ver e toque num deles para abrir. Ele abre normalmente, com o aviso **Arquivado em …** no alto e o botão **Desarquivar**, que devolve o bloco à estante com tudo como era (inclusive os horários). Um toque no aviso abre os ajustes do bloco, onde o mesmo lugar vira **Desarquivar bloco**.
+Os arquivados ficam em **Arquivados**, recolhido no fim da tela **Blocos**, com o número deles; toque para ver e toque num deles para abrir. Ele abre normalmente, com o aviso **Arquivado em …** no alto e o botão **Desarquivar**, que devolve o bloco à estante com tudo como era (inclusive os horários). Um toque no aviso abre os ajustes do bloco: desligar a chave **Arquivar** e salvar também desarquiva.
 
 ## Categorias
 

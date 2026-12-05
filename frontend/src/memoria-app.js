@@ -2076,6 +2076,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       // De quem é: "" = Todos. 1.66.0 (o dono: "se eu clico em adicionar dentro da lista de compras ele deve já sugerir por
       // padrão a lista de compras… vale para todos os apps"): de Blocos com uma pessoa escolhida no Filtros, dela
       owner: b ? b.owner || "" : this._novoDono(),
+      archived: !!(b && b.archived), // 1.80.0: a chave Arquivar das Opções
     });
     this._loadPeople();
     if (!b) {
@@ -2104,9 +2105,10 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     }
   }
 
-  /** extra: {archived: true|false} from Arquivar / Desarquivar, saved with the rest of the sheet. */
+  /** extra: {archived: true|false}; the Arquivar of Opções (1.80.0) goes in it when it changed. */
   async _saveBlockSheet(extra = {}) {
     const f = this._form;
+    if (f.id && !("archived" in extra) && !!f.archived !== !!(this._block(f.id) || {}).archived) extra = { ...extra, archived: !!f.archived };
     const block = {
       name: (f.name || "").trim() || "Novo bloco",
       color: f.color,
@@ -5295,11 +5297,21 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         </div>
       </div>
       ${f.periods.length || f.times.length ? this._durPick(f.dur || 0, (d) => this._setForm({ dur: d })) : nothing}
+      ${'' /* 1.80.0 (o dono: "Arquivar deve ficar dentro de uma sessão de opções, igual o resolvia, com explicações da
+        opção"): a chave Arquivar no campo Opções, com a frase do que faz; vale ao Salvar */}
       ${f.id
-        ? (() => {
-            const arch = !!(this._block(f.id) || {}).archived;
-            return html`<button class="menu-row arch-toggle" @click=${() => this._saveBlockSheet({ archived: !arch })}>${icon(arch ? "archive-restore" : "archive")}${arch ? "Desarquivar bloco" : "Arquivar bloco"}</button>`;
-          })()
+        ? html`<div class="field block-opts">
+            <span class="flabel">${icon("sliders-horizontal", "lbl-ic")}Opções</span>
+            <div class="opt-rows">
+              <div class="row">
+                <div class="grow">
+                  <div class="label">${icon("archive", "lbl-ic")}Arquivar</div>
+                  <div class="hint">Fica em Arquivados, no fim de Blocos, e não abre sozinho. Nada é apagado.</div>
+                </div>
+                <label class="switch"><input type="checkbox" role="switch" .checked=${!!f.archived} @change=${(e) => this._setForm({ archived: e.target.checked })} aria-label="Arquivar" /><span class="track"></span></label>
+              </div>
+            </div>
+          </div>`
         : nothing}
       <div class="sheet-actions">
         ${f.id ? html`<button class="btn danger" @click=${() => this._confirmDeleteBlock()} aria-label="Apagar bloco">${icon("trash")}</button>` : nothing}

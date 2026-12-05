@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.80.0
+
+- Nos ajustes do bloco, o **Arquivar** fica no campo **Opções**, como no ResolvIA: uma chave com a frase do que faz (o bloco fica em Arquivados, no fim de Blocos, e não abre sozinho; nada é apagado). Vale ao tocar em **Salvar**.
+
 ## 1.79.1
 
 - No computador, os botões do alto (Conversar, Falar, Adicionar) têm todos a mesma altura e o nome com a mesma letra. Sem lugar para o nome, o botão redondo fica do mesmo tamanho.

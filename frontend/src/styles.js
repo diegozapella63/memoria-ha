@@ -2902,11 +2902,27 @@ export const styles = css`
     line-height: inherit;
     -webkit-tap-highlight-color: transparent;
   }
-  /* the block's sheet: Arquivar bloco, a row above the buttons */
-  .sheet .menu-row.arch-toggle {
+  /* 1.80.0: Ajustes do bloco › Opções: a chave Arquivar com a frase do que faz, no quadro recuado (como no ResolvIA) */
+  .block-opts .opt-rows {
+    margin: 4px 0 0 26px;
+    padding: 0 12px;
+    border: 1px solid var(--rv-line);
+    border-radius: 14px;
+  }
+  .block-opts .opt-rows .row {
+    padding: 8px 0;
+    border: 0;
+  }
+  .block-opts .opt-rows .row + .row {
     border-top: 1px solid var(--rv-line);
-    border-bottom: 1px solid var(--rv-line);
-    margin: -4px 0 14px;
+  }
+  .block-opts .opt-rows .row .label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--rv-text-2);
+  }
+  .block-opts .opt-rows .row .hint {
+    white-space: normal;
   }
   /* the choices of a sheet (Categoria, De quem é, the periods, the blocks): a grid of buttons of the same size, like the
      other apps; a long name goes to a second line inside its button */
