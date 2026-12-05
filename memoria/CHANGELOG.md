@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.85.0
+
+- Em Blocos, o Agrupar por e o Ver como viraram duas linhas, como o Filtros: cada uma fecha sozinha e, fechada, mostra o escolhido ao lado.
+- No celular, as escolhas do Agrupar por ficam duas por linha, com o ícone e o nome inteiro; os botões do Filtros também, para «Sem categoria» e «Todos» não cortarem.
+
 ## 1.84.0
 
 - Embaixo do título de toda tela (e do nome do bloco), uma linha divisória, como nos outros apps.

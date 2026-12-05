@@ -51,6 +51,7 @@ const WHO_KEY = "memoria.blocos.pessoa";
 // 1.51.0: Blocos › Agrupar por (o que está escolhido, o bloco fechado e os grupos fechados ficam no aparelho)
 const AGRUPAR_KEY = "memoria.blocos.agrupar";
 const AGRUPAR_FECHADO_KEY = "memoria.blocos.agrupar-fechado";
+const VER_FECHADO_KEY = "memoria.blocos.ver-fechado";  // 1.85.0: o Ver como, uma linha que fecha sozinha
 const GRUPOS_KEY = "memoria.blocos.grupos-fechados";
 const SEARCH_WHO_KEY = "memoria.buscar.pessoa";
 const REPORT_KEY = "memoria.relatorio";
@@ -4037,33 +4038,33 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
    *  Lista); fechado, os dois escolhidos ao lado do título. 1.80.1 (o dono: "Agrupar e ver como chama só de agrupar"):
    *  o título é Agrupar, e a primeira barra, Por. */
   _renderAgrupar(ags, como) {
-    const shut = local.get(AGRUPAR_FECHADO_KEY, false) === true;
+    // 1.85.0 (o dono, com o print de Blocos: "Separar em duas linhas o agrupar por e organizar melhor essas sub opções igual
+    // dos outros apps"): duas linhas, como o Filtros: o Agrupar por (com duas escolhas ou mais) e o Ver como (Capas ou Lista),
+    // cada uma fecha sozinha (o aparelho lembra) e, fechada, diz o escolhido ao lado; as escolhas logo abaixo, sem o subtítulo
     const cur = como || "nenhum";
     const agrupa = ags.length > 1;
-    const nome = agrupa ? (ags.find(([k]) => k === cur) || ags[0])[1] : "";
     const list = this._shelfList();
-    const ver = list ? "Lista" : "Capas";
     const pick = (k) => {
       this._haptic("light");
       local.set(AGRUPAR_KEY, k);
       this.requestUpdate();
     };
+    const linha = (id, chave, ic, titulo, val, corpo) => {
+      const shut = local.get(chave, false) === true;
+      return html`<div class="agrupar ${shut ? "fechado" : ""}">
+        <button type="button" class="agrupar-l" id=${id} tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(chave, !shut), this.requestUpdate())}>${icon(ic, "lbl-ic")}<span>${titulo}</span>${shut ? html`<span class="agrupar-val">· ${val}</span>` : nothing}${icon("chevron-down", "seta")}</button>
+        ${shut ? nothing : corpo(id)}
+      </div>`;
+    };
     const verOps = [[false, "Capas", "layout-grid"], [true, "Lista", "list"]];
-    return html`<div class="agrupar ${shut ? "fechado" : ""}">
-      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(AGRUPAR_FECHADO_KEY, !shut), this.requestUpdate())}>${icon("layers", "lbl-ic")}<span>${agrupa ? "Agrupar" : "Ver como"}</span>${shut ? html`<span class="agrupar-val">· ${agrupa ? `${nome} · ${ver}` : ver}</span>` : nothing}${icon("chevron-down", "seta")}</button>
-      ${shut
-        ? nothing
-        : html`${agrupa
-              ? html`<span class="ag-sub" id="blocos-agrupar-t">Por</span>
-                <div class="seg agrupar-seg" role="radiogroup" aria-labelledby="blocos-agrupar-t" style="--n:${ags.length}">
-                  ${ags.map(([k, n, ic]) => html`<button type="button" class=${cur === k ? "on" : ""} role="radio" aria-checked=${cur === k ? "true" : "false"} @click=${() => pick(k)}>${icon(ic)}<span>${n}</span></button>`)}
-                </div>
-                <span class="ag-sub" id="blocos-ver-t">Ver como</span>`
-              : nothing}
-            <div class="seg agrupar-seg ver-seg" role="radiogroup" aria-labelledby=${agrupa ? "blocos-ver-t" : "blocos-agrupar"} style="--n:2">
-              ${verOps.map(([v, n, ic]) => html`<button type="button" class=${list === v ? "on" : ""} role="radio" aria-checked=${list === v ? "true" : "false"} @click=${() => this._setShelfView(v)}>${icon(ic)}<span>${n}</span></button>`)}
-            </div>`}
-    </div>`;
+    return html`${agrupa
+        ? linha("blocos-agrupar", AGRUPAR_FECHADO_KEY, "layers", "Agrupar por", (ags.find(([k]) => k === cur) || ags[0])[1], (id) => html`<div class="seg agrupar-seg" role="radiogroup" aria-labelledby=${id} style="--n:${ags.length}">
+            ${ags.map(([k, n, ic]) => html`<button type="button" class=${cur === k ? "on" : ""} role="radio" aria-checked=${cur === k ? "true" : "false"} @click=${() => pick(k)}>${icon(ic)}<span>${n}</span></button>`)}
+          </div>`)
+        : nothing}
+      ${linha("blocos-ver", VER_FECHADO_KEY, "layout-grid", "Ver como", list ? "Lista" : "Capas", (id) => html`<div class="seg agrupar-seg ver-seg" role="radiogroup" aria-labelledby=${id} style="--n:2">
+          ${verOps.map(([v, n, ic]) => html`<button type="button" class=${list === v ? "on" : ""} role="radio" aria-checked=${list === v ? "true" : "false"} @click=${() => this._setShelfView(v)}>${icon(ic)}<span>${n}</span></button>`)}
+        </div>`)}`;
   }
 
   /** The groups of Blocos for Agrupar por: [{k, nome, ic, cor?, blocks}], in order, only the ones with blocks. */

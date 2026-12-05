@@ -1255,15 +1255,6 @@ export const styles = css`
   .alto-lista > .filtros > :last-child {
     margin-bottom: 0;
   }
-  .agrupar > .ag-sub {
-    margin: 4px 0 0 28px;
-    color: var(--rv-muted);
-    font-size: 13px;
-    font-weight: 500;
-  }
-  .agrupar > .ag-sub + .seg {
-    margin-bottom: 4px;
-  }
   .seg.agrupar-seg {
     display: grid;
     grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
@@ -1280,13 +1271,22 @@ export const styles = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* 1.85.0 (o dono: "organizar melhor essas sub opções"): no celular, quatro escolhas ou mais em duas por linha, com o ícone e o
+     nome inteiro («Categoria» e «De quem é» não cabiam em quatro colunas) */
   @media (max-width: 440px) {
-    .seg.agrupar-seg[style*="--n:4"] button .i {
-      display: none;
+    .seg.agrupar-seg[style*="--n:4"],
+    .seg.agrupar-seg[style*="--n:5"],
+    .seg.agrupar-seg[style*="--n:6"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .seg.agrupar-seg[style*="--n:4"] button,
+    .seg.agrupar-seg[style*="--n:5"] button,
+    .seg.agrupar-seg[style*="--n:6"] button {
+      min-height: 50px;
     }
   }
   @media (max-width: 380px) {
-    .seg.agrupar-seg button .i {
+    .seg.agrupar-seg:not([style*="--n:4"]):not([style*="--n:5"]):not([style*="--n:6"]) button .i {
       display: none;
     }
   }
@@ -2687,6 +2687,13 @@ export const styles = css`
   @container (min-width: 560px) {
     .chip-track {
       grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    }
+  }
+  /* 1.85.0 (o dono: "organizar melhor essas sub opções igual dos outros apps"): no celular, duas por linha, com o nome inteiro
+     («Sem categoria» e «Todos» cortavam em três colunas) */
+  @container (max-width: 380px) {
+    .chip-track {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   .chip-track .pick {
