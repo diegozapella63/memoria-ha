@@ -54,6 +54,14 @@ const BLOCK_FIELDS = {
   papel: { type: "string", enum: PAPERS },
   periodos: { type: "array", items: { type: "string", enum: PERIOD_IDS }, description: "Quando abre sozinho: manha, tarde e noite." },
   horarios: { ...TIMES, description: "Horários exatos em que abre sozinho (HH:MM)." },
+  // 1.86.0 (o dono: "no memória igual os outros apps, eu poder integrar com o inventaria para integrar com cômodos ou
+  // equipamentos"): só com Usar cômodos e Usar equipamentos ligados em Integrações › InventarIA
+  comodos: { type: "array", items: { type: "string" }, maxItems: 40, description: "Os cômodos do InventarIA (nome ou id); lista vazia tira. Só com Usar cômodos ligado." },
+  equipamentos: { type: "array", items: { type: "string" }, maxItems: 10, description: "Os equipamentos do InventarIA (nome ou id); lista vazia tira. Só com Usar equipamentos ligado." },
+};
+const INV_FILTER = {
+  comodo: { type: "string", description: "Só os blocos desse cômodo do InventarIA (nome ou id)." },
+  equipamento: { type: "string", description: "Só os blocos desse equipamento do InventarIA (nome ou id)." },
 };
 
 export const FERRAMENTAS = [
@@ -65,8 +73,9 @@ export const FERRAMENTAS = [
       "Visão geral: as categorias, os blocos (categoria, de quem é, quando abrem sozinhos e quantas folhas têm) com as " +
       "últimas folhas de cada um (número, título, quando foi editada e o id) e o bloco do momento para quem pergunta (os " +
       "dela e os de todos, como o Agora do app). Os arquivados só com arquivados: true. Comece por aqui: os ids servem nas outras ferramentas. " +
-      "Com parados_ha_dias, só os blocos em que ninguém escreve há pelo menos esse tempo, com parado_ha_dias em cada um (1.47.0).",
-    entrada: obj({ arquivados: ARCHIVED, parados_ha_dias: { type: "integer", minimum: 1, maximum: 3650, description: "Só os blocos sem nada escrito ou mudado há pelo menos N dias." } }),
+      "Com parados_ha_dias, só os blocos em que ninguém escreve há pelo menos esse tempo, com parado_ha_dias em cada um (1.47.0). " +
+      "Com a ligação com o InventarIA, cada bloco diz os cômodos e os equipamentos dele, e comodo ou equipamento deixam só os desse.",
+    entrada: obj({ arquivados: ARCHIVED, parados_ha_dias: { type: "integer", minimum: 1, maximum: 3650, description: "Só os blocos sem nada escrito ou mudado há pelo menos N dias." }, ...INV_FILTER }),
   },
   {
     nome: "buscar",
@@ -170,7 +179,7 @@ export const FERRAMENTAS = [
     descricao:
       "Muda um bloco (só o que vier): o nome, a categoria (vazio tira a categoria), de quem é (vazio ou Todos: de todos), a cor, " +
       "o papel, quando abre sozinho (periodos e horarios; lista vazia tira) e arquivado (true arquiva: sai do Agora, do resumo e " +
-      "da busca, sem apagar nada; false traz de volta).",
+      "da busca, sem apagar nada; false traz de volta). Com a ligação com o InventarIA, comodos e equipamentos (a lista toda; vazia tira).",
     entrada: obj(
       {
         bloco: BLOCK,
@@ -248,7 +257,7 @@ export const FERRAMENTAS = [
     nome: "mudar_opcoes",
     titulo: "Mudar opções",
     grava: true,
-    descricao: "Muda opções de Mais › Configurações (só o que for mandado): quando começam manha, tarde e noite (HH:MM), letra_de_mao, modo_de_ver (caderno ou rolar), tela_cheia (o botão da Tela cheia no caderno), usar_categorias, controle_por_pessoa, sensor (a folha de agora no Home Assistant) e sensor_ia (as chamadas de IA de hoje).",
+    descricao: "Muda opções de Mais › Configurações (só o que for mandado): quando começam manha, tarde e noite (HH:MM), letra_de_mao, modo_de_ver (caderno ou rolar), tela_cheia (o botão da Tela cheia no caderno), usar_categorias, controle_por_pessoa, sensor (a folha de agora no Home Assistant), sensor_ia (as chamadas de IA de hoje), usar_comodos e usar_equipamentos (a ligação com o InventarIA).",
     entrada: obj({
       manha: { type: "string", description: "HH:MM" },
       tarde: { type: "string", description: "HH:MM" },
@@ -260,6 +269,8 @@ export const FERRAMENTAS = [
       tela_cheia: { type: "boolean" },
       sensor: { type: "boolean" },
       sensor_ia: { type: "boolean" },
+      usar_comodos: { type: "boolean" },
+      usar_equipamentos: { type: "boolean" },
     }),
   },
   {
@@ -388,6 +399,33 @@ function findCategory(store, value) {
   return findByName(cats, value, { none: "Categoria não encontrada", many: "Mais de uma categoria" }, all);
 }
 
+/**
+ * 1.86.0: o InventarIA (inv: {rooms, equips, comodos: [{id, nome}], itens: [{id, nome, comodo}]}, do server.js; null fora
+ * dele). Os nomes dos cômodos e dos equipamentos de um bloco, só com a opção ligada.
+ */
+const invNames = (list, ids) => (ids || []).map((id) => (list.find((x) => x.id === id) || {}).nome).filter(Boolean);
+function invOut(inv, b) {
+  const out = {};
+  if (inv && inv.rooms && invNames(inv.comodos, b.rooms).length) out.comodos = invNames(inv.comodos, b.rooms).join(", ");
+  if (inv && inv.equips && invNames(inv.itens, b.equips).length) out.equipamentos = invNames(inv.itens, b.equips).join(", ");
+  return out;
+}
+const INV_OFF = { rooms: "Usar cômodos está desligado em Mais › Configurações › Integrações › InventarIA.", equips: "Usar equipamentos está desligado em Mais › Configurações › Integrações › InventarIA." };
+/** One room or item of the InventarIA by the name or the id (kind: rooms or equips). */
+function findInv(inv, kind, value) {
+  if (!inv || !inv[kind]) throw new ToolError(INV_OFF[kind]);
+  const list = (kind === "rooms" ? inv.comodos : inv.itens).map((x) => ({ id: x.id, name: x.nome }));
+  const words = kind === "rooms" ? { none: "Cômodo não encontrado", many: "Mais de um cômodo" } : { none: "Equipamento não encontrado", many: "Mais de um equipamento" };
+  const all = kind === "rooms" ? `Os cômodos: ${list.map((x) => x.name).join(", ") || "nenhum"}.` : "Veja os nomes no InventarIA (inventario_buscar_itens).";
+  return findByName(list, value, words, all).id;
+}
+/** A list of rooms or items (names or ids), checked; [] takes them out. */
+function invList(inv, kind, v, max) {
+  if (!Array.isArray(v)) throw new ToolError(`${kind === "rooms" ? "comodos" : "equipamentos"}: uma lista de nomes.`);
+  if (!inv || !inv[kind]) throw new ToolError(INV_OFF[kind]);
+  return [...new Set(v.filter((x) => oneLine(x, 200)).map((x) => findInv(inv, kind, x)))].slice(0, max);
+}
+
 const toInt = (v) => (typeof v === "number" ? v : typeof v === "string" && /^\s*-?\d+\s*$/.test(v) ? Number(v) : NaN);
 
 /** The sheet of {folha} (its id) or {bloco, numero}: {page, block, n, total}. */
@@ -508,8 +546,13 @@ function snippet(page, query) {
 
 // ------------------------------------------------------------------ reading
 
-function resumo(store, a, now, pessoa) {
+function resumo(store, a, now, pessoa, ctx = {}) {
   const data = store.data;
+  const inv = ctx.inv || null;
+  const room = has(a, "comodo") && oneLine(a.comodo, 200) ? findInv(inv, "rooms", a.comodo) : null;
+  const equip = has(a, "equipamento") && oneLine(a.equipamento, 200) ? findInv(inv, "equips", a.equipamento) : null;
+  // um bloco de um equipamento é também do cômodo dele (como no Agrupar por Cômodo da tela)
+  const roomsOf = (b) => new Set([...(b.rooms || []), ...(b.equips || []).map((id) => ((inv && inv.itens.find((i) => i.id === id)) || {}).comodo).filter(Boolean)]);
   const withArchived = a.arquivados === true;
   // the block of the moment of the person who asks (theirs and everyone's), like the Agora of the screen
   const entries = buildSchedule(data, { person: pessoa });
@@ -535,7 +578,9 @@ function resumo(store, a, now, pessoa) {
     const last = Math.max(0, ...pagesOf(store, b.id).map((p) => Number(p.updated) || Number(p.created) || 0)) || Number(b.updated) || Number(b.created) || 0;
     return last ? Math.max(0, Math.floor((now.getTime() - last) / 86400000)) : null;
   };
-  const listed = blocksOf(store).filter((b) => (withArchived || !b.archived) && (idle == null || (idleDays(b) != null && idleDays(b) >= idle)));
+  const listed = blocksOf(store).filter(
+    (b) => (withArchived || !b.archived) && (idle == null || (idleDays(b) != null && idleDays(b) >= idle)) && (!room || roomsOf(b).has(room)) && (!equip || (b.equips || []).includes(equip)),
+  );
   // the archived ones after the others
   listed.sort((x, y) => Number(!!x.archived) - Number(!!y.archived));
   const blocos = listed.map((b) => {
@@ -547,6 +592,7 @@ function resumo(store, a, now, pessoa) {
     const out = { id: b.id, nome: b.name };
     if (catName(store, b.category)) out.categoria = catName(store, b.category);
     if (b.owner) out.de = b.owner;
+    Object.assign(out, invOut(inv, b));
     if (b.archived) out.arquivado = archivedDay(b);
     else if (opens(store, b)) out.abre = opens(store, b);
     out.folhas = list.length;
@@ -595,7 +641,7 @@ function buscar(store, a, now) {
   return json({ encontradas: found.length, mostrando: folhas.length, folhas });
 }
 
-function lerBloco(store, a) {
+function lerBloco(store, a, now, pessoa, ctx = {}) {
   const b = findBlock(store, a.bloco);
   const all = pagesOf(store, b.id);
   const list = all.slice(-MAX_LIST);
@@ -617,6 +663,7 @@ function lerBloco(store, a) {
   const out = { id: b.id, nome: b.name };
   if (catName(store, b.category)) out.categoria = catName(store, b.category);
   if (b.owner) out.de = b.owner;
+  Object.assign(out, invOut(ctx.inv, b));
   if (b.archived) out.arquivado = archivedDay(b);
   else if (opens(store, b)) out.abre = opens(store, b);
   Object.assign(out, { folhas_no_bloco: all.length, mostrando: folhas.length, com_texto: full.size, folhas });
@@ -732,7 +779,7 @@ function apagarFolha(store, a) {
 }
 
 /** The fields of a block that came (novo_bloco, editar_bloco), checked. */
-function blockFields(store, a, existing, people) {
+function blockFields(store, a, existing, people, inv = null) {
   const out = {};
   if (has(a, "nome")) {
     const name = oneLine(a.nome, 60);
@@ -745,16 +792,21 @@ function blockFields(store, a, existing, people) {
   if (has(a, "papel")) out.paper = paper(a.papel);
   if (has(a, "periodos")) out.periods = periods(a.periodos);
   if (has(a, "horarios")) out.times = times(a.horarios);
+  if (has(a, "comodos")) out.rooms = invList(inv, "rooms", a.comodos, 40);
+  if (has(a, "equipamentos")) out.equips = invList(inv, "equips", a.equipamentos, 10);
   if (!existing && !out.color) out.color = freeColor(store.data.blocks, COLORS, "lilas");
   return out;
 }
 
 /** "Mercado · categoria Casa · de Ana · laranja · pautado · abre de manhã (05:00)" (or "arquivado em …"). */
-function describeBlock(store, b) {
+function describeBlock(store, b, inv = null) {
+  const lig = invOut(inv, b);
   return [
     b.name,
     catName(store, b.category) ? `categoria ${catName(store, b.category)}` : "sem categoria",
     b.owner ? `de ${b.owner}` : "",
+    lig.comodos ? `cômodo ${lig.comodos}` : "",
+    lig.equipamentos ? `equipamento ${lig.equipamentos}` : "",
     b.color,
     b.paper,
     b.archived ? `arquivado em ${archivedDay(b)}` : opens(store, b) || "não abre sozinho",
@@ -763,28 +815,28 @@ function describeBlock(store, b) {
     .join(" · ");
 }
 
-function novoBloco(store, a, now, people) {
+function novoBloco(store, a, now, people, ctx = {}) {
   if (!oneLine(a.nome, 60)) throw new ToolError("Falta o nome do bloco.");
-  const fields = blockFields(store, a, null, people);
+  const fields = blockFields(store, a, null, people, ctx.inv);
   const same = store.data.blocks.filter((b) => key(b.name) === key(fields.name));
   const block = store.saveBlock({ paper: "pautado", periods: [], times: [], ...fields });
   const warn = same.length ? `\nAtenção: já havia um bloco com esse nome (${listNames(same)}).` : "";
-  return { texto: `Bloco criado: ${describeBlock(store, block)}. id: ${block.id}${warn}`, events: [{ kind: "block", block }] };
+  return { texto: `Bloco criado: ${describeBlock(store, block, ctx.inv)}. id: ${block.id}${warn}`, events: [{ kind: "block", block }] };
 }
 
-function editarBloco(store, a, now, people) {
+function editarBloco(store, a, now, people, ctx = {}) {
   const b = findBlock(store, a.bloco);
-  const fields = blockFields(store, a, b, people);
+  const fields = blockFields(store, a, b, people, ctx.inv);
   if (has(a, "arquivado")) {
     if (typeof a.arquivado !== "boolean") throw new ToolError("arquivado: true (arquivar) ou false (desarquivar).");
     if (a.arquivado !== !!b.archived) fields.archived = a.arquivado;
     else if (!Object.keys(fields).length) throw new ToolError(`O bloco ${b.name} ${a.arquivado ? "já está arquivado" : "não está arquivado"}.`);
   }
-  if (!Object.keys(fields).length) throw new ToolError("Diga o que muda: nome, categoria, de, cor, papel, periodos, horarios ou arquivado.");
-  const before = describeBlock(store, b);
+  if (!Object.keys(fields).length) throw new ToolError("Diga o que muda: nome, categoria, de, cor, papel, periodos, horarios, comodos, equipamentos ou arquivado.");
+  const before = describeBlock(store, b, ctx.inv);
   const block = store.saveBlock({ id: b.id, ...fields });
   const what = fields.archived === true ? "Bloco arquivado (as folhas continuam lá)" : fields.archived === false ? "Bloco desarquivado" : "Bloco alterado";
-  return { texto: `${what}: ${describeBlock(store, block)}. Antes: ${before}. id: ${block.id}`, events: [{ kind: "block", block }] };
+  return { texto: `${what}: ${describeBlock(store, block, ctx.inv)}. Antes: ${before}. id: ${block.id}`, events: [{ kind: "block", block }] };
 }
 
 function novaCategoria(store, a) {
@@ -893,6 +945,8 @@ function opcoes(store) {
     sensor: app.sensor !== false,
     sensor_ia: app.sensor_ia === true,
     usar_ia: app.ai_off !== true,
+    usar_comodos: app.rooms_on === true,
+    usar_equipamentos: app.equips_on === true,
   });
 }
 
@@ -919,6 +973,8 @@ function mudarOpcoes(store, a, now, people, ctx) {
   chave("tela_cheia", "full_off", "Tela cheia ligada", "Tela cheia desligada", (v) => !v); // 1.67.0
   chave("sensor", "sensor", "sensor da folha de agora ligado", "sensor da folha de agora desligado", (v) => v);
   chave("sensor_ia", "sensor_ia", "sensor das chamadas de IA ligado", "sensor das chamadas de IA desligado", (v) => v);
+  chave("usar_comodos", "rooms_on", "cômodos do InventarIA ligados", "cômodos do InventarIA desligados", (v) => v || null); // 1.86.0
+  chave("usar_equipamentos", "equips_on", "equipamentos do InventarIA ligados", "equipamentos do InventarIA desligados", (v) => v || null);
   if (has(a, "modo_de_ver")) {
     if (!["caderno", "rolar"].includes(a.modo_de_ver)) throw new ToolError("modo_de_ver: caderno ou rolar.");
     app.view = a.modo_de_ver === "rolar" ? "rolar" : "";
@@ -1004,14 +1060,14 @@ export async function lerArquivo(args, anexo, ler) {
   return `O texto do arquivo (lido pela IA do MemorIA${out.provider ? `, ${out.provider}` : ""}):\n${text}\nNada foi escrito. Mostre à pessoa e guarde com memoria_nova_folha ou memoria_acrescentar no bloco que ela disser.`;
 }
 
-export function callTool(name, args, { store, now = new Date(), pessoa = "", people = null, aplicar = null, backup = null }) {
+export function callTool(name, args, { store, now = new Date(), pessoa = "", people = null, aplicar = null, backup = null, inv = null }) {
   const n = String(name || "");
   if (!BY_NAME.has(n)) throw new UnknownTool(`Ferramenta desconhecida: ${oneLine(name, 60) || "(sem nome)"}.`);
   const a = args && typeof args === "object" && !Array.isArray(args) ? args : {};
   if (n === "ler_arquivo") throw new ToolError("Falta o arquivo: peça para a pessoa mandar a foto ou o PDF na conversa e tente de novo."); // it runs by lerArquivo, with the file
   try {
-    if (READ[n]) return { texto: READ[n](store, a, now, pessoa), events: [] };
-    return WRITE[n](store, a, now, people, { pessoa, aplicar, backup });
+    if (READ[n]) return { texto: READ[n](store, a, now, pessoa, { inv }), events: [] };
+    return WRITE[n](store, a, now, people, { pessoa, aplicar, backup, inv });
   } catch (err) {
     // the Store says what is wrong in lower case ("blocos demais", "categoria não existe")
     if (err.code === "invalid_format") throw new ToolError(`${err.message[0].toUpperCase()}${err.message.slice(1)}.`.replace(/\.\.$/, "."));

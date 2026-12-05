@@ -216,6 +216,19 @@ Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 0
 
 **Adicionar pelo CorrerIA** (1.74.0): no CorrerIA, o **Adicionar** ao lado da Tela cheia mostra os apps da família. No MemorIA, ele cria uma **Folha**, um **Bloco** ou, com as categorias ligadas, uma **Categoria**. A janela que abre é a do próprio MemorIA, a mesma do **+**, por cima do CorrerIA; o Voltar, o Esc e o toque fora fecham, e a pergunta **Salvar as mudanças?** aparece se você mudou algo. Na Nova folha, o **Escrever** vira um campo de texto com o **Criar folha**. Para o CorrerIA saber o endereço da janela, abra o MemorIA uma vez depois de atualizar; antes disso, ele leva você ao MemorIA com a janela aberta.
 
+## InventarIA
+
+Em **Mais › Configurações › Integrações › InventarIA**, duas chaves, desligadas de início:
+
+- **Usar cômodos**: no Ajustes do bloco aparece o **Cômodo** (Nenhum, Todos ou um ou mais cômodos da casa). Em Blocos e no
+  Buscar, o **Agrupar por** ganha **Cômodo**.
+- **Usar equipamentos**: no Ajustes do bloco aparece o **Equipamento**, com a busca dos itens do InventarIA (até 10). O
+  **Agrupar por** ganha **Equipamento**, e o InventarIA pode mostrar as anotações do bloco na ficha do item (ligue lá, em
+  Integrações › MemorIA).
+
+Os cômodos e os itens vêm do InventarIA instalado neste Home Assistant, de 10 em 10 minutos ou no **Verificar de novo**. A
+área Bens do InventarIA fica de fora. Desligar uma chave não apaga o que os blocos tinham: ligada de novo, volta.
+
 ## CronologIA
 
 O **CronologIA** (o calendário da família) pode mostrar no **Agora** dele a folha do MemorIA que vale agora, de quem está usando, como no **Agora** daqui: pelo relógio do celular de quem olha (mesmo viajando, em outro fuso), no mesmo papel, com a mesma letra e com o negrito, o maior e as cores. Na tela cheia do Agora de lá, dá para passar para as folhas dos próximos horários (amanhã também) e voltar, sem sair da tela cheia. Ligue lá, em **Mais › Configurações › Integrações › MemorIA**. Aqui não há nada para ligar: o CronologIA acha o MemorIA pelo arquivo `share/memoria/integracao.json`, com uma chave de acesso própria, e só lê.

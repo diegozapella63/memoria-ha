@@ -47,6 +47,17 @@ const times = (list) => {
   return out.sort().slice(0, 24);
 };
 
+// 1.86.0 (o dono: "no memória igual os outros apps, eu poder integrar com o inventaria para integrar com cômodos ou
+// equipamentos"): os ids dos cômodos e dos equipamentos do InventarIA de um bloco (os ids de lá, sem repetir)
+const INV_ID = /^[A-Za-z0-9_-]{1,64}$/;
+export const MAX_ROOMS = 40;
+export const MAX_EQUIPS = 10;
+export const invIds = (list, max) => (Array.isArray(list) ? [...new Set(list.filter((x) => typeof x === "string" && INV_ID.test(x)))].slice(0, max) : []);
+const idsIn = (k, v, max) => {
+  const ids = invIds(v, max);
+  return ids.length ? { [k]: ids } : {};
+};
+
 const looseTimes = (list) => (Array.isArray(list) ? [...new Set(list.map(normTime).filter(Boolean))].sort().slice(0, 24) : []);
 const when = (v, fallback) => (Number.isFinite(v) && v > 0 ? v : fallback);
 // Fica no Agora (1.14.0): how long a block or a sheet with a time holds, in minutes; 0 (until the next start) isn't kept
@@ -128,6 +139,8 @@ export function normalize(raw, current = {}) {
       ...durIn(b.dur),
       ...(catIds.has(b.category) ? { category: b.category } : {}),
       ...(ownerName(b.owner) ? { owner: ownerName(b.owner) } : {}),
+      ...idsIn("rooms", b.rooms, MAX_ROOMS),
+      ...idsIn("equips", b.equips, MAX_EQUIPS),
       // Arquivar bloco: when (old files: not archived)
       ...(Number.isFinite(b.archived) && b.archived > 0 ? { archived: b.archived } : b.archived === true ? { archived: now } : {}),
       order: Number.isInteger(b.order) ? b.order : blocks.length,
@@ -170,6 +183,8 @@ export function normalize(raw, current = {}) {
   if (a.cats_off === true) app.cats_off = true;
   if (a.owners_off === true) app.owners_off = true;
   if (a.full_off === true) app.full_off = true; // 1.67.0
+  if (a.rooms_on === true) app.rooms_on = true; // 1.86.0
+  if (a.equips_on === true) app.equips_on = true;
   // The AI and the speech-to-text belong to this Home Assistant, not to the file.
   if (current.ai_entity) app.ai_entity = current.ai_entity;
   if (current.ai_photos) app.ai_photos = current.ai_photos;
@@ -328,6 +343,14 @@ export class Store {
       if (owner) b.owner = owner;
       else delete b.owner;
     }
+    // 1.86.0: os cômodos e os equipamentos do InventarIA ([] tira)
+    for (const [k, max] of [["rooms", MAX_ROOMS], ["equips", MAX_EQUIPS]]) {
+      if (!(k in input)) continue;
+      if (input[k] != null && !Array.isArray(input[k])) fail(k === "rooms" ? "cômodos inválidos" : "equipamentos inválidos");
+      const ids = invIds(input[k], max);
+      if (ids.length) b[k] = ids;
+      else delete b[k];
+    }
     // Arquivar bloco: true archives (keeping when it was), false brings it back
     if ("archived" in input) {
       if (input.archived) b.archived = (existing && existing.archived) || now;
@@ -336,7 +359,7 @@ export class Store {
     if ("order" in input && Number.isInteger(input.order)) b.order = input.order;
     b.updated = now;
     if (existing) {
-      for (const k of ["category", "owner", "archived", "dur"]) if (!(k in b)) delete existing[k];
+      for (const k of ["category", "owner", "archived", "dur", "rooms", "equips"]) if (!(k in b)) delete existing[k];
       Object.assign(existing, b);
     } else this.data.blocks.push(b);
     this.save();
@@ -493,6 +516,9 @@ export class Store {
       if ("owners_off" in app) next.owners_off = app.owners_off === true ? true : undefined;
       // 1.67.0 (o dono: "o recurso de tela cheia do memoria deve ser ativável na tela de configurações"): Opções › Tela cheia
       if ("full_off" in app) next.full_off = app.full_off === true ? true : undefined;
+      // 1.86.0, Integrações › InventarIA: Usar cômodos e Usar equipamentos (desligados de início)
+      if ("rooms_on" in app) next.rooms_on = app.rooms_on === true ? true : undefined;
+      if ("equips_on" in app) next.equips_on = app.equips_on === true ? true : undefined;
       // Falar: the speech-to-text ("" = the one of the voice assistant)
       if ("voice_engine" in app) next.voice_engine = /^stt\.[a-z0-9_]+$/.test(app.voice_engine || "") ? app.voice_engine : undefined;
       // Integrações › CorrerIA (off unless turned on): the WhatsApp, the Claude and the Gemini read and change the blocks

@@ -232,6 +232,11 @@ export class Api {
     return this.call("memoria/block/delete", { block_id: id });
   }
 
+  /** 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (fresh: lê de novo agora). */
+  rooms(fresh = false) {
+    return this.call(fresh ? "memoria/rooms/refresh" : "memoria/rooms/get");
+  }
+
   /** De quem é: the people of the house (names) and the person of this login. */
   people() {
     return this.call("memoria/people");

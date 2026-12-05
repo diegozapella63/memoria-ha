@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.86.0
+
+- **InventarIA**: em Configurações › Integrações, as chaves **Usar cômodos** e **Usar equipamentos**. Com elas, cada bloco pode ter cômodos e equipamentos da casa (no Ajustes do bloco), e o **Agrupar por** de Blocos e do Buscar ganha **Cômodo** e **Equipamento**.
+- O InventarIA pode mostrar as anotações de um equipamento na ficha dele (InventarIA 1.153.0).
+- A IA também liga um bloco a um cômodo ou equipamento e procura os blocos de um deles.
+
 ## 1.85.2
 
 - A janela **Adicionar link** não tem mais o **Cancelar** embaixo: o X, o toque fora e o Voltar do celular fecham. O Adicionar ganhou o ícone.

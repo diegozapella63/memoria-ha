@@ -12,6 +12,9 @@ import { firstLine, checkOf, CHECK_TODO, CHECK_DONE } from "./writing.js";
 import { hasFormat, stripFormat } from "./format.js";
 
 export const ROUTE = "/api/integracao/agora";
+// 1.86.0: as anotações de um equipamento do InventarIA (os blocos ligados a ele)
+export const NOTES_ROUTE = "/api/integracao/anotacoes";
+export const MAX_NOTES = 30;
 export const MAX_TEXT_OUT = 1500;
 const byCreated = (a, b) => a.created - b.created || (a.id < b.id ? -1 : 1);
 const KIND = { page: "trecho", period: "periodo", time: "horario" };
@@ -122,14 +125,49 @@ export function trechos(data, { person = "", now = new Date(), next = 2 } = {}) 
   });
 }
 
+/**
+ * 1.86.0 (o dono: "com opção de ativar no inventaria eu poder ver anotações associadas ao equipamento direto por aqui"):
+ * os blocos ligados a um item do InventarIA (o equips do bloco), para a ficha do item lá: [{bloco_id, bloco, cor, folhas,
+ * folha_id?, titulo?, trecho?, atualizada, arquivado?}], o mudado por último primeiro, os arquivados no fim, até 30. A folha
+ * é a mudada por último; o trecho, o começo dela depois do título, sem as marcas e com os links pelos nomes.
+ */
+export function anotacoesDoItem(data, item) {
+  const pages = data.pages || [];
+  const out = (data.blocks || [])
+    .filter((b) => Array.isArray(b.equips) && b.equips.includes(item))
+    .map((b) => {
+      const mine = pages.filter((p) => p.block === b.id);
+      const last = mine.reduce((a, p) => (!a || p.updated > a.updated ? p : a), null);
+      const text = last ? stripFormat(linksToText(last.text || "")).trim() : "";
+      const lines = text.split("\n");
+      const i = lines.findIndex((l) => l.trim());
+      const titulo = i >= 0 ? lines[i].trim().slice(0, 120) : "";
+      const resto = i >= 0 ? lines.slice(i + 1).join(" ").replace(/\s+/g, " ").trim() : "";
+      const when = Math.max(Number(b.updated) || 0, last ? Number(last.updated) || 0 : 0);
+      return {
+        bloco_id: b.id,
+        bloco: String(b.name || "").slice(0, 60),
+        cor: b.color || "lilas",
+        folhas: mine.length,
+        ...(last ? { folha_id: last.id } : {}),
+        ...(titulo ? { titulo } : {}),
+        ...(resto ? { trecho: resto.length > 140 ? `${resto.slice(0, 139).trimEnd()}…` : resto } : {}),
+        atualizada: new Date(when || Date.now()).toISOString(),
+        ...(b.archived ? { arquivado: true } : {}),
+      };
+    });
+  return out.sort((a, b) => Number(!!a.arquivado) - Number(!!b.arquivado) || (a.atualizada < b.atualizada ? 1 : -1)).slice(0, MAX_NOTES);
+}
+
 export class Integracao {
-  constructor({ dataDir, shareDir, port, version, log, internalUrl = process.env.MEMORIA_URL_INTERNA || "" }) {
+  constructor({ dataDir, shareDir, port, version, log, internalUrl = process.env.MEMORIA_URL_INTERNA || "", extra = () => ({}) }) {
     this.keyFile = path.join(dataDir, "integracao.key");
     this.shareFile = path.join(shareDir, "integracao.json");
     this.port = port;
     this.version = version;
     this.log = log;
     this.internalUrl = internalUrl;
+    this.extra = extra;
     this._key = "";
   }
 
@@ -141,7 +179,7 @@ export class Integracao {
   /** Writes share/memoria/integracao.json (at the start: the address can change when the app is reinstalled). */
   publish() {
     try {
-      const body = { app: "memoria", nome: "MemorIA", ...addressOf(this.port, this.internalUrl), chave: this.key(), versao: this.version, agora: ROUTE, painel: panelOf(), gravado_em: new Date().toISOString() };
+      const body = { app: "memoria", nome: "MemorIA", ...addressOf(this.port, this.internalUrl), chave: this.key(), versao: this.version, agora: ROUTE, ...this.extra(), painel: panelOf(), gravado_em: new Date().toISOString() };
       writePrivate(this.shareFile, JSON.stringify(body, null, 1));
     } catch (err) {
       this.log.warn(`Integração: não consegui gravar ${this.shareFile}: ${err.message}`);

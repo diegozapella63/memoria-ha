@@ -39,10 +39,40 @@ function sample() {
   return { version: 1, periods: { ...DEFAULT_PERIODS }, app: {}, categories, blocks, pages };
 }
 
+// 1.86.0: um InventarIA inventado para a prévia (Integrações › InventarIA), lido só com as opções ligadas
+const INV = {
+  comodos: [
+    { id: "cozinha", nome: "Cozinha", itens: 2 },
+    { id: "sala", nome: "Sala", itens: 2 },
+    { id: "lavanderia", nome: "Lavanderia", itens: 1 },
+  ],
+  itens: [
+    { id: "geladeira", nome: "Geladeira", comodo: "cozinha", zona: "" },
+    { id: "fogao", nome: "Fogão", comodo: "cozinha", zona: "" },
+    { id: "tv", nome: "TV", comodo: "sala", zona: "Rack" },
+    { id: "ar-sala", nome: "Ar-condicionado", comodo: "sala", zona: "" },
+    { id: "lavadora", nome: "Máquina de lavar", comodo: "lavanderia", zona: "" },
+  ],
+};
+const invIds = (list, max) => (Array.isArray(list) ? [...new Set(list.filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(x)))].slice(0, max) : []);
+
 export class MockApi {
   constructor() {
     this.data = sample();
     this.subs = new Set();
+  }
+
+  /** 1.86.0: os cômodos e os equipamentos do InventarIA inventado, como o servidor manda. */
+  roomsState() {
+    const on = this.data.app.rooms_on === true;
+    const eon = this.data.app.equips_on === true;
+    if (!on && !eon) return { encontrado: true, comodos: [], itens: [], erro: null, versao: null, at: null };
+    return { encontrado: true, comodos: clone(INV.comodos), itens: eon ? clone(INV.itens) : [], erro: null, versao: "1.153.0", at: new Date().toISOString() };
+  }
+
+  async rooms() {
+    await wait(200);
+    return this.roomsState();
   }
 
   onStatus() {}
@@ -56,7 +86,7 @@ export class MockApi {
     await wait(60);
     // atalho: no path in the preview (outside Home Assistant); ?atalho=/app/... shows the card (the visual checks)
     const atalho = (typeof location !== "undefined" && new URLSearchParams(location.search).get("atalho")) || null;
-    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana" }, people: ["Ana", "Beto"], ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null } };
+    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana" }, people: ["Ana", "Beto"], ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null }, rooms: this.roomsState() };
   }
 
   // De quem é: the people of the house (Ana uses the preview)
@@ -160,6 +190,12 @@ export class MockApi {
       if (owner) b.owner = owner;
       else delete b.owner;
     }
+    for (const [k, max] of [["rooms", 40], ["equips", 10]]) {
+      if (!(k in input)) continue;
+      const ids = invIds(input[k], max);
+      if (ids.length) b[k] = ids;
+      else delete b[k];
+    }
     if ("archived" in input) {
       if (input.archived) b.archived = b.archived || now;
       else delete b.archived;
@@ -231,6 +267,7 @@ export class MockApi {
     }
     const res = { periods: clone(d.periods), app: clone(d.app) };
     this.emit({ kind: "settings", ...res });
+    if (app && ("rooms_on" in app || "equips_on" in app)) this.emit({ kind: "rooms", rooms: this.roomsState() });
     return res;
   }
 

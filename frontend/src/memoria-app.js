@@ -18,6 +18,7 @@ import { chatStyles, chatFiles, chatAberto, chatFresh } from "./chat.js";
 import { usagePanel, usageStyles } from "./usage-panel.js";
 import { ChatMixin } from "./chat-panel.js";
 import { appIcon } from "./appicon.js";
+import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.86.0: o mesmo do ResolvIA e da CronologIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
 import { PALETTE, colorById, colorVars, hexToRgba, fold, foldKeepLength, plural, clip, writtenAt, hm, newId, firstLine, prepareImage } from "./util.js";
@@ -185,7 +186,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     _correria: { state: true },
   };
 
-  static styles = [styles, notebookStyles, aboutStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles)];
+  static styles = [styles, notebookStyles, aboutStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles), unsafeCSS(equipPickerStyles)];
 
   constructor() {
     super();
@@ -572,6 +573,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       this._ai = res.ai || { ready: false, images: false, entities: [] };
       this._aiAt = Date.now();
       this._correria = res.correria || { ultimo: null };
+      this._rooms = res.rooms || null; // 1.86.0: os cômodos e os equipamentos do InventarIA
       const data = res.data;
       // Keep what is still being typed here.
       const pages = data.pages.filter((p) => !this._dropped.has(p.id));
@@ -656,6 +658,55 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
    */
   _ownersOn() {
     return this._app("owners_off", false) !== true;
+  }
+
+  /**
+   * 1.86.0 (o dono: "no memória igual os outros apps, eu poder integrar com o inventaria para integrar com cômodos ou
+   * equipamentos e daí na parte de agrupar poder agrupar por equipamentos, bem no padrão resolvia os recursos de integração
+   * com inventaria"): Integrações › InventarIA › Usar cômodos e Usar equipamentos (desligados de início). Desligado, some de
+   * tudo (o Ajustes do bloco, o Agrupar por e a lista), e o que o bloco tinha fica guardado.
+   */
+  _roomsOn() {
+    return this._app("rooms_on", false) === true;
+  }
+
+  _equipsOn() {
+    return this._app("equips_on", false) === true;
+  }
+
+  /** The rooms read from the InventarIA, in its order ([{id, nome}]). */
+  _invRooms() {
+    return (this._rooms && this._rooms.comodos) || [];
+  }
+
+  /** The items read (the equipment), with the room for the picker and the groups, by the room and then the name. */
+  _invItems() {
+    const src = this._rooms;
+    if (this._itemsMemo && this._itemsMemo.src === src) return this._itemsMemo.list;
+    const rooms = this._invRooms();
+    const at = (id) => {
+      const i = rooms.findIndex((c) => c.id === id);
+      return i < 0 ? rooms.length : i;
+    };
+    const list = ((src && src.itens) || [])
+      .map((i) => ({ ...i, roomId: i.comodo, roomName: (rooms.find((c) => c.id === i.comodo) || {}).nome || "" }))
+      .sort((a, b) => at(a.roomId) - at(b.roomId) || a.nome.localeCompare(b.nome, "pt-BR"));
+    this._itemsMemo = { src, list };
+    return list;
+  }
+
+  /** The rooms of a block (ids): its own or, without them, the rooms of its equipment. */
+  _roomsOfBlock(b) {
+    if (b.rooms && b.rooms.length) return b.rooms;
+    const items = this._invItems();
+    return [...new Set((b.equips || []).map((id) => (items.find((i) => i.id === id) || {}).roomId).filter(Boolean))];
+  }
+
+  /** The names of the equipment of a block (only with Usar equipamentos), for the line of Blocos. */
+  _equipNames(b) {
+    if (!this._equipsOn() || !(b.equips && b.equips.length)) return [];
+    const items = this._invItems();
+    return b.equips.map((id) => (items.find((i) => i.id === id) || {}).nome).filter(Boolean);
   }
 
   /** Whose a block is, as the screens show it ("" everyone's, and always without Controle por pessoa). */
@@ -792,6 +843,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       return;
     } else if (ev.kind === "correria") {
       this._correria = { ...this._correria, ultimo: ev.ultimo || null };
+    } else if (ev.kind === "rooms") {
+      this._rooms = ev.rooms || null;
     } else if (ev.kind === "settings") {
       const aiChanged = (ev.app && ev.app.ai_entity) !== this._app("ai_entity", undefined) || (ev.app && ev.app.ai_photos) !== this._app("ai_photos", undefined);
       const wasOn = this._aiOn();
@@ -2078,6 +2131,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       // padrão a lista de compras… vale para todos os apps"): de Blocos com uma pessoa escolhida no Filtros, dela
       owner: b ? b.owner || "" : this._novoDono(),
       archived: !!(b && b.archived), // 1.80.0: a chave Arquivar das Opções
+      // 1.86.0: os cômodos e os equipamentos do InventarIA (eqQ e eqAdding são da tela: a busca e o Outro equipamento)
+      rooms: b ? [...(b.rooms || [])] : [],
+      equips: b ? [...(b.equips || [])] : [],
+      eqQ: "",
+      eqAdding: false,
     });
     this._loadPeople();
     if (!b) {
@@ -2119,6 +2177,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       dur: f.periods.length || f.times.length ? f.dur || 0 : 0,
       category: f.category || "",
       owner: ownerName(f.owner || ""),
+      // 1.86.0: só com a opção ligada (desligada, o que o bloco tinha fica)
+      ...(this._roomsOn() && this._invRooms().length ? { rooms: f.rooms || [] } : {}),
+      ...(this._equipsOn() && this._invItems().length ? { equips: f.equips || [] } : {}),
       ...extra,
     };
     if (f.id) block.id = f.id;
@@ -4019,9 +4080,15 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return [
       ...(this._catsOn() && this._cats().length ? [["cat", "Categoria", "tag"]] : []),
       ...(this._whoOn() ? [["quem", "De quem é", "user-round"]] : []),
+      ...this._invAgrupar(),
       ["hora", "Horário", "clock"],
       ["nenhum", "Nenhum", "layout-grid"],
     ];
+  }
+
+  /** 1.86.0: o Cômodo e o Equipamento no Agrupar por (Blocos e Buscar), com as opções ligadas e o InventarIA lido. */
+  _invAgrupar() {
+    return [...(this._roomsOn() && this._invRooms().length ? [["comodo", "Cômodo", "door-open"]] : []), ...(this._equipsOn() && this._invItems().length ? [["equip", "Equipamento", "package"]] : [])];
   }
 
   /** The grouping now: the one chosen on this device, or the first; Nenhum is "". */
@@ -4078,6 +4145,15 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       const names = this._whoNames();
       for (const b of blocks) put(b.owner ? names.find((n) => sameName(n, b.owner)) || ownerName(b.owner) : "", b);
       ordem = [...names.map((n) => ({ k: n, nome: n, ic: "user-round" })), { k: "", nome: "De todos", ic: "users" }];
+    } else if (como === "comodo") {
+      // 1.86.0: o primeiro cômodo do bloco (sem cômodo, o dos equipamentos dele), como no Buscar do ResolvIA
+      const rooms = this._invRooms();
+      for (const b of blocks) put(this._roomsOfBlock(b).find((id) => rooms.some((c) => c.id === id)) || "", b);
+      ordem = [...rooms.map((c) => ({ k: c.id, nome: c.nome, ic: "door-open" })), { k: "", nome: "Sem cômodo", ic: "door-open" }];
+    } else if (como === "equip") {
+      const items = this._invItems();
+      for (const b of blocks) put((b.equips || []).find((id) => items.some((i) => i.id === id)) || "", b);
+      ordem = [...items.map((i) => ({ k: i.id, nome: i.nome, ic: "package" })), { k: "", nome: "Sem equipamento", ic: "package" }];
     } else {
       const periods = periodTimes(this._data);
       for (const b of blocks) {
@@ -4169,7 +4245,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         (b) => b.id,
         (b) => {
           const parts = this._whenParts(b);
-          const hint = [plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", parts.length ? parts.map((p) => p.label).join(" · ") : "Sem horário"].filter(Boolean).join(" · ");
+          const hint = [plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", this._equipNames(b).join(", "), parts.length ? parts.map((p) => p.label).join(" · ") : "Sem horário"].filter(Boolean).join(" · ");
           return html`<div class="bl-linha" style=${this._cv(b)}>
             <button class="row block-row" @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name}">
               <span class="tile">${icon("notebook")}</span>
@@ -4536,6 +4612,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return [
       ...(this._catsOn() && this._cats().length ? [["cat", "Categoria", "tag"]] : []),
       ...(this._whoOn() ? [["quem", "De quem é", "user-round"]] : []),
+      ...this._invAgrupar(),
       ["nenhum", "Nenhum", "layout-grid"],
     ];
   }
@@ -4796,12 +4873,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // 1.58.0 (o dono: "busca rápida de uma config, vale para todos os apps"; "direto num campo em cima"): com algo escrito
     // no campo, os cartões de todas as abas, um embaixo do outro, sem as abas (o _buscaConfig esconde os que não casam)
     const busca = this._buscando("config");
-    // the order of the family: the other apps (none here) › CorrerIA › IA › Falar › Uso da IA › Sensores
+    // the order of the family: the other apps (1.86.0: o InventarIA) › CorrerIA › IA › Falar › Uso da IA › Sensores
     if (busca || this._cfgTodas)
-      body = html`${this._renderCorreriaPanel()} ${this._renderAiPanel()} ${this._aiOn() && this.api.memoriaIa ? this._renderMemoriaIa() : nothing} ${this._aiOn() && this.api.voiceStatus ? this._renderVoicePanel() : nothing}
+      body = html`${this._renderInventarioPanel()} ${this._renderCorreriaPanel()} ${this._renderAiPanel()} ${this._aiOn() && this.api.memoriaIa ? this._renderMemoriaIa() : nothing} ${this._aiOn() && this.api.voiceStatus ? this._renderVoicePanel() : nothing}
         ${this._aiOn() ? this._renderUsage() : nothing} ${this._renderSensorPanel()} ${this._renderDataPanel()} ${this._renderAppearanceTab()} ${this._renderOptionsTab()}`;
     else if (tab === "integracoes")
-      body = html`${this._renderCorreriaPanel()} ${this._renderAiPanel()} ${this._aiOn() && this.api.memoriaIa ? this._renderMemoriaIa() : nothing} ${this._aiOn() && this.api.voiceStatus ? this._renderVoicePanel() : nothing}
+      body = html`${this._renderInventarioPanel()} ${this._renderCorreriaPanel()} ${this._renderAiPanel()} ${this._aiOn() && this.api.memoriaIa ? this._renderMemoriaIa() : nothing} ${this._aiOn() && this.api.voiceStatus ? this._renderVoicePanel() : nothing}
         ${this._aiOn() ? this._renderUsage() : nothing} ${this._renderSensorPanel()}`;
     else if (tab === "dados") body = this._renderDataPanel();
     else if (tab === "aparencia") body = this._renderAppearanceTab();
@@ -4950,6 +5027,54 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
    * Mais › Configurações › Integrações › CorrerIA (off unless turned on, with or without Usar IA): the WhatsApp, the
    * Claude and the Gemini read and change the blocks through the app CorrerIA. When on, who used it last and when.
    */
+  /** 1.86.0, Mais › Configurações › Integrações › InventarIA (o do ResolvIA): Usar cômodos e Usar equipamentos e, num
+   *  quadro recuado embaixo, o que foi lido e o Verificar de novo. */
+  _renderInventarioPanel() {
+    const r = this._rooms || {};
+    const on = this._roomsOn();
+    const eon = this._equipsOn();
+    const nr = (r.comodos || []).length;
+    const ne = (r.itens || []).length;
+    let state = nothing;
+    if (on || eon) {
+      const busy = !!this._roomsBusy;
+      const got = [on && nr ? plural(nr, "cômodo", "cômodos") : "", eon && ne ? plural(ne, "equipamento", "equipamentos") : ""].filter(Boolean).join(" · ");
+      const tone = busy ? "off" : got ? (r.erro ? "warn" : "ok") : "bad";
+      const title = busy ? "Verificando…" : got || (r.encontrado ? "Nada cadastrado" : "InventarIA não encontrado");
+      const detail = busy ? "" : r.erro || (got ? "" : r.encontrado ? "Cadastre os cômodos e os itens no InventarIA." : "Instale ou atualize o InventarIA neste Home Assistant.");
+      state = html`<div class="sub-op"><div class="sub-box"><div class="ai-state ${tone}"><span class="dot"></span><div><b>${title}</b>${detail ? html`<span>${detail}</span>` : nothing}</div></div>
+        <div class="ai-actions"><button class="btn outline" ?disabled=${busy} @click=${() => this._refreshRooms()}>${icon("rotate-ccw")}Verificar de novo</button></div></div></div>`;
+    }
+    const sw = (label, ic, value, hint, key) => html`<div class="row switch-row">
+      <div class="grow"><div class="label">${icon(ic, "lbl-ic")}${label}</div><div class="hint" style="white-space:normal">${hint}</div></div>
+      ${this._switch(value, label, (e) => this._toggleInv(key, e.target.checked))}
+    </div>`;
+    return html`<div class="panel" id="inventario">
+      ${this._secHead("house", "InventarIA", "Para ligar um bloco a um cômodo ou a um equipamento da casa.")}
+      ${sw("Usar cômodos", "door-open", on, "Cada bloco pode ter cômodos, e Blocos agrupa por cômodo.", "rooms_on")}
+      ${sw("Usar equipamentos", "package", eon, "Cada bloco pode ser de um equipamento. O InventarIA mostra as anotações na ficha dele.", "equips_on")}
+      ${state}
+    </div>`;
+  }
+
+  async _toggleInv(key, on) {
+    await this._saveSettings({ app: { [key]: on ? true : null } });
+    await this._refreshRooms();
+  }
+
+  async _refreshRooms() {
+    if (!this.api.rooms) return;
+    this._roomsBusy = true;
+    this.requestUpdate();
+    try {
+      this._rooms = await this.api.rooms(true);
+    } catch (e) {
+      /* keep the ones read before */
+    }
+    this._roomsBusy = false;
+    this.requestUpdate();
+  }
+
   _renderCorreriaPanel() {
     const on = this._app("correria", false) === true;
     const last = this._correria && this._correria.ultimo;
@@ -5286,6 +5411,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           : nothing}
       </div>` : nothing}
       ${this._ownersOn() ? this._renderOwnerPick(f) : nothing}
+      ${this._renderInvFields(f)}
       <div class="field">
         <span class="flabel">${icon("palette", "lbl-ic")}Cor da capa</span>
         <div class="swatches">
@@ -5334,6 +5460,54 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <button class="btn primary" @click=${() => this._saveBlockSheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Criar bloco"}</button>
       </div>
     `;
+  }
+
+  /**
+   * 1.86.0: no Ajustes do bloco, o Cômodo (Nenhum, Todos e um botão por cômodo, como no ResolvIA) e o Equipamento (a escolha
+   * com busca do ResolvIA e da CronologIA, o equip-picker.js; até 10), cada um só com a opção ligada e o InventarIA lido.
+   */
+  _renderInvFields(f) {
+    const rooms = this._roomsOn() ? this._invRooms() : [];
+    const items = this._equipsOn() ? this._invItems() : [];
+    const sel = f.rooms || [];
+    const eqs = f.equips || [];
+    let roomField = nothing;
+    if (rooms.length) {
+      const toggle = (id) => this._setForm({ rooms: sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id] });
+      const all = rooms.length > 1 && rooms.every((c) => sel.includes(c.id));
+      roomField = html`<div class="field">
+        <span class="flabel">${icon("door-open", "lbl-ic")}${sel.length > 1 ? "Cômodos" : "Cômodo"}</span>
+        <div class="chip-row grid room-pick">
+          <button class="pick ${!sel.length ? "on" : ""}" aria-pressed=${!sel.length ? "true" : "false"} @click=${() => this._setForm({ rooms: [] })}>${icon("x")}<span>Nenhum</span></button>
+          ${rooms.length > 1
+            ? html`<button class="pick all-rooms ${all ? "on" : ""}" aria-pressed=${all ? "true" : "false"} @click=${() => this._setForm({ rooms: all ? [] : rooms.map((c) => c.id) })}>${icon("house")}<span>Todos</span></button>`
+            : nothing}
+          ${rooms.map((c) => html`<button class="pick ${sel.includes(c.id) ? "on" : ""}" aria-pressed=${sel.includes(c.id) ? "true" : "false"} @click=${() => toggle(c.id)}>${icon("door-open")}<span>${clip(c.nome, 22)}</span></button>`)}
+        </div>
+      </div>`;
+    }
+    let equipField = nothing;
+    if (items.length) {
+      const room = sel.find((id) => rooms.some((c) => c.id === id)) || null;
+      equipField = html`<div class="field" data-varios="Vários equipamentos">
+        <span class="flabel">${icon("package", "lbl-ic")}${eqs.length > 1 ? "Equipamentos" : "Equipamento"}</span>
+        ${renderEquipPicker({
+          lit: { html, nothing },
+          icon: (n) => icon(n),
+          items,
+          room,
+          roomName: room ? (rooms.find((c) => c.id === room) || {}).nome || "" : "",
+          value: eqs,
+          query: f.eqQ || "",
+          adding: !!f.eqAdding,
+          onQuery: (q) => this._setForm({ eqQ: q }),
+          onPick: (id) => this._setForm({ equips: [...new Set([...eqs, id])].slice(0, 10), eqQ: "", eqAdding: false }),
+          onRemove: (id) => this._setForm({ equips: eqs.filter((x) => x !== id) }),
+          onAdd: () => this._setForm({ eqAdding: true }),
+        })}
+      </div>`;
+    }
+    return html`${roomField}${equipField}`;
   }
 
   /**

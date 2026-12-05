@@ -27,7 +27,8 @@ import { Backups, backupZip, toCSV, parseImport, listVersions, readVersion, file
 import { anotacoes, reportHtml, reportPdf, pdfName, emojisOf } from "./lib/report.js";
 import { Emojis } from "./lib/emojis.js";
 import { Correria, ROTA as TOOLS_ROUTE, lembrarTela, telaGuardada } from "./lib/correria.js";
-import { Integracao, ROUTE as NOW_ROUTE, trechos, clockOf, panelOf } from "./lib/integracao.js";
+import { Integracao, ROUTE as NOW_ROUTE, NOTES_ROUTE, trechos, anotacoesDoItem, clockOf, panelOf } from "./lib/integracao.js";
+import { Inventario } from "./lib/inventario.js";
 import { listTools, callTool, lerArquivo, ToolError, UnknownTool } from "./lib/ferramentas.js";
 import { sameName } from "./lib/schedule.js";
 
@@ -104,7 +105,16 @@ function notarTela(req) {
 const MEMORIA_ARQ = process.env.MEMORIA_IA_ARQ || path.join(path.dirname(SHARE_DIR), "familia", "memoria_ia.json");
 comLembrancas(() => memoriaIa.memoriaTexto(MEMORIA_ARQ));
 // the other apps of the family (the CronologIA): what holds now, always on, with the key of share/memoria/integracao.json
-const integracao = new Integracao({ dataDir: DATA_DIR, shareDir: SHARE_DIR, port: PORT, version: VERSION, log });
+// 1.86.0: o arquivo leva também as anotacoes (a rota das anotações de um equipamento), só com Usar equipamentos ligado
+const integracao = new Integracao({ dataDir: DATA_DIR, shareDir: SHARE_DIR, port: PORT, version: VERSION, log, extra: () => (equipsOn() ? { anotacoes: NOTES_ROUTE } : {}) });
+// 1.86.0 (o dono: "no memória igual os outros apps, eu poder integrar com o inventaria para integrar com cômodos ou
+// equipamentos e daí na parte de agrupar poder agrupar por equipamentos, bem no padrão resolvia"): Integrações ›
+// InventarIA › Usar cômodos e Usar equipamentos (desligados de início), lidos do InventarIA como no ResolvIA
+const roomsOn = () => store.data.app.rooms_on === true;
+const equipsOn = () => store.data.app.equips_on === true;
+const inventario = new Inventario({ shareDir: path.dirname(SHARE_DIR), log, enabled: roomsOn, items: equipsOn, onChange: () => broadcast({ kind: "rooms", rooms: inventario.state }) });
+/** O InventarIA para as ferramentas do CorrerIA: o que está ligado, os cômodos e os equipamentos lidos. */
+const invCtx = () => ({ rooms: roomsOn(), equips: equipsOn(), comodos: inventario.state.comodos || [], itens: inventario.state.itens || [] });
 const watchers = new Set(); // {session, id}
 
 // De quem é: the people of the house (person.* in Home Assistant), [{id, name, user_id}] by name, kept for a minute
@@ -202,8 +212,14 @@ class Session {
       case "memoria/bootstrap": {
         const [aiStatus, who] = await Promise.all([ai.status().catch((err) => ({ ready: false, images: false, entities: [], reason: err.message })), peopleFor(this.user)]);
         // atalho: Opções › Atalho no celular, the path of the panel (null outside Home Assistant)
-        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, ai: aiStatus, data: store.data, correria: { ultimo: correria.last } });
+        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, ai: aiStatus, data: store.data, correria: { ultimo: correria.last }, rooms: inventario.state });
       }
+
+      // 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (refresh: lê de novo agora)
+      case "memoria/rooms/get":
+        return this.result(id, inventario.state);
+      case "memoria/rooms/refresh":
+        return this.result(id, await inventario.refresh());
 
       // De quem é (the block's sheet): the people of the house, fresh, and the person of this login
       case "memoria/people":
@@ -343,6 +359,7 @@ function applySettings({ periods, app }) {
   if (app && "voice_engine" in app) voice.forget();
   const wasOn = correriaOn();
   const novosAntes = JSON.stringify(novosDaqui());
+  const invAntes = `${roomsOn()}|${equipsOn()}`;
   // 1.53.1 (o dono: "se o usar IA tá desativado não faz sentido esse sensor de IA"): o sensor de IA só com o Usar IA ligado
   const iaWas = usage.enabled();
   const settings = store.saveSettings({ periods, app });
@@ -351,6 +368,11 @@ function applySettings({ periods, app }) {
     correria.publish();
     log.info(`CorrerIA ${correriaOn() ? "ligado" : "desligado"}`);
   } else if (correriaOn() && JSON.stringify(novosDaqui()) !== novosAntes) correria.publish(); // 1.74.0: as categorias ligadas ou não
+  if (`${roomsOn()}|${equipsOn()}` !== invAntes) {
+    // 1.86.0: lê o InventarIA de novo e, com os equipamentos ligados ou não, o integracao.json leva ou não as anotacoes
+    inventario.refresh().catch(() => {});
+    integracao.publish();
+  }
   return settings;
 }
 
@@ -534,7 +556,7 @@ async function handleTools(req, res) {
     const out =
       body.nome === "ler_arquivo"
         ? { texto: await lerArquivo(body.argumentos, body.anexo, ler), events: [] }
-        : callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup });
+        : callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx() });
     for (const ev of out.events) broadcast(ev);
     sendJson(res, 200, { texto: out.texto });
     if (body.nome === "agora") return; // 1.54.0: the Agora of the CorrerIA asks every minute: not a use
@@ -570,6 +592,20 @@ async function handleNow(req, res) {
     who = p ? p.name : house && house.length ? "" : /^person\./.test(pessoa) ? "" : pessoa;
   }
   sendJson(res, 200, { versao: VERSION, pessoa: who, trechos: trechos(store.data, { person: who, now: clockOf(q.get("hora"), q.get("dia")), next: q.has("proximos") ? q.get("proximos") : 2 }) });
+}
+
+/**
+ * 1.86.0 (o dono, no InventarIA: "com opção de ativar no inventaria eu poder ver anotações associadas ao equipamento direto
+ * por aqui"): GET /api/integracao/anotacoes?item=<id do item no InventarIA>, com a chave do share/memoria/integracao.json ->
+ * {versao, ligado, anotacoes}: os blocos ligados ao equipamento (lib/integracao.js). Com Usar equipamentos desligado,
+ * ligado: false e nenhuma.
+ */
+function handleNotes(req, res) {
+  if (!integracao.authorized(req.headers)) return sendJson(res, 401, { erro: "Chave inválida." });
+  if (req.method !== "GET") return sendJson(res, 405, { erro: "Use GET." });
+  const item = String(new URL(req.url, "http://x").searchParams.get("item") || "");
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(item)) return sendJson(res, 400, { erro: "item: o id do item no InventarIA." });
+  sendJson(res, 200, { versao: VERSION, ligado: equipsOn(), anotacoes: equipsOn() ? anotacoesDoItem(store.data, item) : [] });
 }
 
 function download(res, body, type, name) {
@@ -678,6 +714,15 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (req.url.split("?")[0] === NOTES_ROUTE) {
+    try {
+      handleNotes(req, res);
+    } catch (err) {
+      log.warn(`Integração: ${err.message}`);
+      if (!res.headersSent) sendJson(res, 500, { erro: "Não deu certo." });
+    }
+    return;
+  }
   if (req.url.split("?")[0] === TOOLS_ROUTE) {
     handleTools(req, res).catch((err) => {
       log.warn(`CorrerIA: ${err.message}`);
@@ -754,6 +799,7 @@ correria.publish();
 integracao.publish();
 ha.start();
 sensor.start();
+inventario.start(); // 1.86.0: os cômodos e os equipamentos do InventarIA, com as opções ligadas
 
 const shutdown = () => {
   log.info("Encerrando…");
