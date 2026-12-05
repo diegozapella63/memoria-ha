@@ -300,7 +300,7 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   await b.call("memoria/subscribe");
   await a.call("memoria/settings/save", { app: { correria: true } });
   assert.ok(fs.existsSync(shareFile));
-  assert.equal(fs.statSync(shareFile).mode & 0o777, 0o600);
+  if (process.platform !== "win32") assert.equal(fs.statSync(shareFile).mode & 0o777, 0o600);
   const info = JSON.parse(fs.readFileSync(shareFile, "utf8"));
   const version = fs.readFileSync(path.join(ROOT, "memoria/config.yaml"), "utf8").match(/version: "([\d.]+)"/)[1];
   // 1.74.0: e os novos («Adicionar pelo CorrerIA»; a tela só depois de um pedido da tela pelo ingress: tests/adicionar.test.mjs)
@@ -314,7 +314,7 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   assert.ok(info.chave.length >= 32);
   const keyFile = path.join(dir, "correria.key");
   assert.equal(fs.readFileSync(keyFile, "utf8").trim(), info.chave);
-  assert.equal(fs.statSync(keyFile).mode & 0o777, 0o600);
+  if (process.platform !== "win32") assert.equal(fs.statSync(keyFile).mode & 0o777, 0o600);
 
   // a wrong key, or none
   assert.equal((await tools(`${info.chave}x`)).status, 401);
@@ -448,7 +448,7 @@ test("1.13.0: the trechos of now for the CronologIA, with the key of share/memor
   assert.equal(info.agora, "/api/integracao/agora");
   assert.ok(info.url && info.chave.length >= 32 && info.versao, "address, key and version");
   assert.equal(info.painel, null, "not in Home Assistant: no address of the panel");
-  assert.equal(fs.statSync(path.join(dir, "share", "integracao.json")).mode & 0o777, 0o600);
+  if (process.platform !== "win32") assert.equal(fs.statSync(path.join(dir, "share", "integracao.json")).mode & 0o777, 0o600);
   assert.notEqual(info.chave, fs.existsSync(path.join(dir, "share", "correria.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "share", "correria.json"), "utf8")).chave : "", "a key of its own");
   const get = (q, key = info.chave) => fetch(`${base}/api/integracao/agora${q}`, { headers: key ? { authorization: `Bearer ${key}`, "x-app": "CronologIA" } : {} }).then(async (r) => ({ status: r.status, body: await r.json() }));
   assert.equal((await get("", "")).status, 401);
