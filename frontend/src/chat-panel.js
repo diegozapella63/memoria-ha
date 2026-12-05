@@ -4,7 +4,7 @@
 // Mixed into <memoria-app>.
 import { html, nothing, unsafeSVG } from "../vendor/lit-all.min.js";
 import { ICONS } from "./icons.js";
-import { renderChat, chatFiles, chatFresh } from "./chat.js";
+import { renderChat, chatFiles, chatFresh, CHAT_MAX_FILES } from "./chat.js";
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
 import { fold, clip, firstLine, newId } from "./util.js";
 import { linksToText } from "../../memoria/rootfs/app/lib/links.js";
@@ -102,7 +102,8 @@ export const ChatMixin = (Base) =>
       input.type = "file";
       input.accept = kind === "fotos" ? "image/*" : "image/*,application/pdf";
       // the Home Assistant app on Android drops selections made with multiple: one at a time there
-      input.multiple = kind === "fotos" && !this._isHaAndroid();
+      // 1.100.0 do CorrerIA (o dono: "pode enviar vários arquivos de uma vez e não só um por um"): as fotos e os arquivos
+      input.multiple = !this._isHaAndroid();
       input.style.display = "none";
       input.addEventListener("change", () => {
         const list = Array.from(input.files || []);
@@ -121,9 +122,9 @@ export const ChatMixin = (Base) =>
 
     /** The photos of the camera (Pronto): already JPG, ready for the AI. */
     _chatAddShots(shots) {
-      const cur = (this._chatState().files || []).filter((f) => !f.pdf);
-      const files = [...cur, ...shots.map((s, i) => ({ nome: `Foto ${cur.length + i + 1}.jpg`, pdf: false, mime: s.mime || "image/jpeg", data: s.data, url: s.url }))].slice(0, 4);
-      this._setChat({ files, error: "" });
+      const cur = this._chatState().files || [];
+      const todas = [...cur, ...shots.map((s, i) => ({ nome: `Foto ${cur.length + i + 1}.jpg`, pdf: false, mime: s.mime || "image/jpeg", data: s.data, url: s.url }))];
+      this._setChat({ files: todas.slice(0, CHAT_MAX_FILES), error: todas.length > CHAT_MAX_FILES ? `Até ${CHAT_MAX_FILES} arquivos por mensagem.` : "" });
       if (this._sheet !== "chat") this._openChat();
     }
 
