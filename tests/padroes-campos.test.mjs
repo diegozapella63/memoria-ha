@@ -96,5 +96,6 @@ test("1.72.0: o título do Seu dia com a fonte e o tamanho dos grupos de Blocos 
   assert.match(dia, /font-size: 20px/);
   assert.match(dia, /font-weight: 600/);
   assert.match(css, /^\s*\.mais-head h2 \{[^}]*font-family: var\(--rv-display\)/m, "a mesma fonte condensada");
-  assert.match(app, /<div class="panel seu-dia">\s*\$\{this\._secHead\("calendar-clock", "Seu dia"\)\}/);
+  // 1.81.0: o Seu dia é um grupo como os de Blocos (o .grp-h com o ícone, o nome e quantos horários)
+  assert.match(app, /<section class="shelf-grp seu-dia [\s\S]{0,60}data-grupo="seu-dia">\s*<button type="button" class="grp-h"[\s\S]{0,500}<span class="tile">\$\{icon\("calendar-clock"\)\}<\/span><b>Seu dia<\/b>/);
 });

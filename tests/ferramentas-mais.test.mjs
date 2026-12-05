@@ -241,6 +241,10 @@ test("opções: uma casa sem as opções gravadas lê as de início; a Tela chei
     sensor: true,
     sensor_ia: false,
     usar_ia: true,
+    // 1.86.0 e 1.87.0: o InventarIA, desligado de início
+    usar_comodos: false,
+    usar_equipamentos: false,
+    usar_bens: false,
   });
   const s2 = house();
   assert.equal(run(s2, "mudar_opcoes", { tela_cheia: false }).texto, "Opções mudadas: Tela cheia desligada.");

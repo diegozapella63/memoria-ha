@@ -70,7 +70,9 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         rows = [" ".join(r.split()) for r in texts(a.locator(".more-menu .more-row b"))]
         check(rows == ["Categorias", "Relatório de anotações", "Configurações", "Sobre"], f"{tag}: the menu ({rows})")
-        check(texts(a.locator(".more-row", has_text="Categorias").locator(".mb > span")) == ["Pessoal, Trabalho."], f"{tag}: Categorias says which")
+        # o Mais: uma linha do que é cada tela (o PADROES.md), não quais categorias há
+        sub = texts(a.locator(".more-row", has_text="Categorias").locator(".mb > span"))
+        check(sub == ["Para agrupar os blocos, cada uma com a sua cor."], f"{tag}: Categorias says what it is for ({sub})")
         # Relatório in the preview: the screen of the report (1.73.0), which explains (the report is made by the server); Back
         # goes back to the menu
         a.locator(".more-row", has_text="Relatório").click()

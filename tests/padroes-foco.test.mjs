@@ -59,7 +59,7 @@ test("1.73.0: passar o mouse não pinta nada (fora a barra lateral)", () => {
   }
 });
 
-test("1.73.0: o relatório é uma tela do app (o /relatorio, a barra lateral, o ‹ Mais)", () => {
+test("1.73.0: o relatório é uma tela do app (o /relatorio, a barra lateral, o ‹ Mais; 1.86.2: o alto de toda tela)", () => {
   const p = ler("frontend/src/memoria-app.js");
   assert.ok(p.includes('if (p === "/relatorio") return { name: "relatorio" };'));
   assert.ok(p.includes('const IN_MORE = ["categorias", "relatorio", "config", "sobre"];'));
@@ -67,7 +67,8 @@ test("1.73.0: o relatório é uma tela do app (o /relatorio, a barra lateral, o 
   assert.ok(p.includes('<rel-corpo class="rep-corpo" .html=${this._repHtml || ""}></rel-corpo>'));
   assert.ok(!p.includes("location.href = this.api.reportUrl"), "sem sair do app");
   const tela = p.slice(p.indexOf("  _renderReport() {"), p.indexOf("  /** A screen of Mais opened from its menu"));
-  assert.ok(tela.includes('<button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>'));
+  // 1.86.2: o alto de toda tela, com o título; o ‹ Mais só sem a barra lateral
+  assert.ok(tela.includes('${this._renderHead("Relatório", null, !this._sideOn())}'));
   assert.ok(tela.indexOf("Baixar PDF") < tela.indexOf("<rel-corpo"), "o Baixar PDF em cima");
 });
 

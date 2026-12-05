@@ -10,8 +10,8 @@ const css = readFileSync(new URL("../frontend/src/styles.js", import.meta.url), 
 const app = readFileSync(new URL("../frontend/src/memoria-app.js", import.meta.url), "utf8");
 
 describe("o alto que se ajusta à largura e ao zoom", () => {
-  it("os botões do alto juntos numa caixa, nas três telas com o alto", () => {
-    assert.equal(app.split('<div class="top-acts">').length - 1, 3);
+  it("os botões do alto juntos numa caixa, nas duas telas com o alto (1.86.2: o Relatório usa o alto de toda tela)", () => {
+    assert.equal(app.split('<div class="top-acts">').length - 1, 2);
     assert.match(css, /\.head-row > \.top-acts \{ display: contents; \}/, "no celular, como se a caixa não existisse");
   });
   it("a grade: o título do tamanho dele e os botões com o mínimo só com o ícone", () => {
