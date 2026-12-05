@@ -2529,7 +2529,7 @@ export const styles = css`
     position: sticky;
     top: 0;
     z-index: 4;
-    margin: 0 0 14px;
+    margin: 0 0 18px;
     box-shadow: 0 0 0 6px var(--rv-bg);
     overflow-x: auto;
     scrollbar-width: none;
@@ -2738,8 +2738,13 @@ export const styles = css`
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
+    min-height: 40px;
     margin: 2px 0 6px;
+  }
+  /* o PADROES.md, «Espaçamentos»: a linha da contagem, sem cartão, a 8 px do bloco de cima e do de baixo (os botões dela
+     já têm o respiro); os blocos ficam a 18 px uns dos outros */
+  .page > .sel-head {
+    margin: -10px 0 8px;
   }
   .sel-head .sel-n {
     flex: 1;
@@ -3536,7 +3541,7 @@ export const notebookStyles = css`
     display: flex;
     gap: 4px;
     overflow-x: auto;
-    margin: -4px -18px 16px;
+    margin: -2px -18px 12px;  /* o PADROES.md, «Espaçamentos»: os cartões a 18 px do alto e da folha (o respiro de 2 e 6 px é da sombra) */
     padding: 2px 18px 6px;
     scrollbar-width: none;
   }
@@ -5292,7 +5297,7 @@ export const notebookStyles = css`
     position: sticky;
     top: 0;
     z-index: 4;
-    margin: 0 0 14px;
+    margin: 0 0 18px;
   }
   .tabs-wrap > .more-tabs {
     position: relative;

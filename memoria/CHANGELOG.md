@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.83.0
+
+- Os espaços entre as partes de cada tela ficaram iguais: 18 px entre um bloco e outro (o título, a busca, o cartão dos Filtros e do Agrupar por, as abas, os cartões e os grupos), no celular e no computador.
+- A linha da contagem com o Selecionar e a do Abrir tudo ficam com o mesmo espaço em cima e embaixo.
+
 ## 1.82.0
 
 - No **Seu dia**, os horários que já passaram hoje ficam apagados, com o ✓ verde, como o que já foi feito na CronologIA.

@@ -62,7 +62,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         ${t.length>1&&this._buscaCampo?this._buscaCampo("mem","Procurar na mem\xF3ria",!e.length,"Nenhuma frase com isso."):b}
         ${e.length?c`<ul class="mem-lista">${e.map(a=>c`<li><span><b>${a.texto}</b><small>${qs(a)}</small></span><button class="mem-del" tabindex="-1" aria-label="Apagar" @click=${()=>this._memoriaIaDel(a.id)}>${sa("trash")}</button></li>`)}</ul>`:b}
       </div>`}};var _i=(o,t="")=>c`<svg class="i ${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ot(J[o]||J.star||"")}</svg>`,Gt=o=>String(o??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim(),wi=`
-  .busca-rapida { display: flex; align-items: center; position: relative; margin: 0 0 14px; }
+  .busca-rapida { display: flex; align-items: center; position: relative; margin: 0 0 18px; }
   .busca-rapida > .i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--rv-muted); pointer-events: none; }
   .busca-rapida input { flex: 1; min-width: 0; box-sizing: border-box; height: 50px; padding: 0 46px 0 42px; border-radius: 12px;
     border: 1px solid var(--rv-line-strong); background: var(--rv-surface-2); color: var(--rv-text); font: inherit; font-size: 16px; }
@@ -72,8 +72,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--rv-muted); cursor: pointer;
     -webkit-tap-highlight-color: transparent; }
   .busca-rapida .busca-x .i { width: 18px; height: 18px; }
-  .busca-nada { color: var(--rv-muted); margin: 0 0 14px; }
-  .busca-linha { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+  .busca-nada { color: var(--rv-muted); margin: 0 0 18px; }
+  .busca-linha { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
   .busca-linha > .busca-rapida { flex: 1; min-width: 0; margin: 0; }
   .busca-linha > .dobrar-tudo { flex: none; }
   .busca-linha input { text-overflow: ellipsis; }
@@ -2634,7 +2634,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     position: sticky;
     top: 0;
     z-index: 4;
-    margin: 0 0 14px;
+    margin: 0 0 18px;
     box-shadow: 0 0 0 6px var(--rv-bg);
     overflow-x: auto;
     scrollbar-width: none;
@@ -2843,8 +2843,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
+    min-height: 40px;
     margin: 2px 0 6px;
+  }
+  /* o PADROES.md, «Espaçamentos»: a linha da contagem, sem cartão, a 8 px do bloco de cima e do de baixo (os botões dela
+     já têm o respiro); os blocos ficam a 18 px uns dos outros */
+  .page > .sel-head {
+    margin: -10px 0 8px;
   }
   .sel-head .sel-n {
     flex: 1;
@@ -3639,7 +3644,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     display: flex;
     gap: 4px;
     overflow-x: auto;
-    margin: -4px -18px 16px;
+    margin: -2px -18px 12px;  /* o PADROES.md, «Espaçamentos»: os cartões a 18 px do alto e da folha (o respiro de 2 e 6 px é da sombra) */
     padding: 2px 18px 6px;
     scrollbar-width: none;
   }
@@ -5395,7 +5400,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     position: sticky;
     top: 0;
     z-index: 4;
-    margin: 0 0 14px;
+    margin: 0 0 18px;
   }
   .tabs-wrap > .more-tabs {
     position: relative;
