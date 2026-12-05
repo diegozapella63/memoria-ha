@@ -349,14 +349,14 @@ const query = (rep, extra = {}) => {
 
 /** The look of the report (the header, the charts, the blocks and the mark), the same on the page and on the screen of
  * the app (1.73.0: the report is a screen of the app, the part of the page inside it); the colors of the text between. */
-const CSS_A = `.cab{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--linha);border-left:6px solid var(--a);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+const CSS_A = `.cab{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--linha);border-left:6px solid var(--a);border-radius:16px;padding:16px 18px;margin-bottom:18px}
 .cab .ic{width:52px;height:52px;flex:none;color:var(--fg)}
 .cab .app{font:600 13.5px/1.2 Barlow,sans-serif;color:var(--mut)}
 .cab .app .wm{font:700 19px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--fg);letter-spacing:.01em}
 .cab .app .wm b{color:var(--a)}
 .cab h1{font:700 30px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:4px 0 4px;letter-spacing:-.01em}
 .cab p{margin:0;color:var(--mut);font-size:13.5px}
-section{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:6px 16px 10px;margin-top:14px}
+section{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:6px 16px 10px;margin-top:18px}
 h2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;border-bottom:2px solid var(--b,var(--a));padding:8px 0 6px;margin:0 0 4px}
 h2 span{font:700 20px/1.2 "Barlow Condensed",Barlow,sans-serif}
 h2 small{color:var(--mut);font-size:13px;font-weight:400}
@@ -368,7 +368,7 @@ h2 small{color:var(--mut);font-size:13px;font-weight:400}
 .folha .fb{font-weight:700}.folha .fg{font-size:1.25em;line-height:1.2}`;
 const CSS_B = `.folha a{color:inherit;text-decoration-color:var(--a);text-decoration-thickness:2px;text-underline-offset:2px}
 .vazio{color:var(--mut);margin:10px 0}
-.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:14px;align-items:start}
+.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:18px;align-items:start}
 .graficos section{margin:0;padding:12px 16px}
 .g h3{display:flex;align-items:center;gap:10px;font:700 20px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:2px 0 10px}
 .hic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--b,var(--a)) 22%,transparent);color:var(--fg)}

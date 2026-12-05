@@ -5721,8 +5721,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   .rep-tools {
     display: grid;
     grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
-    gap: 8px;
-    margin: 14px 0 0;
+    gap: 18px 8px;  /* 1.84.0: um embaixo do outro, 18 px, como entre os blocos (o PADROES.md, «Espaçamentos») */
+    margin: 0;
     max-width: calc(280px * var(--n, 2));
   }
   .rep-tools .btn {
@@ -5745,7 +5745,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   rel-corpo {
     display: block;
-    margin-top: 14px;
+    margin-top: 18px;
   }
 
   /* 1.79.1 (o dono, com o print do alto: "os botoes tem tamanhos diferentes (altura diferente)"): no computador, o
@@ -5763,6 +5763,26 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   .btn.nova.sm {
     color: #fff;
+  }
+
+  /* 1.84.0 (o dono, com o print da tela de uma lista do ResolvIA: "Gostei dessa linha abaixo do título principal lá em
+     cima… coloca esse divisor do título em todos os apps"; o PADROES.md, «O alto das telas»): embaixo do título (e do nome do
+     bloco), a linha de 6 px, com os cantos redondos, no cinza dos campos, na largura toda. Na Tela cheia, não. */
+  :host(:not([full])) .page > .detail-head::after {
+    margin: 14px 8px 0 12px;
+  }
+  :host(:not([full])) .page > .detail-head {
+    margin-bottom: 18px;
+  }
+  :host(:not([full])) .page > .brand-head::after,
+  :host(:not([full])) .page > .detail-head::after {
+    content: "";
+    display: block;
+    grid-column: 1 / -1;
+    height: 6px;
+    margin-top: 14px;
+    border-radius: 3px;
+    background: var(--rv-surface-2);
   }
 `;var ji="https://github.com/diegozapella63",Ys=[["CronologIA","cronologia-ha","calendar-days","Agenda da fam\xEDlia, rem\xE9dios, rotinas e placar."],["ResolvIA","resolvia-ha","list-checks","Listas de tarefas com prazos, pontos e repeti\xE7\xE3o."],["GerencIA","gerencia-ha","wallet","Finan\xE7as da casa: caixa, cart\xF5es e investimentos."],["InventarIA","inventario-ha","package","Invent\xE1rio da casa: c\xF4modos, itens e valores."],["EconomIA","economia-ha","receipt","Lista de compras com o melhor pre\xE7o perto de casa."],["MemorIA","memoria-ha","book-open","Cadernos de anota\xE7\xE3o que abrem na hora certa."],["OdisseIA","odisseia","clapperboard","Filmes, s\xE9ries e jogos: o que ver, jogar e onde."],["CorrerIA","correria-ha","message-circle","Pergunte e pe\xE7a a qualquer app, no chat ou no WhatsApp."]],qt=o=>c`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ot(J[o]||J.info)}</svg>`,Js=o=>c`<span class="ab-wm">${o.slice(0,-2)}<span>${o.slice(-2)}</span></span>`,Li=(o,t,e)=>c`<a class=${e} href=${o} target="_blank" rel="noopener">${t}</a>`;function Hi({app:o,version:t}){return c`<div class="about">
     <div class="about-hero">

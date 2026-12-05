@@ -5618,8 +5618,8 @@ export const notebookStyles = css`
   .rep-tools {
     display: grid;
     grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
-    gap: 8px;
-    margin: 14px 0 0;
+    gap: 18px 8px;  /* 1.84.0: um embaixo do outro, 18 px, como entre os blocos (o PADROES.md, «Espaçamentos») */
+    margin: 0;
     max-width: calc(280px * var(--n, 2));
   }
   .rep-tools .btn {
@@ -5642,7 +5642,7 @@ export const notebookStyles = css`
   }
   rel-corpo {
     display: block;
-    margin-top: 14px;
+    margin-top: 18px;
   }
 
   /* 1.79.1 (o dono, com o print do alto: "os botoes tem tamanhos diferentes (altura diferente)"): no computador, o
@@ -5660,5 +5660,25 @@ export const notebookStyles = css`
   }
   .btn.nova.sm {
     color: #fff;
+  }
+
+  /* 1.84.0 (o dono, com o print da tela de uma lista do ResolvIA: "Gostei dessa linha abaixo do título principal lá em
+     cima… coloca esse divisor do título em todos os apps"; o PADROES.md, «O alto das telas»): embaixo do título (e do nome do
+     bloco), a linha de 6 px, com os cantos redondos, no cinza dos campos, na largura toda. Na Tela cheia, não. */
+  :host(:not([full])) .page > .detail-head::after {
+    margin: 14px 8px 0 12px;
+  }
+  :host(:not([full])) .page > .detail-head {
+    margin-bottom: 18px;
+  }
+  :host(:not([full])) .page > .brand-head::after,
+  :host(:not([full])) .page > .detail-head::after {
+    content: "";
+    display: block;
+    grid-column: 1 / -1;
+    height: 6px;
+    margin-top: 14px;
+    border-radius: 3px;
+    background: var(--rv-surface-2);
   }
 `;

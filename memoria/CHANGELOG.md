@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.84.0
+
+- Embaixo do título de toda tela (e do nome do bloco), uma linha divisória, como nos outros apps.
+- O Relatório com 18 px entre os blocos, como as outras telas.
+
 ## 1.83.1
 
 - Em Mais, a linha das Categorias diz para que serve a tela, como as outras linhas, e não os nomes das categorias.
