@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.90.0
+
+- **Equipamento com Ver mais**: na escolha do equipamento, a lista mostra os 10 primeiros e o **Ver mais** traz o resto. Antes vinham todos de uma vez, e a janela ficava comprida.
+
 ## 1.89.1
 
 - O botão verde das janelas diz **Adicionar** quando cria (o bloco, a categoria e a folha do Colar mensagem e do Falar)

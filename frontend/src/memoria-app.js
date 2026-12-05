@@ -5521,11 +5521,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           roomName: room ? (all.find((c) => c.id === room) || {}).nome || "" : "",
           value: eqs,
           query: f.eqQ || "",
+          more: !!f.eqMore,
           adding: !!f.eqAdding,
-          onQuery: (q) => this._setForm({ eqQ: q }),
-          onPick: (id) => this._setForm({ equips: [...new Set([...eqs, id])].slice(0, 10), eqQ: "", eqAdding: false }),
+          onQuery: (q) => this._setForm({ eqQ: q, eqMore: false }),
+          onMore: () => this._setForm({ eqMore: true }),
+          onPick: (id) => this._setForm({ equips: [...new Set([...eqs, id])].slice(0, 10), eqQ: "", eqMore: false, eqAdding: false }),
           onRemove: (id) => this._setForm({ equips: eqs.filter((x) => x !== id) }),
-          onAdd: () => this._setForm({ eqAdding: true }),
+          onAdd: () => this._setForm({ eqAdding: true, eqQ: "", eqMore: false }),
         })}
       </div>`;
     }

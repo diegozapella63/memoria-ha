@@ -222,7 +222,7 @@ Em **Mais › Configurações › Integrações › InventarIA**, duas chaves, d
 
 - **Usar cômodos**: no Ajustes do bloco aparece o **Cômodo** (Nenhum, Todos ou um ou mais cômodos da casa). Em Blocos e no
   Buscar, o **Agrupar por** ganha **Cômodo**.
-- **Usar equipamentos**: no Ajustes do bloco aparece o **Equipamento**, com a busca dos itens do InventarIA (até 10). O
+- **Usar equipamentos**: no Ajustes do bloco aparece o **Equipamento**, com a busca dos itens do InventarIA (até 10). A lista mostra os 10 primeiros, e o **Ver mais** traz o resto (1.90.0). O
   **Agrupar por** ganha **Equipamento**, e o InventarIA pode mostrar as anotações do bloco na ficha do item (ligue lá, em
   Integrações › MemorIA): a última folha de cada bloco aparece lá inteira, como uma folha de caderno, com o papel do bloco
   (pautado, quadriculado, pontilhado ou liso) e a Letra de mão.
