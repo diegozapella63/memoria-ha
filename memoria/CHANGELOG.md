@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.88.0
+
+- **InventarIA**: a ficha do item mostra a última folha de cada bloco ligado inteira, como uma folha de caderno (InventarIA
+  1.156.0 ou mais novo).
+
 ## 1.87.0
 
 - **Ajustes do bloco**: com a área Bens do InventarIA, o campo **Onde** (Nenhum, Casa ou Bens), como nos outros apps. Casa

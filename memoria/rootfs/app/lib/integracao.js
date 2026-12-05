@@ -131,6 +131,18 @@ export function trechos(data, { person = "", now = new Date(), next = 2 } = {}) 
  * folha_id?, titulo?, trecho?, atualizada, arquivado?}], o mudado por último primeiro, os arquivados no fim, até 30. A folha
  * é a mudada por último; o trecho, o começo dela depois do título, sem as marcas e com os links pelos nomes.
  */
+export const MAX_FOLHA = 4000;
+
+/** As linhas da folha depois do título: sem os espaços sobrando, no máximo uma linha vazia seguida, até MAX_FOLHA. */
+function texto(linhas) {
+  const t = linhas
+    .map((l) => l.replace(/[ \t]+/g, " ").trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return t.length > MAX_FOLHA ? `${t.slice(0, MAX_FOLHA - 1).trimEnd()}…` : t;
+}
+
 export function anotacoesDoItem(data, item) {
   const pages = data.pages || [];
   const out = (data.blocks || [])
@@ -143,6 +155,7 @@ export function anotacoesDoItem(data, item) {
       const i = lines.findIndex((l) => l.trim());
       const titulo = i >= 0 ? lines[i].trim().slice(0, 120) : "";
       const resto = i >= 0 ? lines.slice(i + 1).join(" ").replace(/\s+/g, " ").trim() : "";
+      const corpo = i >= 0 ? texto(lines.slice(i + 1)) : "";
       const when = Math.max(Number(b.updated) || 0, last ? Number(last.updated) || 0 : 0);
       return {
         bloco_id: b.id,
@@ -152,6 +165,9 @@ export function anotacoesDoItem(data, item) {
         ...(last ? { folha_id: last.id } : {}),
         ...(titulo ? { titulo } : {}),
         ...(resto ? { trecho: resto.length > 140 ? `${resto.slice(0, 139).trimEnd()}…` : resto } : {}),
+        // 1.88.0 (o dono, no InventarIA: "mostrar no padrão de caderno aqui bonitinho para poder efetuar a leitura"): o
+        // texto da folha depois do título, com as linhas, até MAX_FOLHA letras
+        ...(corpo ? { texto: corpo } : {}),
         atualizada: new Date(when || Date.now()).toISOString(),
         ...(b.archived ? { arquivado: true } : {}),
       };
