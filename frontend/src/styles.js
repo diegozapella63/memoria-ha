@@ -2678,22 +2678,25 @@ export const styles = css`
     display: block;
     container-type: inline-size;
   }
+  /* 1.86.1 (o dono: "deixar os botões atendendo a largura da tela, igual nos outros botoões ali"): a grade estica até a
+     borda, sem vão no fim da linha, como o Agrupar por: com menos botões que colunas, só as colunas deles (o --c3 e o
+     --c2, do colunas()); no cartão largo, auto-fit (as colunas vazias somem e os botões crescem) */
   .chip-track {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--c3, 3), minmax(0, 1fr));
     gap: 8px;
     width: 100%;
   }
   @container (min-width: 560px) {
     .chip-track {
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     }
   }
   /* 1.85.0 (o dono: "organizar melhor essas sub opções igual dos outros apps"): no celular, duas por linha, com o nome inteiro
      («Sem categoria» e «Todos» cortavam em três colunas) */
   @container (max-width: 380px) {
     .chip-track {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--c2, 2), minmax(0, 1fr));
     }
   }
   .chip-track .pick {
@@ -3555,8 +3558,11 @@ export const notebookStyles = css`
   .tline::-webkit-scrollbar {
     display: none;
   }
+  /* 1.86.1 (o dono: "mesma coisa esses botões"): os cartões do Agora esticam até a borda, do mesmo tamanho onde dá (a
+     base 0 e, de mínimo, o que cabe dentro); sem lugar, a linha rola como antes */
   .tchip {
-    flex: none;
+    flex: 1 0 0;
+    min-width: max-content;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -3566,7 +3572,6 @@ export const notebookStyles = css`
     font-size: 14px;
     font-weight: 500;
     color: var(--rv-text-2);
-    max-width: 220px;
   }
   .tchip b {
     font-family: var(--rv-display);

@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.86.1
+
+- **Buscar** e **Blocos**: os botões dos Filtros (De quem e as categorias) ocupam a largura toda, como os do Agrupar por, sem vão no fim da linha.
+- **Agora**: os horários do alto esticam até a borda quando cabem; sem lugar, a linha continua rolando para o lado.
+
 ## 1.86.0
 
 - **InventarIA**: em Configurações › Integrações, as chaves **Usar cômodos** e **Usar equipamentos**. Com elas, cada bloco pode ter cômodos e equipamentos da casa (no Ajustes do bloco), e o **Agrupar por** de Blocos e do Buscar ganha **Cômodo** e **Equipamento**.

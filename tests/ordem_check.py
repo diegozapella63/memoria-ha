@@ -132,6 +132,22 @@ with sync_playwright() as p:
 
         check(not errs, f"{tag}: no page errors {errs}")
         ctx.close()
+    # 1.86.1 (o dono: "mesma coisa esses botões"): com lugar, os cartões esticam até a borda da linha, do mesmo tamanho, e a
+    # linha não rola
+    for w in (1280, 1600):
+        ctx = b.new_context(viewport={"width": w, "height": 900}, color_scheme="light", timezone_id="America/Sao_Paulo")
+        pg = ctx.new_page()
+        pg.clock.set_fixed_time(datetime(2026, 11, 8, 20, 53, tzinfo=BRT))
+        pg.goto(PREVIEW)
+        a = pg.locator("memoria-app")
+        a.locator(".page-title").first.wait_for()
+        pg.wait_for_timeout(600)
+        r = a.evaluate("""(el) => { const l = el.renderRoot.querySelector('.tline'), s = getComputedStyle(l), b = l.getBoundingClientRect();
+          const cs = [...l.querySelectorAll('.tchip')].map((c) => c.getBoundingClientRect());
+          return { rola: l.scrollWidth > l.clientWidth + 1, vao: Math.round(b.right - parseFloat(s.paddingRight) - cs[cs.length - 1].right),
+            largs: [...new Set(cs.map((c) => Math.round(c.width)))] }; }""")
+        check(not r["rola"] and abs(r["vao"]) <= 1 and len(r["largs"]) == 1, f"computador {w}px: os cartões do Agora até a borda, do mesmo tamanho ({r})")
+        ctx.close()
     b.close()
 
 print(f"{n_ok} checks passed" if not failed else f"{len(failed)} FAILED, {n_ok} passed")

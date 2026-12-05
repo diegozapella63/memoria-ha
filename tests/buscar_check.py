@@ -228,13 +228,12 @@ with sync_playwright() as p:
             a.locator(".panel.alto-lista .agrupar-seg button", has_text="De quem é").click()
             pg.wait_for_timeout(300)
             check(a.locator(".shelf-grp .search-blocks .block-row").count() >= 1, f"{tag}: agrupado por De quem é, cada grupo num cartão")
-            # 1.69.0 (o dono: "o fechar tudo deve ficar na mesma linha do selecionar ali, igual os outros apps")
-            check(a.locator(".sel-head > .dobrar-tudo").is_visible() and a.locator(".busca-linha > .dobrar-tudo").count() == 0,
-                  f"{tag}: o Abrir tudo e o Fechar tudo na linha da contagem, à vista também com um grupo só (1.68.1)")
-            sel = a.locator(".sel-head > [data-sel-start]")
-            if sel.count():
-                d, s = a.locator(".sel-head > .dobrar-tudo").bounding_box(), sel.bounding_box()
-                check(d["x"] + d["width"] <= s["x"] and s["x"] - (d["x"] + d["width"]) < 40, f"{tag}: colado à esquerda do Selecionar ({d}, {s})")
+            # 1.81.0 (o dono: "Em todos os buscar e selecionar que tem padroniza o fechar e abrir ao lado do campo procurar"):
+            # o Abrir tudo e o Fechar tudo na linha da busca, à direita do campo, à vista também com um grupo só (1.68.1)
+            check(a.locator(".busca-linha > .dobrar-tudo").is_visible() and a.locator(".sel-head > .dobrar-tudo").count() == 0,
+                  f"{tag}: o Abrir tudo e o Fechar tudo ao lado do Procurar")
+            d, c = a.locator(".busca-linha > .dobrar-tudo").bounding_box(), a.locator(".busca-linha .search-box").bounding_box()
+            check(d["x"] >= c["x"] + c["width"] - 1, f"{tag}: à direita do campo ({d}, {c})")
             a.locator(".panel.alto-lista .agrupar-seg button", has_text="Nenhum").click()
             pg.wait_for_timeout(300)
 

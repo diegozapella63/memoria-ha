@@ -142,6 +142,8 @@ export const typedTime = (v) => {
   return d.length > 2 ? `${d.slice(0, d.length - 2)}:${d.slice(-2)}` : d;
 };
 const pad2 = (n) => String(n).padStart(2, "0");
+// 1.86.1: as colunas da grade de botões (o .chip-track): três (duas no celular estreito), ou menos com menos botões
+const colunas = (n) => `--c3:${Math.max(1, Math.min(3, n))};--c2:${Math.max(1, Math.min(2, n))}`;
 const periodOf = (id) => PERIODS.find((p) => p.id === id);
 // 1.29.0: from this width (the app's, without the sidebar of the Home Assistant), two sheets side by side
 const WIDE_MIN = 1100;
@@ -3926,7 +3928,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (!cats.length) return nothing;
     const none = this._allBlocks().some((b) => !this._cat(b.category));
     const chip = (v, label, c = null, ic = "") => html`<button class="pick ${c ? "list" : ""} ${fcat === v ? "on" : ""}" style=${c ? colorVars(colorById(c.color) || colorById("grafite"), this._dark) : ""} aria-pressed=${fcat === v ? "true" : "false"} @click=${() => this._setShelfCat(v, key)}>${c ? html`<span class="dot"></span>` : icon(ic)}<span>${label}</span></button>`;
-    return html`<div class="chip-row cat-filter" role="group" aria-label="Categoria"><div class="chip-track">
+    return html`<div class="chip-row cat-filter" role="group" aria-label="Categoria"><div class="chip-track" style=${colunas(1 + cats.length + (none ? 1 : 0))}>
         ${chip("", "Todos", null, "layers")} ${cats.map((c) => chip(c.id, clip(c.name, 22), c))} ${none ? chip("sem", "Sem categoria", null, "x") : nothing}
       </div></div>`;
   }
@@ -3977,7 +3979,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   /** The chips de quem: each person (the one using it first), then Todos. */
   _renderWhoChips(who, key) {
     if (!this._whoOn()) return nothing;
-    return html`<div class="chip-row who-filter" role="radiogroup" aria-label="De quem"><div class="chip-track">
+    return html`<div class="chip-row who-filter" role="radiogroup" aria-label="De quem"><div class="chip-track" style=${colunas(this._whoNames().length + 1)}>
       ${[...this._whoNames(), "*"].map((n) => {
         const on = n === "*" ? who === "*" : who !== "*" && sameName(who, n);
         return html`<button class="pick ${on ? "on" : ""}" role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setShelfWho(n, key)}>${icon(n === "*" ? "users" : "user-round")}<span>${n === "*" ? "Todos" : clip(n, 18)}</span></button>`;

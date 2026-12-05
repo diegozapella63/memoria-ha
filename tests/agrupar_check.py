@@ -33,6 +33,19 @@ def texts(loc):
 
 HORAS = ["Manhã", "Tarde", "Noite", "Sem horário"]
 
+# 1.86.1 (o dono: "deixar os botões atendendo a largura da tela, igual nos outros botoões ali"): em cada linha de botões
+# dos filtros, os botões do mesmo tamanho e a primeira linha até a borda da grade, sem vão no fim
+FILL = """(app) => [...app.shadowRoot.querySelectorAll('.alto-lista .chip-track')].map((t) => {
+  const b = t.getBoundingClientRect(), ps = [...t.querySelectorAll('.pick')].map((p) => p.getBoundingClientRect());
+  const top = Math.min(...ps.map((p) => p.top)), linha = ps.filter((p) => Math.abs(p.top - top) < 2);
+  return { vao: Math.round(b.right - Math.max(...linha.map((p) => p.right))), largs: [...new Set(ps.map((p) => Math.round(p.width)))] }; })"""
+
+
+def fill_ok(pg, a, tag):
+    rows = pg.evaluate(FILL, a.element_handle())
+    check(rows and all(abs(r["vao"]) <= 1 and len(r["largs"]) == 1 for r in rows), f"{tag}: os botões dos filtros até a borda, do mesmo tamanho em cada linha ({rows})")
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     for scheme, w in (("light", 390), ("dark", 320)):
@@ -56,7 +69,7 @@ with sync_playwright() as p:
         # o Filtros (De quem e a categoria) fecha como os outros, com o que está valendo ao lado
         filt = a.locator("#blocos-filtros")
         check(filt.get_attribute("aria-expanded") == "true" and a.locator(".alto-lista .who-filter").count() == 1, f"{tag}: Blocos › Filtros aberto, com o De quem")
-        fb, gb = filt.bounding_box(), a.locator(".agrupar-l").bounding_box()
+        fb, gb = filt.bounding_box(), a.locator("#blocos-agrupar").bounding_box()
         check(abs(fb["height"] - gb["height"]) < 1 and pg.evaluate("(e) => getComputedStyle(e).fontSize", filt.element_handle()) == "15px", f"{tag}: Filtros e Agrupar por do mesmo tamanho, 15 px")
         # 1.62.4 (o dono: "se tem muitos ele se perde… o certo é ele descer para uma nova linha"): os botões dos filtros descem
         # de linha, todos dentro da largura, do mesmo tamanho, nada rola para o lado
@@ -66,23 +79,23 @@ with sync_playwright() as p:
             for (const p of row.querySelectorAll('.pick')) { const c = p.getBoundingClientRect(); if (c.left < b.left - 1 || c.right > b.right + 1) out.push(p.textContent.trim()); } }
           return out; }""", a.element_handle())
         check(not fora, f"{tag}: os filtros cabem na largura, sem rolar ({fora})")
-        lados = pg.evaluate("(app) => [...app.shadowRoot.querySelectorAll('.alto-lista .who-filter .pick, .alto-lista .cat-filter .pick')].map((p) => Math.round(p.getBoundingClientRect().width))", a.element_handle())
-        check(len(set(lados)) <= 1, f"{tag}: os botões dos filtros do mesmo tamanho ({lados})")
+        fill_ok(pg, a, tag)
         filt.click()
         pg.wait_for_timeout(200)
-        fb, gb = filt.bounding_box(), a.locator(".agrupar-l").bounding_box()
+        fb, gb = filt.bounding_box(), a.locator("#blocos-agrupar").bounding_box()
         check(a.locator(".who-filter").count() == 0 and "·" in filt.inner_text() and abs(gb["y"] - (fb["y"] + fb["height"])) < 1, f"{tag}: fechado, o que vale ao lado, e o Agrupar por logo embaixo, sem vão ({filt.inner_text()!r})")
         filt.click()
         pg.wait_for_timeout(200)
         boxes = [x.bounding_box() for x in a.locator(".agrupar-seg:not(.ver-seg) button").all()]
-        check(len({round(x["y"]) for x in boxes}) == 1 and max(x["width"] for x in boxes) - min(x["width"] for x in boxes) < 2, f"{tag}: numa linha, do mesmo tamanho")
+        # 1.85.0: até 440 px, quatro escolhas ou mais em duas colunas (duas linhas), todas do mesmo tamanho
+        check(len({round(x["y"]) for x in boxes}) == (2 if len(boxes) >= 4 else 1) and max(x["width"] for x in boxes) - min(x["width"] for x in boxes) < 2, f"{tag}: em duas colunas, do mesmo tamanho")
         # Horário
         a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Horário").click()
         pg.wait_for_timeout(300)
-        nomes = texts(a.locator(".shelf-grp .grp-h b"))
+        nomes = texts(a.locator(".shelf-grp:not(.seu-dia) .grp-h b"))
         check(nomes and all(n in HORAS for n in nomes) and nomes == sorted(nomes, key=HORAS.index), f"{tag}: Horário: na ordem do dia ({nomes})")
-        conta = [int(t.split()[0]) for t in texts(a.locator(".shelf-grp .grp-n"))]
-        capas = [g.locator(".cover").count() for g in a.locator(".shelf-grp").all()]
+        conta = [int(t.split()[0]) for t in texts(a.locator(".shelf-grp:not(.seu-dia) .grp-n"))]
+        capas = [g.locator(".cover").count() for g in a.locator(".shelf-grp:not(.seu-dia)").all()]
         check(conta == capas and sum(capas) >= n_blocos, f"{tag}: quantos no título ({conta}), cada bloco em cada período em que abre")
         check(a.locator(".nova-bloco").count() == 0, f"{tag}: sem o Novo bloco no fim: o + da barra cria")
         pg.screenshot(path=str(SHOTS / f"agrupar-hora-{scheme}-{w}.png"), full_page=True)
@@ -118,20 +131,24 @@ with sync_playwright() as p:
         check(not pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"), f"{tag}: nada passa da largura")
         pg.screenshot(path=str(SHOTS / f"agrupar-lista-{scheme}-{w}.png"), full_page=True)
         # o bloco fecha pelo título, com o escolhido ao lado; o aparelho lembra
-        a.locator(".agrupar-l").click()
+        # 1.85.0: o Agrupar por e o Ver como, duas linhas que fecham cada uma
+        a.locator("#blocos-agrupar").click()
+        a.locator("#blocos-ver").click()
         pg.wait_for_timeout(200)
-        check(a.locator(".agrupar-seg").count() == 0 and a.locator(".agrupar-val").inner_text().strip() == "· Categoria · Lista", f"{tag}: fechado, os dois escolhidos ao lado")
+        vals = texts(a.locator(".agrupar-val"))
+        check(a.locator(".agrupar-seg").count() == 0 and vals == ["· Categoria", "· Lista"], f"{tag}: fechados, cada um com o escolhido ao lado ({vals})")
         pg.reload()
         a.locator(".page-title").first.wait_for()
         pg.wait_for_timeout(500)
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(400)
-        check(a.locator(".agrupar.fechado").count() == 1 and a.locator(".shelf-grp").count() >= 1 and a.locator(".shelf-grp.shut").count() == 1, f"{tag}: o aparelho lembra a escolha, o bloco e o grupo fechados")
-        a.locator(".agrupar-l").click()
+        check(a.locator(".agrupar.fechado").count() == 2 and a.locator(".shelf-grp").count() >= 1 and a.locator(".shelf-grp.shut").count() == 1, f"{tag}: o aparelho lembra a escolha, os dois fechados e o grupo fechado")
+        a.locator("#blocos-agrupar").click()
+        a.locator("#blocos-ver").click()
         a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Nenhum").click()
         a.locator(".agrupar .ver-seg button", has_text="Capas").click()
         pg.wait_for_timeout(300)
-        check(a.locator(".shelf-grp").count() == 0 and a.locator(".shelf .cover:not(.add)").count() == n_blocos, f"{tag}: de volta ao Nenhum")
+        check(a.locator(".shelf-grp:not(.seu-dia)").count() == 0 and a.locator(".shelf .cover:not(.add)").count() == n_blocos, f"{tag}: de volta ao Nenhum")
         # 1.70.0 (o dono: "na parte de blocos colocar a busca rapida, ao lado esquerdo do abrir e fechar, igual nos outros
         # apps"): o Procurar bloco à vista também com um bloco só, com o Abrir tudo e o Fechar tudo à direita dele
         a.evaluate("(el) => { el._data = { ...el._data, blocks: el._data.blocks.filter((b) => b.id === 'ideias00001') }; el.requestUpdate(); }")
@@ -151,6 +168,20 @@ with sync_playwright() as p:
         pg.wait_for_timeout(300)
         check(a.locator(".shelf .cover:not(.add)").count() == 1 and not pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"), f"{tag}: 1.70.0: o X limpa, nada passa da largura")
         check(not errs, f"{tag}: sem erros na tela ({errs[:2]})")
+        ctx.close()
+    # 1.86.1: no computador, o cartão largo: os botões crescem até a borda (antes, o auto-fill deixava colunas vazias no fim)
+    for w in (1280, 1600):
+        ctx = b.new_context(viewport={"width": w, "height": 900}, color_scheme="light")
+        pg = ctx.new_page()
+        pg.goto(PREVIEW)
+        a = pg.locator("memoria-app")
+        a.locator(".page-title").first.wait_for()
+        a.locator('.side-link:has-text("Blocos")').click()
+        pg.wait_for_timeout(500)
+        if a.locator("#blocos-filtros").get_attribute("aria-expanded") != "true":
+            a.locator("#blocos-filtros").click()
+            pg.wait_for_timeout(200)
+        fill_ok(pg, a, f"computador {w}px")
         ctx.close()
     b.close()
 
