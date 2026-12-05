@@ -38,6 +38,15 @@ test("anotacoesDoItem: os blocos do item, a última folha, o título, o trecho e
   assert.equal(b4.cor, "lilas");
 });
 
+test("1.89.0: anotacoesDoItem leva o papel do bloco e a Letra de mão, como os trechos do Agora", () => {
+  const d = (paper, app) => ({ app, blocks: [{ id: "b", name: "B", paper, equips: ["x"], updated: 1 }], pages: [] });
+  assert.deepEqual(["liso", "quadriculado", "pontilhado", "pautado"].map((p) => anotacoesDoItem(d(p), "x")[0].papel), ["liso", "quadriculado", "pontilhado", "pautado"]);
+  assert.equal(anotacoesDoItem(d(undefined), "x")[0].papel, "pautado", "sem papel escolhido, o pautado de sempre");
+  assert.equal(anotacoesDoItem(d("papiro"), "x")[0].papel, "pautado", "um que não existe, também");
+  assert.equal(anotacoesDoItem(d("liso"), "x")[0].letra, "mao", "a Letra de mão de início");
+  assert.equal(anotacoesDoItem(d("liso", { hand: false }), "x")[0].letra, "normal");
+});
+
 test("anotacoesDoItem: o texto longo para em MAX_FOLHA, com as reticências", () => {
   const longo = { blocks: [{ id: "b", name: "B", equips: ["x"], updated: 1 }], pages: [{ id: "p", block: "b", updated: 1, text: `T\n${"a".repeat(MAX_FOLHA + 50)}` }] };
   const t = anotacoesDoItem(longo, "x")[0].texto;

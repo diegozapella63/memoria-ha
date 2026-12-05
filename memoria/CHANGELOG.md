@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.89.0
+
+- As anotações de um item no **InventarIA** vão com o papel do bloco (pautado, quadriculado, pontilhado ou liso) e com a Letra de mão, para a folha de lá ficar igual à daqui.
+
 ## 1.88.0
 
 - **InventarIA**: a ficha do item mostra a última folha de cada bloco ligado inteira, como uma folha de caderno (InventarIA

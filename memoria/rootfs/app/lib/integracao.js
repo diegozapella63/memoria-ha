@@ -168,6 +168,10 @@ export function anotacoesDoItem(data, item) {
         // 1.88.0 (o dono, no InventarIA: "mostrar no padrão de caderno aqui bonitinho para poder efetuar a leitura"): o
         // texto da folha depois do título, com as linhas, até MAX_FOLHA letras
         ...(corpo ? { texto: corpo } : {}),
+        // 1.89.0 (o dono, no InventarIA: "respeitar a config. da folha, se a folha é lisa, com essas linhas, etc... isso é
+        // tudo configurado no bloco"): o papel do bloco e a Letra de mão, como nos trechos do Agora (1.15.1)
+        papel: PAPERS.has(b.paper) ? b.paper : "pautado",
+        letra: data.app && data.app.hand === false ? "normal" : "mao",
         atualizada: new Date(when || Date.now()).toISOString(),
         ...(b.archived ? { arquivado: true } : {}),
       };
