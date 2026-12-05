@@ -29,7 +29,7 @@
 | `tests/secoes_check.py` | o padrão da família (1.23.0): ícone em cada título de tela, janela, opção, campo e botão; sem linha entre as opções; a IA e o CorrerIA num quadro embaixo da chave; a seta nas abas que não cabem; cada seção contrai e expande, guardado no aparelho; 390 e 320 px, claro e escuro |
 | `tests/selects_check.py` | as caixas de seleção no visual do app (`frontend/src/selectsheet.js`) |
 | `tests/horarios_check.py` | os horários no visual do app, sem o relógio do celular nem AM/PM: Períodos do dia numa caixa igual às outras (de meia em meia hora), Horário exato e Escolher horário (a hora e depois os minutos), o X e o Voltar; nenhum campo nativo de hora ou data nem `<datalist>` nas telas; 390 e 320 px, claro e escuro |
-| `tests/agrupar_check.py` | Blocos › Agrupar e ver como (Categoria, De quem é, Horário, Nenhum; Capas ou Lista), os grupos que fecham, o Filtros e o Procurar de Blocos, as duas colunas no computador |
+| `tests/agrupar_check.py` | Blocos › Agrupar (Categoria, De quem é, Horário, Nenhum; Capas ou Lista), os grupos que fecham, o Filtros e o Procurar de Blocos, as duas colunas no computador |
 | `tests/alturas_check.py` | uma altura só, 50 px: botões, campos, caixas de seleção e escolhas em botões, nas Configurações e no Adicionar, no celular e no computador |
 | `tests/atalho_check.py` | Mais › Configurações › Opções › Atalho no celular: o caminho do painel com Copiar e os passos do app do Home Assistant |
 | `tests/bloco_check.py` | a tela do bloco não rola (a folha ocupa o que sobra), os campos do Novo bloco e do Ajustes do bloco que fecham pelo título, com o escolhido ao lado |

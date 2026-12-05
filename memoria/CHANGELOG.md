@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.80.1
+
+- Nas **Configurações**, as abas (Integrações, Dados, Aparência, Opções) voltam a ser uma barra, como no CorrerIA: o fundo cinza e a aba escolhida um tom acima, sem a cor do app.
+- Em **Blocos**, o **Agrupar e ver como** passa a se chamar **Agrupar**; dentro dele, as escolhas de grupo ficam em **Por** e as de vista em **Ver como**.
+
 ## 1.80.0
 
 - Nos ajustes do bloco, o **Arquivar** fica no campo **Opções**, como no ResolvIA: uma chave com a frase do que faz (o bloco fica em Arquivados, no fim de Blocos, e não abre sozinho; nada é apagado). Vale ao tocar em **Salvar**.

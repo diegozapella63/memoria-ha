@@ -5389,6 +5389,66 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   .tabs-wrap.tem-esq > .tabs-fim.esq {
     display: flex;
   }
+
+  /* 1.80.1 (o dono, com o print das abas das Configurações: "Pq os botões ali da aba do Resolvia ficaram tão feios?
+     Padronizar em todos os apps da tela de config o padrão ali do correria"): as abas são uma barra, como no CorrerIA, e
+     não escolhas em botões: o fundo cinza com a borda fina e a escolhida um tom acima, sem a cor do app */
+  .tabs-wrap > .seg.compact.more-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    min-height: 50px;
+    align-items: center;
+    border: 1px solid var(--rv-line);
+    border-radius: 14px;
+    background: var(--rv-surface-2);
+  }
+  .tabs-wrap > .seg.compact.more-tabs > button {
+    flex: 1 0 auto;
+    height: 40px;
+    min-height: 0;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--rv-muted);
+    font-size: 15px;
+    font-weight: 500;
+    gap: 6px;
+  }
+  .tabs-wrap > .seg.compact.more-tabs > button.on {
+    background: var(--rv-surface);
+    color: var(--rv-text);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  }
+  :host([dark]) .tabs-wrap > .seg.compact.more-tabs > button.on {
+    background: color-mix(in srgb, var(--rv-surface) 84%, var(--rv-text));
+  }
+  .tabs-wrap > .tabs-fim.dir {
+    border-radius: 0 13px 13px 0;
+    background: linear-gradient(to right, transparent, var(--rv-surface-2) 62%);
+  }
+  .tabs-wrap > .tabs-fim.esq {
+    border-radius: 13px 0 0 13px;
+    background: linear-gradient(to left, transparent, var(--rv-surface-2) 62%);
+  }
+  @media (max-width: 400px) {
+    .tabs-wrap > .seg.compact.more-tabs > button {
+      padding: 0 6px;
+      font-size: 14.5px;
+    }
+  }
+  @media (max-width: 360px) {
+    .tabs-wrap > .seg.compact.more-tabs {
+      gap: 0;
+      padding: 3px;
+    }
+    .tabs-wrap > .seg.compact.more-tabs > button {
+      padding: 0 4px;
+      font-size: 13.5px;
+    }
+  }
   /* every row with a title has its icon before it; no line between the options of a section (the icon marks where
      each one starts); the lists of data (with the square of the icon) keep the line */
   .label:has(> .lbl-ic),
@@ -6345,8 +6405,8 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
             </div>`:b}
       </section>
     `}_shelfAgrupar(){return[...this._catsOn()&&this._cats().length?[["cat","Categoria","tag"]]:[],...this._whoOn()?[["quem","De quem \xE9","user-round"]]:[],["hora","Hor\xE1rio","clock"],["nenhum","Nenhum","layout-grid"]]}_shelfComo(t=this._shelfAgrupar()){let e=F.get(Uo,"")||"",a=t.some(([i])=>i===e)?e:t[0][0];return a==="nenhum"?"":a}_renderAgrupar(t,e){let a=F.get(Wo,!1)===!0,i=e||"nenhum",s=t.length>1,r=s?(t.find(([p])=>p===i)||t[0])[1]:"",n=this._shelfList(),l=n?"Lista":"Capas",d=p=>{this._haptic("light"),F.set(Uo,p),this.requestUpdate()},f=[[!1,"Capas","layout-grid"],[!0,"Lista","list"]];return c`<div class="agrupar ${a?"fechado":""}">
-      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${a?"false":"true"} @click=${()=>(F.set(Wo,!a),this.requestUpdate())}>${u("layers","lbl-ic")}<span>${s?"Agrupar e ver como":"Ver como"}</span>${a?c`<span class="agrupar-val">· ${s?`${r} \xB7 ${l}`:l}</span>`:b}${u("chevron-down","seta")}</button>
-      ${a?b:c`${s?c`<span class="ag-sub" id="blocos-agrupar-t">Agrupar</span>
+      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${a?"false":"true"} @click=${()=>(F.set(Wo,!a),this.requestUpdate())}>${u("layers","lbl-ic")}<span>${s?"Agrupar":"Ver como"}</span>${a?c`<span class="agrupar-val">· ${s?`${r} \xB7 ${l}`:l}</span>`:b}${u("chevron-down","seta")}</button>
+      ${a?b:c`${s?c`<span class="ag-sub" id="blocos-agrupar-t">Por</span>
                 <div class="seg agrupar-seg" role="radiogroup" aria-labelledby="blocos-agrupar-t" style="--n:${t.length}">
                   ${t.map(([p,h,m])=>c`<button type="button" class=${i===p?"on":""} role="radio" aria-checked=${i===p?"true":"false"} @click=${()=>d(p)}>${u(m)}<span>${h}</span></button>`)}
                 </div>

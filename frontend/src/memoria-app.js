@@ -4023,7 +4023,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   /** The Agrupar por block: the small title that folds it (folded, the choice at its side), the choices in one bar. */
   /** 1.62.0 (o dono: "chama de agrupar e ver como, e daí coloca o modelo de visualização dentro do grupo que atualmente é
    *  agrupar"): um bloco só, que fecha como o Filtros; aberto, o Agrupar (com duas escolhas ou mais) e o Ver como (Capas ou
-   *  Lista); fechado, os dois escolhidos ao lado do título. */
+   *  Lista); fechado, os dois escolhidos ao lado do título. 1.80.1 (o dono: "Agrupar e ver como chama só de agrupar"):
+   *  o título é Agrupar, e a primeira barra, Por. */
   _renderAgrupar(ags, como) {
     const shut = local.get(AGRUPAR_FECHADO_KEY, false) === true;
     const cur = como || "nenhum";
@@ -4038,11 +4039,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     };
     const verOps = [[false, "Capas", "layout-grid"], [true, "Lista", "list"]];
     return html`<div class="agrupar ${shut ? "fechado" : ""}">
-      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(AGRUPAR_FECHADO_KEY, !shut), this.requestUpdate())}>${icon("layers", "lbl-ic")}<span>${agrupa ? "Agrupar e ver como" : "Ver como"}</span>${shut ? html`<span class="agrupar-val">· ${agrupa ? `${nome} · ${ver}` : ver}</span>` : nothing}${icon("chevron-down", "seta")}</button>
+      <button type="button" class="agrupar-l" id="blocos-agrupar" tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(AGRUPAR_FECHADO_KEY, !shut), this.requestUpdate())}>${icon("layers", "lbl-ic")}<span>${agrupa ? "Agrupar" : "Ver como"}</span>${shut ? html`<span class="agrupar-val">· ${agrupa ? `${nome} · ${ver}` : ver}</span>` : nothing}${icon("chevron-down", "seta")}</button>
       ${shut
         ? nothing
         : html`${agrupa
-              ? html`<span class="ag-sub" id="blocos-agrupar-t">Agrupar</span>
+              ? html`<span class="ag-sub" id="blocos-agrupar-t">Por</span>
                 <div class="seg agrupar-seg" role="radiogroup" aria-labelledby="blocos-agrupar-t" style="--n:${ags.length}">
                   ${ags.map(([k, n, ic]) => html`<button type="button" class=${cur === k ? "on" : ""} role="radio" aria-checked=${cur === k ? "true" : "false"} @click=${() => pick(k)}>${icon(ic)}<span>${n}</span></button>`)}
                 </div>
