@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.81.0
+
+- Nas capas de Blocos, embaixo, quantas folhas o bloco tem (no lugar de Sem horário ou dos trechos). Na etiqueta, o nome e de quem é.
+- O **Seu dia**, no fim de Blocos, tem o mesmo tamanho dos grupos (Saúde, Trabalho…) e fecha do mesmo jeito.
+- Dentro de um bloco, o ícone dele, na cor do bloco, ao lado do nome.
+- No Buscar, o **Fechar tudo** (ou **Abrir tudo**) fica à direita do Procurar.
+
 ## 1.80.1
 
 - Nas **Configurações**, as abas (Integrações, Dados, Aparência, Opções) voltam a ser uma barra, como no CorrerIA: o fundo cinza e a aba escolhida um tom acima, sem a cor do app.

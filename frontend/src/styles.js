@@ -610,6 +610,17 @@ export const styles = css`
     flex: 1;
     padding: 4px 4px 0 2px;
   }
+  /* 1.81.0: o ícone do bloco ao lado do nome, do tamanho do ícone do título das outras telas */
+  .detail-head .dh-title-row > .dh-ic {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    margin: 2px 8px 0 0;
+  }
+  .detail-head .dh-title-row > .dh-ic .i {
+    width: 23px;
+    height: 23px;
+  }
   .detail-head h1 {
     font-size: clamp(34px, 9vw, 46px);
     overflow-wrap: normal;
@@ -4885,6 +4896,13 @@ export const notebookStyles = css`
     border-top: 1px solid var(--rv-line);
   }
   .panel > .overline + .day-row {
+    border-top: 0;
+  }
+  /* 1.81.0: o Seu dia como os grupos de Blocos; a primeira linha sem a linha fina (a do título já separa) */
+  .shelf-grp.seu-dia > .dia-linhas {
+    margin: -16px 0 -6px;
+  }
+  .shelf-grp.seu-dia > .dia-linhas > .day-row:first-child {
     border-top: 0;
   }
   .day-row > b {

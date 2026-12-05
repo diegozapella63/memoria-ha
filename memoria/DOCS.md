@@ -102,11 +102,11 @@ Nos ajustes do bloco, escolha **Sem categoria**, uma das categorias ou **Nova** 
 
 No alto de **Blocos**, o **Filtros** (De quem e a categoria) fecha e abre num toque no título; fechado, mostra ao lado o que está valendo («Filtros · Ana, Trabalho»). O aparelho lembra. O **Filtros** do **Buscar** é igual.
 
-**Agrupar** (logo embaixo do Filtros) junta duas escolhas. **Por**: **Categoria** (de início, com categorias), **De quem é**, **Horário** (Manhã, Tarde, Noite e Sem horário; o bloco que abre em mais de um período aparece em cada um) ou **Nenhum**. **Ver como**: **Capas** ou **Lista** (uma linha por bloco: a cor, o nome, as folhas, de quem é e quando abre). Cada grupo mostra quantos blocos e fecha num toque no título; o título **Agrupar** fecha o bloco e mostra ao lado os escolhidos (**Categoria · Lista**). O aparelho lembra.
+**Agrupar** (logo embaixo do Filtros) junta duas escolhas. **Por**: **Categoria** (de início, com categorias), **De quem é**, **Horário** (Manhã, Tarde, Noite e Sem horário; o bloco que abre em mais de um período aparece em cada um) ou **Nenhum**. **Ver como**: **Capas** (na etiqueta, o nome e de quem é; embaixo, quantas folhas o bloco tem) ou **Lista** (uma linha por bloco: a cor, o nome, as folhas, de quem é e quando abre). Cada grupo mostra quantos blocos e fecha num toque no título; o título **Agrupar** fecha o bloco e mostra ao lado os escolhidos (**Categoria · Lista**). O aparelho lembra.
 
 Com categorias, a tela **Blocos** mostra etiquetas no alto: **Todos**, cada categoria e **Sem categoria** (quando algum bloco não tem), todas do mesmo tamanho, alinhadas com as de **De quem** (com muitas, a fileira rola para o lado). A escolha fica guardada no aparelho (vale também para os **Arquivados**), e um bloco novo criado com uma categoria escolhida já entra nela. O **Seu dia** continua mostrando todos os horários.
 
-No fim de **Blocos**, o quadro **Seu dia** lista os horários de hoje, com o de agora marcado. Toque num deles para abrir o bloco (ou o trecho).
+No fim de **Blocos**, o cartão **Seu dia** lista os horários de hoje, com o de agora marcado. Toque num deles para abrir o bloco (ou o trecho). Ele fecha pelo título e tem o tamanho dos grupos de Blocos.
 
 E uma folha pode ter horário próprio (um "trecho"): no **⋯** da folha, **Mostrar esta folha às…**. Às 10:00, por exemplo, a tela **Agora** abre direto na pauta da reunião.
 
@@ -281,7 +281,7 @@ Em **Mais › Sobre**, a última linha do Mais: quem faz o app (**CorrerIA Code*
 
 **Abrir tudo e Fechar tudo**: na linha do campo de busca das Configurações, à direita, um toque fecha todos os cartões abertos, de todas as abas (**Fechar tudo**), ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um. Nas janelas com dois campos que fecham ou mais, o mesmo fica logo abaixo do título, à direita.
 
-Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Procurar** fica sempre à vista, também com um bloco só, e acha pelo nome, a categoria ou de quem é; o **Abrir tudo** e o **Fechar tudo** dos grupos ficam à direita dele. O **Buscar** do app procura nas folhas.
+Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Procurar** fica sempre à vista, também com um bloco só, e acha pelo nome, a categoria ou de quem é; o **Abrir tudo** e o **Fechar tudo** dos grupos ficam à direita dele. O **Buscar** do app procura nas folhas, com o **Abrir tudo** e o **Fechar tudo** dos grupos à direita do Procurar.
 
 Numa janela com **Salvar** (um bloco, uma categoria, o Alterar vários), se você mudou algo e toca no X, fora da janela ou no Voltar, o app pergunta **Salvar as mudanças?**. **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta continua editando; o Voltar de novo fecha sem salvar.
 
