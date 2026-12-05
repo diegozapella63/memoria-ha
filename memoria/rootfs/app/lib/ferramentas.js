@@ -15,7 +15,7 @@ import { fold, firstLine, appendText, appendLink, freeColor, checkOf } from "./w
 import { sheetText } from "./chat.js";
 import { opensText } from "./report.js";
 import { COLORS, MAX_TEXT } from "./store.js";
-import { MIMES } from "./anexos.js";
+import { MIMES, correriaFiles } from "./anexos.js";
 import { trechos } from "./integracao.js";
 
 const MAX_LIST = 200; // sheets in one answer
@@ -1045,22 +1045,22 @@ const WRITE = { nova_folha: novaFolha, acrescentar, editar_folha: editarFolha, a
  * 1.44.0: memoria_ler_arquivo: what the AI of this app reads in the file the person sent (`ler` is the reading of the
  * screen, which respects Usar IA). The text comes back; nothing is written.
  */
-export async function lerArquivo(args, anexo, ler) {
+export async function lerArquivo(args, anexo, ler, anexos = null) {
   const a = args && typeof args === "object" && !Array.isArray(args) ? args : {};
-  const mime = anexo && typeof anexo === "object" ? String(anexo.tipo || "").toLowerCase() : "";
-  const data = anexo && typeof anexo.b64 === "string" ? anexo.b64.replace(/^data:[^,]*,/, "").replace(/\s+/g, "") : "";
-  if (!data) throw new ToolError("Falta o arquivo: peça para a pessoa mandar a foto ou o PDF na conversa e tente de novo.");
-  if (!MIMES[mime]) throw new ToolError("O MemorIA lê foto (JPG, PNG ou WebP) ou PDF. Diga isso à pessoa.");
+  // 1.92.0: all the photos and PDFs of the message (anexos), read together
+  const { files, total } = correriaFiles(anexo, anexos);
+  if (!total) throw new ToolError("Falta o arquivo: peça para a pessoa mandar a foto ou o PDF na conversa e tente de novo.");
+  if (!files.length) throw new ToolError("O MemorIA lê foto (JPG, PNG ou WebP) ou PDF. Diga isso à pessoa.");
   if (!ler) throw new ToolError("A leitura por IA não está disponível no MemorIA.");
   let out;
   try {
-    out = await ler({ text: typeof a.dica === "string" ? a.dica.slice(0, 500) : "", images: [{ data, mime }] });
+    out = await ler({ text: typeof a.dica === "string" ? a.dica.slice(0, 500) : "", images: files });
   } catch (err) {
     throw new ToolError(`O MemorIA não conseguiu ler o arquivo: ${err.message} Diga isso à pessoa, sem inventar o que há nele.`);
   }
   const text = String((out && out.text) || "").trim().slice(0, MAX_TEXT);
   if (!text) return "A IA do MemorIA leu o arquivo e não achou texto nele. Diga isso à pessoa e pergunte o que ela quer fazer.";
-  return `O texto do arquivo (lido pela IA do MemorIA${out.provider ? `, ${out.provider}` : ""}):\n${text}\nNada foi escrito. Mostre à pessoa e guarde com memoria_nova_folha ou memoria_acrescentar no bloco que ela disser.`;
+  return `O texto ${files.length > 1 ? `dos ${files.length} arquivos` : "do arquivo"} (lido pela IA do MemorIA${out.provider ? `, ${out.provider}` : ""}):\n${text}\nNada foi escrito. Mostre à pessoa e guarde com memoria_nova_folha ou memoria_acrescentar no bloco que ela disser.`;
 }
 
 export function callTool(name, args, { store, now = new Date(), pessoa = "", people = null, aplicar = null, backup = null, inv = null }) {

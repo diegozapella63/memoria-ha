@@ -93,11 +93,14 @@ with sync_playwright() as p:
         who = a.locator(".who-filter .pick")
         check(texts(who) == ["Ana", "Beto", "Todos"] and who.nth(0).get_attribute("aria-checked") == "true", f"{tag}: de quem: Ana (first, chosen), Beto, Todos ({texts(who)})")
         stickers = texts(a.locator(".shelf .cover:not(.add) .sticker small"))
-        check(stickers == ["2 folhas", "2 folhas · de Ana", "2 folhas"], f"{tag}: Ana's and everyone's, not Beto's Treino ({stickers})")
+        # 1.81.0: the sticker with the name and whose; the count of sheets went to the corner (.when)
+        names0 = texts(a.locator(".shelf .cover:not(.add) .sticker b"))
+        check(names0 == ["Trabalho", "Diário", "Ideias"] and stickers == ["de Ana"], f"{tag}: Ana's and everyone's, not Beto's Treino ({names0}, {stickers})")
         check(a.locator(".page .status").count() == 0, f"{tag}: 1.59.0: no count line under the title")
         # 1.14.0: the buttons of each row at the top the same size (the categories too), filling the row; 1.62.4 (o dono: "se
-        # tem muitos ele se perde… o certo é ele descer para uma nova linha"): three to a line on the phone, the others go down
-        # to the next line, nothing scrolls sideways, and a long name ends in «…» (text-overflow: ellipsis)
+        # tem muitos ele se perde… o certo é ele descer para uma nova linha"): a grid, the others go down to the next line,
+        # nothing scrolls sideways, and a long name ends in «…» (text-overflow: ellipsis); 1.85.0/1.86.1: two to a line in a
+        # card of 380 px or less (the phone), filling the width
         rows = a.evaluate("""(el) => ['.who-filter', '.cat-filter'].map((s) => { const row = el.renderRoot.querySelector(s); if (!row) return null;
           const bs = [...row.querySelectorAll('.pick')].map((b) => b.getBoundingClientRect());
           const tops = [...new Set(bs.map((b) => Math.round(b.top)))];
@@ -107,8 +110,8 @@ with sync_playwright() as p:
             fill: Math.round(Math.max(...bs.map((b) => b.right)) - Math.min(...bs.map((b) => b.left))), room: Math.round(row.clientWidth), scroll: row.scrollWidth > row.clientWidth + 1 }; })""")
         for name, r in zip(("de quem", "categorias"), rows):
             if r:
-                check(len(r["w"]) == 1 and len(r["h"]) == 1 and all(n == 3 for n in r["line"][:-1]) and r["line"][-1] <= 3 and r["cut"] == 0 and not r["scroll"],
-                      f"{tag}: {name}: the buttons the same size, three to a line, a long name ends in «…» ({r})")
+                check(len(r["w"]) == 1 and len(r["h"]) == 1 and all(n == 2 for n in r["line"][:-1]) and r["line"][-1] <= 2 and r["cut"] == 0 and not r["scroll"],
+                      f"{tag}: {name}: the buttons the same size, two to a line, a long name ends in «…» ({r})")
                 check(abs(r["fill"] - r["room"]) <= 2 or sum(r["line"]) < 3, f"{tag}: {name}: they fill the row ({r})")
         check(rows[0] and rows[1] and rows[0]["h"] == rows[1]["h"], f"{tag}: both rows the same height")
         who.nth(1).click()
@@ -118,7 +121,7 @@ with sync_playwright() as p:
         who.nth(2).click()
         pg.wait_for_timeout(300)
         stickers = texts(a.locator(".shelf .cover:not(.add) .sticker small"))
-        check(stickers == ["2 folhas · de Beto", "2 folhas", "2 folhas · de Ana", "2 folhas"], f"{tag}: Todos: every block, with whose ({stickers})")
+        check(stickers == ["de Beto", "de Ana"] and len(texts(a.locator(".shelf .cover:not(.add) .sticker b"))) == 4, f"{tag}: Todos: every block, with whose ({stickers})")
         pg.reload()
         a.locator(".page-title").first.wait_for()
         pg.wait_for_timeout(400)
@@ -136,7 +139,7 @@ with sync_playwright() as p:
         geo = a.evaluate("""(el) => { const r = (x) => x.getBoundingClientRect(); const who = [...el.renderRoot.querySelectorAll('.who-filter .pick')].map(r);
           const arch = r(el.renderRoot.querySelector('.search-opts .pick'));
           return { w: who.map((b) => Math.round(b.width)), h: [...who.map((b) => Math.round(b.height)), Math.round(arch.height)],
-            left: Math.round(who[0].left) - Math.round(arch.left), right: Math.round(who[who.length - 1].right) - Math.round(arch.right) }; }""")
+            left: Math.round(who[0].left) - Math.round(arch.left), right: Math.round(Math.max(...who.map((b) => b.right))) - Math.round(arch.right) }; }""")
         check(max(geo["w"]) - min(geo["w"]) <= 1 and max(geo["h"]) - min(geo["h"]) <= 1, f"{tag}: Buscar: os botões do mesmo tamanho ({geo})")
         check(abs(geo["left"]) <= 1 and abs(geo["right"]) <= 1, f"{tag}: Buscar: Incluir arquivados alinhado com o De quem ({geo})")
         pg.screenshot(path=str(SHOTS / f"dono-buscar-{scheme}-{w}.png"))

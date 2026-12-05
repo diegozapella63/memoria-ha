@@ -49,9 +49,9 @@ TITLE = """(el) => {
   const r = document.createRange();
   r.selectNodeContents(h);
   const lines = new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
-  // 1.70.0: o Voltar fica ao lado do nome; o nome tem o resto da linha (a .dh-text, flex: 1)
-  const row = h.closest('.dh-title-row'), back = row && row.querySelector('button'), box = h.parentElement, cs = getComputedStyle(box);
-  const room = row ? row.getBoundingClientRect().right - (back ? back.getBoundingClientRect().right : row.getBoundingClientRect().left) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(getComputedStyle(row).columnGap || 0) : h.clientWidth;
+  // 1.70.0: o Voltar fica ao lado do nome; o nome tem o resto da linha (a .dh-text, flex: 1); 1.81.0: o ícone do bloco entre os dois
+  const row = h.closest('.dh-title-row'), box = h.parentElement, back = row && (box.previousElementSibling || row.querySelector('button')), cs = getComputedStyle(box);
+  const room = row ? row.getBoundingClientRect().right - (back ? back.getBoundingClientRect().right + parseFloat(getComputedStyle(back).marginRight) : row.getBoundingClientRect().left) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(getComputedStyle(row).columnGap || 0) : h.clientWidth;
   return { lines, fits: h.scrollWidth <= h.clientWidth + 1, width: h.clientWidth, room: Math.round(room), font: parseFloat(getComputedStyle(h).fontSize) };
 }"""
 

@@ -2,7 +2,7 @@
 # was searched / the last part of the address), never the long address; a tap on it opens it outside (target _blank,
 # rel noopener) and doesn't open the editor. A tap on the text opens the editor right there, with the real text; when
 # the editor closes, the chips come back. ⋯ › Adicionar link: Link and Nome (optional); a bad address is refused; it
-# goes at the end of the sheet as [Nome](address). Back, Cancelar and a tap outside return to the ⋯. Buscar finds the
+# goes at the end of the sheet as [Nome](address). Back, the X and a tap outside return to the ⋯. Buscar finds the
 # name and the address, and shows the name. 390 and 320 px, light and dark.
 #
 # Uses the preview (no server): cd frontend && npm run build, then
@@ -146,14 +146,14 @@ with sync_playwright() as p:
         check(sheet.locator(".field.page-opts > .flabel").inner_text().strip() == "Opções" and sheet.locator(".field.page-opts .menu-row").count() == 2
               and sheet.locator(".sheet-actions .btn.primary").inner_text().strip() == "Salvar" and sheet.locator(".sheet-actions .btn.danger").count() == 1,
               f"{tag}: o Opções, o Salvar e o Apagar pequeno")
-        for how in ("back", "cancelar", "fora"):
+        for how in ("back", "x", "fora"):  # 1.85.2: sem o Cancelar no pé, o X
             sheet.locator(".menu-row", has_text="Adicionar link").click()
             pg.wait_for_timeout(500)
             check(a.evaluate("(el) => el._sheet") == "link" and sheet.locator("h3").inner_text().strip() == "Adicionar link", f"{tag}: the sheet Adicionar link ({how})")
             if how == "back":
                 pg.go_back()
-            elif how == "cancelar":
-                sheet.locator(".btn.outline", has_text="Cancelar").click()
+            elif how == "x":
+                sheet.locator('.sheet-head [aria-label="Fechar"]').click()
             else:
                 pg.touchscreen.tap(w / 2, 40)
             pg.wait_for_timeout(600)
@@ -166,7 +166,8 @@ with sync_playwright() as p:
         add = sheet.locator(".btn.primary", has_text="Adicionar")
         check(add.is_disabled(), f"{tag}: no link, no adding")
         bw = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.sheet .sheet-actions .btn')].map((x) => Math.round(x.getBoundingClientRect().width))")
-        check(len(bw) == 2 and abs(bw[0] - bw[1]) <= 1, f"{tag}: Cancelar and Adicionar the same size ({bw})")
+        sw = a.evaluate("(el) => Math.round(el.renderRoot.querySelector('.sheet .sheet-actions').getBoundingClientRect().width)")
+        check(len(bw) == 1 and abs(bw[0] - sw) <= 1, f"{tag}: 1.85.2: only Adicionar, the width of the sheet ({bw}, {sw})")
         sheet.locator('textarea[aria-label="Link"]').fill("javascript:alert(1)")
         add.click()
         pg.wait_for_timeout(300)

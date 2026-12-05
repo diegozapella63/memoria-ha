@@ -42,8 +42,9 @@ describe("1.75.0: the choices as buttons with a border", () => {
 
 describe("1.75.0: the icon of the app goes to the Agora", () => {
   it("the top and the sidebar draw the icon and the name as the button", () => {
-    // 1.86.2: o Relatório usa o _renderHead, o alto de toda tela: um só, mais o do bloco (o .dh-brand)
-    assert.equal((app.match(/<p class="eyebrow">\$\{this\._marca\("brand"\)\}/g) || []).length, 1);
+    // 1.86.2: o Relatório usa o _renderHead, o alto de toda tela: um só; 1.91.1: mais o do bloco (o .dh-brand)
+    assert.equal((app.match(/<p class="eyebrow">\$\{this\._marca\("brand"\)\}/g) || []).length, 2);
+    assert.match(app, /class="head-row dh-brand">\s*<p class="eyebrow">\$\{this\._marca\("brand"\)\}/);
     assert.match(app, /\$\{this\._marca\("side-brand"\)\}/);
     assert.doesNotMatch(app, /<div class="side-brand">/);
   });

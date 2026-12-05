@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.92.0
+
+- Pelo CorrerIA, a IA do MemorIA lê todas as fotos e PDFs que você manda numa mensagem, não só um: as páginas de um caderno viram um texto só.
+
+## 1.91.1
+
+- Num bloco com um nome bem comprido, o nome diminui até caber também no celular estreito, ao lado do ícone do bloco.
+- Na tela de um bloco, o ícone e o nome do app no alto levam ao Agora, como nas outras telas.
+
 ## 1.91.0
 
 - Conversa: escolha várias fotos e vários arquivos de uma vez, também PDFs junto com fotos, até 6 por mensagem. A câmera tira várias fotos seguidas.

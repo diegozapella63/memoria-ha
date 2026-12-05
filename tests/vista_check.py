@@ -63,7 +63,8 @@ with sync_playwright() as p:
         # ---- 1.62.0 (o dono: "chama de agrupar e ver como, e daí coloca o modelo de visualização dentro do grupo que
         # atualmente é agrupar"): Capas ou Lista no bloco Agrupar e ver como, não mais ao lado do título
         check(a.locator(".page .title-row .view-toggle").count() == 0, f"{tag}: nothing at the side of the title")
-        check(a.locator("#blocos-agrupar span").first.inner_text().strip() in ("Agrupar e ver como", "Ver como"), f"{tag}: the block is Agrupar e ver como")
+        # 1.85.0 (o dono: "Separar em duas linhas o agrupar por"): the Agrupar por and, under it, the Ver como
+        check(a.locator("#blocos-ver span").first.inner_text().strip() == "Ver como" and (a.locator("#blocos-agrupar").count() == 0 or a.locator("#blocos-agrupar span").first.inner_text().strip() == "Agrupar por"), f"{tag}: the lines Agrupar por and Ver como")
         tog = a.locator(".agrupar .ver-seg button")
         check(tog.count() == 2 and texts(tog) == ["Capas", "Lista"], f"{tag}: Capas and Lista in the block ({texts(tog)})")
         check(tog.nth(0).get_attribute("aria-checked") == "true" and a.locator(".shelf .cover").count() > 1, f"{tag}: the covers to begin with")

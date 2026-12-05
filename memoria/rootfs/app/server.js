@@ -556,7 +556,7 @@ async function handleTools(req, res) {
     };
     const out =
       body.nome === "ler_arquivo"
-        ? { texto: await lerArquivo(body.argumentos, body.anexo, ler), events: [] }
+        ? { texto: await lerArquivo(body.argumentos, body.anexo, ler, Array.isArray(body.anexos) ? body.anexos : null), events: [] }
         : callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx() });
     for (const ev of out.events) broadcast(ev);
     sendJson(res, 200, { texto: out.texto });

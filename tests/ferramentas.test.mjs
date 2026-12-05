@@ -44,6 +44,11 @@ test("1.44.0: ler_arquivo: the AI of the app reads the photo or the PDF of the c
   await bad(lerArquivo({}, arq(), null), /não está disponível/);
   await bad(lerArquivo({}, arq(), async () => { throw new Error("a IA está desligada no MemorIA."); }), /não conseguiu ler o arquivo: a IA está desligada.*sem inventar/);
   assert.throws(() => run(house(), "ler_arquivo"), (err) => err instanceof ToolError && /Falta o arquivo/.test(err.message));
+  // 1.92.0: all the photos of the message go to the AI together
+  const txt = await lerArquivo({}, arq(), ler, [arq(), arq("image/heic"), arq("application/pdf", "JVBERi0=")]);
+  assert.deepEqual(got.images, [{ data: "/9j/AAAA", mime: "image/jpeg" }, { data: "JVBERi0=", mime: "application/pdf" }]);
+  assert.match(txt, /^O texto dos 2 arquivos \(lido pela IA do MemorIA, IA de teste\):/);
+  await bad(lerArquivo({}, null, ler, [arq("image/heic")]), /lê foto/);
 });
 
 test("the list follows the contract: 22 tools, reads first, JSON Schema, grava and apaga", () => {

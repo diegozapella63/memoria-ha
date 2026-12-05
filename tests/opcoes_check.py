@@ -103,8 +103,9 @@ with sync_playwright() as p:
         check("Treino" in in_agora(a), f"{tag}: Beto's Treino in Ana's Agora ({in_agora(a)})")
         tab(a, pg, "Blocos")
         check(a.locator(".who-filter").count() == 0, f"{tag}: Blocos without De quem")
+        # 1.81.0: the sticker has the name and whose (no count of sheets): without the Controle por pessoa, no whose
         smalls = texts(a.locator(".shelf .cover:not(.add) .sticker small"))
-        check(len(smalls) == 4 and not any("de " in s for s in smalls), f"{tag}: every block, without whose ({smalls})")
+        check(len(texts(a.locator(".shelf .cover:not(.add) .sticker b"))) == 4 and not any("de " in s for s in smalls), f"{tag}: every block, without whose ({smalls})")
         pg.screenshot(path=str(SHOTS / f"opcoes-{scheme}-{w}-blocos-desligado.png"))
         tab(a, pg, "Buscar")
         check(a.locator(".who-filter").count() == 0 and a.locator(".search-opts .pick").count() == 1, f"{tag}: Buscar without De quem, with Incluir arquivados")

@@ -523,8 +523,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       if (el.dataset.fit === key) continue;
       el.style.fontSize = "";
       let size = parseFloat(getComputedStyle(el).fontSize) || 34;
-      // 1.73.1: até 16 px; com o Voltar ao lado do nome (1.70.0), em 320 px uma palavra comprida não cabia com 20 px
-      while (el.scrollWidth > el.clientWidth + 1 && size > 16) {
+      // 1.73.1: até 16 px; com o Voltar ao lado do nome (1.70.0), em 320 px uma palavra comprida não cabia com 20 px.
+      // 1.91.1: até 12 px; com o ícone do bloco entre o Voltar e o nome (1.81.0), sobra menos lugar
+      while (el.scrollWidth > el.clientWidth + 1 && size > 12) {
         size -= 2;
         el.style.fontSize = `${size}px`;
       }
@@ -4314,7 +4315,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                saiu o botão dos ajustes (o ícone sliders-horizontal). 1.74.2 (o dono: "pode tirar essa info abre sozinho… essa
                linha pode morrer"; "o botão de tela cheia do memoria só deve aparecer na aba agora"): sem a linha do Abre
                sozinho e sem a Tela cheia; o Ajustes do bloco abre pelo lápis de Blocos e, num arquivado, pelo Arquivado em -->
-          <div class="head-row dh-brand"><p class="eyebrow"><span class="brand">${appIcon()}Memor<span>IA</span></span>${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div></div>
+          <div class="head-row dh-brand"><p class="eyebrow">${this._marca("brand")}${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div></div>
           <div class="dh-row dh-title-row">
             <button class="icon-btn" @click=${() => this._back()} aria-label="Voltar">${icon("chevron-left")}</button>
             ${/* 1.81.0 (o dono: "Olha o ícone do alimentação dessa, fica sumindo em alguns lugares"): o ícone do bloco, na cor

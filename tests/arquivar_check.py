@@ -108,7 +108,8 @@ with sync_playwright() as p:
         check(a.locator('.detail-head [aria-label="Ajustes do bloco"]').count() == 0, f"{tag}: 1.70.0: sem o botão dos ajustes ao lado do nome")
         card.locator(".arch-txt").click()
         pg.wait_for_timeout(500)
-        check(a.locator(".sheet h3").inner_text().strip() == "Ajustes do bloco" and a.locator(".sheet .arch-toggle").inner_text().strip() == "Desarquivar bloco", f"{tag}: 1.70.0: o texto do arquivado abre o Ajustes do bloco")
+        # 1.80.0: Arquivar is a switch in the Opções of the sheet, on for an archived block
+        check(a.locator(".sheet h3").inner_text().strip() == "Ajustes do bloco" and a.locator('.sheet .block-opts input[aria-label="Arquivar"]').is_checked(), f"{tag}: 1.70.0: o texto do arquivado abre o Ajustes do bloco")
         pg.go_back()
         pg.wait_for_timeout(400)
         check(a.evaluate("(el) => el._sheet") is None and view(a) == "block", f"{tag}: 1.70.0: o Voltar fecha, o bloco fica")
@@ -121,8 +122,8 @@ with sync_playwright() as p:
         # ---- Arquivar bloco in its sheet (with the rest of the sheet); the phone's Back closes the sheet
         a.evaluate("(el) => el._openBlockSheet(el._block(el._view().id))")  # 1.74.2: sem a linha do Abre sozinho, o Ajustes do bloco (o lápis de Blocos)
         pg.wait_for_timeout(500)
-        row = a.locator(".sheet .arch-toggle")
-        check(row.count() == 1 and row.inner_text().strip() == "Arquivar bloco", f"{tag}: Arquivar bloco in the block's sheet")
+        row = a.locator('.sheet .block-opts input[aria-label="Arquivar"]')
+        check(row.count() == 1 and not row.is_checked() and "Nada é apagado" in a.locator(".sheet .block-opts").inner_text(), f"{tag}: Arquivar in the Opções of the block's sheet (1.80.0), with what it does")
         pg.go_back()
         pg.wait_for_timeout(400)
         check(a.evaluate("(el) => el._sheet") is None and view(a) == "block", f"{tag}: Back closes the sheet, the block stays")
@@ -134,7 +135,8 @@ with sync_playwright() as p:
         if w == 320:
             check(a.evaluate(OVER) == [], f"{tag}: nothing out of the screen in the sheet {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"arquivar-{scheme}-{w}-folha.png"))
-        a.locator(".sheet .arch-toggle").click()
+        a.locator('.sheet .block-opts input[aria-label="Arquivar"]').check()
+        a.locator(".sheet .sheet-actions .btn.primary").click()
         pg.wait_for_timeout(700)
         check(view(a) == "shelf" and a.evaluate("(el) => el._sheet") is None, f"{tag}: back to Blocos ({view(a)})")
         toast = a.locator(".toast")
