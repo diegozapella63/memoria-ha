@@ -94,6 +94,8 @@ try:
             pg.wait_for_timeout(300)
             check(pg.url == url0 and a.evaluate("(el) => el._view().name") == "relatorio", f"{tag}: a screen of the app, the same page ({pg.url})")
             check(a.locator(".brand-head .uplink", has_text="Mais").count() == 1, f"{tag}: the top of every screen, with ‹ Mais")
+            # 1.86.2 (o dono: "os relatórios também não mostram o titulo"): o título da tela, com o ícone, como as outras
+            check(a.locator(".brand-head h1.page-title").inner_text().strip() == "Relatório" and a.locator(".brand-head h1.page-title .page-ic").count() == 1, f"{tag}: o título Relatório, com o ícone")
             corpo = "(el) => el.renderRoot.querySelector('rel-corpo')"
             tema = a.evaluate(f"(el) => {{ const r = ({corpo})(el).shadowRoot; return [getComputedStyle(r.querySelector('.cab')).backgroundColor, getComputedStyle(r.querySelector('main')).getPropertyValue('--a').trim()]; }}")
             lum = sum(int(x) for x in __import__("re").findall(r"\d+", tema[0])[:3])
@@ -180,6 +182,8 @@ try:
         pg.locator("rel-corpo .cab").wait_for()
         cur = a.locator('.side .side-link[aria-current="page"]').inner_text().strip()
         check(a.locator(".side").is_visible() and cur == "Relatório", f"computer: the side bar stays, with Relatório marked ({cur!r})")
+        # 1.86.2 (o dono: "pq o gráfico mostra o mais, se ele não veio da sessão mais?"): pela barra lateral, sem o ‹ Mais
+        check(a.locator(".brand-head .uplink").count() == 0 and a.locator(".brand-head h1.page-title").inner_text().strip() == "Relatório", "computer: o título, sem o ‹ Mais")
         pg.screenshot(path=str(SHOTS / "relatorio-computador.png"))
         pg.go_back()
         pg.wait_for_timeout(800)

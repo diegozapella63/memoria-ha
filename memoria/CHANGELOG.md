@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.86.2
+
+- **Relatório**: a tela mostra o título, com o ícone, como as outras. No computador, aberta pela barra lateral, fica sem o ‹ Mais.
+
 ## 1.86.1
 
 - **Buscar** e **Blocos**: os botões dos Filtros (De quem e as categorias) ocupam a largura toda, como os do Agrupar por, sem vão no fim da linha.

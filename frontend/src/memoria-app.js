@@ -112,7 +112,7 @@ const local = {
 };
 
 /** The icon of each screen (the family: every title with its icon). */
-const PAGE_IC = { Agora: "clock-3", Blocos: "library", Buscar: "search", Mais: "ellipsis", Categorias: "tag", "Configurações": "sliders-horizontal", Sobre: "info" };
+const PAGE_IC = { Agora: "clock-3", Blocos: "library", Buscar: "search", Mais: "ellipsis", Categorias: "tag", "Configurações": "sliders-horizontal", Sobre: "info", "Relatório": "clipboard-list" };
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>
   /^Novo|^Nova/.test(title) ? "plus" : /^Folha/.test(title) ? "notebook-text" : /^Alterar/.test(title) ? "pencil" : /^Ajustes/.test(title) ? "sliders-horizontal" :
@@ -1411,7 +1411,6 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   /** A tela do relatório (como a do InventarIA): o alto de toda tela com o ‹ Mais, as escolhas e o Baixar PDF, e o relatório. */
   _renderReport() {
-    const name = this._userName();
     const esc = this._repEscolhas;
     const pdf = this.api.reportUrl ? this.api.reportUrl(this._repQuery(false)).replace(/\/relatorio\?/, "/relatorio.pdf?") : "#";
     const opt = (b) => html`<option value=${b.id} ?selected=${esc.bloco === b.id}>${b.nome}</option>`;
@@ -1431,11 +1430,10 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           </select>`
       : nothing;
     const n = esc ? (esc.categorias.length ? 3 : 2) : 1;
+    // 1.86.2 (o dono: "os relatórios também não mostram o titulo, devem mostrar igual as outras abas"; "pq o gráfico mostra
+    // o mais, se ele não veio da sessão mais?"): o alto de toda tela, com o título; o ‹ Mais só sem a barra lateral
     return html`<section class="page relatorio-tela">
-      <header class="brand-head">
-        <div class="head-row"><p class="eyebrow">${this._marca("brand")}${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div></div>
-        <button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>
-      </header>
+      ${this._renderHead("Relatório", null, !this._sideOn())}
       <div class="rep-tools" style=${`--n:${n}`}>
         ${sels}
         <a class="btn primary" href=${pdf} download=${(esc && esc.pdf) || "anotacoes.pdf"} aria-disabled=${this._repEsperando ? "true" : "false"} @click=${(e) => this._baixarPdf(e)}>${icon("download")}Baixar PDF</a>
