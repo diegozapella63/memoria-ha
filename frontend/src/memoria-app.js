@@ -2441,8 +2441,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <textarea class="grow" rows="1" maxlength="120" .value=${f.name} placeholder="Ex.: Receita do bolo" aria-label="Nome do link" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => e.key === "Enter" && (e.preventDefault(), this._addLink())}></textarea>
       </label>
       <div class="sheet-actions">
-        <button class="btn outline" @click=${() => this._sheetBack()}>Cancelar</button>
-        <button class="btn primary" ?disabled=${!(f.url || "").trim()} @click=${() => this._addLink()}>Adicionar</button>
+        <button class="btn primary" ?disabled=${!(f.url || "").trim()} @click=${() => this._addLink()}>${icon("plus")}Adicionar</button>
       </div>
     `;
   }
