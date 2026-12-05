@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.85.1
+
+- Nas Configurações, o **Abrir tudo** e o **Fechar tudo** ficam à vista também numa aba com um cartão só: eles valem para os cartões de todas as abas.
+
 ## 1.85.0
 
 - Em Blocos, o Agrupar por e o Ver como viraram duas linhas, como o Filtros: cada uma fecha sozinha e, fechada, mostra o escolhido ao lado.
