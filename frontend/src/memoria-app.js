@@ -5462,7 +5462,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         : nothing}
       <div class="sheet-actions">
         ${f.id ? html`<button class="btn danger" @click=${() => this._confirmDeleteBlock()} aria-label="Apagar bloco">${icon("trash")}</button>` : nothing}
-        <button class="btn primary" @click=${() => this._saveBlockSheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Criar bloco"}</button>
+        <button class="btn primary" @click=${() => this._saveBlockSheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Adicionar"}</button>
       </div>
     `;
   }
@@ -5575,7 +5575,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       </div>
       <div class="sheet-actions">
         ${f.id ? html`<button class="btn danger" @click=${() => this._confirmDeleteCategory()} aria-label="Apagar categoria">${icon("trash")}</button>` : nothing}
-        <button class="btn primary" ?disabled=${f.busy} @click=${() => this._saveCategorySheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Criar categoria"}</button>
+        <button class="btn primary" ?disabled=${f.busy} @click=${() => this._saveCategorySheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Adicionar"}</button>
       </div>
     `;
   }
@@ -5661,7 +5661,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <div class="sheet-actions ${ai.ready ? "tri" : ""}">
           <button class="btn outline" @click=${() => this._pasteClipboard()}>${icon("clipboard-paste")}Colar</button>
           ${ai.ready ? html`<button class="btn outline" ?disabled=${!(f.text || "").trim()} @click=${() => this._readText(false)}>${icon("notebook-text")}Como está</button>` : nothing}
-          <button class="btn primary" ?disabled=${!(f.text || "").trim()} @click=${() => this._readText(true)}>${ai.ready ? html`${icon("sparkles")}Organizar` : html`${icon("plus")}Criar folha`}</button>
+          <button class="btn primary" ?disabled=${!(f.text || "").trim()} @click=${() => this._readText(true)}>${ai.ready ? html`${icon("sparkles")}Organizar` : html`${icon("plus")}Adicionar`}</button>
         </div>
         ${ai.ready || ai.off ? nothing : html`<p class="sheet-note">Sem IA configurada: a mensagem vira uma folha do jeito que está.</p>`}
       `;
@@ -5676,7 +5676,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <textarea class="review-text" .value=${f.result || ""} aria-label="Texto da folha" placeholder="Escreva a folha…" @input=${(e) => this._setForm({ result: e.target.value })}></textarea>
         ${targets}
         <div class="sheet-actions">
-          <button class="btn primary" ?disabled=${!(f.result || "").trim() || f.busy} @click=${() => this._createFromText(f.result)}>${icon("plus")}Criar folha${target ? ` em ${clip(target.name, 18)}` : ""}</button>
+          <button class="btn primary" ?disabled=${!(f.result || "").trim() || f.busy} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar${target ? ` em ${clip(target.name, 18)}` : ""}</button>
         </div>
       `;
     }
@@ -5712,7 +5712,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           : nothing}
         ${targets}
         <div class="sheet-actions">
-          <button class="btn primary" ?disabled=${!(f.result || "").trim()} @click=${() => this._createFromText(f.result)}>${icon("plus")}Criar folha${target ? ` em ${clip(target.name, 18)}` : ""}</button>
+          <button class="btn primary" ?disabled=${!(f.result || "").trim()} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar${target ? ` em ${clip(target.name, 18)}` : ""}</button>
         </div>
       `;
     }

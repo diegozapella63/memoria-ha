@@ -64,7 +64,7 @@ with sync_playwright() as p:
         a.evaluate("(el) => el._openBlockSheet()")
         pg.wait_for_timeout(400)
         miss = a.evaluate(NO_ICON)
-        check(a.locator(".sheet-head h3 svg.sh-ic").count() == 1 and not miss, f"{tag}: Novo bloco: the title, the fields and Criar bloco with icons {miss[:4]}")
+        check(a.locator(".sheet-head h3 svg.sh-ic").count() == 1 and not miss, f"{tag}: Novo bloco: the title, the fields and Adicionar with icons {miss[:4]}")
         a.evaluate("(el) => el._closeSheet()")
         pg.wait_for_timeout(300)
         a.evaluate("(el) => el._openNew()")

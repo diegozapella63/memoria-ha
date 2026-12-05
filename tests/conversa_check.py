@@ -232,7 +232,7 @@ with sync_playwright() as p:
         check("Lembrar de comprar pão" in sheet.locator(".heard").inner_text(), f"{tag}: what was heard")
         check("Lembrar de comprar pão" in sheet.locator("textarea.review-text").input_value(), f"{tag}: the sheet to review")
         pg.screenshot(path=str(SHOTS / f"falar-revisar-{scheme}-{w}.png"))
-        sheet.locator(".btn.primary", has_text="Criar folha").click()
+        sheet.locator(".btn.primary", has_text="Adicionar").click()
         pg.wait_for_timeout(600)
         check(a.evaluate("(el) => el._data.pages.some((p) => p.text.startsWith('Lembrar de comprar pão'))"), f"{tag}: the sheet is created")
         # Falar in Nova too

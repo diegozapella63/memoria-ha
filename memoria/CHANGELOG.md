@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.89.1
+
+- O botão verde das janelas diz **Adicionar** quando cria (o bloco, a categoria e a folha do Colar mensagem e do Falar)
+  e **Salvar** quando muda um que já existe.
+
 ## 1.89.0
 
 - As anotações de um item no **InventarIA** vão com o papel do bloco (pautado, quadriculado, pontilhado ou liso) e com a Letra de mão, para a folha de lá ficar igual à daqui.

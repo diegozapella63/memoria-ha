@@ -6949,7 +6949,7 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
           </div>`:g}
       <div class="sheet-actions">
         ${t.id?d`<button class="btn danger" @click=${()=>this._confirmDeleteBlock()} aria-label="Apagar bloco">${m("trash")}</button>`:g}
-        <button class="btn primary" @click=${()=>this._saveBlockSheet()}>${m(t.id?"check":"plus")}${t.id?"Salvar":"Criar bloco"}</button>
+        <button class="btn primary" @click=${()=>this._saveBlockSheet()}>${m(t.id?"check":"plus")}${t.id?"Salvar":"Adicionar"}</button>
       </div>
     `}_renderInvFields(t){let e=this._roomsOn(),a=e||this._equipsOn()?this._invRooms():[],i=this._equipsOn()?this._invItems():[];if(!(e&&a.length)&&!i.length)return g;let s=t.equips||[],r=Do({rooms:a,items:i,sel:t.rooms||[],eqs:s,where:t.where||""}),n=e?r.rooms:[],l=r.items,c=(t.rooms||[]).filter(f=>f!==r.bensId),h=(f,v,w)=>d`<button class=${r.now===f?"on":""} aria-pressed=${r.now===f?"true":"false"} @click=${()=>r.now!==f&&this._setForm(No(f,{bensId:r.bensId,items:i,eqs:s}))}>${m(v)}<span>${w}</span></button>`,p=r.bensId?d`<div class="field where-field" data-chave="Onde">
           <span class="flabel">${m("map-pin","lbl-ic")}Onde</span>
@@ -6986,7 +6986,7 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
       </div>
       <div class="sheet-actions">
         ${t.id?d`<button class="btn danger" @click=${()=>this._confirmDeleteCategory()} aria-label="Apagar categoria">${m("trash")}</button>`:g}
-        <button class="btn primary" ?disabled=${t.busy} @click=${()=>this._saveCategorySheet()}>${m(t.id?"check":"plus")}${t.id?"Salvar":"Criar categoria"}</button>
+        <button class="btn primary" ?disabled=${t.busy} @click=${()=>this._saveCategorySheet()}>${m(t.id?"check":"plus")}${t.id?"Salvar":"Adicionar"}</button>
       </div>
     `}_renderPageMenu(){let t=this._page(this._form.page);if(!t)return this._sheetHead("Folha");let e=this._pagesOf(t.block),a=e.indexOf(t),i=this._block(t.block),s=i&&i.archived?[...this._blocks(),i]:this._blocks(),r=this._form,n=r.times||[],l=c=>[...new Set(c.map(mt).filter(Boolean))].sort();return d`
       ${this._sheetHead(`Folha ${a+1} de ${e.length}`)}
@@ -7031,7 +7031,7 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
         <div class="sheet-actions ${e.ready?"tri":""}">
           <button class="btn outline" @click=${()=>this._pasteClipboard()}>${m("clipboard-paste")}Colar</button>
           ${e.ready?d`<button class="btn outline" ?disabled=${!(t.text||"").trim()} @click=${()=>this._readText(!1)}>${m("notebook-text")}Como está</button>`:g}
-          <button class="btn primary" ?disabled=${!(t.text||"").trim()} @click=${()=>this._readText(!0)}>${e.ready?d`${m("sparkles")}Organizar`:d`${m("plus")}Criar folha`}</button>
+          <button class="btn primary" ?disabled=${!(t.text||"").trim()} @click=${()=>this._readText(!0)}>${e.ready?d`${m("sparkles")}Organizar`:d`${m("plus")}Adicionar`}</button>
         </div>
         ${e.ready||e.off?g:d`<p class="sheet-note">Sem IA configurada: a mensagem vira uma folha do jeito que está.</p>`}
       `;if(t.step==="voice")return this._renderVoiceStep(this._sheetHead("Falar",()=>(this._stopVoice(),s())));if(t.step==="escrever")return d`
@@ -7039,7 +7039,7 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
         <textarea class="review-text" .value=${t.result||""} aria-label="Texto da folha" placeholder="Escreva a folha…" @input=${c=>this._setForm({result:c.target.value})}></textarea>
         ${l}
         <div class="sheet-actions">
-          <button class="btn primary" ?disabled=${!(t.result||"").trim()||t.busy} @click=${()=>this._createFromText(t.result)}>${m("plus")}Criar folha${i?` em ${j(i.name,18)}`:""}</button>
+          <button class="btn primary" ?disabled=${!(t.result||"").trim()||t.busy} @click=${()=>this._createFromText(t.result)}>${m("plus")}Adicionar${i?` em ${j(i.name,18)}`:""}</button>
         </div>
       `;if(t.step==="loading")return d`
         ${this._sheetHead("Lendo\u2026")}
@@ -7061,7 +7061,7 @@ ${r.indent}${ae} `;this._inkSet(e,a.slice(0,i)+l+a.slice(i),i+l.length)}_inkDone
             </div>`:g}
         ${l}
         <div class="sheet-actions">
-          <button class="btn primary" ?disabled=${!(t.result||"").trim()} @click=${()=>this._createFromText(t.result)}>${m("plus")}Criar folha${i?` em ${j(i.name,18)}`:""}</button>
+          <button class="btn primary" ?disabled=${!(t.result||"").trim()} @click=${()=>this._createFromText(t.result)}>${m("plus")}Adicionar${i?` em ${j(i.name,18)}`:""}</button>
         </div>
       `}return d`
       ${this._sheetHead("Nova folha")}
