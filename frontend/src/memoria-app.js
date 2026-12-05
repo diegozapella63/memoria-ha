@@ -4730,11 +4730,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   _moreRows() {
     const words = this._configTabs().map((t) => t[3]);
     const cfg = `${words.slice(0, -1).join(", ")} e ${words[words.length - 1]}.`;
-    const cats = this._cats();
     const side = this._sideOn();
     return [
       // without Usar categorias, no Categorias
-      ...(this._catsOn() ? [["/categorias", "tag", "Categorias", cats.length ? `${clip(cats.map((c) => c.name).join(", "), 44)}.` : "Para agrupar os blocos."]] : []),
+      // 1.83.1 (o dono: "Categorias não está explicando o que é, igual os outros"): a linha diz o que é a tela, não os nomes
+      ...(this._catsOn() ? [["/categorias", "tag", "Categorias", "Para agrupar os blocos, cada uma com a sua cor."]] : []),
       ["/relatorio", "clipboard-list", "Relatório de anotações", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
       ["/config", "sliders-horizontal", "Configurações", cfg[0].toUpperCase() + cfg.slice(1)],
       ["/sobre", "info", "Sobre", "CorrerIA Code, os apps e o GitHub."],
