@@ -106,7 +106,7 @@ No alto de **Blocos**, o **Filtros** (De quem e a categoria) fecha e abre num to
 
 Com categorias, a tela **Blocos** mostra etiquetas no alto: **Todos**, cada categoria e **Sem categoria** (quando algum bloco não tem), todas do mesmo tamanho, alinhadas com as de **De quem** (com muitas, a fileira rola para o lado). A escolha fica guardada no aparelho (vale também para os **Arquivados**), e um bloco novo criado com uma categoria escolhida já entra nela. O **Seu dia** continua mostrando todos os horários.
 
-No fim de **Blocos**, o cartão **Seu dia** lista os horários de hoje, com o de agora marcado. Toque num deles para abrir o bloco (ou o trecho). Ele fecha pelo título e tem o tamanho dos grupos de Blocos.
+No fim de **Blocos**, o cartão **Seu dia** lista os horários de hoje, com o de agora marcado. Toque num deles para abrir o bloco (ou o trecho). Os que já passaram hoje ficam apagados, com o ✓ verde. Ele fecha pelo título e tem o tamanho dos grupos de Blocos.
 
 E uma folha pode ter horário próprio (um "trecho"): no **⋯** da folha, **Mostrar esta folha às…**. Às 10:00, por exemplo, a tela **Agora** abre direto na pauta da reunião.
 

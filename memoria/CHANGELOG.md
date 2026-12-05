@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.82.0
+
+- No **Seu dia**, os horários que já passaram hoje ficam apagados, com o ✓ verde, como o que já foi feito na CronologIA.
+- A janela de uma folha (os três pontinhos) não tem mais a linha de quando ela foi escrita e editada.
+
 ## 1.81.0
 
 - Nas capas de Blocos, embaixo, quantas folhas o bloco tem (no lugar de Sem horário ou dos trechos). Na etiqueta, o nome e de quem é.

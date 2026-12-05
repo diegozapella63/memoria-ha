@@ -3994,10 +3994,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                   if (!eb) return nothing;
                   const pg = e.page ? this._page(e.page) : null;
                   const why = e.kind === "period" ? `${periodOf(e.period).label}` : e.kind === "page" ? `Trecho: ${clip(firstLine(linksToText(pg && pg.text)) || "folha", 34)}` : "Horário fixo";
-                  return html`<button class="day-row ${cur && cur.min === g.min ? "on" : ""}" style=${this._cv(eb)} @click=${() => this._openPage(eb.id, e.page || null)}>
+                  // 1.82.0 (o dono, com o print do Seu dia: "as folhas que já foram concluídas no dia deixa ofuscada com um ícone
+                  // verde igual o cronologia"): o horário que já passou hoje (antes do de agora) fica apagado, com o ✓ verde
+                  const passou = !!cur && g.min < cur.min;
+                  return html`<button class="day-row ${cur && cur.min === g.min ? "on" : ""} ${passou ? "passou" : ""}" style=${this._cv(eb)} @click=${() => this._openPage(eb.id, e.page || null)}>
                     <b>${fmtMin(e.min)}</b><span class="dot"></span>
                     <span class="grow"><span class="label">${eb.name}</span><span class="hint">${why}</span></span>
-                    ${cur && cur.min === g.min ? html`<span class="now-tag">agora</span>` : icon("chevron-right")}
+                    ${cur && cur.min === g.min ? html`<span class="now-tag">agora</span>` : passou ? html`<span class="feito" aria-label="Já passou">${icon("check")}</span>` : icon("chevron-right")}
                   </button>`;
                 }),
               )}</div>`}
@@ -5420,7 +5423,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           <button class="menu-row" @click=${() => this._copyPage(page.id)}>${icon("copy")}Copiar texto</button>
         </div>
       </div>
-      <p class="sheet-note">Escrita ${writtenAt(page.created)} · editada ${writtenAt(page.updated)}</p>
+      ${/* 1.82.0 (o dono, com o print da janela da folha: "Escrita 8 nov editada Xxx pode tirar fora"): sem a linha de quando
+         foi escrita e editada (a data de escrita já está no alto da folha) */ ""}
       <div class="sheet-actions">
         <button class="btn danger" @click=${() => this._confirmDeletePage(page.id)} aria-label="Apagar folha" title="Apagar folha">${icon("trash")}</button>
         <button class="btn primary" @click=${() => this._savePageMenu()}>${icon("check")}Salvar</button>

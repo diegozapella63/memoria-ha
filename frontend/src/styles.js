@@ -4905,6 +4905,35 @@ export const notebookStyles = css`
   .shelf-grp.seu-dia > .dia-linhas > .day-row:first-child {
     border-top: 0;
   }
+  /* 1.82.0: o horário que já passou hoje, apagado, com o ✓ verde (o verde do feito da CronologIA) */
+  .day-row.passou > b,
+  .day-row.passou > .dot,
+  .day-row.passou .grow {
+    opacity: 0.5;
+  }
+  .day-row.passou .label {
+    text-decoration: line-through;
+    text-decoration-color: var(--rv-faint);
+  }
+  .day-row .feito {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #1f9d63;
+    color: #fff;
+  }
+  :host([dark]) .day-row .feito {
+    background: #4fd18f;
+    color: #10251a;
+  }
+  .day-row .feito .i {
+    width: 15px;
+    height: 15px;
+    stroke-width: 3;
+  }
   .day-row > b {
     font-family: var(--rv-display);
     font-size: 19px;
