@@ -30,7 +30,7 @@ test("1.72.0: dentro de toda busca, só «Procurar»; o nome diz o quê", () => 
     for (const m of s.matchAll(TAG('<input\\b(?=(?:=>|[^>])*type="search")'))) {
       n++;
       assert.match(m[0], /placeholder="Procurar"/, `${f}: ${m[0].slice(0, 140)}`);
-      assert.match(m[0], /aria-label=("Procurar[^"]+"|\$\{)/, `${f}: o nome diz o quê`);
+      assert.match(m[0], /aria-label=("Procurar[^"]+"|"?\$\{)/, `${f}: o nome diz o quê`);
     }
     assert.doesNotMatch(s, /placeholder=[^\s>]*(Buscar|Filtrar)/, f);
   }

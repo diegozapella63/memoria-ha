@@ -101,6 +101,16 @@ with sync_playwright() as p:
         check(len(rows) == 48 and rows[0] == "00:00" and rows[-1] == "23:30" and all(re.fullmatch(r"\d\d:\d\d", r) for r in rows), f"{tag}: every half hour, 24 h ({rows[:3]}…{rows[-2:]})")
         on = pg.locator(".ss-wrap.in .ss-opt.on")
         check(on.count() == 1 and on.inner_text().strip() == "18:00", f"{tag}: the current one marked")
+        # 1.93.0 (o dono: "criar opção de pesquisar no componente… esse componente deve ter esse padrão de pesquisar em todos
+        # os apps"): the long list has the Procurar; the keyboard opens only with the tap on it
+        busca = pg.locator(".ss-wrap.in .ss-busca input")
+        check(busca.count() == 1 and busca.get_attribute("aria-label") == "Procurar em Começo da Noite" and not busca.evaluate("(b) => document.activeElement === b"), f"{tag}: the Procurar, the keyboard closed")
+        busca.tap()
+        busca.fill("19")
+        vis = [x.strip() for x in pg.locator(".ss-wrap.in .ss-opt:not([hidden])").all_inner_texts()]
+        check(vis == ["19:00", "19:30"], f"{tag}: the Procurar filters ({vis})")
+        tap(pg, pg.locator(".ss-wrap.in .ss-limpa"))
+        check(pg.locator(".ss-wrap.in .ss-opt:not([hidden])").count() == 48, f"{tag}: the X brings the list back")
         pg.screenshot(path=str(SHOTS / f"horarios-{scheme}-{w}-periodos-janela.png"))
         tap(pg, pg.locator(".ss-wrap.in .ss-opt", has_text="19:30"))
         pg.wait_for_timeout(500)
