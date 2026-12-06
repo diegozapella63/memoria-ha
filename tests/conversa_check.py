@@ -205,6 +205,26 @@ with sync_playwright() as p:
         arq = [t.strip() for t in sheet.locator(".chat-msg.me .chat-arq").all_inner_texts()]
         check(arq == ["ata.pdf"] and sheet.locator(".chat-file").count() == 0, f"{tag}: the PDF goes with the message, its name in it ({arq})")
         check("o arquivo" in sheet.locator(".chat-msg.ia .chat-bubble").last.inner_text(), f"{tag}: and the AI answers about it")
+        # Ctrl+V (o dono: "nas conversas não tem como o CTRL V anexar a foto que está no clipboard?"): a photo or a PDF in
+        # the clipboard goes like the clip; a text goes to the box
+        COLAR = """async (tipos) => {
+          const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8);
+          const jpg = await new Promise((r) => c.toBlob(r, 'image/jpeg'));
+          const dt = new DataTransfer();
+          for (const t of tipos) {
+            if (t === 'texto') dt.setData('text/plain', 'oi');
+            else dt.items.add(t === 'pdf' ? new File(['%PDF-1.4 x'], 'nota.pdf', {type: 'application/pdf'}) : new File([jpg], 'image.jpg', {type: 'image/jpeg'}));
+          }
+          const ev = new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true});
+          document.dispatchEvent(ev);
+          return ev.defaultPrevented; }"""
+        check(not pg.evaluate(COLAR, ["texto"]) and sheet.locator(".chat-file").count() == 0, f"{tag}: Ctrl+V with a text: it goes to the box")
+        check(pg.evaluate(COLAR, ["foto", "pdf"]), f"{tag}: Ctrl+V with a photo and a PDF: the app takes them")
+        pg.wait_for_timeout(700)
+        check(sheet.locator(".chat-file").count() == 2 and sheet.locator(".chat-file .chat-pdf").count() == 1 and sheet.locator(".chat-mais").count() == 1, f"{tag}: the photo and the PDF, with Adicionar mais")
+        for _ in range(2):
+            sheet.locator(".chat-file .icon-btn").first.click()
+            pg.wait_for_timeout(200)
         nova = sheet.locator(".chat-head .text-btn")
         check(nova.get_attribute("aria-label") == "Nova conversa" and nova.inner_text().strip() == ("" if w < 340 else "Nova conversa"), f"{tag}: Nova conversa, like the other apps (only the + at 320 px)")
         kids = a.evaluate("""(el) => { const h = el.renderRoot.querySelector('.chat-head'); const r = h.getBoundingClientRect();
