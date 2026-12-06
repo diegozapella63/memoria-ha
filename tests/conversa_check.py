@@ -220,7 +220,11 @@ with sync_playwright() as p:
           return ev.defaultPrevented; }"""
         check(not pg.evaluate(COLAR, ["texto"]) and sheet.locator(".chat-file").count() == 0, f"{tag}: Ctrl+V with a text: it goes to the box")
         check(pg.evaluate(COLAR, ["foto", "pdf"]), f"{tag}: Ctrl+V with a photo and a PDF: the app takes them")
-        pg.wait_for_timeout(700)
+        for _ in range(40):  # the photo becomes a JPG first (slower on GitHub)
+            if sheet.locator(".chat-file").count() == 2:
+                break
+            pg.wait_for_timeout(150)
+        pg.wait_for_timeout(200)
         check(sheet.locator(".chat-file").count() == 2 and sheet.locator(".chat-file .chat-pdf").count() == 1 and sheet.locator(".chat-mais").count() == 1, f"{tag}: the photo and the PDF, with Adicionar mais")
         for _ in range(2):
             sheet.locator(".chat-file .icon-btn").first.click()
