@@ -2,6 +2,7 @@ import { LitElement, html, nothing, repeat, live, unsafeSVG, unsafeCSS } from ".
 import "./teclas.js"; // 1.61.0: o Tab e as setas no computador (o mesmo arquivo em todos os apps)
 import "./abanova.js"; // a tela numa aba nova pelo botão do meio (o mesmo arquivo em todos os apps)
 import "./dobrartudo.js"; // Abrir tudo e Fechar tudo (o mesmo arquivo em todos os apps)
+import "./semcorte.js"; // 1.95.0: o texto dos botões nunca é cortado (o mesmo arquivo em todos os apps)
 import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 1.73.0: o relatório numa tela do app (o <rel-corpo>)
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
@@ -447,6 +448,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       this.requestUpdate();
       e.detail.espera = this.updateComplete;
     });
+    // 1.95.0 (o dono: "os textos nunca devem cortar nos botões, em todos os apps"): sem o ícone, a linha de baixo, a letra menor
+    if (window.semCorte) window.semCorte.observar(this.renderRoot, { botoes: ".seg > button, .btn, .pick, .chip" });
     window.abaNova.ligar(this.renderRoot); // 1.64.0: a tela numa aba nova pelo botão do meio do mouse
     // 1.74.0: no modo janela, a página em volta é o CorrerIA (não o painel do Home Assistant): só as ordens dele
     if (this.janela) {
