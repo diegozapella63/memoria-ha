@@ -181,11 +181,19 @@ with sync_playwright() as p:
         pg.go_back()
         pg.wait_for_timeout(400)
 
-        # ---- Nova: No bloco, the same size too
+        # ---- Nova: No bloco, the same size too; 1.95.1: Escrever dentro do campo retraível No bloco
         a.locator("nav .tab.fab").click()
         pg.wait_for_timeout(500)
         ws = a.locator(".sheet .block-pick .pick").evaluate_all(WIDTHS)
         check(len(ws) == 4 and max(ws) - min(ws) <= 1, f"{tag}: Nova › No bloco with the same width ({ws})")
+        nb = a.locator(".sheet .field.dobravel", has_text="No bloco")
+        check(nb.locator(".new-strip .main").count() == 1 and nb.locator(".new-strip .main").is_visible(), f"{tag}: 1.95.1: Escrever dentro do No bloco")
+        nb.locator(":scope > .flabel").click()
+        pg.wait_for_timeout(250)
+        check(nb.locator(".new-strip .main").is_hidden() and nb.locator(".block-pick").is_hidden() and bool(nb.locator(":scope > .flabel").get_attribute("data-val")), f"{tag}: 1.95.1: retrair No bloco esconde também o Escrever")
+        nb.locator(":scope > .flabel").click()
+        pg.wait_for_timeout(250)
+        check(nb.locator(".new-strip .main").is_visible(), f"{tag}: 1.95.1: abrir No bloco mostra o Escrever de novo")
         pg.go_back()
         pg.wait_for_timeout(300)
 

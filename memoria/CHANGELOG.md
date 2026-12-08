@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.95.1
+
+- Na **Nova folha**, o botão **Escrever** agora fica dentro da parte retraível **No bloco** e recolhe junto com a lista de blocos.
+
 ## 1.95.0
 
 - **O texto dos botões nunca é cortado**: com a letra do celular maior ou a tela estreita, os botões da fileira perdem o ícone; se o nome ainda não cabe, ele vai para a linha de baixo e, se preciso, a letra diminui um pouco.

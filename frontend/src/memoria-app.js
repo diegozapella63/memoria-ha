@@ -5646,15 +5646,21 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     };
     const error = f.error ? html`<div class="imp-error">${icon("circle-alert")}<span>${f.error}</span></div>` : nothing;
     const thumbs = f.images && f.images.length ? html`<div class="thumbs">${f.images.map((img) => (img.pdf ? html`<span class="thumb-pdf" title=${img.nome || "PDF"}>${icon("file-text")}</span>` : html`<img src=${img.url} alt="" />`))}</div>` : nothing;
-    const targets =
+    const writeBtn = html`<div class="new-strip">
+      <button class="main" @click=${() => this._write()}>${icon("pen-line")}<span>Escrever${target && blocks.length <= 1 ? ` em ${clip(target.name, 20)}` : ""}</span></button>
+    </div>`;
+    // 1.95.1 (o dono: "no memoria o botão ESCREVER do nova folha deve ficar dentro da parte retraivel 'no bloco'"): na
+    // escolha da Nova folha, o Escrever vai dentro do campo dobrável No bloco (com um bloco só, não há No bloco e ele fica só)
+    const targets = (extra = nothing) =>
       blocks.length > 1
         ? html`<div class="field">
             <span class="flabel">${icon("notebook", "lbl-ic")}No bloco</span>
             <div class="chip-row grid block-pick">
               ${blocks.map((b) => html`<button class="pick list ${f.target === b.id ? "on" : ""}" style=${this._cv(b)} @click=${() => this._setForm({ target: b.id })}><span class="dot"></span><span>${clip(b.name, 22)}</span></button>`)}
             </div>
+            ${extra}
           </div>`
-        : nothing;
+        : extra;
 
     if (f.step === "text") {
       return html`
@@ -5663,7 +5669,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           <span class="flabel">${icon("message-square-text", "lbl-ic")}Mensagem</span>
           <textarea rows="7" .value=${f.text} placeholder="Cole aqui a mensagem do WhatsApp, e-mail ou anotação…" @input=${(e) => this._setForm({ text: e.target.value, error: null })}></textarea>
         </label>
-        ${error} ${targets}
+        ${error} ${targets()}
         <div class="sheet-actions ${ai.ready ? "tri" : ""}">
           <button class="btn outline" @click=${() => this._pasteClipboard()}>${icon("clipboard-paste")}Colar</button>
           ${ai.ready ? html`<button class="btn outline" ?disabled=${!(f.text || "").trim()} @click=${() => this._readText(false)}>${icon("notebook-text")}Como está</button>` : nothing}
@@ -5680,7 +5686,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       return html`
         ${this._sheetHead("Escrever", toPick, "pen-line")}
         <textarea class="review-text" .value=${f.result || ""} aria-label="Texto da folha" placeholder="Escreva a folha…" @input=${(e) => this._setForm({ result: e.target.value })}></textarea>
-        ${targets}
+        ${targets()}
         <div class="sheet-actions">
           <button class="btn primary" ?disabled=${!(f.result || "").trim() || f.busy} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar${target ? ` em ${clip(target.name, 18)}` : ""}</button>
         </div>
@@ -5716,7 +5722,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
               <button class="pick" @click=${() => this._openCamera()}>${icon("scan-text")}<span>Digitalizar mais</span></button>
             </div>`
           : nothing}
-        ${targets}
+        ${targets()}
         <div class="sheet-actions">
           <button class="btn primary" ?disabled=${!(f.result || "").trim()} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar${target ? ` em ${clip(target.name, 18)}` : ""}</button>
         </div>
@@ -5725,10 +5731,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
     return html`
       ${this._sheetHead("Nova folha")}
-      ${targets}
-      <div class="new-strip">
-        <button class="main" @click=${() => this._write()}>${icon("pen-line")}<span>Escrever${target && blocks.length <= 1 ? ` em ${clip(target.name, 20)}` : ""}</span></button>
-      </div>
+      ${targets(writeBtn)}
       <div class="imp-options">
         ${ai.ready && this._voice && this._voice.ready
           ? html`<button class="imp-opt" @click=${() => (this._passoEntra(), this._setForm({ step: "voice", error: null, heard: "" }), this.updateComplete.then(() => this._startVoice()))}>

@@ -4825,6 +4825,9 @@ export const notebookStyles = css`
     gap: 8px;
     margin-bottom: 18px;
   }
+  .field > .new-strip {
+    margin-bottom: 0;
+  }
   .new-strip button {
     display: flex;
     align-items: center;
