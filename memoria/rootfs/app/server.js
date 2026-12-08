@@ -27,7 +27,7 @@ import { Backups, backupZip, toCSV, parseImport, listVersions, readVersion, file
 import { anotacoes, reportHtml, reportPdf, pdfName, emojisOf } from "./lib/report.js";
 import { Emojis } from "./lib/emojis.js";
 import { Correria, ROTA as TOOLS_ROUTE, lembrarTela, telaGuardada } from "./lib/correria.js";
-import { Integracao, ROUTE as NOW_ROUTE, NOTES_ROUTE, trechos, anotacoesDoItem, clockOf, panelOf } from "./lib/integracao.js";
+import { Integracao, ROUTE as NOW_ROUTE, NOTES_ROUTE, trechos, blocosDaCasa, anotacoesDoItem, clockOf, panelOf } from "./lib/integracao.js";
 import { Inventario } from "./lib/inventario.js";
 import { listTools, callTool, lerArquivo, ToolError, UnknownTool } from "./lib/ferramentas.js";
 import { sameName } from "./lib/schedule.js";
@@ -592,7 +592,9 @@ async function handleNow(req, res) {
     // not a person of the house: every block, like the Agora of a shared tablet (no Home Assistant now: the name as it came)
     who = p ? p.name : house && house.length ? "" : /^person\./.test(pessoa) ? "" : pessoa;
   }
-  sendJson(res, 200, { versao: VERSION, pessoa: who, trechos: trechos(store.data, { person: who, now: clockOf(q.get("hora"), q.get("dia")), next: q.has("proximos") ? q.get("proximos") : 2 }) });
+  const out = { versao: VERSION, pessoa: who, trechos: trechos(store.data, { person: who, now: clockOf(q.get("hora"), q.get("dia")), next: q.has("proximos") ? q.get("proximos") : 2 }) };
+  if (q.get("blocos") === "1") out.blocos = blocosDaCasa(store.data, { person: who });
+  sendJson(res, 200, out);
 }
 
 /**

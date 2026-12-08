@@ -6,7 +6,7 @@
 import os from "node:os";
 import path from "node:path";
 import { addressOf, keyIn, bearerIs, writePrivate } from "./correria.js";
-import { PERIODS, buildSchedule, ahead, occurrence, minutesOf, fmtMin } from "./schedule.js";
+import { PERIODS, buildSchedule, ahead, occurrence, minutesOf, fmtMin, opensFor } from "./schedule.js";
 import { linksToText } from "./links.js";
 import { firstLine, checkOf, CHECK_TODO, CHECK_DONE } from "./writing.js";
 import { hasFormat, stripFormat } from "./format.js";
@@ -122,6 +122,42 @@ export function trechos(data, { person = "", now = new Date(), next = 2 } = {}) 
     if (e.kind === "period") out.periodo = (PERIODS.find((p) => p.id === e.period) || {}).label || "";
     out.outros = g.entries.length - 1;
     return [out];
+  });
+}
+
+/**
+ * 1.96.0 (o dono: "se eu clicar ali no titulo das anotações da tela cheia deveria abrir para eu selecionar outros blocos"):
+ * todos os blocos não arquivados da pessoa/casa (até 60), cada um com sua última folha, para o seletor da Tela cheia do
+ * CronologIA (GET /api/integracao/agora?blocos=1).
+ */
+export const MAX_BLOCOS_OUT = 60;
+export function blocosDaCasa(data, { person = "" } = {}) {
+  const who = data && data.app && data.app.owners_off === true ? "" : person;
+  const pages = (data && data.pages) || [];
+  const list = ((data && data.blocks) || [])
+    .filter((b) => opensFor(b, who))
+    .slice()
+    .sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"))
+    .slice(0, MAX_BLOCOS_OUT);
+  return list.map((b) => {
+    const page = pages.filter((p) => p.block === b.id).sort(byCreated).pop() || null;
+    const raw = page ? page.text || "" : "";
+    const text = page ? linksToText(raw).trim() : "";
+    const out = {
+      bloco: b.name,
+      bloco_id: b.id,
+      cor: b.color || "lilas",
+      folha_id: page ? page.id : null,
+      titulo: firstLine(text).slice(0, 200),
+      texto: text.length > MAX_TEXT_OUT ? `${text.slice(0, MAX_TEXT_OUT - 1).trimEnd()}…` : text,
+      papel: PAPERS.has(b.paper) ? b.paper : "pautado",
+      letra: data && data.app && data.app.hand === false ? "normal" : "mao",
+    };
+    if (page && hasFormat(raw)) {
+      const fmt = cutMarked(linksToText(raw, { marks: true }).trim());
+      if (fmt && hasFormat(fmt)) out.texto_formatado = fmt;
+    }
+    return out;
   });
 }
 

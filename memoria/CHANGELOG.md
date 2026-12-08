@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.96.0
+
+- **Integração com o CronologIA (Tela cheia)**: `/api/integracao/agora?blocos=1` agora também envia os blocos não arquivados para o seletor de blocos da tela cheia.
+
 ## 1.95.2
 
 - **Seu dia**: horários que já passaram no dia continuam esmaecidos, riscados e com o ✓ verde mesmo quando não há nenhum horário ativo no momento.
