@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.95.2
+
+- **Seu dia**: horários que já passaram no dia continuam esmaecidos, riscados e com o ✓ verde mesmo quando não há nenhum horário ativo no momento.
+- **Janelas**: linha fina divisora separando os campos fixos (como **Nome**) dos campos dobráveis, seguindo o padrão do GerencIA.
+
 ## 1.95.1
 
 - Na **Nova folha**, o botão **Escrever** agora fica dentro da parte retraível **No bloco** e recolhe junto com a lista de blocos.

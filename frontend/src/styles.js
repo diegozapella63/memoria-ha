@@ -1901,6 +1901,15 @@ export const styles = css`
   .sheet .field.dobravel.shut > :not(.flabel) {
     display: none !important;
   }
+  /* 1.95.2 (padrão do GerencIA): linha fina separando campos fixos (como Nome) dos campos dobráveis */
+  .sheet .field:not(.dobravel):has(+ .field.dobravel) {
+    border-bottom: 1px solid var(--rv-line);
+    padding-bottom: 18px;
+  }
+  .sheet .field.dobravel + .field:not(.dobravel) {
+    border-top: 1px solid var(--rv-line);
+    padding-top: 18px;
+  }
   .sheet .field.dobravel > .flabel:focus-visible {
     outline: 2px solid var(--rv-accent);
     outline-offset: 2px;

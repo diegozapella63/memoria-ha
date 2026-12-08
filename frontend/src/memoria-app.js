@@ -4017,7 +4017,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const archived = all.filter((b) => b.archived && inCat(b)).sort((a, b) => b.archived - a.archived);
     const groups = timeline(this._schedule());
     const diaShut = (local.get(GRUPOS_KEY, []) || []).includes("seu-dia");
-    const { cur } = this._slot();
+    const { min, cur } = this._slot();
     const ags = this._shelfAgrupar();
     const como = this._shelfComo(ags);
     // 1.66.0 (o dono, com o print de Blocos: "opção de abrir tudo fechar tudo aqui também, nos mesmos padrões dos outros
@@ -4063,13 +4063,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                   if (!eb) return nothing;
                   const pg = e.page ? this._page(e.page) : null;
                   const why = e.kind === "period" ? `${periodOf(e.period).label}` : e.kind === "page" ? `Trecho: ${clip(firstLine(linksToText(pg && pg.text)) || "folha", 34)}` : "Horário fixo";
-                  // 1.82.0 (o dono, com o print do Seu dia: "as folhas que já foram concluídas no dia deixa ofuscada com um ícone
-                  // verde igual o cronologia"): o horário que já passou hoje (antes do de agora) fica apagado, com o ✓ verde
-                  const passou = !!cur && g.min < cur.min;
-                  return html`<button class="day-row ${cur && cur.min === g.min ? "on" : ""} ${passou ? "passou" : ""}" style=${this._cv(eb)} @click=${() => this._openPage(eb.id, e.page || null)}>
+                  // 1.82.0 / 1.95.2: o horário que já passou hoje (antes da hora atual, mesmo fora de um horário ativo) fica apagado, com o ✓ verde
+                  const isCur = !!cur && cur.min === g.min;
+                  const passou = !isCur && g.min < min;
+                  return html`<button class="day-row ${isCur ? "on" : ""} ${passou ? "passou" : ""}" style=${this._cv(eb)} @click=${() => this._openPage(eb.id, e.page || null)}>
                     <b>${fmtMin(e.min)}</b><span class="dot"></span>
                     <span class="grow"><span class="label">${eb.name}</span><span class="hint">${why}</span></span>
-                    ${cur && cur.min === g.min ? html`<span class="now-tag">agora</span>` : passou ? html`<span class="feito" aria-label="Já passou">${icon("check")}</span>` : icon("chevron-right")}
+                    ${isCur ? html`<span class="now-tag">agora</span>` : passou ? html`<span class="feito" aria-label="Já passou">${icon("check")}</span>` : icon("chevron-right")}
                   </button>`;
                 }),
               )}</div>`}
