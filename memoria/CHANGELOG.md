@@ -1,5 +1,8 @@
 # Mudanças
 
+## 1.97.11
+- Servidor mais resiliente: detecção de WebSocket morto via ping/pong, proteção contra resposta dupla e corpo inválido nos uploads, cache de gzip para estáticos, cabeçalhos de segurança em relatórios/downloads e CSP mais restrita.
+
 ## 1.97.10
 - Revisão de código (Bloco 1 — Frontend): limpeza de listeners (`tecladoComputador` teardown), botão «Voltar ao topo» escopado no Shadow DOM / abaixo de folhas abertas, `closedby` respeitando `cancel`/guarda de alterações não salvas, endurecimento XSS em `limparHtml`, limiar linear de contraste corrigido (`0.179`), correção de seletores de abas/cabeçalho e grade de 2 colunas no desktop.
 

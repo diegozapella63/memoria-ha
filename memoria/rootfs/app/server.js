@@ -414,8 +414,13 @@ const SEC_HEADERS = {
   "Permissions-Policy": "geolocation=(), payment=(), usb=(), camera=(self), microphone=(self)",
   "Cross-Origin-Resource-Policy": "same-origin",
 };
-const HTML_CSP = "connect-src 'self' blob: data:; frame-ancestors 'self'; object-src 'none'; base-uri 'none'";
+const HTML_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' blob: data: ws: wss:; frame-ancestors 'self'; object-src 'none'; base-uri 'none'";
+const REPORT_CSP = "frame-ancestors 'self'; object-src 'none'; base-uri 'none'";
 const acceptsGzip = (req) => /\bgzip\b/i.test(String((req && req.headers && req.headers["accept-encoding"]) || ""));
+const parseUrl = (u) => { try { return new URL(u || "/", "http://x"); } catch { return null; } };
+const etagMatch = (req, etag) => String((req && req.headers && req.headers["if-none-match"]) || "").split(",").some((t) => t.trim().replace(/^W\//, "") === etag.replace(/^W\//, ""));
+const gzipCache = new Map();
+process.on("unhandledRejection", (err) => log.warn(`Rejeição não tratada: ${err && err.message ? err.message : err}`));
 
 function sendJson(res, status, obj) {
   let body = Buffer.from(JSON.stringify(obj));
@@ -437,12 +442,13 @@ function handleChat(req, res) {
   const chunks = [];
   let size = 0;
   let aborted = false;
+  req.on("error", () => {});
   req.on("data", (c) => {
     size += c.length;
+    if (aborted) { if (size > 4 * MAX_UPLOAD) req.destroy(); return; }
     if (size > MAX_UPLOAD) {
       aborted = true;
       sendJson(res, 413, { error: "Arquivo grande demais" });
-      req.destroy();
       return;
     }
     chunks.push(c);
@@ -452,6 +458,7 @@ function handleChat(req, res) {
     let body;
     try {
       body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      if (!body || typeof body !== "object") throw new Error("inválido");
     } catch (e) {
       return sendJson(res, 400, { error: "JSON inválido" });
     }
@@ -482,12 +489,13 @@ function handleExtract(req, res) {
   const chunks = [];
   let size = 0;
   let aborted = false;
+  req.on("error", () => {});
   req.on("data", (c) => {
     size += c.length;
+    if (aborted) { if (size > 4 * MAX_UPLOAD) req.destroy(); return; }
     if (size > MAX_UPLOAD) {
       aborted = true;
       sendJson(res, 413, { error: "Arquivo grande demais" });
-      req.destroy();
       return;
     }
     chunks.push(c);
@@ -497,6 +505,7 @@ function handleExtract(req, res) {
     let body;
     try {
       body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      if (!body || typeof body !== "object") throw new Error("inválido");
     } catch (e) {
       return sendJson(res, 400, { error: "JSON inválido" });
     }
@@ -634,6 +643,7 @@ function download(res, body, type, name) {
     "Content-Length": body.length,
     "Content-Disposition": `attachment; filename="${name}"`,
     "Cache-Control": "no-store",
+    ...SEC_HEADERS,
   });
   res.end(body);
 }
@@ -651,12 +661,13 @@ function handleImport(req, res) {
   const chunks = [];
   let size = 0;
   let aborted = false;
+  req.on("error", () => {});
   req.on("data", (c) => {
     size += c.length;
+    if (aborted) { if (size > 4 * MAX_UPLOAD) req.destroy(); return; }
     if (size > MAX_UPLOAD) {
       aborted = true;
       sendJson(res, 413, { error: "Arquivo grande demais" });
-      req.destroy();
       return;
     }
     chunks.push(c);
@@ -689,12 +700,13 @@ function handleEmojis(req, res) {
   const chunks = [];
   let size = 0;
   let aborted = false;
+  req.on("error", () => {});
   req.on("data", (c) => {
     size += c.length;
+    if (aborted) { if (size > 12_000_000) req.destroy(); return; }
     if (size > 3_000_000) {
       aborted = true;
       sendJson(res, 413, { error: "Grande demais" });
-      req.destroy();
       return;
     }
     chunks.push(c);
@@ -721,7 +733,7 @@ function handleReport(url, res, pdf) {
   }
   const tema = url.searchParams.get("tema");
   const body = Buffer.from(reportHtml(rep, { tema: tema === "claro" || tema === "escuro" ? tema : null, cor, faltam: emojis.missing(need), parte: url.searchParams.get("parte") === "1" }), "utf8");
-  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Length": body.length, "X-Content-Type-Options": "nosniff" });
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Length": body.length, ...SEC_HEADERS, "Content-Security-Policy": REPORT_CSP });
   res.end(body);
 }
 
@@ -755,7 +767,8 @@ const server = http.createServer((req, res) => {
     return;
   }
   notarTela(req);
-  const url = new URL(req.url, "http://x");
+  const url = parseUrl(req.url);
+  if (!url) { res.writeHead(400).end("Bad Request"); return; }
   if (url.pathname === "/api/extract" && req.method === "POST") return handleExtract(req, res);
   if (url.pathname === "/api/chat" && req.method === "POST") return handleChat(req, res);
   if (url.pathname === "/api/import" && req.method === "POST") return handleImport(req, res);
@@ -784,37 +797,46 @@ const server = http.createServer((req, res) => {
       res.writeHead(404).end("Not found");
       return;
     }
-    const etag = `"${st.size.toString(16)}-${st.mtimeMs.toString(16)}"`;
+    const etag = `W/"${st.size.toString(16)}-${Math.trunc(st.mtimeMs).toString(16)}"`;
     const headers = {
       "Content-Type": file[1],
       "Cache-Control": file[2] ? "public, max-age=604800" : "no-cache",
       ETag: etag,
+      Vary: "Accept-Encoding",
       ...SEC_HEADERS,
       ...(file[1].startsWith("text/html") ? { "Content-Security-Policy": HTML_CSP } : {}),
     };
-    if (req.headers["if-none-match"] === etag) {
+    if (etagMatch(req, etag)) {
       res.writeHead(304, headers).end();
       return;
     }
     const zip = st.size >= 1024 && acceptsGzip(req) && /^(text\/|application\/javascript|image\/svg\+xml)/.test(file[1]);
     if (zip) {
+      const key = `${st.size}-${st.mtimeMs}`;
+      const hit = gzipCache.get(full);
+      if (hit && hit.key === key) {
+        res.writeHead(200, { ...headers, "Content-Encoding": "gzip", "Content-Length": hit.gz.length });
+        res.end(req.method === "HEAD" ? undefined : hit.gz);
+        return;
+      }
       fs.readFile(full, (rerr, buf) => {
         if (rerr) return res.writeHead(404).end("Not found");
         const gz = zlib.gzipSync(buf);
-        res.writeHead(200, { ...headers, "Content-Encoding": "gzip", Vary: "Accept-Encoding", "Content-Length": gz.length });
+        gzipCache.set(full, { key, gz });
+        res.writeHead(200, { ...headers, "Content-Encoding": "gzip", "Content-Length": gz.length });
         res.end(req.method === "HEAD" ? undefined : gz);
       });
       return;
     }
     res.writeHead(200, { ...headers, "Content-Length": st.size });
     if (req.method === "HEAD") return res.end();
-    fs.createReadStream(full).pipe(res);
+    fs.createReadStream(full).on("error", () => { if (!res.headersSent) res.writeHead(404); res.end(); }).pipe(res);
   });
 });
 
 server.on("upgrade", (req, socket, head) => {
-  const pathname = new URL(req.url, "http://x").pathname;
-  if (!allowed(req) || pathname !== "/ws") {
+  const url = parseUrl(req.url);
+  if (!url || !allowed(req) || url.pathname !== "/ws") {
     socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
     return;
   }
