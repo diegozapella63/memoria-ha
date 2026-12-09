@@ -3,33 +3,81 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { memoriaGraficosStats } from "../memoria/rootfs/app/lib/graficos.js";
-import { yieldToMain, withViewTransition } from "../frontend/src/util.js";
+import * as U from "../frontend/src/util.js";
 
-test("util: yieldToMain e withViewTransition cobrem fallback e API moderna", async () => {
-  await yieldToMain();
+test("util: cobre cores, texto, datas, imagem, yieldToMain e withViewTransition", async () => {
+  const azul = U.colorById("azul");
+  assert.equal(U.hexToRgba("#fff", 0.5), "rgba(255, 255, 255, 0.5)");
+  assert.match(U.colorVars(azul, true), /--c:#62B5FF/);
+  assert.match(U.colorVars(azul, false), /--ci:#0B67A8/);
+  assert.equal(U.foldKeepLength("Café"), "cafe");
+  assert.equal(U.plural(1, "item", "itens"), "1 item");
+  assert.equal(U.plural(2, "item", "itens"), "2 itens");
+  assert.equal(U.clip("curto", 10), "curto");
+  assert.equal(U.clip("texto bem grande aqui", 10), "texto bem…");
+  const ref = new Date(2026, 11, 8, 10, 30);
+  assert.equal(U.ymd(U.addDays(U.fromYmd("2026-12-08"), 1)), "2026-12-09");
+  assert.match(U.writtenAt(ref.getTime(), ref), /^hoje/);
+  assert.match(U.writtenAt(ref.getTime() - 86400000, ref), /^ontem/);
+  assert.match(U.writtenAt(new Date(2026, 9, 17, 10, 0).getTime(), ref), /17 out$/);
+  assert.match(U.writtenAt(new Date(2025, 9, 17, 10, 0).getTime(), ref), /2025$/);
+  assert.equal(U.newId().length, 12);
+  assert.equal(U.greeting("Ana Silva", new Date(2026, 11, 8, 9, 0)), "Bom dia, Ana");
+  assert.equal(U.greeting("", new Date(2026, 11, 8, 15, 0)), "Boa tarde");
+  assert.equal(U.greeting("Beto", new Date(2026, 11, 8, 22, 0)), "Boa noite, Beto");
+
+  // prepareImage (caminho canvas e fallback)
+  const prevFR = globalThis.FileReader, prevCIB = globalThis.createImageBitmap, prevDoc = globalThis.document, prevUrl = URL.createObjectURL;
+  try {
+    globalThis.FileReader = class {
+      readAsDataURL(b) {
+        if (b && b.fail) return this.onerror && ((this.error = new Error("falhou")), this.onerror());
+        this.result = "data:image/jpeg;base64,QUFB";
+        this.onload();
+      }
+    };
+    URL.createObjectURL = () => "blob:ok";
+    globalThis.createImageBitmap = async () => ({ width: 2000, height: 1000, close() {} });
+    globalThis.document = {
+      createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }), toBlob: (cb) => cb({}) }),
+    };
+    const r1 = await U.prepareImage({ type: "image/png" });
+    assert.equal(r1.data, "QUFB");
+    globalThis.createImageBitmap = async () => { throw new Error("sem decode"); };
+    const r2 = await U.prepareImage({ type: "" });
+    assert.equal(r2.mime, "image/jpeg");
+    await assert.rejects(U.prepareImage({ fail: true }));
+  } finally {
+    globalThis.FileReader = prevFR;
+    globalThis.createImageBitmap = prevCIB;
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+    URL.createObjectURL = prevUrl;
+  }
+
+  await U.yieldToMain();
   let yielded = false;
   const prev = globalThis.scheduler;
   globalThis.scheduler = { yield: () => { yielded = true; return Promise.resolve(); } };
   try {
-    await yieldToMain();
+    await U.yieldToMain();
     assert.equal(yielded, true);
   } finally {
     if (prev === undefined) delete globalThis.scheduler;
     else globalThis.scheduler = prev;
   }
   let calls = 0;
-  const prevDoc = globalThis.document;
+  const prevDoc2 = globalThis.document;
   const prevMm = globalThis.matchMedia;
   try {
     delete globalThis.document;
-    assert.equal(withViewTransition(() => ++calls), 1);
+    assert.equal(U.withViewTransition(() => ++calls), 1);
     globalThis.document = { startViewTransition: (fn) => { calls += 10; return fn(); } };
     globalThis.matchMedia = () => ({ matches: false });
-    assert.equal(withViewTransition(() => ++calls), 12);
+    assert.equal(U.withViewTransition(() => ++calls), 12);
     globalThis.matchMedia = () => ({ matches: true });
-    assert.equal(withViewTransition(() => ++calls), 13);
+    assert.equal(U.withViewTransition(() => ++calls), 13);
   } finally {
-    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+    if (prevDoc2 === undefined) delete globalThis.document; else globalThis.document = prevDoc2;
     if (prevMm === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = prevMm;
   }
 });

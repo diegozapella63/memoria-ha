@@ -6170,11 +6170,6 @@ ${e}`:String(e)}var Ro=(i,e,t="")=>ga(i,Po(e,t)),Fo=/^([ \t]*)(☐|☑|\[ \]|\[[
   :host {
     interpolate-size: allow-keywords;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    details::details-content { transition: block-size .2s ease, content-visibility .2s allow-discrete; overflow-y: clip; }
-    details:not([open])::details-content { block-size: 0; }
-    details[open]::details-content { block-size: auto; }
-  }
   :is(input, textarea, select):user-invalid {
     border-color: var(--rv-danger, #e5484d);
   }
