@@ -81,6 +81,20 @@ test("util: cobre cores, texto, datas, imagem, yieldToMain e withViewTransition"
     if (prevDoc2 === undefined) delete globalThis.document; else globalThis.document = prevDoc2;
     if (prevMm === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = prevMm;
   }
+  // withScopedTransition
+  const prevMm2 = globalThis.matchMedia;
+  let scopedRan = 0;
+  try {
+    globalThis.matchMedia = () => ({ matches: false });
+    assert.equal(U.withScopedTransition(null, () => ++scopedRan), 1);
+    const fakeScope = { startViewTransition(fn) { fn(); return { ready: Promise.reject(new Error("skipped")) }; } };
+    assert.ok(U.withScopedTransition(fakeScope, () => ++scopedRan).ready);
+    assert.equal(scopedRan, 2);
+    globalThis.matchMedia = () => ({ matches: true });
+    assert.equal(U.withScopedTransition(fakeScope, () => ++scopedRan), 3);
+  } finally {
+    if (prevMm2 === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = prevMm2;
+  }
   // isSameOrigin e formatDurationPt (nativo e fallback)
   assert.equal(U.isSameOrigin("https://casa.local:443/x", "https://casa.local/y"), true);
   assert.equal(U.isSameOrigin({ origin: "https://casa.local" }, "https://casa.local/"), true);

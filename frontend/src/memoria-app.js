@@ -7,7 +7,7 @@ import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 
 import { renderMemoriaGraficos, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
-import { BuscaMixin, buscaStyles } from "./busca.js";
+import { BuscaMixin, buscaStyles, realcarBusca } from "./busca.js";
 import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório recusado (o foco só no computador)
 import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { paintFieldVals } from "./campovalor.js";
@@ -488,6 +488,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (j && j.aberta && !j.fim && !this._sheet && !this._cam) this._janelaFim({ novo: "fechou", tipo: j.tipo });
     this._repLoad(); // 1.73.0: a parte do relatório, na tela do relatório
     this._buscaConfig();
+    realcarBusca(this.renderRoot, this._query || Object.values(this._busca || {}).find((v) => String(v || "").trim()) || "");
     this._overSync();
     this.toggleAttribute("full", this._fullOn());
     for (const t of this.renderRoot.querySelectorAll("textarea.ink.live")) this._syncMirror(t);
@@ -4920,7 +4921,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   _switch(on, label, ev) {
-    return html`<label class="switch"><input type="checkbox" role="switch" .checked=${on} @change=${ev} aria-label=${label} /><span class="track"></span></label>`;
+    return html`<label class="switch"><input type="checkbox" switch role="switch" .checked=${on} @change=${ev} aria-label=${label} /><span class="track"></span></label>`;
   }
 
   /** Mais › Configurações › Aparência: theme, color of the app and the handwriting. */
@@ -5464,7 +5465,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                   <div class="label">${icon("archive", "lbl-ic")}Arquivar</div>
                   <div class="hint">Fica em Arquivados, no fim de Blocos, e não abre sozinho. Nada é apagado.</div>
                 </div>
-                <label class="switch"><input type="checkbox" role="switch" .checked=${!!f.archived} @change=${(e) => this._setForm({ archived: e.target.checked })} aria-label="Arquivar" /><span class="track"></span></label>
+                <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.archived} @change=${(e) => this._setForm({ archived: e.target.checked })} aria-label="Arquivar" /><span class="track"></span></label>
               </div>
             </div>
           </div>`
