@@ -1,5 +1,8 @@
 # Mudanças
 
+## 1.97.10
+- Revisão de código (Bloco 1 — Frontend): limpeza de listeners (`tecladoComputador` teardown), botão «Voltar ao topo» escopado no Shadow DOM / abaixo de folhas abertas, `closedby` respeitando `cancel`/guarda de alterações não salvas, endurecimento XSS em `limparHtml`, limiar linear de contraste corrigido (`0.179`), correção de seletores de abas/cabeçalho e grade de 2 colunas no desktop.
+
 ## 1.97.9
 - Ampliada a largura mínima da área de toque do botão «Virar para uma folha nova» para 24 px no celular.
 

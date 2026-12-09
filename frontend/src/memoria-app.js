@@ -299,6 +299,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (this._stopTeclas) this._stopTeclas();
     window.removeEventListener("popstate", this._onPopState);
     document.removeEventListener("visibilitychange", this._onVisible);
     window.removeEventListener("resize", this._onResize);
@@ -438,7 +439,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   firstUpdated() {
-    window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa", adicionar: ".add-top, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
+    if (this._stopTeclas) this._stopTeclas();
+    this._stopTeclas = window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa", adicionar: ".add-top, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
     // o Abrir tudo e o Fechar tudo; 1.65.0, nas janelas também, numa linha logo depois do título (o dono: "faltou o abrir
     // tudo e fechar tudo dentro das telas de cadastro")
     window.dobrarTudo.observar(this.renderRoot, { janelas: [{ janela: ".sheet", cabeca: ".sheet-head", cabecas: ".field > .flabel[aria-expanded]" }] });
