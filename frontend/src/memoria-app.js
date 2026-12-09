@@ -7,7 +7,7 @@ import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 
 import { renderMemoriaGraficos, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
-import { BuscaMixin, buscaStyles, realcarBusca } from "./busca.js";
+import { BuscaMixin, buscaStyles } from "./busca.js";
 import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório recusado (o foco só no computador)
 import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { paintFieldVals } from "./campovalor.js";
@@ -440,7 +440,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   firstUpdated() {
     if (this._stopTeclas) this._stopTeclas();
-    this._stopTeclas = window.tecladoComputador({ raiz: () => this.renderRoot, janelas: ".sheet, .sair-caixa", adicionar: ".add-top, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
+    this._stopTeclas = window.tecladoComputador({ raiz: () => this.renderRoot, realce: false, janelas: ".sheet, .sair-caixa", adicionar: ".add-top, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
     // o Abrir tudo e o Fechar tudo; 1.65.0, nas janelas também, numa linha logo depois do título (o dono: "faltou o abrir
     // tudo e fechar tudo dentro das telas de cadastro")
     window.dobrarTudo.observar(this.renderRoot, { janelas: [{ janela: ".sheet", cabeca: ".sheet-head", cabecas: ".field > .flabel[aria-expanded]" }] });
@@ -490,7 +490,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (j && j.aberta && !j.fim && !this._sheet && !this._cam) this._janelaFim({ novo: "fechou", tipo: j.tipo });
     this._repLoad(); // 1.73.0: a parte do relatório, na tela do relatório
     this._buscaConfig();
-    realcarBusca(this.renderRoot, this._query || "");
+    this._realcarDepois(this._query); // o termo marcado depois de a tela parar de mudar (busca.js)
     this._overSync();
     this.toggleAttribute("full", this._fullOn());
     for (const t of this.renderRoot.querySelectorAll("textarea.ink.live")) this._syncMirror(t);

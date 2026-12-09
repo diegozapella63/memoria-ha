@@ -9,6 +9,7 @@ import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { casa } from "./fixtures/casa.mjs";
 
@@ -325,6 +326,17 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   const list = await res.json();
   assert.match(list.instrucoes, /memoria_resumo/);
   assert.equal(list.ferramentas.length, 22);
+  // a lista (mais de 1 KB) vai comprimida para quem aceita, com o Vary, e é o mesmo JSON
+  const gz = await new Promise((resolve, reject) => {
+    http.get(`${base}/api/integracao/ferramentas`, { headers: { authorization: `Bearer ${info.chave}`, "x-app": "CorrerIA", "accept-encoding": "gzip" } }, (r) => {
+      const parts = [];
+      r.on("data", (c) => parts.push(c));
+      r.on("end", () => resolve({ status: r.statusCode, headers: r.headers, body: Buffer.concat(parts) }));
+    }).on("error", reject);
+  });
+  assert.deepEqual([gz.status, gz.headers["content-encoding"], gz.headers.vary], [200, "gzip", "Accept-Encoding"]);
+  assert.equal(Number(gz.headers["content-length"]), gz.body.length);
+  assert.deepEqual(JSON.parse(zlib.gunzipSync(gz.body)), list);
   // 1.54.0: the agora (the Agora of the CorrerIA asks every minute) is not a use
   res = await call(info.chave, "agora");
   assert.equal(res.status, 200);
@@ -587,7 +599,20 @@ test("the edges of the server: what is too big, what is not JSON, a page already
   // a body that is not JSON; one larger than 30 MB is refused (the connection may close before the answer is read)
   for (const route of ["/api/extract", "/api/chat"]) {
     const res = await fetch(`${base}${route}`, { method: "POST", body: "isto não é json" });
-    assert.deepEqual([res.status, (await res.json()).error], [400, "JSON inválido"], route);
+    assert.deepEqual([res.status, res.headers.get("vary"), (await res.json()).error], [400, "Accept-Encoding", "JSON inválido"], route);
+  }
+  // um endereço que o URL não lê (//, uma porta que não existe): 400 em texto, sem derrubar o servidor
+  for (const alvo of ["//", "//x:99999/a"]) {
+    const cru = await new Promise((resolve) => {
+      const sock = net.connect(Number(new URL(base).port), "127.0.0.1", () => sock.write(`GET ${alvo} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`));
+      const parts = [];
+      sock.on("data", (d) => parts.push(d));
+      sock.on("end", () => resolve(Buffer.concat(parts).toString("utf8")));
+      sock.on("error", () => resolve(Buffer.concat(parts).toString("utf8")));
+    });
+    assert.match(cru, /^HTTP\/1\.1 400 /, alvo);
+    assert.match(cru, /content-type: text\/plain; charset=utf-8/i, alvo);
+    assert.match(cru, /\r\n\r\n(?:[0-9a-f]+\r\n)?Endereço inválido\./, alvo);
   }
   const big = (route) =>
     new Promise((resolve) => {

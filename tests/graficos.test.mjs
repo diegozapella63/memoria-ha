@@ -6,7 +6,7 @@ import { memoriaGraficosStats } from "../memoria/rootfs/app/lib/graficos.js";
 import { clockOf, panelOf, cutMarked, nextOf } from "../memoria/rootfs/app/lib/integracao.js";
 import * as U from "../frontend/src/util.js";
 
-test("util: cobre cores, texto, datas, imagem, yieldToMain e withViewTransition", async () => {
+test("util: cobre cores, texto, datas e imagem", async () => {
   const azul = U.colorById("azul");
   assert.equal(U.hexToRgba("#fff", 0.5), "rgba(255, 255, 255, 0.5)");
   assert.match(U.colorVars(azul, true), /--c:#62B5FF/);
@@ -55,63 +55,6 @@ test("util: cobre cores, texto, datas, imagem, yieldToMain e withViewTransition"
     URL.createObjectURL = prevUrl;
   }
 
-  await U.yieldToMain();
-  let yielded = false;
-  const prev = globalThis.scheduler;
-  globalThis.scheduler = { yield: () => { yielded = true; return Promise.resolve(); } };
-  try {
-    await U.yieldToMain();
-    assert.equal(yielded, true);
-  } finally {
-    if (prev === undefined) delete globalThis.scheduler;
-    else globalThis.scheduler = prev;
-  }
-  let calls = 0;
-  const prevDoc2 = globalThis.document;
-  const prevMm = globalThis.matchMedia;
-  try {
-    delete globalThis.document;
-    assert.equal(U.withViewTransition(() => ++calls), 1);
-    globalThis.document = { startViewTransition: (arg) => { calls += 10; return typeof arg === "function" ? arg() : arg.update(); } };
-    globalThis.matchMedia = () => ({ matches: false });
-    assert.equal(U.withViewTransition(() => ++calls), 12);
-    assert.equal(U.withViewTransition(() => ++calls, "forward"), 23);
-    globalThis.matchMedia = () => ({ matches: true });
-    assert.equal(U.withViewTransition(() => ++calls), 24);
-  } finally {
-    if (prevDoc2 === undefined) delete globalThis.document; else globalThis.document = prevDoc2;
-    if (prevMm === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = prevMm;
-  }
-  // withScopedTransition
-  const prevMm2 = globalThis.matchMedia;
-  let scopedRan = 0;
-  try {
-    globalThis.matchMedia = () => ({ matches: false });
-    assert.equal(U.withScopedTransition(null, () => ++scopedRan), 1);
-    const fakeScope = { startViewTransition(fn) { fn(); return { ready: Promise.reject(new Error("skipped")) }; } };
-    assert.ok(U.withScopedTransition(fakeScope, () => ++scopedRan).ready);
-    assert.equal(scopedRan, 2);
-    globalThis.matchMedia = () => ({ matches: true });
-    assert.equal(U.withScopedTransition(fakeScope, () => ++scopedRan), 3);
-  } finally {
-    if (prevMm2 === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = prevMm2;
-  }
-  // isSameOrigin e formatDurationPt (nativo e fallback)
-  assert.equal(U.isSameOrigin("https://casa.local:443/x", "https://casa.local/y"), true);
-  assert.equal(U.isSameOrigin({ origin: "https://casa.local" }, "https://casa.local/"), true);
-  assert.equal(U.isSameOrigin({ href: "https://casa.local/a" }, "https://casa.local/b"), true);
-  assert.equal(U.isSameOrigin("null", "https://casa.local"), false);
-  assert.equal(U.isSameOrigin("data:text/html,hi", "data:text/html,hi"), false);
-  assert.equal(U.isSameOrigin(null, "https://casa.local"), false);
-  const prevOrig = globalThis.Origin;
-  try {
-    globalThis.Origin = { from: (v) => ({ v, isSameOrigin: (o) => o.v === v }) };
-    assert.equal(U.isSameOrigin("https://casa.local", "https://casa.local"), true);
-    assert.equal(U.isSameOrigin({ origin: "https://casa.local" }, "https://casa.local"), true);
-    assert.equal(U.isSameOrigin("https://a.local", "https://b.local"), false);
-  } finally {
-    if (prevOrig === undefined) delete globalThis.Origin; else globalThis.Origin = prevOrig;
-  }
   assert.equal(U.greeting("Ana Silva", new Date(2026, 0, 1, 8, 0)), "Bom dia, Ana");
   assert.equal(U.greeting("", new Date(2026, 0, 1, 14, 0)), "Boa tarde");
   assert.equal(U.greeting("Beto", new Date(2026, 0, 1, 21, 0)), "Boa noite, Beto");
@@ -129,17 +72,6 @@ test("util: cobre cores, texto, datas, imagem, yieldToMain e withViewTransition"
   assert.equal(nextOf("99"), 12);
   assert.equal(nextOf("-5"), 0);
   assert.equal(nextOf("abc"), 2);
-  assert.equal(U.formatDurationPt(), "");
-  const prevDF = Intl.DurationFormat;
-  try {
-    Intl.DurationFormat = class { format(p) { return `${p.days} dias`; } };
-    assert.match(U.formatDurationPt({ days: 2, hours: 1 }), /2 dias/);
-    Intl.DurationFormat = undefined;
-    assert.equal(U.formatDurationPt({ days: 1, hours: 2 }), "1 dia, 2 horas");
-    assert.equal(U.formatDurationPt({ days: 0 }), "");
-  } finally {
-    Intl.DurationFormat = prevDF;
-  }
 });
 
 test("memoriaGraficosStats calcula resumo, ritmo, categorias, checklists, horários, pessoas e parados", () => {

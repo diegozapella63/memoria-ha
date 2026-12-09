@@ -279,4 +279,33 @@ Respostas curtas, em português. Ao terminar uma mudança: o que mudou, a versã
 1.95.0 (o dono, com os prints do Lançamentos e do Recebimento do GerencIA: "os textos nunca devem cortar nos botões, em todos os apps, coloca no padrão"; com o print de uma janela que deixava ver a tela de trás: "Os menus de adicionar ficam muito feios no celular, pq?"): o `frontend/src/semcorte.js` (igual em todos os apps, no `tools/iguais.py`) importado no painel e ligado no `firstUpdated` com o `semCorte.observar(this.renderRoot, {botoes: ".seg > button, .btn, .pick, .chip"})`: numa fileira (os botões do mesmo pai) em que um nome corta, o `sc-sem-ic` (sem o ícone), o `sc-quebra` (a linha de baixo), a letra em passos de 5% até 80% e o `sc-parte` (a palavra quebra); a largura mudou, confere do começo; a tela mudou, só sobe; no Shadow DOM, o estilo pelo `adoptedStyleSheets`. O `hatema.js` (igual em todos) com o `opaca(cor, embaixo)`: o fundo e o cartão do tema sem transparência. O PADROES.md ganhou «O texto de um botão nunca é cortado» e as cores sem transparência. Teste: `tests/semcorte.test.mjs` (igual nos três apps em Lit: a medida de mentira na página do `tests/_pagina.mjs`).
 
 1.95.1 (o dono: "no memoria o botão ESCREVER do nova folha deve ficar dentro da parte retraivel 'no bloco'"): no `_renderNewSheet`, `targets(extra)` inclui o `.new-strip` (**Escrever**) dentro do `.field` dobrável **No bloco** no passo da Nova folha (com um bloco só, fica sem o campo, como antes), e `.field > .new-strip { margin-bottom: 0 }` evita margem dobrada. Testes: `tests/nova-folha-escrever.test.mjs` e `tests/agora_check.py`.
-- `1.97.11` ("Pode fazer o 1 e 2 agora em todos os apps"; "Depois faz do 3 ao 5"): modernização web com base no Modern Web Guidance — proteção IME no `selectsheet.js` e campos de busca, `<meta name="color-scheme">`, `scrollbar-gutter: stable`, contenção de rolagem em `<dialog>`/backdrop (`closedby="any"` e `@starting-style` onde há `<dialog>`), `content-visibility: auto` nas listas longas, imagens com `decoding="async"`/`fetchpriority`, limpeza JS (`replaceChildren`, `toSorted`/`toReversed`/`findLast`, `structuredClone`, `URLSearchParams`, `Promise.withResolvers`, `Object.groupBy`) e política de navegadores no `PADROES.md`.
+
+1.95.2: no Seu dia, o horário que já passou fica apagado com o ✓ verde também sem horário ativo (`passou`, do `_slot()`); nas janelas, a linha fina entre os campos fixos e os dobráveis (`.sheet .field:not(.dobravel)`, o padrão do GerencIA).
+
+1.96.0 (o dono: "se eu clicar ali no titulo das anotações da tela cheia deveria abrir para eu selecionar outros blocos"): o `blocosDaCasa` manda, no `GET /api/integracao/agora?blocos=1`, os blocos não arquivados (até 60), cada um com a última folha, para o seletor da Tela cheia do CronologIA 1.175.0.
+
+1.97.0: a aba Gráficos (`renderMemoriaGraficos` no `frontend/src/graficos.js`; os números no `memoriaGraficosStats` do `lib/graficos.js`), na barra lateral e em Mais (`IN_MORE`, `NA_LATERAL`).
+
+1.97.1 (o dono: "Pode fazer o 1 e 2 agora em todos os apps"; "Depois faz do 3 ao 5"): padrões web modernos: a guarda de IME (`isComposing`, 229) no `selectsheet.js` e nos campos de busca, `<meta name="color-scheme">`, `scrollbar-gutter: stable`, `closedby="any"` e `@starting-style` nos `<dialog>`, `content-visibility: auto` nas listas longas, `decoding="async"` e `fetchpriority` nas imagens, a limpeza do JS (`replaceChildren`, `toSorted`, `structuredClone`, `Object.groupBy`, `Promise.withResolvers`) e o item 9 do PADROES.md (os navegadores).
+
+1.97.2: cabeçalhos de segurança e gzip no `server.js` (`acceptsGzip`), a origem conferida nas mensagens (`postMessage`), `width` e `height` nas imagens, `:user-invalid` e `forced-colors` no CSS; `yieldToMain` e `withViewTransition` no `util.js`, sem uso. A animação do `details::details-content` entrou aqui e saiu na versão seguinte (escondia o conteúdo).
+
+1.97.3: `text-wrap: balance` nos títulos, `accent-color`, `text-box` e o `beforematch` no `dobrartudo.js`; o `[popover].pop-menu`, o `@container` e as transições de tela entraram sem uso.
+
+1.97.4: `<meta name="text-scale" content="scale">` no index.html; `isSameOrigin` e `formatDurationPt` no `util.js`, sem uso.
+
+1.97.5: no `teclas.js`, o realce da busca (`realcarBusca`, CSS Custom Highlight), o anunciador do `:user-invalid` (`syncAria`), a pausa das animações fora da tela (`data-offscreen`) e o `withScopedTransition` (sem uso); no CSS, o `panel-reveal`. O atributo `switch` nas chaves.
+
+1.97.6: no `teclas.js`, `safeSetHTML` (com a política de Trusted Types), `agendarTarefa` e `aoFimDaRolagem`, nunca chamados; `connect-src` na CSP (com `ws: wss:` de qualquer endereço, não só o `'self'`); `field-sizing: content` no `textareas.js`. `loading="lazy"` nas miniaturas.
+
+1.97.7: no `teclas.js`, `moverSemPerderEstado`, `dataSemFuso`, `somarMesesSemFuso`, `mesAnoComparar` e o substituto do `commandfor`, sem uso; o substituto do `closedby="any"` (o toque fora fecha onde o navegador ainda não faz); no CSS, `dialog:modal`, `.vt-item`, `[data-auto-contrast]`, `.scroll-fade-x` e `.scroll-shadow-y`.
+
+1.97.8: `iniciarRolagemUI` no `teclas.js`: o botão `.mwg-topo` (Voltar ao topo, 42 px) e a barra `.mwg-prog` (`animation-timeline: scroll()`).
+
+1.97.9: a área de toque do Virar para uma folha nova com 24 px de largura mínima (`styles.js`).
+
+1.97.10: o `tecladoComputador` devolve a função que desliga o que ligou (`_stopTeclas` no painel), o `.mwg-topo` dentro do Shadow DOM e o substituto do `closedby` que respeita o `cancel` (a pergunta de salvar).
+
+1.97.11: no servidor, o heartbeat do WebSocket (`lib/ws.js`), `parseUrl`, `etagMatch`, `safeAsync`, o gzip guardado e o aviso do `unhandledRejection`. Os uploads drenados, sem resposta dupla.
+
+1.97.12 (o dono: "pode fazer os ajustes do 1 ao 10"; "mas enfim, pode ajustar tudo"; sobre o botão e a barra da rolagem, "Manter e ajustar"): as correções da auditoria de 9/12. A CSP completa no `lib/seguranca.js` (igual nos 3 em Lit, no `tools/iguais.py`; o `ws: wss:` fica, porque o Safari não aceita o `'self'` para eles); o `gzipAsync` (o gzip fora do laço do Node, e uma resposta só); o `unhandledRejection` com a pilha; «Endereço inválido.» no 400. No `teclas.js`, o **Ir para o começo** (44 px, foco no título, a regra no PADROES.md); o realce pelo `_realcarDepois` do `busca.js` (`realce: false` no `tecladoComputador`). Saem o `:user-invalid`, o `panel-reveal`, o `container-type` dos cartões, as 5 funções sem uso do `util.js` e o código parado do `teclas.js` (`safeSetHTML`, `agendarTarefa`, `aoFimDaRolagem`, `moverSemPerderEstado`, as datas sem fuso).

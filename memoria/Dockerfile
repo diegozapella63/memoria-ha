@@ -2,7 +2,7 @@
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23
 FROM ${BUILD_FROM}
 
-# Node.js runs the app (no npm packages needed); tzdata for local times.
+# O Node.js roda o app (sem pacotes do npm); o tzdata dá a hora local.
 RUN apk add --no-cache nodejs tzdata
 
 COPY rootfs /

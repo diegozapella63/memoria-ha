@@ -1,43 +1,55 @@
 # Mudanças
 
+## 1.97.12
+
+- O botão de voltar ao começo agora se chama **Ir para o começo**. Ficou um pouco maior e sem transparência, como a barra fina do alto. Ele some com uma janela, a Conversa ou uma confirmação aberta. O toque leva ao começo e põe o foco no título da tela.
+- Os cartões não entram mais esmaecidos ao rolar. Um campo errado volta a ficar vermelho só depois do **Salvar**.
+- O termo procurado fica marcado só nos resultados, sem pegar a barra lateral nem o alto da tela. A marca não some mais quando a tela se atualiza.
+- Com leitor de tela, o aviso de um campo errado é lido uma vez só.
+- Por dentro: o servidor ficou mais protegido e não trava mais ao comprimir arquivos grandes, e saiu o código que nenhuma tela usava.
+
 ## 1.97.11
-- Servidor mais resiliente: detecção de WebSocket morto via ping/pong, proteção contra resposta dupla e corpo inválido nos uploads, cache de gzip para estáticos, cabeçalhos de segurança em relatórios/downloads e CSP mais restrita.
+
+- Por dentro: o servidor percebe quando uma conexão cai e recusa melhor um envio de arquivo com defeito.
 
 ## 1.97.10
-- Revisão de código (Bloco 1 — Frontend): limpeza de listeners (`tecladoComputador` teardown), botão «Voltar ao topo» escopado no Shadow DOM / abaixo de folhas abertas, `closedby` respeitando `cancel`/guarda de alterações não salvas, endurecimento XSS em `limparHtml`, limiar linear de contraste corrigido (`0.179`), correção de seletores de abas/cabeçalho e grade de 2 colunas no desktop.
+
+- Ajustes no botão **Voltar ao topo** e na barra da rolagem.
+- Por dentro: arrumação no código do teclado e da rolagem.
 
 ## 1.97.9
-- Ampliada a largura mínima da área de toque do botão «Virar para uma folha nova» para 24 px no celular.
+
+- No celular, o botão **Virar para uma folha nova** ficou mais fácil de tocar.
 
 ## 1.97.8
-- Botão flutuante «Voltar ao topo» consciente da rolagem (CSS `scroll-state` com fallback `IntersectionObserver` e recuperação de foco) e barra sutil de progresso de rolagem / elevação do cabeçalho em CSS puro (`animation-timeline: scroll()`).
+
+- Depois de rolar, aparece embaixo, à direita, o botão redondo **Voltar ao topo**, com a seta para cima. No alto, uma barra fina mostra quanto a tela já rolou.
 
 ## 1.97.7
-- Datas de calendário sem desvio de fuso (`dataSemFuso`, `somarMesesSemFuso`, `mesAnoComparar`), comandos declarativos `commandfor`/`command`, `moverSemPerderEstado` (`moveBefore`), trava de rolagem em modais (`dialog:modal`), transições de grupo (`.vt-item`), contraste automático (`contrast-color`) e indicadores visuais de rolagem em CSS puro (`.scroll-fade-x` e `.scroll-shadow-y`).
+
+- Nada muda na tela: só arrumação por dentro.
 
 ## 1.97.6
 
-- Adiciona sanitizador safeSetHTML (Sanitizer API + política Trusted Types) e trava connect-src 'self' na CSP.
-- Adiciona agendamento por prioridade (scheduler.postTask), scrollend, loading=lazy em miniaturas, field-sizing: content e erros inline.
+- As fotos pequenas só carregam quando aparecem na tela.
 
 ## 1.97.5
 
-- Sincroniza aria-invalid, aria-describedby e região aria-live com :user-invalid em formulários.
-- Adota atributo switch nativo em toggles, pausa visual fora da tela e realce de busca sem alterar o DOM.
-- Adiciona transições isoladas por componente e fade suave ao rolar.
+- O termo procurado fica marcado na tela, e os cartões entram com um leve esmaecido ao rolar.
+- Com leitor de tela, o aviso de um campo errado é lido em voz alta.
 
 ## 1.97.4
 
-- Padrões web modernos (Modern Web Guidance): suporte a escala de fonte do sistema (text-scale), prioridade baixa em requisições de segundo plano, validação de origem (Origin API), formatação de durações (Intl.DurationFormat) e proteção IME no teclado.
+- Nada muda na tela. Por dentro: o app pede ao navegador para seguir o tamanho de letra do celular, onde ele já sabe fazer isso.
 
 ## 1.97.3
 
-- Polimento de UI (Modern Web Guidance): popovers ancorados, View Transitions direcionais, busca Ctrl+F em seções dobradas (beforematch), @container, text-box, scroll-state sticky, scrollbar-gutter/scroll-margin, tipografia/accent-color/:has(:user-invalid) e skeletons de carregamento.
+- Os títulos quebram a linha de um jeito mais equilibrado, e o nome de um campo preenchido errado também fica vermelho.
 
 ## 1.97.2
 
-- Respostas do servidor mais rápidas e seguras (compressão gzip e cabeçalhos de segurança).
-- Imagens com dimensões fixas, conferência de origem nas mensagens, transições suaves, validação de formulários e suporte a alto contraste.
+- As fotos chegam com o espaço certo, e a tela não pula enquanto carregam. Um campo preenchido errado fica com a borda vermelha quando você sai dele.
+- Por dentro: o servidor manda menos dados e ganhou mais proteção.
 
 ## 1.97.1
 

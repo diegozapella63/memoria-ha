@@ -1,7 +1,7 @@
 #!/usr/bin/with-contenv bashio
 # shellcheck shell=bash
 # ==============================================================================
-# Start MemorIA
+# Inicia o MemorIA
 # ==============================================================================
 bashio::log.info "Iniciando o MemorIA..."
 cd /app || bashio::exit.nok "Pasta /app não encontrada"
