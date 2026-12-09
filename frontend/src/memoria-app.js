@@ -4,6 +4,7 @@ import "./abanova.js"; // a tela numa aba nova pelo botão do meio (o mesmo arqu
 import "./dobrartudo.js"; // Abrir tudo e Fechar tudo (o mesmo arquivo em todos os apps)
 import "./semcorte.js"; // 1.95.0: o texto dos botões nunca é cortado (o mesmo arquivo em todos os apps)
 import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 1.73.0: o relatório numa tela do app (o <rel-corpo>)
+import { renderMemoriaGraficos, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
 import { BuscaMixin, buscaStyles } from "./busca.js";
@@ -37,10 +38,10 @@ const AGORA_CARTOES = 4; // 1.73.4: os cartões da linha do alto do Agora (o de 
 const PAPER_LABEL = { pautado: "Pautado", quadriculado: "Quadriculado", pontilhado: "Pontilhado", liso: "Liso" };
 const RINGS = Array.from({ length: 14 }, () => html`<i></i>`);
 // The screens of Mais (a menu, like the other apps): each one goes over the menu, and Back returns to it.
-const IN_MORE = ["categorias", "relatorio", "config", "sobre"];
+const IN_MORE = ["categorias", "graficos", "relatorio", "config", "sobre"];
 // 1.66.0 (o dono: "se as opções aparecem na barra lateral na tela, não faz sentido aparecer no mais, ajustar isto em todos
 // os apps"): as linhas do Mais que são também uma linha da barra lateral (_renderSide); com ela à vista, ficam só lá
-const NA_LATERAL = ["/relatorio"];
+const NA_LATERAL = ["/graficos", "/relatorio"];
 const SHELF_KEY = "memoria.blocos.categoria";
 // 1.66.0: Buscar › Agrupar por (cat, quem ou nenhum), o bloco fechado e os grupos fechados, no aparelho
 const BUSCA_AGRUPAR_KEY = "memoria.buscar.agrupar";
@@ -114,7 +115,7 @@ const local = {
 };
 
 /** The icon of each screen (the family: every title with its icon). */
-const PAGE_IC = { Agora: "clock-3", Blocos: "library", Buscar: "search", Mais: "ellipsis", Categorias: "tag", "Configurações": "sliders-horizontal", Sobre: "info", "Relatório": "clipboard-list" };
+const PAGE_IC = { Agora: "clock-3", Blocos: "library", Buscar: "search", Mais: "ellipsis", Categorias: "tag", "Gráficos": "chart-column", "Configurações": "sliders-horizontal", Sobre: "info", "Relatório": "clipboard-list" };
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>
   /^Novo|^Nova/.test(title) ? "plus" : /^Folha/.test(title) ? "notebook-text" : /^Alterar/.test(title) ? "pencil" : /^Ajustes/.test(title) ? "sliders-horizontal" :
@@ -192,7 +193,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     _correria: { state: true },
   };
 
-  static styles = [styles, notebookStyles, aboutStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles), unsafeCSS(equipPickerStyles)];
+  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles), unsafeCSS(equipPickerStyles)];
 
   constructor() {
     super();
@@ -1289,6 +1290,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // Mais is a menu (/mais): Categorias (/categorias), Relatório (/relatorio; 1.73.0: a screen of the app), Configurações
     // (/config/<aba>) and, last, Sobre (/sobre)
     if (p === "/mais") return { name: "more" };
+    if (p === "/graficos") return { name: "graficos" };
     if (p === "/relatorio") return { name: "relatorio" };
     if (p === "/categorias") return { name: "categorias" };
     if (p === "/sobre") return { name: "sobre" };
@@ -2884,6 +2886,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     else if (view.name === "more") page = this._renderMore();
     else if (view.name === "config") page = this._renderConfig();
     else if (view.name === "categorias") page = this._renderCategories();
+    else if (view.name === "graficos") page = renderMemoriaGraficos(this, icon);
     else if (view.name === "relatorio") page = this._renderReport();
     else if (view.name === "sobre") page = this._renderAbout();
     else page = this._renderNow();
@@ -2930,15 +2933,16 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const sq = fold((this._sideQ || "").trim());
     const sideShown = sq ? blocks.filter((b) => fold(b.name).includes(sq) || this._pagesOf(b.id).some((p) => fold(linksToText(p.text)).includes(sq))) : blocks;
     const listed = view.name === "block" && blocks.some((b) => b.id === view.id);
-    const cur = view.name === "block" ? (listed ? "" : "shelf") : view.name === "relatorio" ? "relatorio" : IN_MORE.includes(view.name) ? "more" : view.name;
+    const cur = view.name === "block" ? (listed ? "" : "shelf") : view.name === "graficos" ? "graficos" : view.name === "relatorio" ? "relatorio" : IN_MORE.includes(view.name) ? "more" : view.name;
     // 1.64.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
     const item = (name, path, label, ic) => html`<button class="side-link" data-caminho=${path || "/"} aria-current=${cur === name ? "page" : "false"} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span></button>`;
-    // 1.66.0: a tela do Mais que tem uma linha aqui (o Relatório) sai do Mais com a lateral à vista (NA_LATERAL, _moreRows)
+    // 1.66.0: a tela do Mais que tem uma linha aqui (Gráficos e Relatório) sai do Mais com a lateral à vista (NA_LATERAL, _moreRows)
     return html`<aside class="side" aria-label="Navegação">
       ${this._marca("side-brand")}
       <div class="side-nav">
         ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Buscar", "search")}
         ${item("shelf", "/blocos", "Blocos", "library")}
+        ${item("graficos", "/graficos", "Gráficos", "chart-column")}
         ${item("relatorio", "/relatorio", "Relatório", "clipboard-list")}
         ${item("more", "/mais", "Mais", "ellipsis")}
       </div>
@@ -2980,7 +2984,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       // 1.74.0: /novo/<tipo> (o Adicionar do CorrerIA sem o endereço da tela): o app, com a janela daquele tipo aberta
       const nv = /^\/novo\/([a-z_]{1,20})$/.exec(p);
       if (nv) return this._abrirNovo(nv[1]);
-      const ir = p === "/agora" ? "" : /^\/(blocos|buscar|mais|categorias|relatorio|sobre|config(\/(integracoes|dados|aparencia|opcoes))?)$/.test(p) ? p : null;
+      const ir = p === "/agora" ? "" : /^\/(blocos|buscar|mais|categorias|graficos|relatorio|sobre|config(\/(integracoes|dados|aparencia|opcoes))?)$/.test(p) ? p : null;
       if (ir !== null && ir !== this._path) this._go(ir);
     });
     try {
@@ -4820,6 +4824,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       // without Usar categorias, no Categorias
       // 1.83.1 (o dono: "Categorias não está explicando o que é, igual os outros"): a linha diz o que é a tela, não os nomes
       ...(this._catsOn() ? [["/categorias", "tag", "Categorias", "Para agrupar os blocos, cada uma com a sua cor."]] : []),
+      ["/graficos", "chart-column", "Gráficos", "Blocos, folhas, ritmo de escrita, checklists e horários."],
       ["/relatorio", "clipboard-list", "Relatório de anotações", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
       ["/config", "sliders-horizontal", "Configurações", cfg[0].toUpperCase() + cfg.slice(1)],
       ["/sobre", "info", "Sobre", "CorrerIA Code, os apps e o GitHub."],

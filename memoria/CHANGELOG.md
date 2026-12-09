@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.97.0
+
+- **Gráficos** (na barra lateral no computador e em **Mais › Gráficos** no celular): resumo (blocos, folhas, palavras, checklists e horários), ritmo de escrita nos últimos 6 meses, por categoria, maiores blocos, progresso dos checklists, horários por período do dia, por pessoa e blocos há mais tempo sem atualização, com filtros e cartões dobráveis.
+
 ## 1.96.0
 
 - **Integração com o CronologIA (Tela cheia)**: `/api/integracao/agora?blocos=1` agora também envia os blocos não arquivados para o seletor de blocos da tela cheia.

@@ -62,7 +62,7 @@ test("1.73.0: passar o mouse não pinta nada (fora a barra lateral)", () => {
 test("1.73.0: o relatório é uma tela do app (o /relatorio, a barra lateral, o ‹ Mais; 1.86.2: o alto de toda tela)", () => {
   const p = ler("frontend/src/memoria-app.js");
   assert.ok(p.includes('if (p === "/relatorio") return { name: "relatorio" };'));
-  assert.ok(p.includes('const IN_MORE = ["categorias", "relatorio", "config", "sobre"];'));
+  assert.ok(p.includes('const IN_MORE = ["categorias", "graficos", "relatorio", "config", "sobre"];'));
   assert.ok(p.includes('${item("relatorio", "/relatorio", "Relatório", "clipboard-list")}'));
   assert.ok(p.includes('<rel-corpo class="rep-corpo" .html=${this._repHtml || ""}></rel-corpo>'));
   assert.ok(!p.includes("location.href = this.api.reportUrl"), "sem sair do app");
