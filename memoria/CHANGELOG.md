@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.97.2
+
+- Respostas do servidor mais rápidas e seguras (compressão gzip e cabeçalhos de segurança).
+- Imagens com dimensões fixas, conferência de origem nas mensagens, transições suaves, validação de formulários e suporte a alto contraste.
+
 ## 1.97.1
 
 - Listas longas de blocos e notas mais leves ao rolar e barra de rolagem estável no computador.

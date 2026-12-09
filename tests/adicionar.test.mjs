@@ -185,7 +185,7 @@ test("a página abre dentro de um quadro, e o ?novo=<tipo>&janela=1 é a página
     const body = await res.text();
     assert.equal(res.status, 200, q);
     assert.equal(res.headers.get("x-frame-options"), null, `${q}: nada de X-Frame-Options`);
-    assert.doesNotMatch(String(res.headers.get("content-security-policy") || ""), /frame-ancestors/, q);
+    assert.match(String(res.headers.get("content-security-policy") || ""), /frame-ancestors 'self'/, q);
     assert.match(body, /<script src="\.\/memoria\.js"><\/script>/, `${q}: a página do app`);
   }
 });

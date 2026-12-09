@@ -611,6 +611,10 @@ test("the edges of the server: what is too big, what is not JSON, a page already
   assert.equal((await fetch(`${base}/api/export/json`)).status, 200, "the server goes on after it");
   // a page the browser already has: 304, nothing sent again; HEAD: only the headers
   const first = await fetch(`${base}/`);
+  assert.equal(first.headers.get("referrer-policy"), "same-origin");
+  assert.equal(first.headers.get("cross-origin-resource-policy"), "same-origin");
+  assert.match(String(first.headers.get("permissions-policy") || ""), /geolocation=\(\)/);
+  assert.match(String(first.headers.get("content-security-policy") || ""), /frame-ancestors 'self'/);
   const etag = first.headers.get("etag");
   assert.ok(etag);
   await first.arrayBuffer();
@@ -618,6 +622,15 @@ test("the edges of the server: what is too big, what is not JSON, a page already
   assert.equal(again.status, 304);
   const head = await fetch(`${base}/`, { method: "HEAD" });
   assert.deepEqual([head.status, (await head.arrayBuffer()).byteLength], [200, 0]);
+  const rawJs = await fetch(`${base}/memoria.js`, { headers: { "accept-encoding": "identity" } });
+  assert.equal(rawJs.status, 200);
+  assert.equal(rawJs.headers.get("content-encoding"), null);
+  await rawJs.arrayBuffer();
+  const gzJs = await fetch(`${base}/memoria.js`, { headers: { "accept-encoding": "gzip" } });
+  assert.equal(gzJs.status, 200);
+  assert.equal(gzJs.headers.get("content-encoding"), "gzip");
+  assert.equal(gzJs.headers.get("vary"), "Accept-Encoding");
+  await gzJs.arrayBuffer();
   assert.equal((await fetch(`${base}/nada.js`)).status, 404);
   assert.equal((await fetch(`${base}/`, { method: "DELETE" })).status, 404);
   // the WebSocket only at /ws
