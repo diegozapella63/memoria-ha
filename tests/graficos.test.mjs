@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { memoriaGraficosStats } from "../memoria/rootfs/app/lib/graficos.js";
+import { clockOf, panelOf, cutMarked, nextOf } from "../memoria/rootfs/app/lib/integracao.js";
 import * as U from "../frontend/src/util.js";
 
 test("util: cobre cores, texto, datas, imagem, yieldToMain e withViewTransition", async () => {
@@ -107,9 +108,27 @@ test("util: cobre cores, texto, datas, imagem, yieldToMain e withViewTransition"
     globalThis.Origin = { from: (v) => ({ v, isSameOrigin: (o) => o.v === v }) };
     assert.equal(U.isSameOrigin("https://casa.local", "https://casa.local"), true);
     assert.equal(U.isSameOrigin({ origin: "https://casa.local" }, "https://casa.local"), true);
+    assert.equal(U.isSameOrigin("https://a.local", "https://b.local"), false);
   } finally {
     if (prevOrig === undefined) delete globalThis.Origin; else globalThis.Origin = prevOrig;
   }
+  assert.equal(U.greeting("Ana Silva", new Date(2026, 0, 1, 8, 0)), "Bom dia, Ana");
+  assert.equal(U.greeting("", new Date(2026, 0, 1, 14, 0)), "Boa tarde");
+  assert.equal(U.greeting("Beto", new Date(2026, 0, 1, 21, 0)), "Boa noite, Beto");
+
+  // integracao.js edge branches (clockOf, panelOf, cutMarked, nextOf)
+  const fb = new Date(2026, 5, 1, 10, 0);
+  assert.equal(clockOf("25:00", "2026-06-01", fb), fb);
+  assert.equal(clockOf("10:00", "2026-02-31", fb), fb);
+  assert.equal(clockOf("09:15", "2026-06-02", fb).getDate(), 2);
+  assert.equal(panelOf("abc123-memoria"), "/app/abc123_memoria");
+  assert.equal(panelOf("localhost"), null);
+  assert.equal(cutMarked("linha curta", 50), "linha curta");
+  assert.equal(cutMarked("a".repeat(30), 10), null);
+  assert.match(cutMarked("linha1\nlinha2\nlinha3", 14), /linha2…$/);
+  assert.equal(nextOf("99"), 12);
+  assert.equal(nextOf("-5"), 0);
+  assert.equal(nextOf("abc"), 2);
   assert.equal(U.formatDurationPt(), "");
   const prevDF = Intl.DurationFormat;
   try {
