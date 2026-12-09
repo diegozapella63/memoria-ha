@@ -4721,7 +4721,7 @@ ${e}`:String(e)}var ni=(i,e,t="")=>La(i,ii(e,t)),li=/^([ \t]*)(☐|☑|\[ \]|\[[
       width: 32px;
     }
     .edge.next {
-      width: 22px;
+      width: 24px;
     }
   }
   /* 1.30.0: Tela cheia (telas largas): só o caderno. Somem a linha dos botões e a de quando abre sozinho; a barra de

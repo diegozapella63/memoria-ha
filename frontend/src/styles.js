@@ -4264,7 +4264,7 @@ export const notebookStyles = css`
       width: 32px;
     }
     .edge.next {
-      width: 22px;
+      width: 24px;
     }
   }
   /* 1.30.0: Tela cheia (telas largas): só o caderno. Somem a linha dos botões e a de quando abre sozinho; a barra de

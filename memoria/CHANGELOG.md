@@ -1,5 +1,8 @@
 # Mudanças
 
+## 1.97.9
+- Ampliada a largura mínima da área de toque do botão «Virar para uma folha nova» para 24 px no celular.
+
 ## 1.97.8
 - Botão flutuante «Voltar ao topo» consciente da rolagem (CSS `scroll-state` com fallback `IntersectionObserver` e recuperação de foco) e barra sutil de progresso de rolagem / elevação do cabeçalho em CSS puro (`animation-timeline: scroll()`).
 
