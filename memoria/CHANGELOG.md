@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.97.1
+
+- Listas longas de blocos e notas mais leves ao rolar e barra de rolagem estável no computador.
+- Caixas de seleção e janelas mais seguras no teclado do celular e sem rolar o fundo.
+
 ## 1.97.0
 
 - **Gráficos** (na barra lateral no computador e em **Mais › Gráficos** no celular): resumo (blocos, folhas, palavras, checklists e horários), ritmo de escrita nos últimos 6 meses, por categoria, maiores blocos, progresso dos checklists, horários por período do dia, por pessoa e blocos há mais tempo sem atualização, com filtros e cartões dobráveis.

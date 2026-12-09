@@ -25,7 +25,7 @@ export function historicoNaMemoria(win = window) {
   const h = win.history;
   const pilha = [null];
   let i = 0;
-  const copia = (st) => (st == null ? null : JSON.parse(JSON.stringify(st)));
+  const copia = (st) => (st == null ? null : structuredClone(st));
   const avisa = () =>
     setTimeout(() => {
       const Ev = win.PopStateEvent || win.Event;

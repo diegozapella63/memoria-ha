@@ -198,6 +198,7 @@ export const styles = css`
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     scroll-behavior: smooth;
   }
   .page {
@@ -724,6 +725,11 @@ export const styles = css`
   .items > .item:first-child,
   .panel > .overline + .item {
     border-top: 0;
+  }
+  .items > .item:not(.dragging):nth-child(n + 13),
+  .shelf-list > .bl-linha:nth-child(n + 13) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 68px;
   }
   .item.dragging {
     z-index: 2;
@@ -1800,6 +1806,8 @@ export const styles = css`
     inset: 0;
     background: var(--rv-scrim);
     z-index: 20;
+    overflow: hidden;
+    overscroll-behavior: contain;
     animation: rv-fade 0.2s ease both;
   }
   @keyframes rv-fade {

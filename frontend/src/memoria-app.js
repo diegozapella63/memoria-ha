@@ -632,7 +632,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   /** Every block, archived too, in order. */
   _allBlocks() {
-    return [...((this._data && this._data.blocks) || [])].sort((a, b) => a.order - b.order || a.created - b.created);
+    return ((this._data && this._data.blocks) || []).toSorted((a, b) => a.order - b.order || a.created - b.created);
   }
 
   /** The blocks in use (not archived), in order: the shelf, Nova, Buscar, the Conversa. */
@@ -731,7 +731,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   /** The categories of the blocks (Mais › Categorias), in order. */
   _cats() {
-    return [...((this._data && this._data.categories) || [])].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pt-BR"));
+    return ((this._data && this._data.categories) || []).toSorted((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pt-BR"));
   }
 
   _cat(id) {
@@ -2381,7 +2381,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (!page) return this._closeSheet();
     const times = [...new Set((f.times || []).map(normTime).filter(Boolean))].sort();
     const meta = {};
-    if (times.join() !== [...(page.times || [])].sort().join()) meta.times = times;
+    if (times.join() !== (page.times || []).toSorted().join()) meta.times = times;
     if ((f.dur || 0) !== (page.dur || 0)) meta.dur = times.length ? f.dur || 0 : 0;
     if (Object.keys(meta).length) {
       await this._savePageMeta(page.id, meta);
