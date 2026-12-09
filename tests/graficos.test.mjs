@@ -71,11 +71,12 @@ test("util: cobre cores, texto, datas, imagem, yieldToMain e withViewTransition"
   try {
     delete globalThis.document;
     assert.equal(U.withViewTransition(() => ++calls), 1);
-    globalThis.document = { startViewTransition: (fn) => { calls += 10; return fn(); } };
+    globalThis.document = { startViewTransition: (arg) => { calls += 10; return typeof arg === "function" ? arg() : arg.update(); } };
     globalThis.matchMedia = () => ({ matches: false });
     assert.equal(U.withViewTransition(() => ++calls), 12);
+    assert.equal(U.withViewTransition(() => ++calls, "forward"), 23);
     globalThis.matchMedia = () => ({ matches: true });
-    assert.equal(U.withViewTransition(() => ++calls), 13);
+    assert.equal(U.withViewTransition(() => ++calls), 24);
   } finally {
     if (prevDoc2 === undefined) delete globalThis.document; else globalThis.document = prevDoc2;
     if (prevMm === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = prevMm;
