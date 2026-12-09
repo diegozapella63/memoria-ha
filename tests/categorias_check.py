@@ -69,7 +69,7 @@ with sync_playwright() as p:
         a.locator("nav .tab", has_text="Mais").click()
         pg.wait_for_timeout(500)
         rows = [" ".join(r.split()) for r in texts(a.locator(".more-menu .more-row b"))]
-        check(rows == ["Categorias", "Relatório de anotações", "Configurações", "Sobre"], f"{tag}: the menu ({rows})")
+        check(rows == ["Categorias", "Gráficos", "Relatório de anotações", "Configurações", "Sobre"], f"{tag}: the menu ({rows})")
         # o Mais: uma linha do que é cada tela (o PADROES.md), não quais categorias há
         sub = texts(a.locator(".more-row", has_text="Categorias").locator(".mb > span"))
         check(sub == ["Para agrupar os blocos, cada uma com a sua cor."], f"{tag}: Categorias says what it is for ({sub})")

@@ -52,6 +52,40 @@ test("memoriaGraficosStats calcula resumo, ritmo, categorias, checklists, horár
   const soAna = memoriaGraficosStats(data, { now, who: "Ana" });
   assert.equal(soAna.resumo.blocos, 1);
   assert.equal(soAna.resumo.folhas, 2);
+
+  const soCasa = memoriaGraficosStats(data, { now, who: "__casa__", catsOn: false, ownersOn: true });
+  assert.equal(soCasa.resumo.blocos, 1);
+  assert.deepEqual(soCasa.porCategoria, []);
+  const semDono = memoriaGraficosStats(data, { now, who: "__casa__", catsOn: false, ownersOn: false });
+  assert.equal(semDono.resumo.blocos, 2);
+  assert.deepEqual(semDono.porPessoa, []);
+
+  // cobertura de borda: dados vazios, bloco sem categoria/cor/data, horários inválidos e desempates
+  const vazio = memoriaGraficosStats({});
+  assert.equal(vazio.resumo.blocos, 0);
+  const edge = memoriaGraficosStats(
+    {
+      categories: [{ id: "c1", name: "Alpha" }, { id: "c2", name: "Beta" }],
+      blocks: [
+        { id: "x1", name: "Zeta", periods: ["invalido", "tarde"], times: ["xx", "14:00"], created: now - 40 * dia },
+        { id: "x2", name: "Alfa", category: "c1", owner: "Ana", created: now - 40 * dia },
+        { id: "x3", name: "Beta", category: "c2", owner: "Ana", created: now - 40 * dia },
+        { id: "x4", name: "SemData", owner: "Beto" },
+      ],
+      pages: [
+        { id: "q1", block: "x1", text: "", times: ["bad", "08:00"], updated: now - 40 * dia },
+        { id: "q2", block: "x2", text: "☐ Um", created: now - 40 * dia },
+        { id: "q3", block: "x3", text: "☐ Dois", created: now - 40 * dia },
+        { id: "q4", block: "x4", text: "☑ Feito", created: now - 10 * dia },
+        { id: "q5", block: "inexistente", text: "ignorado" },
+      ],
+    },
+    { now, catsOn: true, ownersOn: true, includeArchived: true },
+  );
+  assert.equal(edge.resumo.blocos, 4);
+  assert.ok(edge.porCategoria.some((c) => c.id === "sem"));
+  assert.equal(edge.checklists.length, 3);
+  assert.equal(edge.parados.length, 3);
 });
 
 test("MemorIA registra a rota /graficos na barra lateral e no Mais", () => {

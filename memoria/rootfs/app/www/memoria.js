@@ -654,7 +654,6 @@ ${t}`:String(t)}var Ro=(i,t,e="")=>ga(i,Po(t,e)),Fo=/^([ \t]*)(☐|☑|\[ \]|\[[
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    scrollbar-gutter: stable;
     scroll-behavior: smooth;
   }
   .page {

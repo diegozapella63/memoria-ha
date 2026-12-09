@@ -83,7 +83,7 @@ with sync_playwright() as p:
         check(a.locator(".side-brand").inner_text().strip() == "MemorIA" and a.locator(".side-brand svg.app-ic").count() == 1, f"{tag}: o nome com o ícone")
         links = [x.strip() for x in a.locator(".side-link").all_inner_texts()]
         # 1.60.0: o Relatório também, antes do Mais
-        check(links == ["Agora", "Buscar", "Blocos", "Relatório", "Mais"], f"{tag}: Agora, Buscar, Blocos, Relatório e Mais ({links})")
+        check(links == ["Agora", "Buscar", "Blocos", "Gráficos", "Relatório", "Mais"], f"{tag}: Agora, Buscar, Blocos, Gráficos, Relatório e Mais ({links})")
         check(a.evaluate(CUR) == ["Agora"], f"{tag}: o Agora marcado ({a.evaluate(CUR)})")
         names = [x.strip() for x in a.locator(".side-list .sl-name").all_inner_texts()]
         shelf = a.evaluate("(el) => el._blocks().filter((b) => el._ofWho(b, el._shelfWho())).map((b) => b.name)")
