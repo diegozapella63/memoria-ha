@@ -81,6 +81,30 @@ test("util: cobre cores, texto, datas, imagem, yieldToMain e withViewTransition"
     if (prevDoc2 === undefined) delete globalThis.document; else globalThis.document = prevDoc2;
     if (prevMm === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = prevMm;
   }
+  // isSameOrigin e formatDurationPt (nativo e fallback)
+  assert.equal(U.isSameOrigin("https://casa.local:443/x", "https://casa.local/y"), true);
+  assert.equal(U.isSameOrigin({ origin: "https://casa.local" }, "https://casa.local/"), true);
+  assert.equal(U.isSameOrigin({ href: "https://casa.local/a" }, "https://casa.local/b"), true);
+  assert.equal(U.isSameOrigin("null", "https://casa.local"), false);
+  assert.equal(U.isSameOrigin("data:text/html,hi", "data:text/html,hi"), false);
+  assert.equal(U.isSameOrigin(null, "https://casa.local"), false);
+  const prevOrig = globalThis.Origin;
+  try {
+    globalThis.Origin = { from: (v) => ({ v, isSameOrigin: (o) => o.v === v }) };
+    assert.equal(U.isSameOrigin("https://casa.local", "https://casa.local"), true);
+    assert.equal(U.isSameOrigin({ origin: "https://casa.local" }, "https://casa.local"), true);
+  } finally {
+    if (prevOrig === undefined) delete globalThis.Origin; else globalThis.Origin = prevOrig;
+  }
+  assert.match(U.formatDurationPt({ days: 2, hours: 1 }), /2 dias/);
+  assert.equal(U.formatDurationPt(), "");
+  const prevDF = Intl.DurationFormat;
+  try {
+    Intl.DurationFormat = undefined;
+    assert.equal(U.formatDurationPt({ days: 1, hours: 2 }), "1 dia, 2 horas");
+  } finally {
+    Intl.DurationFormat = prevDF;
+  }
 });
 
 test("memoriaGraficosStats calcula resumo, ritmo, categorias, checklists, horários, pessoas e parados", () => {
