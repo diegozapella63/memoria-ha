@@ -7244,7 +7244,7 @@ ${s.indent}${gt} `;this._inkSet(t,a.slice(0,o)+l+a.slice(o),o+l.length)}_inkDone
         <div class="btn-row sec-actions"><button class="btn outline sm" @click=${()=>this._pickImport()}>${m("upload")}Escolher arquivo</button></div>
       </div>
       <div class="panel">
-        ${this._secHead("archive-restore","Vers\xF5es anteriores","Uma c\xF3pia a cada 10 minutos de uso e antes de importar, restaurar ou come\xE7ar do zero. Ficam as 3 mais recentes.")}
+        ${this._secHead("archive-restore","Vers\xF5es anteriores","Uma c\xF3pia a cada 10 minutos de uso e antes de importar, restaurar ou come\xE7ar do zero. Ficam as 3 autom\xE1ticas e as 3 de antes mais recentes.")}
         <div class="btn-row sec-actions"><button class="btn outline sm" @click=${()=>this._openVersions()}>${m("archive-restore")}Ver versões</button></div>
       </div>
       <div class="panel" id="onde">

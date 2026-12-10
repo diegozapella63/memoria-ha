@@ -309,17 +309,29 @@ test("revisão: uma pasta no lugar do memoria.json (não abre, nem dá para copi
   assert.ok(fs.statSync(path.join(dir, "memoria.json")).isFile());
 });
 
-test("versões anteriores: ficam as 3 mais novas (o PADROES.md); sem a pasta, avisa e segue", () => {
+test("versões anteriores: ficam as 3 automáticas e as 3 de antes (o PADROES.md); sem a pasta, avisa e segue", () => {
   const { dir, store, log } = house();
   store.flush({ version: false });
   const vdir = path.join(dir, "versoes");
   fs.mkdirSync(vdir);
   for (let i = 0; i < 62; i++) fs.writeFileSync(path.join(vdir, `memoria-20200101-${String(i).padStart(6, "0")}-auto.json`), "{}");
+  for (const [i, m] of ["antes-de-apagar", "antes-de-importar", "antes-de-restaurar", "antes-de-importar"].entries()) {
+    fs.writeFileSync(path.join(vdir, `memoria-2020010${i + 2}-120000-${m}.json`), "{}");
+  }
   const nome = store.version("teste", true);
   const todas = fs.readdirSync(vdir).sort();
-  assert.equal(todas.length, 3);
-  assert.ok(todas.includes(nome));
-  assert.ok(!todas.includes("memoria-20200101-000000-auto.json"), "as mais velhas saíram");
+  const autos = todas.filter((f) => f.endsWith("-auto.json"));
+  assert.deepEqual(autos, ["memoria-20200101-000059-auto.json", "memoria-20200101-000060-auto.json", "memoria-20200101-000061-auto.json"],
+    "das automáticas, as 3 mais novas");
+  assert.deepEqual(todas.filter((f) => !f.endsWith("-auto.json")),
+    ["memoria-20200104-120000-antes-de-restaurar.json", "memoria-20200105-120000-antes-de-importar.json", nome],
+    "das de antes, as 3 mais novas; a nova entra");
+  store.lastVersion = 0;
+  const auto = store.version("auto");
+  const depois = fs.readdirSync(vdir).sort();
+  assert.ok(depois.includes(auto));
+  assert.equal(depois.filter((f) => !f.endsWith("-auto.json")).length, 3, "uma automática nunca tira a de antes");
+  assert.equal(depois.filter((f) => f.endsWith("-auto.json")).length, 3);
   assert.equal(store.version("auto"), null, "menos de 10 minutos depois: nada");
 
   const outra = house();

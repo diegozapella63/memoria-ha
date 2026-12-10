@@ -259,7 +259,7 @@ Em **Mais › Configurações › Dados**:
 - **Exportar**: **Tudo (ZIP)** com o `memoria.json`, uma planilha e um arquivo de texto (Markdown) por bloco; **Planilha (CSV)**, que abre no Excel (separado por ponto e vírgula, com a categoria, de quem é e quando foi arquivado cada bloco); e **Dados completos (JSON)**.
 - **Backup na pasta share**: **Criar backup** salva um `.zip` em `share/memoria`, que você acessa pela rede (por exemplo `\\homeassistant.local\share\memoria` com o app Samba). O **Ver backups** abre a lista, com o **Restaurar** de cada um.
 - **Importar**: traz os blocos e folhas de um `.zip` ou `.json` exportado pelo app (também funciona pelo celular).
-- **Versões anteriores**: o app guarda sozinho uma cópia a cada 10 minutos de uso (as 3 mais recentes) em `/data/versoes`. Toque em **Restaurar** para voltar a uma delas.
+- **Versões anteriores**: o app guarda sozinho uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero em `/data/versoes`; ficam as 3 automáticas e as 3 de antes mais recentes (uma automática nunca tira a de antes). Toque em **Restaurar** para voltar a uma delas.
 - **Onde ficam os dados**: os blocos, as folhas e os ajustes em `/data/memoria.json`, que entra no backup do Home Assistant; as versões em `/data/versoes`.
 - **Começar do zero**: o **Apagar tudo** apaga tudo, menos as configurações: os blocos e as folhas. As categorias, os horários e os ajustes continuam, e uma cópia vai para **Versões anteriores**.
 

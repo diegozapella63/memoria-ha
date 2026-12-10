@@ -19,7 +19,8 @@ export const MAX_TEXT = 50000;
 const MAX_PAGES = 20000;
 const MAX_BLOCKS = 200;
 const MAX_CATEGORIES = 50;
-const MAX_VERSIONS = 3; // Versões anteriores: as 3 mais recentes (o PADROES.md, como no ResolvIA e na CronologIA)
+// Versões anteriores: as 3 automáticas e as 3 de antes mais recentes, cada uma à parte (o PADROES.md; a revisão completa de 9/12)
+const MAX_VERSIONS = 3;
 const VERSION_EVERY = 10 * 60 * 1000;
 const ID_RE = /^[a-z0-9]{6,32}$/i;
 const pad = (n) => String(n).padStart(2, "0");
@@ -350,7 +351,11 @@ export class Store {
       fs.copyFileSync(this.file, path.join(this.versionsDir, name));
       this.lastVersion = Date.now();
       const all = fs.readdirSync(this.versionsDir).filter((f) => /^memoria-.*\.json$/.test(f)).sort();
-      for (const old of all.slice(0, Math.max(0, all.length - MAX_VERSIONS))) fs.rmSync(path.join(this.versionsDir, old), { force: true });
+      // as automáticas e as de antes de importar, restaurar ou apagar contam à parte: uma automática nunca tira a de antes
+      for (const auto of [true, false]) {
+        const grupo = all.filter((f) => f.endsWith("-auto.json") === auto);
+        for (const old of grupo.slice(0, Math.max(0, grupo.length - MAX_VERSIONS))) fs.rmSync(path.join(this.versionsDir, old), { force: true });
+      }
       return name;
     } catch (err) {
       this.log.warn(`Não consegui guardar uma versão: ${err.message}`);
