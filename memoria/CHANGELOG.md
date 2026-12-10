@@ -1,5 +1,20 @@
 # Mudanças
 
+## 1.97.13
+
+- Se o arquivo dos blocos não abre (cortado, sem permissão), ele fica guardado ao lado e o app abre com a versão anterior mais nova. Antes, o app começava vazio e gravava por cima.
+- **Versões anteriores** guarda as 3 mais recentes e o **Backup na pasta share**, os últimos 10.
+- Salvando um bloco novo, um segundo toque, o Enter ou o F4 não criam outro igual.
+- Com o teclado ainda compondo a palavra (acentos, sugestões), o Enter não salva nem envia.
+- O que a tela já avisou como «Sem conexão» não é mandado depois, quando a conexão volta.
+- Mudar os horários de uma folha ou trocar de bloco não acusa mais uma mudança feita em outro aparelho que não existe.
+- Uma folha grande demais é recusada com o porquê, em vez de ser cortada sem aviso.
+- Marcar uma linha no **Agora** muda só aquela linha: uma marca posta no mesmo instante em outro aparelho fica.
+- O **Agora** não mostra um horário que já venceu.
+- **Criar sensores** desligado tira os dois sensores do Home Assistant.
+- **Ler com IA** com um arquivo que não é foto nem PDF diz o porquê.
+- A Memória da IA não grava por cima de um arquivo que não abriu. Um .zip maior do que diz ser é recusado no Importar.
+
 ## 1.97.12
 
 - O botão de voltar ao começo agora se chama **Ir para o começo**. Ficou um pouco maior e sem transparência, como a barra fina do alto. Ele some com uma janela, a Conversa ou uma confirmação aberta. O toque leva ao começo e põe o foco no título da tela.
