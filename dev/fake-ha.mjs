@@ -185,6 +185,12 @@ const server = http.createServer((req, res) => {
     res.writeHead(st ? 200 : 404, { "content-type": "application/json" });
     return res.end(JSON.stringify(st || { message: "Entity not found." }));
   }
+  if (req.method === "DELETE") {
+    // como o Home Assistant: tira o estado posto pela API (os sensores desligados)
+    const existed = states.delete(m[1]);
+    console.log("state removed", m[1]);
+    return res.writeHead(existed ? 200 : 404).end();
+  }
   if (req.method !== "POST") return res.writeHead(405).end();
   const chunks = [];
   req.on("data", (c) => chunks.push(c));

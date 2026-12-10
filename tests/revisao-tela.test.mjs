@@ -1,0 +1,477 @@
+// A revisão completa, na tela (frontend/src): a fila da conexão (api.js) não manda depois o que a tela já ouviu como
+// falha; o Novo bloco salvando não salva duas vezes; o Enter de quem ainda compõe a palavra no teclado não salva; a
+// folha que outro aparelho só mudou de horário não vira conflito; Marcar no Agora manda só a linha que mudou.
+// Uma casa inventada (Ana e Beto). O api.js roda com uma WebSocket, um fetch e uma janela de mentira.
+import { describe, it, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fold, enterKey } from "../frontend/src/util.js";
+import { checkOf } from "../memoria/rootfs/app/lib/writing.js";
+import { ownerName } from "../memoria/rootfs/app/lib/schedule.js";
+
+const appSrc = readFileSync(new URL("../frontend/src/memoria-app.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+/** Um método da classe da tela (`  nome(args) {` até o `  }` dele), num objeto, para chamar com um `this` de mentira. */
+function metodo(cabeca) {
+  const i = appSrc.indexOf(`\n  ${cabeca} {\n`);
+  assert.ok(i > 0, cabeca);
+  const fim = appSrc.indexOf("\n  }\n", i);
+  const corpo = appSrc.slice(i + 1, fim + 4);
+  return new Function("fold", "checkOf", "ownerName", `return ({${corpo}});`)(fold, checkOf, ownerName);
+}
+
+// ---------- api.js: a WebSocket e a página de mentira
+
+class WsDeMentira {
+  static todas = [];
+  constructor(url) {
+    this.url = url;
+    this.enviadas = [];
+    WsDeMentira.todas.push(this);
+  }
+  send(t) {
+    this.enviadas.push(JSON.parse(t));
+  }
+  resposta(id, result, error) {
+    this.onmessage({ data: JSON.stringify(error ? { type: "result", id, success: false, error } : { type: "result", id, success: true, result }) });
+  }
+}
+
+const tipos = (ws) => ws.enviadas.map((m) => m.type);
+let A; // o módulo api.js
+const respostas = [];
+const pedidos = [];
+
+before(async () => {
+  globalThis.window = globalThis;
+  globalThis.location = { href: "http://casa.local:8123/api/hassio_ingress/abc/", protocol: "http:" };
+  globalThis.WebSocket = WsDeMentira;
+  globalThis.document = { documentElement: { getAttribute: () => globalThis.temaDaPagina ?? null } };
+  globalThis.matchMedia = () => ({ matches: true });
+  globalThis.fetch = async (url, op) => {
+    pedidos.push({ url: String(url), op });
+    const r = respostas.shift();
+    return { ok: r.status < 400, status: r.status, json: async () => (r.body === undefined ? Promise.reject(new Error("não é JSON")) : r.body) };
+  };
+  A = await import("../frontend/src/api.js");
+});
+
+after(() => {
+  delete globalThis.parent;
+});
+
+describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
+  it("o que a tela já ouviu como «Sem conexão» não vai quando a conexão volta (antes: o Apagar bloco ia minutos depois)", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    WsDeMentira.todas.length = 0;
+    const api = new A.Api();
+    const ws1 = WsDeMentira.todas[0];
+    assert.equal(ws1.url, "ws://casa.local:8123/api/hassio_ingress/abc/ws");
+    const apagar = api.deleteBlock("ideias00001");
+    const salvar = api.savePage({ id: "pg000000001", text: "Feira da Ana" });
+    const solta = { type: "memoria/x", id: 999 }; // sem ninguém esperando (nada a recusar): continua na fila
+    api.conn._send(solta);
+    assert.equal(api.conn.queue.length, 3);
+    ws1.onclose(); // não abriu: cai
+    await assert.rejects(apagar, { code: "disconnected", message: "Sem conexão com o MemorIA" });
+    await assert.rejects(salvar, { code: "disconnected" });
+    assert.deepEqual(api.conn.queue.map((q) => q.id), [999]);
+    t.mock.timers.tick(1000);
+    const ws2 = WsDeMentira.todas[1];
+    ws2.onopen();
+    assert.deepEqual(tipos(ws2), ["memoria/x"], "nem o Apagar bloco nem a folha");
+    assert.deepEqual(api.conn.queue, []);
+    // e o que vai depois de aberta, vai já
+    const depois = api.deleteBlock("ideias00001");
+    assert.deepEqual(ws2.enviadas.at(-1), { type: "memoria/block/delete", block_id: "ideias00001", id: ws2.enviadas.at(-1).id });
+    ws2.resposta(ws2.enviadas.at(-1).id, { ok: true });
+    assert.deepEqual(await depois, { ok: true });
+  });
+
+  it("a fila que espera a conexão abrir vai inteira, na ordem; caindo de novo, espera mais (até 15 s)", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    WsDeMentira.todas.length = 0;
+    const status = [];
+    const api = new A.Api();
+    api.onStatus((up) => status.push(up));
+    let voltas = 0;
+    api.onReconnect(() => voltas++);
+    const um = api.bootstrap();
+    const dois = api.people();
+    const ws1 = WsDeMentira.todas[0];
+    ws1.onopen();
+    assert.deepEqual(tipos(ws1), ["memoria/bootstrap", "memoria/people"]);
+    ws1.resposta(ws1.enviadas[0].id, { data: 1 });
+    ws1.resposta(ws1.enviadas[1].id, null, { message: "Não deu", code: "x", page: { id: "pg1" } });
+    assert.deepEqual(await um, { data: 1 });
+    await assert.rejects(dois, (e) => e.message === "Não deu" && e.code === "x" && e.page.id === "pg1");
+    ws1.onmessage({ data: "não é json" });
+    ws1.onmessage({ data: JSON.stringify({ type: "result", id: 12345, success: true }) }); // ninguém espera
+    ws1.resposta(77, null, {}); // sem a mensagem
+    assert.deepEqual([status, voltas], [[true], 0]);
+    ws1.onclose();
+    assert.deepEqual(status, [true, false]);
+    for (const [i, espera] of [1000, 2000, 4000, 8000, 15000].entries()) {
+      t.mock.timers.tick(espera - 1);
+      assert.equal(WsDeMentira.todas.length, 1 + i, `esperando ${espera}`);
+      t.mock.timers.tick(1);
+      assert.equal(WsDeMentira.todas.length, 2 + i);
+      WsDeMentira.todas.at(-1).onclose(); // não abre
+    }
+    t.mock.timers.tick(15000);
+    WsDeMentira.todas.at(-1).onopen();
+    assert.deepEqual([status.at(-1), voltas], [true, 1], "voltou: a tela lê de novo");
+  });
+
+  it("as inscrições: começam ao abrir, recebem os eventos, voltam depois de cair e saem", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    WsDeMentira.todas.length = 0;
+    const api = new A.Api();
+    const ws1 = WsDeMentira.todas[0];
+    const eventos = [];
+    const pronta = api.subscribe((ev) => eventos.push(ev));
+    ws1.onopen();
+    const sub = ws1.enviadas[0];
+    assert.equal(sub.type, "memoria/subscribe");
+    ws1.resposta(sub.id, null);
+    const sair = await pronta;
+    ws1.onmessage({ data: JSON.stringify({ type: "event", id: sub.id, event: { kind: "page" } }) });
+    ws1.onmessage({ data: JSON.stringify({ type: "event", id: 4242, event: { kind: "outra" } }) });
+    assert.deepEqual(eventos, [{ kind: "page" }]);
+    // caiu: a inscrição não é recusada, volta sozinha
+    ws1.onclose();
+    t.mock.timers.tick(1000);
+    const ws2 = WsDeMentira.todas[1];
+    ws2.onopen();
+    const sub2 = ws2.enviadas[0];
+    assert.equal(sub2.type, "memoria/subscribe");
+    ws2.resposta(sub2.id, null);
+    ws2.onmessage({ data: JSON.stringify({ type: "event", id: sub2.id, event: { kind: "marks" } }) });
+    assert.deepEqual(eventos, [{ kind: "page" }, { kind: "marks" }]);
+    await sair();
+    assert.deepEqual(ws2.enviadas.at(-1), { type: "unsubscribe_events", subscription: sub2.id, id: ws2.enviadas.at(-1).id });
+    ws2.resposta(ws2.enviadas.at(-1).id, null, { message: "já saiu" });
+    // uma inscrição recusada pelo servidor
+    const recusada = api.subscribe(() => {});
+    const sub3 = ws2.enviadas.at(-1);
+    ws2.resposta(sub3.id, null, { message: "não pode", code: "unauthorized" });
+    await assert.rejects(recusada, /não pode/);
+    // sair com a conexão fechada: nada vai
+    const quarta = api.subscribe(() => {});
+    ws2.resposta(ws2.enviadas.at(-1).id, null);
+    const sair4 = await quarta;
+    ws2.onclose();
+    const n = ws2.enviadas.length;
+    await sair4();
+    assert.equal(ws2.enviadas.length, n);
+    // inscrita antes de abrir: começa ao abrir; sai antes de ter id
+    t.mock.timers.tick(2000);
+    const ws3 = WsDeMentira.todas[2];
+    const cedo = api.conn.subscribeMessage(() => {}, { type: "memoria/subscribe" });
+    ws3.onopen();
+    ws3.resposta(ws3.enviadas.at(-1).id, null);
+    await (await cedo)();
+  });
+
+  it("cada pedido da tela vai com o tipo e os campos dele", async () => {
+    WsDeMentira.todas.length = 0;
+    const api = new A.Api();
+    const ws = WsDeMentira.todas[0];
+    ws.onopen();
+    const chamadas = [
+      [() => api.memoriaIa("add", { texto: "O café é o azul" }), { type: "memoria/memoria_ia/add", texto: "O café é o azul" }],
+      [() => api.memoriaIa("get"), { type: "memoria/memoria_ia/get" }],
+      [() => api.savePage({ id: "p" }), { type: "memoria/page/save", page: { id: "p" } }],
+      [() => api.deletePage("p"), { type: "memoria/page/delete", page_id: "p" }],
+      [() => api.saveBlock({ name: "Ana" }), { type: "memoria/block/save", block: { name: "Ana" } }],
+      [() => api.markLine("p", "2026-11-08T09:00", "Carvão", false), { type: "memoria/marks/save", page_id: "p", at: "2026-11-08T09:00", line: "Carvão", marked: false }],
+      [() => api.rooms(), { type: "memoria/rooms/get" }],
+      [() => api.rooms(true), { type: "memoria/rooms/refresh" }],
+      [() => api.saveCategory({ name: "Casa" }), { type: "memoria/category/save", category: { name: "Casa" } }],
+      [() => api.deleteCategory("c"), { type: "memoria/category/delete", category_id: "c" }],
+      [() => api.aiStatus(), { type: "memoria/ai/status" }],
+      [() => api.usage(), { type: "memoria/usage" }],
+      [() => api.voiceStatus(), { type: "memoria/voice/status" }],
+      [() => api.voiceStatus(true), { type: "memoria/voice/status", fresh: true }],
+      [() => api.chat([{ role: "user", text: "oi" }], {}), { type: "memoria/ai/chat", messages: [{ role: "user", text: "oi" }], context: {} }],
+      [() => api.saveSettings({ app: { hand: true } }), { type: "memoria/settings/save", app: { hand: true } }],
+      [() => api.versions(), { type: "memoria/versions/list" }],
+      [() => api.restoreVersion("v1"), { type: "memoria/versions/restore", name: "v1" }],
+      [() => api.backups(), { type: "memoria/backups/list" }],
+      [() => api.createBackup(), { type: "memoria/backups/create" }],
+      [() => api.restoreBackup("b1"), { type: "memoria/backups/restore", name: "b1" }],
+      [() => api.eraseAll(), { type: "memoria/data/erase" }],
+    ];
+    for (const [chama, esperado] of chamadas) {
+      const p = chama();
+      const { id, ...msg } = ws.enviadas.at(-1);
+      assert.deepEqual(msg, esperado);
+      ws.resposta(id, "ok");
+      assert.equal(await p, "ok");
+    }
+    assert.equal(api.reportUrl("categoria=c&tema=claro"), "http://casa.local:8123/api/hassio_ingress/abc/relatorio?categoria=c&tema=claro");
+    assert.equal(api.exportUrl("csv"), "http://casa.local:8123/api/hassio_ingress/abc/api/export/csv");
+  });
+
+  it("os pedidos por HTTP: a resposta, o erro com o porquê e a resposta que não é JSON", async () => {
+    WsDeMentira.todas.length = 0;
+    const api = new A.Api();
+    const pcm = new Int16Array([1, 2, 3, 4]).subarray(1, 3);
+    respostas.push({ status: 200, body: { text: "Feira da Ana" } }, { status: 503, body: { error: "Sem fala para texto", code: "no_stt" } }, { status: 500 });
+    assert.deepEqual(await api.voiceText(pcm), { text: "Feira da Ana" });
+    assert.equal(pedidos.at(-1).op.body.byteLength, 4, "só o pedaço do áudio");
+    await assert.rejects(api.voiceText(pcm), { message: "Sem fala para texto", code: "no_stt" });
+    await assert.rejects(api.voiceText(pcm), { message: "Erro 500" });
+    const foto = [{ data: "eA==", mime: "image/png" }];
+    respostas.push({ status: 200, body: { reply: "oi" } }, { status: 400, body: { error: "Um dos arquivos não abriu.", code: "invalid_format" } }, { status: 502 });
+    assert.deepEqual(await api.chat([], {}, foto), { reply: "oi" });
+    assert.equal(pedidos.at(-1).url, "http://casa.local:8123/api/hassio_ingress/abc/api/chat");
+    await assert.rejects(api.chat([], {}, foto), { code: "invalid_format" });
+    await assert.rejects(api.chat([], {}, foto), { message: "Erro 502" });
+    respostas.push({ status: 200, body: { ok: true } }, { status: 400, body: { error: "Arquivo inválido" } }, { status: 413 });
+    assert.deepEqual(await api.importFile({ name: "memória.zip" }), { ok: true });
+    assert.equal(pedidos.at(-1).op.headers["x-file-name"], "mem%C3%B3ria.zip");
+    await assert.rejects(api.importFile({}), { message: "Arquivo inválido" });
+    await assert.rejects(api.importFile({ name: "x" }), { message: "Erro 413" });
+    respostas.push({ status: 200, body: { text: "lido" } }, { status: 400, body: { error: "Use uma foto", code: "invalid_format" } }, { status: 502 });
+    assert.deepEqual(await api.extract({ text: "Reunião" }), { text: "lido" });
+    await assert.rejects(api.extract({ images: foto }), { code: "invalid_format" });
+    await assert.rejects(api.extract({}), { message: "Erro 502" });
+  });
+
+  it("o Home Assistant em volta: o tema, a vibração e abrir um caminho", () => {
+    delete globalThis.parent;
+    globalThis.parent = globalThis; // fora do Home Assistant
+    assert.equal(A.parentHass(), null);
+    globalThis.temaDaPagina = "light";
+    assert.equal(A.detectDark(), false, "a prévia diz o tema");
+    globalThis.temaDaPagina = null;
+    assert.equal(A.detectDark(), true, "o sistema (o matchMedia de mentira diz escuro)");
+    let aberto = null;
+    globalThis.open = (p, alvo) => (aberto = [p, alvo]);
+    const fora = A.appEnv();
+    assert.equal(fora.topbar, true);
+    fora.haptic("light");
+    fora.openInHA("/config");
+    assert.deepEqual(aberto, ["/config", "_top"]);
+    // dentro do Home Assistant (a mesma origem)
+    const avisos = [];
+    const pai = {
+      document: { querySelector: () => ({ hass: { themes: { darkMode: false } } }) },
+      CustomEvent: class {
+        constructor(tipo, o) {
+          this.tipo = tipo;
+          this.detail = o.detail;
+        }
+      },
+      dispatchEvent: (e) => avisos.push([e.tipo, e.detail]),
+      history: { pushState: (s, t, p) => avisos.push(["push", p]) },
+    };
+    globalThis.parent = pai;
+    assert.deepEqual(A.parentHass(), { themes: { darkMode: false } });
+    assert.equal(A.detectDark(), false);
+    const dentro = A.appEnv();
+    assert.equal(dentro.topbar, false);
+    dentro.haptic("success");
+    dentro.openInHA("/memoria/agora");
+    assert.deepEqual(avisos, [["haptic", "success"], ["push", "/memoria/agora"], ["location-changed", { replace: false }]]);
+    // outra origem: nada quebra, e o caminho abre por cima
+    globalThis.parent = {
+      get document() {
+        throw new Error("outra origem");
+      },
+      dispatchEvent() {
+        throw new Error("outra origem");
+      },
+    };
+    assert.equal(A.parentHass(), null);
+    globalThis.temaDaPagina = "dark";
+    assert.equal(A.detectDark(), true);
+    dentro.haptic("light");
+    dentro.openInHA("/config");
+    assert.deepEqual(aberto, ["/config", "_top"]);
+    globalThis.parent = { document: { querySelector: () => null } };
+    assert.equal(A.parentHass(), null);
+    globalThis.parent = { document: null };
+    A.appEnv().openInHA("/x");
+    assert.deepEqual(aberto, ["/x", "_top"]);
+  });
+});
+
+// ---------- memoria-app.js
+
+describe("revisão: o Enter de quem ainda compõe a palavra (o teclado do celular, o japonês) não salva", () => {
+  it("enterKey: só o Enter de verdade", () => {
+    assert.equal(enterKey({ key: "Enter" }), true);
+    assert.equal(enterKey({ key: "Enter", isComposing: true }), false);
+    assert.equal(enterKey({ key: "Enter", keyCode: 229 }), false);
+    assert.equal(enterKey({ key: "a" }), false);
+  });
+  it("todo ouvinte de Enter da tela passa pelo enterKey", () => {
+    assert.doesNotMatch(appSrc, /e\.key\s*[!=]==\s*"Enter"/);
+    assert.ok((appSrc.match(/enterKey\(e\)/g) || []).length >= 9);
+  });
+});
+
+describe("revisão: o Novo bloco salvando não salva duas vezes", () => {
+  const casaDeMentira = (saveBlock) => {
+    const ditos = [];
+    const app = {
+      _form: { name: "Remédios da Ana", color: "azul", paper: "pautado", periods: [], times: ["08:00"], dur: 0, category: "", owner: "" },
+      _sheet: "block",
+      janela: false,
+      _setForm(x) {
+        this._form = { ...this._form, ...x };
+      },
+      _block: () => null,
+      _roomsOn: () => false,
+      _equipsOn: () => false,
+      _invRooms: () => [],
+      _invItems: () => [],
+      _cats: () => [],
+      api: { saveBlock },
+      _janelaSalvou() {},
+      async _closeSheet() {
+        this._sheet = null;
+      },
+      _onEvent() {},
+      _haptic() {},
+      _openPage: (id) => ditos.push(`abriu ${id}`),
+      _showToast: (m) => ditos.push(m),
+    };
+    return { app, ditos };
+  };
+
+  it("o segundo toque (o Enter, o F4) enquanto o primeiro salva não cria outro bloco; o botão fica inativo", async () => {
+    const m = metodo("async _saveBlockSheet(extra = {})");
+    let solta;
+    const blocos = [];
+    const { app, ditos } = casaDeMentira(async (b) => {
+      blocos.push(b);
+      await new Promise((r) => (solta = r));
+      return { ...b, id: "remedios001" };
+    });
+    const um = m._saveBlockSheet.call(app);
+    const dois = m._saveBlockSheet.call(app);
+    assert.equal(app._form.busy, true);
+    await dois;
+    solta();
+    await um;
+    assert.equal(blocos.length, 1);
+    assert.deepEqual(ditos, ["abriu remedios001"]);
+    assert.match(appSrc, /<button class="btn primary" \?disabled=\$\{f\.busy\} @click=\$\{\(\) => this\._saveBlockSheet\(\)\}>/);
+  });
+
+  it("deu erro: o botão volta, e dá para tentar de novo", async () => {
+    const m = metodo("async _saveBlockSheet(extra = {})");
+    let falha = true;
+    const { app, ditos } = casaDeMentira(async (b) => {
+      if (falha) throw new Error("Sem conexão com o MemorIA");
+      return { ...b, id: "remedios001" };
+    });
+    await m._saveBlockSheet.call(app);
+    assert.equal(app._form.busy, false);
+    assert.deepEqual(ditos, ["Não consegui salvar o bloco: Sem conexão com o MemorIA"]);
+    falha = false;
+    await m._saveBlockSheet.call(app);
+    assert.equal(ditos.at(-1), "abriu remedios001");
+    // a janela fechou enquanto salvava: o erro não mexe no formulário de outra janela
+    const { app: outra } = casaDeMentira(async () => {
+      outra._sheet = "category";
+      throw new Error("x");
+    });
+    await m._saveBlockSheet.call(outra);
+    assert.equal(outra._form.busy, true);
+  });
+});
+
+describe("revisão: escrevendo, a folha que outro aparelho mudou", () => {
+  const tela = (texto) => {
+    const app = {
+      _data: { pages: [] },
+      _dropped: new Set(),
+      _base: new Map([["pg000000002", 100]]),
+      _sujas: new Set(["pg000000002"]),
+      postas: [],
+      _page: () => ({ id: "pg000000002", text: texto, times: [], updated: 100 }),
+      _isDirty(id) {
+        return this._sujas.has(id);
+      },
+      _putPage(p) {
+        this.postas.push(p);
+      },
+      _tick() {},
+    };
+    return app;
+  };
+
+  it("só os horários (o texto igual): a base passa a ser a do servidor, e o próximo salvar não é conflito", () => {
+    const m = metodo("_onEvent(ev)");
+    const app = tela("Churrasco do Beto");
+    m._onEvent.call(app, { kind: "page", page: { id: "pg000000002", text: "Churrasco do Beto", times: ["09:00"], updated: 200 } });
+    assert.equal(app._base.get("pg000000002"), 200);
+    assert.deepEqual(app.postas, [{ id: "pg000000002", text: "Churrasco do Beto", times: ["09:00"], updated: 200 }]);
+  });
+
+  it("o texto mudou lá: fica o daqui, com os horários de lá, e a base de antes (o salvar guarda as duas versões)", () => {
+    const m = metodo("_onEvent(ev)");
+    const app = tela("Churrasco do Beto e da Ana");
+    m._onEvent.call(app, { kind: "page", page: { id: "pg000000002", text: "Churrasco", times: ["10:00"], block: "ideias00001", updated: 300 } });
+    assert.equal(app._base.get("pg000000002"), 100);
+    assert.deepEqual(app.postas, [{ id: "pg000000002", text: "Churrasco do Beto e da Ana", times: ["10:00"], block: "ideias00001", updated: 300 }]);
+    // sem escrever: a de lá, inteira
+    app._sujas.clear();
+    m._onEvent.call(app, { kind: "page", page: { id: "pg000000002", text: "Churrasco", updated: 400 } });
+    assert.equal(app._base.get("pg000000002"), 400);
+    assert.equal(app.postas.at(-1).text, "Churrasco");
+  });
+});
+
+describe("revisão: Marcar no Agora manda só a linha que mudou", () => {
+  const folha = { id: "pg000000002", text: "Churrasco do Beto\n☐ Carvão\n[ ] Sal   grosso\nsem caixa" };
+  const tela = (markLine) => {
+    const ditos = [];
+    const app = {
+      _data: { marks: { pg000000002: { at: "2026-11-08T09:00", lines: ["Carvão"] } } },
+      _occ: () => "2026-11-08T09:00",
+      _marksOf(id) {
+        const m = this._data.marks[id];
+        return new Set(m ? m.lines : []);
+      },
+      _haptic() {},
+      _showToast: (m) => ditos.push(m),
+      api: { markLine },
+    };
+    return { app, ditos };
+  };
+
+  it("marcar e desmarcar: a linha e se marcou; a tela já mostra antes da resposta", async () => {
+    const m = metodo("async _markLine(page, n)");
+    const enviados = [];
+    const { app } = tela(async (...a) => enviados.push(a));
+    await m._markLine.call(app, folha, 2);
+    assert.deepEqual(app._data.marks.pg000000002.lines, ["Carvão", "Sal grosso"]);
+    await m._markLine.call(app, folha, 1);
+    await m._markLine.call(app, folha, 2);
+    assert.equal(app._data.marks.pg000000002, undefined, "nenhuma marcada");
+    assert.deepEqual(enviados, [
+      ["pg000000002", "2026-11-08T09:00", "Sal grosso", true],
+      ["pg000000002", "2026-11-08T09:00", "Carvão", false],
+      ["pg000000002", "2026-11-08T09:00", "Sal grosso", false],
+    ]);
+    await m._markLine.call(app, folha, 3); // a linha sem caixa
+    await m._markLine.call(app, folha, 9); // nem existe
+    assert.equal(enviados.length, 3);
+    assert.doesNotMatch(appSrc, /this\.api\.saveMarks\(/, "a tela não manda mais o conjunto inteiro");
+  });
+
+  it("deu erro: as marcas voltam como estavam, e a tela diz", async () => {
+    const m = metodo("async _markLine(page, n)");
+    const { app, ditos } = tela(async () => {
+      throw new Error("Sem conexão com o MemorIA");
+    });
+    await m._markLine.call(app, folha, 2);
+    assert.deepEqual(app._data.marks.pg000000002.lines, ["Carvão"]);
+    assert.deepEqual(ditos, ["Não consegui marcar: Sem conexão com o MemorIA"]);
+  });
+});

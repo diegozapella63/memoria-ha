@@ -26,7 +26,7 @@ class AppConnection {
       const again = this.everOpened;
       this.everOpened = true;
       for (const sub of this.subs) this._startSub(sub);
-      for (const q of this.queue.splice(0)) ws.send(q);
+      for (const q of this.queue.splice(0)) ws.send(q.text);
       if (this.onStatus) this.onStatus(true);
       if (again) for (const f of this.reconnectHandlers) f();
     };
@@ -57,6 +57,9 @@ class AppConnection {
       const was = this.open;
       this.open = false;
       this.byId.clear();
+      // o que esperava na fila e a tela já ouviu como falha («Sem conexão») nunca vai depois, quando a conexão volta
+      // (o Apagar bloco, o Restaurar ou o Começar do zero minutos depois; tentar de novo criava em dobro)
+      this.queue = this.queue.filter((q) => !this.pending.has(q.id));
       for (const [, p] of this.pending) {
         const err = new Error("Sem conexão com o MemorIA");
         err.code = "disconnected";
@@ -76,7 +79,7 @@ class AppConnection {
   _send(obj) {
     const text = JSON.stringify(obj);
     if (this.open) this.ws.send(text);
-    else this.queue.push(text);
+    else this.queue.push({ id: obj.id, text });
   }
 
   sendMessagePromise(msg) {
@@ -223,9 +226,12 @@ export class Api {
     return this.call("memoria/block/save", { block });
   }
 
-  /** Marcar no Agora: the ticked lines of a sheet for one time of it ("AAAA-MM-DDTHH:MM"). */
-  saveMarks(id, at, lines) {
-    return this.call("memoria/marks/save", { page_id: id, at, lines });
+  /**
+   * Marcar no Agora: uma linha (marked: marcar ou desmarcar) para um horário da folha ("AAAA-MM-DDTHH:MM"), sobre as
+   * marcas do servidor -> as marcas da folha. Antes ia o conjunto inteiro, e uma marca posta no meio se perdia.
+   */
+  markLine(id, at, line, marked) {
+    return this.call("memoria/marks/save", { page_id: id, at, line, marked });
   }
 
   deleteBlock(id) {

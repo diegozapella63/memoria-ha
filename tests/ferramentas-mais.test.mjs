@@ -239,7 +239,6 @@ test("opções: uma casa sem as opções gravadas lê as de início; a Tela chei
     controle_por_pessoa: true,
     tela_cheia: true,
     sensor: true,
-    sensor_ia: false,
     usar_ia: true,
     // 1.86.0 e 1.87.0: o InventarIA, desligado de início
     usar_comodos: false,

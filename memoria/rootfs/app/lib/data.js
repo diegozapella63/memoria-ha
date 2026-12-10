@@ -7,6 +7,7 @@ import { linksToText } from "./links.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const BACKUP_RE = /^memoria-[\w-]+\.zip$/;
+export const MAX_BACKUPS = 10; // Backup na pasta share: os últimos 10 (o PADROES.md)
 const VERSION_RE = /^memoria-(\d{8})-(\d{6})-?([\w-]*)\.json$/;
 
 /** "2026-10-19-0020", for file names. */
@@ -144,6 +145,14 @@ export class Backups {
     let name = `memoria-${fileStamp()}.zip`;
     for (let n = 2; fs.existsSync(path.join(this.dir, name)); n++) name = `memoria-${fileStamp()}-${n}.zip`;
     fs.writeFileSync(path.join(this.dir, name), backupZip(data, version));
+    // ficam os últimos 10 (o PADROES.md); os mais velhos saem
+    for (const old of this.list().backups.filter((b) => b.name !== name).slice(MAX_BACKUPS - 1)) {
+      try {
+        fs.rmSync(path.join(this.dir, old.name), { force: true });
+      } catch (e) {
+        /* fica para o próximo */
+      }
+    }
     return { name, folder: this.folderLabel };
   }
 

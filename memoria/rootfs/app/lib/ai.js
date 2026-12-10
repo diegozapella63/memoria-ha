@@ -185,7 +185,8 @@ export class AI {
   }
 
   async extract({ text, images }) {
-    images = Array.isArray(images) ? images.slice(0, 6) : [];
+    // conferidas como as da Conversa: um arquivo que não é foto nem PDF é recusado (400), e não vai à IA (502)
+    images = cleanFiles(Array.isArray(images) ? images.slice(0, 6) : []);
     text = typeof text === "string" ? text.trim() : "";
     if (!text && !images.length) return { text: "", provider: null };
     if (!this.ha.ready) throw coded("no_ai", "Sem conexão com o Home Assistant.");
@@ -230,12 +231,12 @@ export class AI {
     try {
       const attachments = [];
       for (const img of images) {
-        const ext = MIMES[img.mime] || "jpg"; // 1.26.0: o PDF também (Escolher fotos ou PDF)
+        const ext = MIMES[img.mime]; // 1.26.0: o PDF também (Escolher fotos ou PDF); o tipo já conferido no extract
         const name = `foto-${crypto.randomBytes(6).toString("hex")}.${ext}`;
         const full = path.join(this.tmpDir(), name);
         fs.writeFileSync(full, Buffer.from(img.data, "base64"));
         files.push(full);
-        attachments.push({ media_content_id: `media-source://media_source/local/${TMP_REL}/${name}`, media_content_type: img.mime || "image/jpeg" });
+        attachments.push({ media_content_id: `media-source://media_source/local/${TMP_REL}/${name}`, media_content_type: img.mime });
       }
       const data = { task_name: "MemorIA: transcrever anotação", instructions: soMaterial(prompt), structure: STRUCTURE, entity_id: entityId };
       if (attachments.length) data.attachments = attachments;

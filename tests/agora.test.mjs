@@ -275,3 +275,21 @@ test("1.50.0: o tempo escrito (Outro tempo) e o horário digitado", async () => 
   assert.equal(durOf({ dur: 90 }), 90);
   assert.equal(durOf({ dur: 7 }), 0);
 });
+
+test("revisão: no mesmo horário, o trecho com o Fica no Agora vencido não aparece como o de agora (só o que ainda vale)", () => {
+  const d = casa();
+  d.blocks[3].times = ["09:00"]; // Ideias soltas, também às 09:00, sem tempo: até o próximo
+  d.pages[1].dur = 30; // a folha Churrasco do Beto, às 09:00, só por 30 minutos
+  const entries = buildSchedule(d);
+  // às 09:10, os dois valem: a folha primeiro
+  let g = ahead(entries, at(9, 10))[0];
+  assert.deepEqual([g.now, g.main.page, g.entries.length], [true, "pg000000002", 2]);
+  // às 09:45, a folha venceu: o de agora é o Ideias soltas, sozinho (antes: a folha vencida, com «outros: 1»)
+  g = ahead(entries, at(9, 45))[0];
+  assert.deepEqual([g.now, g.main.block, g.main.page, g.entries.length], [true, "ideias00001", null, 1]);
+  const t = trechos(d, { now: when(9, 45) })[0];
+  assert.deepEqual([t.agora, t.bloco, t.folha_id, t.outros], [true, "Ideias soltas", "pg000000006", 0], "a última folha do bloco");
+  // o próximo das 09:00 (amanhã) volta com os dois
+  g = ahead(entries, at(20), 4).find((x) => x.min === at(9));
+  assert.deepEqual([g.now, g.tomorrow, g.entries.length], [false, true, 2]);
+});

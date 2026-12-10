@@ -288,7 +288,8 @@ class Session {
       // Marcar no Agora: the ticked lines of a sheet for one time of it (the text doesn't change)
       case "memoria/marks/save": {
         const pageId = String(msg.page_id || "");
-        const marks = store.saveMarks(pageId, msg.at, msg.lines);
+        // a tela manda a linha que mudou (line, marked); o conjunto inteiro (lines) fica para uma tela de antes
+        const marks = "line" in msg ? store.markLine(pageId, msg.at, msg.line, msg.marked !== false) : store.saveMarks(pageId, msg.at, msg.lines);
         this.result(id, marks);
         return broadcast({ kind: "marks", id: pageId, marks });
       }
@@ -365,8 +366,11 @@ function applySettings({ periods, app }) {
   const invAntes = `${roomsOn()}|${equipsOn()}|${bensOn()}`;
   // 1.53.1 (o dono: "se o usar IA tá desativado não faz sentido esse sensor de IA"): o sensor de IA só com o Usar IA ligado
   const iaWas = usage.enabled();
+  const agoraWas = sensorsOn();
   const settings = store.saveSettings({ periods, app });
   if (usage.enabled() !== iaWas) (iaWas ? usage.remove() : usage.publish()).catch(() => {});
+  // Criar sensores: desligado, o sensor.memoria_agora sai do Home Assistant; ligado, vai já
+  if (sensorsOn() !== agoraWas) (agoraWas ? sensor.remove() : sensor.publish(true)).catch(() => {});
   if (correriaOn() !== wasOn) {
     correria.publish();
     log.info(`CorrerIA ${correriaOn() ? "ligado" : "desligado"}`);
@@ -525,7 +529,7 @@ function handleExtract(req, res) {
       try {
         out = await ai.extract({ text: body.text, images: body.images });
       } catch (err) {
-        if (!["no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code)) countAi(kind, { input, images, started, err });
+        if (!["invalid_format", "no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code)) countAi(kind, { input, images, started, err });
         throw err;
       }
       if (out.provider) countAi(kind, { entity: out.entity, input, output: out.text.length, images, started });
@@ -534,7 +538,8 @@ function handleExtract(req, res) {
     } catch (err) {
       log.warn(`Leitura por IA falhou: ${err.message}`);
       const setup = ["no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code);
-      sendJson(res, setup ? 409 : 502, { error: err.message, code: err.code || "failed" });
+      // um arquivo que não é foto nem PDF (o cleanFiles): 400, como na Conversa
+      sendJson(res, err.code === "invalid_format" ? 400 : setup ? 409 : 502, { error: err.message, code: err.code || "failed" });
     }
   });
 }

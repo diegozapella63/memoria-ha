@@ -45,6 +45,9 @@ export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export const clip = (s, n = 38) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
+/** O Enter de verdade, e não o que fecha a composição do teclado (acentos, japonês, o teclado do celular): o PADROES.md. */
+export const enterKey = (e) => e.key === "Enter" && !e.isComposing && e.keyCode !== 229;
+
 // ---------- dates ----------
 
 const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];

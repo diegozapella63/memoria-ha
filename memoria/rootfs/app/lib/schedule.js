@@ -167,7 +167,8 @@ export function ahead(entries, min, n = 3) {
   const out = [];
   for (let k = 0; k < Math.min(n, groups.length); k++) {
     const g = groups[(at + k) % groups.length];
-    out.push(k === 0 && cur ? { ...g, now: true, yesterday: g.min > min, tomorrow: false, end: cur.end } : { ...g, now: false, yesterday: false, tomorrow: g.min <= min });
+    // o de agora só com o que ainda vale (o currentAt): um trecho com o Fica no Agora vencido não aparece como agora
+    out.push(k === 0 && cur ? { ...g, entries: cur.entries, main: cur.main, now: true, yesterday: g.min > min, tomorrow: false, end: cur.end } : { ...g, now: false, yesterday: false, tomorrow: g.min <= min });
   }
   return out;
 }

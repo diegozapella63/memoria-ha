@@ -59,6 +59,28 @@ describe("Memória da IA: o arquivo da casa", () => {
     assert.deepEqual(M.ler(arq, 0, true), []);
   });
 
+  it("revisão: o arquivo que existe e não abre não é gravado por cima (lembrar não apaga as frases que estão nele)", () => {
+    const arq = novo();
+    fs.mkdirSync(path.dirname(arq), { recursive: true });
+    const cortado = '{"versao": 1, "lista": [{"id": "a1", "texto": "A feira é no sábado"}, {"id": "a2", "texto": "O ca';
+    for (const ruim of [cortado, "", JSON.stringify({ versao: 2, frases: ["outro formato"] }), "null"]) {
+      fs.writeFileSync(arq, ruim);
+      assert.deepEqual(M.ler(arq, Date.now(), true), [], "a leitura: nada (a IA segue sem a memória)");
+      assert.throws(() => M.lembrar("O café é o da marca azul", "MemorIA", "Ana", arq), (e) => e instanceof M.ErroMemoria && e.message === "Não consegui ler a memória na pasta share (arquivo estragado). Nada mudou.");
+      assert.throws(() => M.esquecer("a1", arq), /Nada mudou/);
+      assert.throws(() => M.comando("add", { texto: "O café é o da marca azul" }, "MemorIA", "", arq), M.ErroMemoria);
+      assert.equal(fs.readFileSync(arq, "utf8"), ruim, "o arquivo fica como estava");
+    }
+    assert.deepEqual(fs.readdirSync(path.dirname(arq)), ["memoria_ia.json"], "sem trava nem temporário");
+    // uma pasta no lugar do arquivo (EISDIR): o código do erro
+    const pasta = novo();
+    fs.mkdirSync(pasta, { recursive: true });
+    assert.throws(() => M.lembrar("O café é o da marca azul", "MemorIA", "", pasta), /Não consegui ler a memória na pasta share \(E[A-Z]+\)\. Nada mudou\./);
+    // sem o arquivo, grava como sempre
+    fs.rmSync(arq);
+    assert.equal(M.lembrar("O café é o da marca azul", "MemorIA", "", arq).length, 1);
+  });
+
   it("os comandos da tela: get, add e del", () => {
     const arq = novo();
     assert.deepEqual(M.comando("get", {}, "MemorIA", "", arq), { lista: [], max: 60 });

@@ -17,6 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const procs = [];
 let base = "";
 let dir = "";
+let haBase = ""; // o Home Assistant de mentira (os estados postos pela API: os sensores)
 
 const freePort = () =>
   new Promise((resolve) => {
@@ -50,6 +51,7 @@ before(async () => {
   fs.mkdirSync(path.join(dir, "media"));
   fs.writeFileSync(path.join(dir, "memoria.json"), JSON.stringify(casa(Date.now())));
   const haPort = await freePort();
+  haBase = `http://127.0.0.1:${haPort}`;
   const port = await freePort();
   await start("dev/fake-ha.mjs", { FAKE_HA_PORT: String(haPort), FAKE_MEDIA_DIR: path.join(dir, "media"), FAKE_STT_TEXT: "Comprar pão e regar as plantas" }, /fake Home Assistant/);
   await start(
@@ -242,6 +244,13 @@ test("1.26.0: the clip of the Conversa: photos or a PDF with the last message (P
   // the PDF in the reading (Escolher fotos ou PDF)
   const res = await fetch(`${base}/api/extract`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ images: [{ data: Buffer.from("%PDF-1.4 y").toString("base64"), mime: "application/pdf" }] }) });
   assert.equal(res.status, 200);
+  // revisão: no Ler com IA, um arquivo que não é foto nem PDF é 400 (o que diz o que vale), como na Conversa, e não 502;
+  // nem conta no Uso da IA
+  const antes = (await a.call("memoria/usage")).hoje.chamadas;
+  const errado = await fetch(`${base}/api/extract`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ images: [{ data: "eA==", mime: "text/plain" }] }) });
+  assert.equal(errado.status, 400);
+  assert.deepEqual(await errado.json(), { error: "Um dos arquivos não abriu. Use uma foto (JPG ou PNG) ou um PDF, até 15 MB.", code: "invalid_format" });
+  assert.equal((await a.call("memoria/usage")).hoje.chamadas, antes);
   a.ws.close();
 });
 
@@ -261,11 +270,43 @@ test("1.17.0: Uso da IA counts the calls to the AI (the conversation and the rea
   assert.equal(u.sensor, "sensor.memoria_ia_hoje");
   // 1.23.0: one switch, Criar sensores (on from the start), for MemorIA agora and Chamadas de IA hoje
   assert.equal(u.sensor_on, true);
+  // revisão: desligado, os dois sensores saem do Home Assistant (antes, o sensor.memoria_agora ficava lá); ligado, voltam
+  const estado = async (id) => (await fetch(`${haBase}/api/states/${id}`, { headers: { authorization: "Bearer dev" } })).status;
+  const espera = async (id, status) => {
+    for (let i = 0; i < 150; i++) {
+      if ((await estado(id)) === status) return true;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    return false;
+  };
+  assert.ok(await espera("sensor.memoria_agora", 200), "publicado ao ligar");
+  assert.ok(await espera("sensor.memoria_ia_hoje", 200));
   await a.call("memoria/settings/save", { app: { sensor: false } });
   assert.equal((await a.call("memoria/usage")).sensor_on, false);
+  assert.ok(await espera("sensor.memoria_agora", 404), "sensor.memoria_agora saiu");
+  assert.ok(await espera("sensor.memoria_ia_hoje", 404), "sensor.memoria_ia_hoje saiu");
   await a.call("memoria/settings/save", { app: { sensor: true } });
   assert.equal((await a.call("memoria/usage")).sensor_on, true);
+  assert.ok(await espera("sensor.memoria_agora", 200), "de volta, sem esperar os 10 minutos");
+  assert.ok(await espera("sensor.memoria_ia_hoje", 200));
   a.ws.close();
+});
+
+test("revisão: Marcar no Agora: a tela manda a linha que mudou, e a marca posta no meio (a ferramenta, outra tela) fica", async () => {
+  const a = await screen();
+  const b = await screen();
+  await b.call("memoria/subscribe");
+  const d = new Date();
+  const at = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T09:00`;
+  // o conjunto inteiro (uma tela de antes) continua valendo
+  assert.deepEqual(await a.call("memoria/marks/save", { page_id: "pg000000002", at, lines: ["Carvão"] }), { at, lines: ["Carvão"] });
+  assert.deepEqual(await b.call("memoria/marks/save", { page_id: "pg000000002", at, line: "Sal grosso", marked: true }), { at, lines: ["Carvão", "Sal grosso"] });
+  assert.deepEqual(await a.call("memoria/marks/save", { page_id: "pg000000002", at, line: "Carvão", marked: false }), { at, lines: ["Sal grosso"] });
+  assert.ok(await waitFor(() => b.events.some((e) => e.kind === "marks" && e.id === "pg000000002" && e.marks && e.marks.lines.join() === "Sal grosso")));
+  assert.equal(await a.call("memoria/marks/save", { page_id: "pg000000002", at, line: "Sal grosso", marked: false }), null);
+  await assert.rejects(a.call("memoria/marks/save", { page_id: "pg000000002", at, line: 7 }), /linha inválida/);
+  a.ws.close();
+  b.ws.close();
 });
 
 test("Usar IA off: no reading, no Falar, no Conversa", async () => {

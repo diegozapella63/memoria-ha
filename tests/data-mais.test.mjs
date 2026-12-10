@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { toCSV, toMarkdown, backupZip, parseImport, fileStamp, Backups, listVersions, readVersion } from "../memoria/rootfs/app/lib/data.js";
+import { toCSV, toMarkdown, backupZip, parseImport, fileStamp, Backups, listVersions, readVersion, MAX_BACKUPS } from "../memoria/rootfs/app/lib/data.js";
 import { makeZip, readZip } from "../memoria/rootfs/app/lib/zip.js";
 import { casa } from "./fixtures/casa.mjs";
 import { tmpDir, local } from "./_helpers.mjs";
@@ -106,6 +106,27 @@ test("backups na pasta share: lista do mais novo ao mais velho, cria sem repetir
   assert.throws(() => b.read("../memoria.json"), (e) => e.code === "invalid_format" && e.message === "Backup inválido.");
   assert.throws(() => b.read(undefined), (e) => e.code === "invalid_format");
   assert.throws(() => b.read("memoria-2020-01-01-0000.zip"), (e) => e.code === "not_found" && /não existe mais/.test(e.message));
+});
+
+test("revisão: backups na pasta share: ficam os últimos 10 (o PADROES.md); o que não sai fica para a próxima", () => {
+  const dir = path.join(tmpDir(), "share", "memoria");
+  fs.mkdirSync(dir, { recursive: true });
+  // 11 de antes, um por dia de janeiro, e um que não sai (uma pasta com o nome de backup)
+  const velhos = Array.from({ length: 11 }, (_, i) => `memoria-2026-01-${String(i + 1).padStart(2, "0")}-0900.zip`);
+  for (const [i, n] of velhos.entries()) {
+    fs.writeFileSync(path.join(dir, n), "zip");
+    fs.utimesSync(path.join(dir, n), new Date(2026, 0, i + 1), new Date(2026, 0, i + 1));
+  }
+  fs.mkdirSync(path.join(dir, "memoria-2025-12-31-0900.zip"));
+  fs.utimesSync(path.join(dir, "memoria-2025-12-31-0900.zip"), new Date(2025, 11, 31), new Date(2025, 11, 31));
+  fs.writeFileSync(path.join(dir, "outra-coisa.txt"), "não é backup");
+  const b = new Backups({ dir });
+  assert.equal(MAX_BACKUPS, 10);
+  const novo = b.create(casa(), "1.0.0");
+  const lista = b.list().backups.map((x) => x.name);
+  assert.deepEqual(lista, [novo.name, ...velhos.slice(-9).reverse(), "memoria-2025-12-31-0900.zip"], "o novo e os 9 mais novos; a pasta não sai");
+  assert.ok(fs.existsSync(path.join(dir, "outra-coisa.txt")), "o que não é backup fica");
+  assert.equal(b.read(novo.name).blocks.length, 4);
 });
 
 test("backups: sem a pasta share (um arquivo no lugar dela), a lista diz que não dá e criar recusa", () => {

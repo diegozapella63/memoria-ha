@@ -76,6 +76,44 @@ describe("AiUsage.record", () => {
   });
 });
 
+describe("revisão: o uso_ia.json que não abre", () => {
+  it("é guardado ao lado antes de gravar por cima (os 120 dias de antes não se perdem)", (t) => {
+    const { u, dir, disk } = usage(t);
+    const ruim = '{"dias": {"2026-11-01": {"chamadas": 7}}, "ultimas": [{"tipo": "mens'; // cortado
+    fs.writeFileSync(path.join(dir, "uso_ia.json"), ruim);
+    assert.deepEqual(u.read(), {}, "a leitura: nada");
+    assert.equal(fs.readFileSync(path.join(dir, "uso_ia.json"), "utf8"), ruim, "só ler não mexe");
+    u.record({ kind: "mensagem", entity: "x" });
+    assert.equal(disk().dias["2026-11-02"].chamadas, 1);
+    const guardados = fs.readdirSync(dir).filter((f) => f.startsWith("uso_ia.json.ilegivel-"));
+    assert.deepEqual(guardados, ["uso_ia.json.ilegivel-2026-11-02-100000"]);
+    assert.equal(fs.readFileSync(path.join(dir, guardados[0]), "utf8"), ruim);
+    // um que não é o formato (uma lista): também
+    fs.writeFileSync(path.join(dir, "uso_ia.json"), "[1, 2]");
+    t.mock.timers.tick(1000);
+    u.record({ kind: "mensagem", entity: "x" });
+    assert.equal(disk().dias["2026-11-02"].chamadas, 1, "começa de novo");
+    assert.equal(fs.readdirSync(dir).filter((f) => f.startsWith("uso_ia.json.ilegivel-")).length, 2);
+  });
+
+  it("sem conseguir guardar, não grava por cima e avisa", (t) => {
+    const { u, dir, log } = usage(t);
+    fs.mkdirSync(path.join(dir, "uso_ia.json")); // uma pasta: não abre
+    fs.writeFileSync(path.join(dir, "uso_ia.json", "dentro"), "x");
+    const move = fs.renameSync;
+    fs.renameSync = () => {
+      throw Object.assign(new Error("EBUSY: ocupado"), { code: "EBUSY" });
+    };
+    try {
+      u.record({ kind: "mensagem", entity: "x" });
+    } finally {
+      fs.renameSync = move;
+    }
+    assert.match(log.of("warn")[0], /^Uso da IA: EBUSY: ocupado$/);
+    assert.ok(fs.statSync(path.join(dir, "uso_ia.json")).isDirectory(), "ficou como estava");
+  });
+});
+
 describe("AiUsage.summary", () => {
   it("today, the last 7 days, this month, day by day, and the last 12 calls", (t) => {
     const { u, dir } = usage(t);

@@ -133,19 +133,23 @@ export class MockApi {
     if (p && Number.isFinite(input.base) && input.base < p.updated && "text" in input && input.text !== p.text) {
       throw Object.assign(new Error("Esta página mudou em outro aparelho"), { code: "conflict", page: clone(p) });
     }
+    // como o servidor: grande demais é recusada, e o updated é a hora do texto (os horários e o bloco não mudam)
+    if ("text" in input && String(input.text).length > 50000) throw Object.assign(new Error("A folha ficaria grande demais."), { code: "invalid_format" });
+    const novo = !p;
     if (!p) {
       const created = Number.isFinite(input.created) && input.created <= now ? input.created : now;
       p = { id: /^[a-z0-9]{6,32}$/i.test(input.id || "") ? input.id : id(), block, text: "", times: [], created };
       d.pages.push(p);
     }
+    const antes = p.text;
     p.block = block;
-    if ("text" in input) p.text = String(input.text).slice(0, 50000);
+    if ("text" in input) p.text = String(input.text);
     if ("times" in input) p.times = times(input.times);
     if ("dur" in input) {
       if (durOk(input.dur)) p.dur = input.dur;
       else delete p.dur;
     }
-    p.updated = now;
+    if (novo || p.text !== antes) p.updated = now;
     this.emit({ kind: "page", page: p });
     return clone(p);
   }
@@ -160,6 +164,15 @@ export class MockApi {
     else delete d.marks[pid];
     this.emit({ kind: "marks", id: pid, marks: d.marks[pid] || null });
     return clone(d.marks[pid] || null);
+  }
+
+  /** Marcar no Agora, uma linha, sobre as marcas daqui (como o servidor). */
+  async markLine(pid, at, line, marked) {
+    const m = (this.data.marks || {})[pid];
+    const set = new Set(m && m.at === at ? m.lines : []);
+    if (marked) set.add(line);
+    else set.delete(line);
+    return this.saveMarks(pid, at, [...set]);
   }
 
   async deletePage(pid) {

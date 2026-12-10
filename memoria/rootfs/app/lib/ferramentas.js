@@ -257,7 +257,7 @@ export const FERRAMENTAS = [
     nome: "mudar_opcoes",
     titulo: "Mudar opções",
     grava: true,
-    descricao: "Muda opções de Mais › Configurações (só o que for mandado): quando começam manha, tarde e noite (HH:MM), letra_de_mao, modo_de_ver (caderno ou rolar), tela_cheia (o botão da Tela cheia no caderno), usar_categorias, controle_por_pessoa, sensor (a folha de agora no Home Assistant), sensor_ia (as chamadas de IA de hoje), usar_comodos, usar_equipamentos e usar_bens (a ligação com o InventarIA; usar_bens: a área Bens, como a casa e o carro).",
+    descricao: "Muda opções de Mais › Configurações (só o que for mandado): quando começam manha, tarde e noite (HH:MM), letra_de_mao, modo_de_ver (caderno ou rolar), tela_cheia (o botão da Tela cheia no caderno), usar_categorias, controle_por_pessoa, sensor (Criar sensores: a folha de agora e, com a IA ligada, as chamadas de IA de hoje no Home Assistant), usar_comodos, usar_equipamentos e usar_bens (a ligação com o InventarIA; usar_bens: a área Bens, como a casa e o carro).",
     entrada: obj({
       manha: { type: "string", description: "HH:MM" },
       tarde: { type: "string", description: "HH:MM" },
@@ -268,7 +268,6 @@ export const FERRAMENTAS = [
       controle_por_pessoa: { type: "boolean" },
       tela_cheia: { type: "boolean" },
       sensor: { type: "boolean" },
-      sensor_ia: { type: "boolean" },
       usar_comodos: { type: "boolean" },
       usar_equipamentos: { type: "boolean" },
       usar_bens: { type: "boolean" },
@@ -944,7 +943,6 @@ function opcoes(store) {
     controle_por_pessoa: app.owners_off !== true,
     tela_cheia: app.full_off !== true,
     sensor: app.sensor !== false,
-    sensor_ia: app.sensor_ia === true,
     usar_ia: app.ai_off !== true,
     usar_comodos: app.rooms_on === true,
     usar_equipamentos: app.equips_on === true,
@@ -973,8 +971,8 @@ function mudarOpcoes(store, a, now, people, ctx) {
   chave("usar_categorias", "cats_off", "categorias ligadas", "categorias desligadas", (v) => !v);
   chave("controle_por_pessoa", "owners_off", "controle por pessoa ligado", "controle por pessoa desligado", (v) => !v);
   chave("tela_cheia", "full_off", "Tela cheia ligada", "Tela cheia desligada", (v) => !v); // 1.67.0
-  chave("sensor", "sensor", "sensor da folha de agora ligado", "sensor da folha de agora desligado", (v) => v);
-  chave("sensor_ia", "sensor_ia", "sensor das chamadas de IA ligado", "sensor das chamadas de IA desligado", (v) => v);
+  // uma chave só para os dois sensores (a folha de agora e as chamadas de IA), como na tela (o sensor_ia não mudava nada)
+  chave("sensor", "sensor", "sensores ligados", "sensores desligados", (v) => v);
   chave("usar_comodos", "rooms_on", "cômodos do InventarIA ligados", "cômodos do InventarIA desligados", (v) => v || null); // 1.86.0
   chave("usar_equipamentos", "equips_on", "equipamentos do InventarIA ligados", "equipamentos do InventarIA desligados", (v) => v || null);
   chave("usar_bens", "bens_on", "bens do InventarIA ligados", "bens do InventarIA desligados", (v) => v || null); // 1.87.0

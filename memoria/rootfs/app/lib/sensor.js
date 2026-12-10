@@ -72,6 +72,18 @@ export class Sensor {
     }
   }
 
+  /** Criar sensores desligado: o sensor.memoria_agora sai do Home Assistant (ligado de novo, o próximo publish o traz). */
+  async remove() {
+    this.last = "";
+    this.lastAt = 0;
+    if (!this.token) return;
+    try {
+      await fetch(`${this.restUrl}/states/${ENTITY}`, { method: "DELETE", headers: { authorization: `Bearer ${this.token}` }, signal: AbortSignal.timeout(10000) });
+    } catch (err) {
+      /* sem conexão: ele sai no próximo reinício do Home Assistant */
+    }
+  }
+
   start() {
     clearInterval(this.timer);
     // The first publish waits for Home Assistant's time zone (see server.js);

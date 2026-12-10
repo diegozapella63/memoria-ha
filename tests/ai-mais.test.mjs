@@ -117,7 +117,7 @@ describe("Ler com IA: fotos e PDF", () => {
     const media = tmpDir();
     const ha = casaHA({ response: { data: { body: ["Página 1", "Página 2"] } } }, { mediaDir: media });
     const ai = nova(ha, media, { selected: () => "ai_task.alfa", selectedPhotos: () => "ai_task.sem_nome" });
-    const out = await ai.extract({ text: "", images: [{ data: png, mime: "image/png" }, { data: png, mime: "application/pdf" }, { data: png }] });
+    const out = await ai.extract({ text: "", images: [{ data: png, mime: "image/png" }, { data: png, mime: "application/pdf" }, { data: `data:image/jpeg;base64,${png}`, mime: "image/jpeg" }] });
     assert.deepEqual(out, { text: "Página 1\nPágina 2", provider: "ai_task.sem_nome", entity: "ai_task.sem_nome" });
     const call = ha.pedidos.find((m) => m.type === "call_service");
     assert.match(call.service_data.instructions, /Transcreva estas fotos de páginas de caderno/);
@@ -137,6 +137,17 @@ describe("Ler com IA: fotos e PDF", () => {
     const seis = casaHA({ response: { data: "ok" } }, { mediaDir: media });
     await nova(seis, media).extract({ images: fotos });
     assert.equal(seis.pedidos.find((m) => m.type === "call_service").service_data.attachments.length, 6);
+  });
+
+  it("revisão: um arquivo que não é foto nem PDF (ou sem o tipo) é recusado antes de ir à IA, como na Conversa", async () => {
+    const media = tmpDir();
+    const ha = casaHA({ response: { data: "x" } }, { mediaDir: media });
+    for (const ruim of [{ data: png, mime: "text/plain" }, { data: png, mime: "image/heic" }, { data: png }, { data: "não é base64!", mime: "image/png" }]) {
+      await assert.rejects(nova(ha, media).extract({ images: [{ data: png, mime: "image/png" }, ruim] }), { code: "invalid_format", message: /Use uma foto \(JPG ou PNG\) ou um PDF/ });
+    }
+    assert.equal(ha.pedidos.filter((m) => m.type === "call_service").length, 0, "nada foi à IA");
+    const temp = path.join(media, "memoria", "ia-temp");
+    assert.deepEqual(fs.existsSync(temp) ? fs.readdirSync(temp) : [], [], "nem para a pasta media");
   });
 
   it("a pasta media fora do alcance: nada vai, e a tela ouve por quê", async () => {

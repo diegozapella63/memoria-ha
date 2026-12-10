@@ -1,7 +1,7 @@
 // MemorIA data in /data/memoria.json: notebooks ("blocos"), pages, the day's
 // periods and app settings. A block can have an owner (De quem é: the name of a person of the house; none:
 // everyone's) and be archived (archived: when, in ms; none: not archived). Everything is validated here.
-// Like the other apps, a copy goes to /data/versoes every 10 minutes of use (the 60 most recent)
+// Like the other apps, a copy goes to /data/versoes every 10 minutes of use (the 3 most recent, the PADROES.md)
 // and before importing, restoring or erasing.
 import fs from "node:fs";
 import path from "node:path";
@@ -19,7 +19,7 @@ export const MAX_TEXT = 50000;
 const MAX_PAGES = 20000;
 const MAX_BLOCKS = 200;
 const MAX_CATEGORIES = 50;
-const MAX_VERSIONS = 60;
+const MAX_VERSIONS = 3; // Versões anteriores: as 3 mais recentes (o PADROES.md, como no ResolvIA e na CronologIA)
 const VERSION_EVERY = 10 * 60 * 1000;
 const ID_RE = /^[a-z0-9]{6,32}$/i;
 const pad = (n) => String(n).padStart(2, "0");
@@ -216,22 +216,40 @@ export class Store {
     this.log = log;
     this.timer = null;
     this.lastVersion = 0;
+    // o memoria.json que não abre ainda está no lugar (badAt) e se a cópia dele já foi guardada (badKept)
+    this.badAt = false;
+    this.badKept = false;
     fs.mkdirSync(dir, { recursive: true });
     let raw = null;
+    let first = false;
+    let why = "";
     try {
       raw = JSON.parse(fs.readFileSync(this.file, "utf8"));
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) why = "não é um arquivo do MemorIA";
     } catch (err) {
-      if (err.code !== "ENOENT") this.log.warn(`Não consegui ler ${this.file}: ${err.message}`);
+      if (err.code === "ENOENT") first = true;
+      else why = err.message;
+    }
+    // Só a casa sem o arquivo é casa nova (o exemplo e o De início, o básico). Um arquivo que não abre (cortado, sem
+    // permissão) fica guardado ao lado, e a casa abre com a versão anterior mais nova que abre; sem nenhuma, vazia.
+    if (why) {
+      this.badAt = true;
+      const kept = this._keepBad();
+      const v = this._lastGoodVersion();
+      raw = v ? v.data : null;
+      this.log.warn(
+        `Não consegui ler ${this.file}: ${why}. ${kept ? `Ele ficou guardado em ${path.basename(kept)}.` : "Não deu para guardar uma cópia dele: nada é salvo por cima."} ` +
+          (v ? `Abri a versão anterior ${v.name}.` : "Nenhuma versão anterior abre: a casa começa vazia."),
+      );
     }
     const now = Date.now();
-    const first = !raw || typeof raw !== "object";
     const seed = first ? sample(now) : null;
     this.data = {
       version: 1,
       periods: { ...DEFAULT_PERIODS, ...((raw && raw.periods) || {}) },
       app: (raw && raw.app && typeof raw.app === "object" && raw.app) || {},
       categories: (raw && Array.isArray(raw.categories) && raw.categories) || [],
-      blocks: (raw && Array.isArray(raw.blocks) && raw.blocks) || seed.blocks,
+      blocks: (raw && Array.isArray(raw.blocks) && raw.blocks) || (seed ? seed.blocks : []),
       pages: (raw && Array.isArray(raw.pages) && raw.pages) || (seed ? seed.pages : []),
     };
     this.data.marks = cleanMarks(raw && raw.marks, new Set(this.data.pages.map((p) => p.id)), now);
@@ -252,7 +270,49 @@ export class Store {
     // (sem a chave gravada) fica como estava, com os dois ligados
     // 1.67.0: e a Tela cheia (o PADROES.md, «De início, o básico»; ela vai além do básico)
     if (first) Object.assign(this.data.app, { sensor: false, owners_off: true, full_off: true });
-    if (first || moved) this.save();
+    // o que abriu no lugar do arquivo que não abre vai já para o memoria.json (o ruim já guardado ao lado)
+    if (why) this.flush({ version: false });
+    else if (first || moved) this.save();
+  }
+
+  /**
+   * O memoria.json que não abre, guardado ao lado (memoria.json.ilegivel-<data>): uma cópia ou, sem conseguir ler, ele
+   * mesmo, movido. Devolve o caminho (null: não deu, e nada é salvo por cima dele).
+   */
+  _keepBad() {
+    let name = `${this.file}.ilegivel-${stamp()}`;
+    for (let n = 2; fs.existsSync(name); n++) name = `${this.file}.ilegivel-${stamp()}-${n}`;
+    try {
+      fs.copyFileSync(this.file, name, fs.constants.COPYFILE_EXCL);
+    } catch (e) {
+      try {
+        fs.renameSync(this.file, name);
+        this.badAt = false;
+      } catch (err) {
+        return null;
+      }
+    }
+    this.badKept = true;
+    return name;
+  }
+
+  /** A versão anterior mais nova (/data/versoes) que abre, com os blocos e as folhas: {name, data}, ou null. */
+  _lastGoodVersion() {
+    let names;
+    try {
+      names = fs.readdirSync(this.versionsDir).filter((f) => /^memoria-.*\.json$/.test(f)).sort().reverse();
+    } catch (e) {
+      return null;
+    }
+    for (const name of names) {
+      try {
+        const data = JSON.parse(fs.readFileSync(path.join(this.versionsDir, name), "utf8"));
+        if (data && typeof data === "object" && Array.isArray(data.blocks) && Array.isArray(data.pages)) return { name, data };
+      } catch (e) {
+        /* esta também não abre: a de antes */
+      }
+    }
+    return null;
   }
 
   save() {
@@ -263,11 +323,17 @@ export class Store {
   flush({ version = true } = {}) {
     clearTimeout(this.timer);
     this.timer = null;
+    // nunca por cima do memoria.json que não abre sem antes guardar uma cópia dele
+    if (this.badAt && !this.badKept && !this._keepBad()) {
+      this.log.error(`Não salvei ${this.file}: o arquivo que não abre ainda não foi guardado.`);
+      return;
+    }
     if (version) this.version("auto");
     const tmp = `${this.file}.tmp`;
     try {
       fs.writeFileSync(tmp, JSON.stringify(this.data));
       fs.renameSync(tmp, this.file);
+      this.badAt = false;
     } catch (err) {
       this.log.error(`Não consegui salvar ${this.file}: ${err.message}`);
     }
@@ -276,7 +342,8 @@ export class Store {
   /** Copies the file as it is now to /data/versoes (at most every 10 min unless forced). */
   version(reason = "auto", force = false) {
     if (!force && Date.now() - this.lastVersion < VERSION_EVERY) return null;
-    if (!fs.existsSync(this.file)) return null;
+    // o arquivo que não abre não vira versão (ele já está guardado ao lado e tiraria uma boa das 3)
+    if (this.badAt || !fs.existsSync(this.file)) return null;
     try {
       fs.mkdirSync(this.versionsDir, { recursive: true });
       const name = `memoria-${stamp()}-${reason}.json`;
@@ -435,7 +502,11 @@ export class Store {
     const created = Number.isFinite(input.created) && input.created > 0 && input.created <= now ? input.created : now;
     const p = existing ? { ...existing } : { id, created, text: "", times: [] };
     p.block = blockId;
-    if ("text" in input) p.text = str(input.text, MAX_TEXT, "texto");
+    if ("text" in input) {
+      // grande demais: recusada, como nas ferramentas (antes, cortada calada em 50000)
+      if (typeof input.text === "string" && input.text.length > MAX_TEXT) fail(`A folha ficaria grande demais (${input.text.length} letras; o máximo é ${MAX_TEXT}). Crie outra folha.`);
+      p.text = str(input.text, MAX_TEXT, "texto");
+    }
     if ("times" in input) p.times = times(input.times);
     if ("dur" in input) {
       if (input.dur && !durOk(input.dur)) fail("tempo inválido");
@@ -449,7 +520,9 @@ export class Store {
       err.page = existing;
       throw err;
     }
-    p.updated = now;
+    // updated é a hora do texto (a «Editada em» e a base dos conflitos): só os horários, o tempo ou o bloco não mudam,
+    // e quem está escrevendo a folha em outro aparelho não leva um conflito falso (o texto dele virava folha nova)
+    if (!existing || p.text !== existing.text) p.updated = now;
     if (existing) {
       if (!("dur" in p)) delete existing.dur;
       Object.assign(existing, p);
@@ -473,6 +546,20 @@ export class Store {
     this.data.marks = all;
     this.save();
     return all[pageId] || null;
+  }
+
+  /**
+   * Marcar no Agora, uma linha só (a tela): marca ou desmarca `line` sobre as marcas que estão aqui, e não sobre as que a
+   * tela tinha. Mandar o conjunto inteiro perdia a marca que a ferramenta marcar_no_agora (ou outra tela) pôs no meio.
+   */
+  markLine(pageId, at, line, on = true) {
+    if (typeof line !== "string") fail("linha inválida");
+    const m = (this.data.marks || {})[pageId];
+    const set = new Set(m && m.at === at ? m.lines : []);
+    const key = line.replace(/\s+/g, " ").trim().slice(0, 200);
+    if (on) set.add(key);
+    else set.delete(key);
+    return this.saveMarks(pageId, at, [...set]);
   }
 
   deletePage(id) {

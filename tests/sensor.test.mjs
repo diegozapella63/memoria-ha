@@ -133,3 +133,17 @@ test("o relógio: a cada 30 s publica; uma mudança publica 2 s depois, uma vez 
   t.mock.timers.tick(500);
   assert.equal(vezes, 3);
 });
+
+test("revisão: Criar sensores desligado tira o sensor.memoria_agora do Home Assistant; ligado de novo, vai já", async () => {
+  const pedidos = fetchDeMentira([200, 200, 200, new Error("ECONNREFUSED")]);
+  const s = new Sensor({ store: loja(), log: fakeLog(), restUrl: "http://ha", token: "t", enabled: () => true });
+  await s.publish();
+  await s.remove();
+  assert.deepEqual([pedidos[1].url, pedidos[1].op.method, pedidos[1].op.headers.authorization], ["http://ha/states/sensor.memoria_agora", "DELETE", "Bearer t"]);
+  await s.publish();
+  assert.equal(pedidos.length, 3, "o mesmo estado vai de novo depois de tirar (antes, esperava os 10 minutos)");
+  await s.remove(); // fora do ar: sai no próximo reinício, sem derrubar nada
+  assert.equal(pedidos.length, 4);
+  await new Sensor({ store: loja(), log: fakeLog(), restUrl: "http://ha", token: "", enabled: () => true }).remove();
+  assert.equal(pedidos.length, 4, "sem o token, nada");
+});

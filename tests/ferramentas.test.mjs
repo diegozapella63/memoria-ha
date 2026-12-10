@@ -429,16 +429,20 @@ test("1.53.0: alterar_blocos: a categoria e de quem é de vários blocos", () =>
 
 test("1.53.0: opcoes, mudar_opcoes (pelo caminho da tela) e fazer_backup", () => {
   const s = house();
-  assert.deepEqual(read(s, "opcoes"), { periodos: { manha: "05:00", tarde: "12:00", noite: "18:00" }, letra_de_mao: false, modo_de_ver: "caderno", usar_categorias: true, controle_por_pessoa: true, tela_cheia: true, sensor: true, sensor_ia: false, usar_ia: true, usar_comodos: false, usar_equipamentos: false, usar_bens: false });
+  assert.deepEqual(read(s, "opcoes"), { periodos: { manha: "05:00", tarde: "12:00", noite: "18:00" }, letra_de_mao: false, modo_de_ver: "caderno", usar_categorias: true, controle_por_pessoa: true, tela_cheia: true, sensor: true, usar_ia: true, usar_comodos: false, usar_equipamentos: false, usar_bens: false });
   const vistos = [];
   const aplicar = (x) => (vistos.push(x), s.saveSettings(x));
-  const r = callTool("mudar_opcoes", { manha: "6:30", noite: "19:00", letra_de_mao: true, modo_de_ver: "rolar", usar_categorias: false, sensor_ia: true }, { store: s, now: NOW, aplicar });
-  assert.equal(r.texto, "Opções mudadas: manhã começa às 06:30; noite começa às 19:00; letra de mão; categorias desligadas; sensor das chamadas de IA ligado; modo de ver: rolar.");
-  assert.deepEqual(vistos, [{ periods: { manha: "06:30", noite: "19:00" }, app: { hand: true, cats_off: true, sensor_ia: true, view: "rolar" } }]);
+  const r = callTool("mudar_opcoes", { manha: "6:30", noite: "19:00", letra_de_mao: true, modo_de_ver: "rolar", usar_categorias: false }, { store: s, now: NOW, aplicar });
+  assert.equal(r.texto, "Opções mudadas: manhã começa às 06:30; noite começa às 19:00; letra de mão; categorias desligadas; modo de ver: rolar.");
+  assert.deepEqual(vistos, [{ periods: { manha: "06:30", noite: "19:00" }, app: { hand: true, cats_off: true, view: "rolar" } }]);
   assert.equal(r.events[0].kind, "settings");
   let o = read(s, "opcoes");
   assert.deepEqual([o.periodos.manha, o.modo_de_ver, o.usar_categorias, o.letra_de_mao], ["06:30", "rolar", false, true]);
-  run(s, "mudar_opcoes", { modo_de_ver: "caderno", controle_por_pessoa: false, sensor: false, usar_categorias: true });
+  // revisão: uma chave só para os dois sensores, como na tela (o sensor_ia não mudava nada e a ferramenta dizia que sim)
+  assert.match(run(s, "mudar_opcoes", { modo_de_ver: "caderno", controle_por_pessoa: false, sensor: false, usar_categorias: true }).texto, /; sensores desligados;/);
+  assert.equal("sensor_ia" in read(s, "opcoes"), false);
+  assert.equal(FERRAMENTAS.find((t) => t.nome === "mudar_opcoes").entrada.properties.sensor_ia, undefined);
+  bad(s, "mudar_opcoes", { sensor_ia: true }, /Nada a mudar/);
   o = read(s, "opcoes");
   assert.deepEqual([o.modo_de_ver, o.controle_por_pessoa, o.sensor, o.usar_categorias], ["caderno", false, false, true]);
   bad(s, "mudar_opcoes", {}, /Nada a mudar/);

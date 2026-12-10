@@ -24,7 +24,7 @@ import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.8
 import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, como na CronologIA e no ResolvIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
-import { PALETTE, colorById, colorVars, hexToRgba, fold, foldKeepLength, plural, clip, writtenAt, hm, newId, firstLine, prepareImage } from "./util.js";
+import { PALETTE, colorById, colorVars, hexToRgba, fold, foldKeepLength, plural, clip, writtenAt, hm, newId, firstLine, prepareImage, enterKey } from "./util.js";
 import { parentHass, detectDark } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { hasFormat, parseFormat, formatText, formatAt, markRuns, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
@@ -474,7 +474,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       }
     });
     this.renderRoot.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
+      if (!enterKey(e) && e.key !== " ") return;
       const head = foldOf(e) || fieldOf(e);
       if (!head) return;
       e.preventDefault();
@@ -810,9 +810,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       if (this._dropped.has(p.id)) return;
       const mine = this._page(p.id);
       if (this._isDirty(p.id) && mine) {
-        // Typing here: keep our text. If another device changed it, our next
-        // save is rejected as a conflict and both versions are kept.
-        if (p.text === mine.text) this._putPage({ ...p });
+        // Typing here: keep our text and take the rest (the times, the block), as the reconnection does. The same text
+        // there: that is the base now. Another device changed the text: our next save is a conflict, both versions kept
+        // (only the times or the block don't change the updated of the server: no false conflict).
+        if (p.text === mine.text) this._base.set(p.id, p.updated);
+        this._putPage({ ...p, text: mine.text });
         return;
       }
       this._base.set(p.id, p.updated);
@@ -2180,6 +2182,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   /** extra: {archived: true|false}; the Arquivar of Opções (1.80.0) goes in it when it changed. */
   async _saveBlockSheet(extra = {}) {
     const f = this._form;
+    // salvando: o Enter de novo, o F4 ou outro toque no botão não criam o bloco (e a categoria nova) em dobro
+    if (f.busy) return;
     if (f.id && !("archived" in extra) && !!f.archived !== !!(this._block(f.id) || {}).archived) extra = { ...extra, archived: !!f.archived };
     const block = {
       name: (f.name || "").trim() || "Novo bloco",
@@ -2196,6 +2200,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ...extra,
     };
     if (f.id) block.id = f.id;
+    this._setForm({ busy: true });
     try {
       // Nova categoria, written here: created first (with the color of the block), then the block goes into it
       if (f.newCat != null && f.newCat.trim()) {
@@ -2216,6 +2221,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         if (!this.janela) this._openPage(saved.id, "new");
       } else this._showToast("Bloco salvo");
     } catch (err) {
+      if (this._sheet === "block") this._setForm({ busy: false });
       this._showToast(`Não consegui salvar o bloco: ${err.message}`);
     }
   }
@@ -2507,12 +2513,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ${this._sheetHead("Adicionar link")}
       <label class="field">
         <span class="flabel">${icon("link", "lbl-ic")}Link</span>
-        <textarea class="grow" rows="1" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" .value=${f.url} placeholder="https://…" aria-label="Link" @input=${(e) => this._setForm({ url: e.target.value, error: "" })} @keydown=${(e) => e.key === "Enter" && (e.preventDefault(), this._addLink())}></textarea>
+        <textarea class="grow" rows="1" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" .value=${f.url} placeholder="https://…" aria-label="Link" @input=${(e) => this._setForm({ url: e.target.value, error: "" })} @keydown=${(e) => enterKey(e) && (e.preventDefault(), this._addLink())}></textarea>
         ${f.error ? html`<span class="field-error">${f.error}</span>` : nothing}
       </label>
       <label class="field">
         <span class="flabel">${icon("pencil", "lbl-ic")}Nome (opcional)</span>
-        <textarea class="grow" rows="1" maxlength="120" .value=${f.name} placeholder="Ex.: Receita do bolo" aria-label="Nome do link" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => e.key === "Enter" && (e.preventDefault(), this._addLink())}></textarea>
+        <textarea class="grow" rows="1" maxlength="120" .value=${f.name} placeholder="Ex.: Receita do bolo" aria-label="Nome do link" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => enterKey(e) && (e.preventDefault(), this._addLink())}></textarea>
       </label>
       <div class="sheet-actions">
         <button class="btn primary" ?disabled=${!(f.url || "").trim()} @click=${() => this._addLink()}>${icon("plus")}Adicionar</button>
@@ -3337,7 +3343,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ${this._renderLeafTop({ created: p.created, times: p.times, num: i + 1, total: list.length + (page ? 0 : 1) }, true, false, false, p.id)}
         <div class="ink ink-view still ${hand ? "" : "normal"}" role="button" tabindex="0" aria-label=${`Folha ${i + 1} de ${list.length} do bloco ${b.name}`}
           @click=${(e) => !e.target.closest("a") && this._rollOpen(b.id, p.id)}
-          @keydown=${(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), this._rollOpen(b.id, p.id))}>${this._inkParts(p.text)}</div>
+          @keydown=${(e) => (enterKey(e) || e.key === " ") && (e.preventDefault(), this._rollOpen(b.id, p.id))}>${this._inkParts(p.text)}</div>
       </div>`;
       return html`<div class="pad roll ${opts.tall ? "tall" : ""}" style=${this._cv(b)}>
         ${all.map((p, i) => (page && p.id === page.id ? leaves[0] : still(p, opts.tall ? i : idx)))}
@@ -3590,7 +3596,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // in the Agora, ticking is only for this time of the sheet (the text stays as it is); in Blocos, it writes the box
     const agora = this._view().name === "now";
     const onCheck = agora ? (n) => this._markLine(page, n) : (n) => this._tickLine(page.id, n);
-    return html`<div class="ink ink-view ${hand ? "" : "normal"}" data-escrever role="textbox" aria-readonly="true" aria-label=${label} tabindex="0" @click=${(e) => this._editFromView(e, page)} @keydown=${(e) => e.key === "Enter" && !e.target.closest("a, .chk") && this._editFromView(e, page)}>${this._inkParts(text, true, onCheck, agora ? this._marksOf(page.id) : null, base, n0)}</div>`;
+    return html`<div class="ink ink-view ${hand ? "" : "normal"}" data-escrever role="textbox" aria-readonly="true" aria-label=${label} tabindex="0" @click=${(e) => this._editFromView(e, page)} @keydown=${(e) => enterKey(e) && !e.target.closest("a, .chk") && this._editFromView(e, page)}>${this._inkParts(text, true, onCheck, agora ? this._marksOf(page.id) : null, base, n0)}</div>`;
   }
 
   /** The time of the Agora on screen ("AAAA-MM-DDTHH:MM"): the one holding now, or the next time of one peeked at. */
@@ -3616,8 +3622,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const at = this._occ();
     if (!key || !at) return;
     const set = this._marksOf(page.id);
-    if (set.has(key)) set.delete(key);
-    else set.add(key);
+    const marked = !set.has(key);
+    if (marked) set.add(key);
+    else set.delete(key);
     const lines = [...set];
     this._haptic("light");
     const before = this._data.marks || {};
@@ -3626,7 +3633,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     else delete marks[page.id];
     this._data = { ...this._data, marks };
     try {
-      await this.api.saveMarks(page.id, at, lines);
+      // só a linha que mudou: o servidor marca sobre as marcas dele (a ferramenta marcar_no_agora ou outra tela podem ter
+      // marcado outra no meio; mandar o conjunto daqui apagava aquela)
+      await this.api.markLine(page.id, at, key, marked);
     } catch (err) {
       this._data = { ...this._data, marks: before };
       this._showToast(`Não consegui marcar: ${err.message}`);
@@ -5204,7 +5213,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <div class="btn-row sec-actions"><button class="btn outline sm" @click=${() => this._pickImport()}>${icon("upload")}Escolher arquivo</button></div>
       </div>
       <div class="panel">
-        ${this._secHead("archive-restore", "Versões anteriores", "Uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero. Ficam as 60 mais recentes.")}
+        ${this._secHead("archive-restore", "Versões anteriores", "Uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero. Ficam as 3 mais recentes.")}
         <div class="btn-row sec-actions"><button class="btn outline sm" @click=${() => this._openVersions()}>${icon("archive-restore")}Ver versões</button></div>
       </div>
       <div class="panel" id="onde">
@@ -5358,7 +5367,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <input class="tp-input" type="text" inputmode="numeric" maxlength="5" placeholder="07:10" aria-label="Horário" enterkeyhint="done"
           @input=${(e) => (e.target.value = typedTime(e.target.value))}
           @keydown=${(e) => {
-            if (e.key === "Enter") {
+            if (enterKey(e)) {
               e.preventDefault();
               put(e.target);
             } else if (e.key === "Escape") {
@@ -5406,7 +5415,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ${this._sheetHead(f.id ? "Ajustes do bloco" : "Novo bloco")}
       <label class="field">
         <span class="flabel">${icon("pencil", "lbl-ic")}Nome</span>
-        <input type="text" maxlength="60" .value=${f.name} placeholder="Ex.: Diário, Treino, Trabalho" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => e.key === "Enter" && this._saveBlockSheet()} />
+        <input type="text" maxlength="60" .value=${f.name} placeholder="Ex.: Diário, Treino, Trabalho" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => enterKey(e) && this._saveBlockSheet()} />
       </label>
       ${this._catsOn() ? html`<div class="field">
         <span class="flabel">${icon("tag", "lbl-ic")}Categoria</span>
@@ -5424,7 +5433,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           }}>${icon("plus")}<span>Nova</span></button>
         </div>
         ${f.newCat != null
-          ? html`<label class="new-cat"><input type="text" maxlength="40" .value=${f.newCat} placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" @input=${(e) => this._setForm({ newCat: e.target.value })} @keydown=${(e) => e.key === "Enter" && this._saveBlockSheet()} /></label>`
+          ? html`<label class="new-cat"><input type="text" maxlength="40" .value=${f.newCat} placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" @input=${(e) => this._setForm({ newCat: e.target.value })} @keydown=${(e) => enterKey(e) && this._saveBlockSheet()} /></label>`
           : nothing}
       </div>` : nothing}
       ${this._ownersOn() ? this._renderOwnerPick(f) : nothing}
@@ -5474,7 +5483,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         : nothing}
       <div class="sheet-actions">
         ${f.id ? html`<button class="btn danger" @click=${() => this._confirmDeleteBlock()} aria-label="Apagar bloco">${icon("trash")}</button>` : nothing}
-        <button class="btn primary" @click=${() => this._saveBlockSheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Adicionar"}</button>
+        <button class="btn primary" ?disabled=${f.busy} @click=${() => this._saveBlockSheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Adicionar"}</button>
       </div>
     `;
   }
@@ -5579,7 +5588,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ${this._sheetHead(f.id ? "Categoria" : "Nova categoria")}
       <label class="field">
         <span class="flabel">${icon("pencil", "lbl-ic")}Nome</span>
-        <input type="text" maxlength="40" data-obrigatorio="name" aria-required="true" aria-invalid=${this._falta === "name" ? "true" : "false"} .value=${f.name} placeholder="Ex.: Trabalho, Casa, Estudos" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => e.key === "Enter" && this._saveCategorySheet()} />
+        <input type="text" maxlength="40" data-obrigatorio="name" aria-required="true" aria-invalid=${this._falta === "name" ? "true" : "false"} .value=${f.name} placeholder="Ex.: Trabalho, Casa, Estudos" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => enterKey(e) && this._saveCategorySheet()} />
       </label>
       <div class="field">
         <span class="flabel">${icon("palette", "lbl-ic")}Cor</span>

@@ -151,7 +151,7 @@ with sync_playwright() as p:
             check(heads == want, f"{tag}: {t}: {heads}")
             if t == "Dados":  # 1.40.2: as frases comuns como nos outros apps
                 leads = " | ".join(" ".join(x.split()) for x in a.locator("[role=tabpanel] .panel-lead").all_inner_texts())
-                check("Uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero. Ficam as 60 mais recentes." in leads
+                check("Uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero. Ficam as 3 mais recentes." in leads
                       and "Apaga tudo, menos as configurações: os blocos e as folhas. Ficam as categorias, os horários e os ajustes. Uma cópia fica em Versões anteriores." in leads
                       and "Os backups do Home Assistant também incluem o MemorIA." in leads, f"{tag}: Dados: the common sentences of the family ({leads[:200]})")
                 # 1.55.0 (PADROES.md): Criar backup and Ver backups side by side; the list in the window Backups; Apagar tudo red
