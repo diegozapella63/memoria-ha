@@ -107,8 +107,8 @@ with sync_playwright() as p:
         smalls = texts(a.locator(".shelf .cover:not(.add) .sticker small"))
         check(len(texts(a.locator(".shelf .cover:not(.add) .sticker b"))) == 4 and not any("de " in s for s in smalls), f"{tag}: every block, without whose ({smalls})")
         pg.screenshot(path=str(SHOTS / f"opcoes-{scheme}-{w}-blocos-desligado.png"))
-        tab(a, pg, "Buscar")
-        check(a.locator(".who-filter").count() == 0 and a.locator(".search-opts .pick").count() == 1, f"{tag}: Buscar without De quem, with Incluir arquivados")
+        tab(a, pg, "Folhas")  # 1.98.0: a aba Buscar se chama Folhas
+        check(a.locator(".who-filter").count() == 0 and a.locator(".search-opts .pick").count() == 1, f"{tag}: Folhas without De quem, with Incluir arquivados")
         tab(a, pg, "Blocos")
         a.locator(".cover", has_text="Treino").click()
         pg.wait_for_timeout(500)
