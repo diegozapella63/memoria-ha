@@ -130,7 +130,7 @@ with sync_playwright() as p:
         check(a.locator(".who-filter .pick.on").inner_text().strip() == "Todos", f"{tag}: the choice is kept on this device")
 
         # ---- Buscar (1.10.0): de quem too (its own choice, Ana's and everyone's to begin with) and Incluir arquivados always
-        a.locator("nav .tab", has_text="Buscar").click()
+        a.locator("nav .tab", has_text="Folhas").click()
         pg.wait_for_timeout(400)
         bwho = a.locator(".who-filter .pick")
         check(texts(bwho) == ["Ana", "Beto", "Todos"] and bwho.nth(0).get_attribute("aria-checked") == "true", f"{tag}: Buscar: de quem, Ana to begin with ({texts(bwho)})")

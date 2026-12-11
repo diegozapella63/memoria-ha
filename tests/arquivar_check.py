@@ -160,7 +160,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
 
         # ---- Buscar: only with Incluir arquivados (kept on this device)
-        a.locator("nav .tab", has_text="Buscar").click()
+        a.locator("nav .tab", has_text="Folhas").click()
         pg.wait_for_timeout(400)
         a.locator(".search-box input").fill("trilha")
         pg.wait_for_timeout(300)
@@ -187,7 +187,7 @@ with sync_playwright() as p:
         pg.reload()
         a.locator(".page-title").first.wait_for()
         pg.wait_for_timeout(500)
-        a.locator("nav .tab", has_text="Buscar").click()
+        a.locator("nav .tab", has_text="Folhas").click()
         pg.wait_for_timeout(400)
         for _ in range(20):  # (right after reloading, the screen may still be getting the data)
             if a.locator(".search-opts .pick").get_attribute("aria-pressed") == "true":

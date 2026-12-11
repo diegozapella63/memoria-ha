@@ -111,7 +111,7 @@ with sync_playwright() as p:
         # 1.17.0: the bar of the family: Agora, Buscar, Adicionar in the middle, Blocos and, last, Mais with three dots
         if w < 1000:
             labels = [t.strip() for t in a.locator("nav .tab").all_inner_texts()]
-            check(labels == ["Agora", "Buscar", "", "Blocos", "Mais"] and "fab" in a.locator("nav .tab").nth(2).get_attribute("class"), f"{tag}: the bar ({labels})")
+            check(labels == ["Agora", "Folhas", "", "Blocos", "Mais"] and "fab" in a.locator("nav .tab").nth(2).get_attribute("class"), f"{tag}: the bar ({labels})")
             # 1.21.0: Adicionar only with the + (its name in the aria-label), in every app of the family
             fab = a.locator("nav .tab.fab")
             fb, tb = fab.locator(".pill").bounding_box(), a.locator("nav .tab").first.bounding_box()
@@ -121,7 +121,7 @@ with sync_playwright() as p:
             # 1.35.0: on the computer, the sidebar of the family: Adicionar, then Agora, Buscar, Blocos and Mais (three dots);
             # 1.73.0: the Relatório, a screen of the app, in the sidebar before Mais
             labels = [t.strip() for t in a.locator(".side-link").all_inner_texts()]
-            check(labels == ["Agora", "Buscar", "Blocos", "Gráficos", "Relatório", "Mais"] and a.locator(".add-top").inner_text().strip() == "Adicionar", f"{tag}: the sidebar ({labels})")
+            check(labels == ["Agora", "Folhas", "Blocos", "Gráficos", "Relatório", "Mais"] and a.locator(".add-top").inner_text().strip() == "Adicionar", f"{tag}: the sidebar ({labels})")
             check(a.locator(".side-link").last.locator("svg circle").count() == 3, f"{tag}: Mais with three dots")
         tabs = [t.strip() for t in a.locator(".more-tabs button").all_inner_texts()]
         check(tabs == ["Integrações", "Dados", "Aparência", "Opções"], f"{tag}: the four tabs ({tabs})")
@@ -206,7 +206,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         a.locator(".more-row", has_text="Configurações").click()
         pg.wait_for_timeout(400)
-        a.locator(TAB, has_text="Buscar").click()
+        a.locator(TAB, has_text="Folhas").click()
         pg.wait_for_timeout(700)
         check(view(a) == "search", f"{tag}: Buscar from Configurações ({view(a)})")
         pg.go_back()
@@ -217,7 +217,7 @@ with sync_playwright() as p:
         if phone:
             x0, x1 = w * 0.75, w * 0.2
             seq = []
-            a.locator(TAB, has_text="Buscar").click()
+            a.locator(TAB, has_text="Folhas").click()
             pg.wait_for_timeout(500)
             for _ in range(2):
                 pg.evaluate(SWIPE, ["main .page-title", x0, 120, x1, 130])

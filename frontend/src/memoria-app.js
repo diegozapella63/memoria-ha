@@ -115,7 +115,7 @@ const local = {
 };
 
 /** The icon of each screen (the family: every title with its icon). */
-const PAGE_IC = { Agora: "clock-3", Blocos: "library", Buscar: "search", Mais: "ellipsis", Categorias: "tag", "Gráficos": "chart-column", "Configurações": "sliders-horizontal", Sobre: "info", "Relatório": "clipboard-list" };
+const PAGE_IC = { Agora: "clock-3", Blocos: "library", Folhas: "file-text", Mais: "ellipsis", Categorias: "tag", "Gráficos": "chart-column", "Configurações": "sliders-horizontal", Sobre: "info", "Relatório": "clipboard-list" };
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>
   /^Novo|^Nova/.test(title) ? "plus" : /^Folha/.test(title) ? "notebook-text" : /^Alterar/.test(title) ? "pencil" : /^Ajustes/.test(title) ? "sliders-horizontal" :
@@ -487,7 +487,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this.toggleAttribute("dark", this._dark);
     // 1.74.0: no modo janela, a janela fechou sem salvar (o X, o Cancelar, o Descartar, a ordem fechar)
     const j = this._janelaEst;
-    if (j && j.aberta && !j.fim && !this._sheet && !this._cam) this._janelaFim({ novo: "fechou", tipo: j.tipo });
+    if (j && j.aberta && !j.fim && !j.trocando && !this._sheet && !this._cam) this._janelaFim({ novo: "fechou", tipo: j.tipo });
     this._repLoad(); // 1.73.0: a parte do relatório, na tela do relatório
     this._buscaConfig();
     this._realcarDepois(this._query); // o termo marcado depois de a tela parar de mudar (busca.js)
@@ -2129,11 +2129,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   // ------------------------------------------------------------ blocks & settings
 
-  _openBlockSheet(block) {
+  _openBlockSheet(block, pre = {}) {
     const b = block || null;
     this._openSheet("block", {
       id: b ? b.id : null,
-      name: b ? b.name : "",
+      name: b ? b.name : pre.name || "",
       color: b ? b.color : freeColor(this._data.blocks, PALETTE.map((c) => c.id), "lilas"),
       paper: b ? b.paper : "pautado",
       periods: b ? [...(b.periods || [])] : [],
@@ -2148,7 +2148,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       archived: !!(b && b.archived), // 1.80.0: a chave Arquivar das Opções
       // 1.86.0: os cômodos e os equipamentos do InventarIA (eqQ e eqAdding são da tela: a busca e o Outro equipamento)
       rooms: b ? [...(b.rooms || [])] : [],
-      equips: b ? [...(b.equips || [])] : [],
+      equips: b ? [...(b.equips || [])] : [...(pre.equips || [])], // 1.98.0: o equipamento da ficha do InventarIA
       eqQ: "",
       eqAdding: false,
     });
@@ -2212,13 +2212,20 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         this._setForm({ category: cat.id, newCat: null });
       }
       const saved = await this.api.saveBlock(block);
-      this._janelaSalvou(saved.name); // 1.74.0: no modo janela, o aviso salvo antes de fechar
+      // 1.98.0: o bloco novo da Nova folha de um equipamento segue para a folha (o aviso salvo vem depois, da folha)
+      const j = this._janelaEst, seguir = !f.id && !!this.janela && !!j && j.depois === "folha";
+      if (seguir) j.trocando = true;
+      else this._janelaSalvou(saved.name); // 1.74.0: no modo janela, o aviso salvo antes de fechar
       await this._closeSheet();
       this._onEvent({ kind: "block", block: saved });
       this._haptic("success");
       if ("archived" in extra) this._afterArchive(saved, !!extra.archived);
       else if (!f.id) {
-        if (!this.janela) this._openPage(saved.id, "new");
+        if (seguir) {
+          j.depois = null;
+          await this._openNew("pick", saved.id);
+          j.trocando = false;
+        } else if (!this.janela) this._openPage(saved.id, "new");
       } else this._showToast("Bloco salvo");
     } catch (err) {
       if (this._sheet === "block") this._setForm({ busy: false });
@@ -2576,8 +2583,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return view.name === "shelf" ? "Novo bloco" : view.name === "categorias" ? "Nova categoria" : "Adicionar";
   }
 
-  async _openNew(start = "pick") {
-    const target = this._defaultTarget();
+  async _openNew(start = "pick", alvo = null) {
+    const target = (alvo && this._block(alvo) ? alvo : null) || this._defaultTarget();
     if (!target) {
       this._openBlockSheet(null);
       return;
@@ -2949,7 +2956,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`<aside class="side" aria-label="Navegação">
       ${this._marca("side-brand")}
       <div class="side-nav">
-        ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Buscar", "search")}
+        ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Folhas", "file-text")}
         ${item("shelf", "/blocos", "Blocos", "library")}
         ${item("graficos", "/graficos", "Gráficos", "chart-column")}
         ${item("relatorio", "/relatorio", "Relatório", "clipboard-list")}
@@ -3008,6 +3015,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   _abridorDe(tipo) {
     switch (tipo) {
       case "folha":
+        // 1.98.0: a Nova folha de um equipamento (a ficha do item no InventarIA)
+        if (this.janela && this.janela.equipamento) return () => this._folhaDoEquip(this.janela.equipamento, this.janela.nome);
         return () => this._openNew();
       case "bloco":
         return () => this._openBlockSheet(null);
@@ -3016,6 +3025,20 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       default:
         return null;
     }
+  }
+
+  /**
+   * 1.98.0 (o dono, no InventarIA: "opção de nova folha aqui", nas Anotações no MemorIA da ficha de um item): a Nova folha
+   * de um equipamento. Ela vai para o bloco ligado a ele (o de folha mais recente, fora dos arquivados); sem nenhum, abre o
+   * Novo bloco com o nome do item e o equipamento escolhido, e o Adicionar dele segue para a Nova folha no bloco novo.
+   */
+  _folhaDoEquip(eq, nome = "") {
+    const ligados = (this._data.blocks || []).filter((b) => !b.archived && (b.equips || []).includes(eq));
+    const quando = (b) => Math.max(0, ...this._data.pages.filter((p) => p.block === b.id).map((p) => p.updated || p.created || 0));
+    const alvo = ligados.sort((a, b) => quando(b) - quando(a))[0];
+    if (alvo) return this._openNew("pick", alvo.id);
+    if (this._janelaEst) this._janelaEst.depois = "folha";
+    return this._openBlockSheet(null, { name: nome, equips: [eq] });
   }
 
   /** 1.74.0: /novo/<tipo> (o painel do Home Assistant passa o caminho): a janela daquele tipo, no app de sempre. */
@@ -3104,7 +3127,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`
       <nav>
         <div class="tabs">
-          ${tab(["now"], "", "Agora", "clock-3")} ${tab(["search"], "/buscar", "Buscar", "search")}
+          ${tab(["now"], "", "Agora", "clock-3")} ${tab(["search"], "/buscar", "Folhas", "file-text")}
           <button class="tab fab" @click=${() => this._addHere(view)} aria-label=${this._addLabel(view)}>
             <span class="pill">${icon("plus")}</span>
           </button>
@@ -4475,11 +4498,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const como = this._buscaComo(ags);
     return html`
       <section class="page">
-        ${this._renderHead("Buscar", null)}
+        ${this._renderHead("Folhas", null)}
         <div class="busca-linha">
           <label class="search-box">
             ${icon("search")}
-            <input type="search" placeholder="Procurar" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Procurar nos blocos" />
+            <input type="search" placeholder="Procurar" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Procurar nas folhas" />
             ${this._query ? html`<button class="icon-btn" style="width:40px;height:40px" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
           </label>
           ${/* 1.80.2 (o dono: "Em todos os buscar e selecionar que tem padroniza o fechar e abrir ao lado do campo procurar"):
@@ -5638,8 +5661,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       <div class="field page-opts" data-vazio="Adicionar link, Copiar texto">
         <span class="flabel">${icon("sliders-horizontal", "lbl-ic")}Opções</span>
         <div class="opt-rows">
-          <button class="menu-row" @click=${() => this._openLinkSheet(page.id)}>${icon("link")}Adicionar link</button>
-          <button class="menu-row" @click=${() => this._copyPage(page.id)}>${icon("copy")}Copiar texto</button>
+          ${/* 1.98.0 (o dono: "breve explicação das opções, igual tem no adicionar do resolvia"): o nome e, embaixo, o que faz */ ""}
+          <button class="menu-row op-dica" @click=${() => this._openLinkSheet(page.id)}>${icon("link")}<span class="op-txt"><b>Adicionar link</b><small>Põe no fim da folha um site que abre num toque.</small></span></button>
+          <button class="menu-row op-dica" @click=${() => this._copyPage(page.id)}>${icon("copy")}<span class="op-txt"><b>Copiar texto</b><small>Copia a folha inteira para colar em outro lugar.</small></span></button>
         </div>
       </div>
       ${/* 1.82.0 (o dono, com o print da janela da folha: "Escrita 8 nov editada Xxx pode tirar fora"): sem a linha de quando

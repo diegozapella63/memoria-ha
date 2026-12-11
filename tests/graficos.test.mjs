@@ -164,3 +164,12 @@ test("MemorIA registra a rota /graficos na barra lateral e no Mais", () => {
   assert.match(src, /if \(p === "\/graficos"\) return \{ name: "graficos" \}/);
   assert.match(src, /item\("graficos", "\/graficos", "Gráficos", "chart-column"\)/);
 });
+
+test("1.98.0: os Gráficos com o mesmo respiro em cima e embaixo, e os cartões de uma linha com a altura do maior", () => {
+  // o dono: "o espaçamento no final entre o final do card e o texto está fora do padrão"
+  const css = fs.readFileSync(path.join(import.meta.dirname, "../frontend/src/graficos.js"), "utf8");
+  const regra = (sel) => (css.match(new RegExp(`\\n\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`)) || [])[1] || "";
+  assert.match(regra(".graf-grid > .panel"), /padding-bottom: 22px/, "22 px embaixo: os 6 do cartão e os 16 do título, como em cima");
+  assert.match(regra(".graf-grid > .panel.fechada"), /align-self: start;\s*padding-bottom: 6px/, "fechado, só o título");
+  assert.match(regra(".graf-grid"), /gap: 18px;\s*align-items: stretch/, "o vão de 18 px e a altura do maior da linha");
+});

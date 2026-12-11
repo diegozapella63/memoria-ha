@@ -68,7 +68,7 @@ with sync_playwright() as p:
         pg.goto(PREVIEW)
         a = pg.locator("memoria-app")
         a.locator(".page-title").first.wait_for()
-        a.locator("nav .tab", has_text="Buscar").click()
+        a.locator("nav .tab", has_text="Folhas").click()
         pg.wait_for_timeout(500)
         sheet = a.locator(".sheet")
 
@@ -85,7 +85,7 @@ with sync_playwright() as p:
         # 1.72.0 (o PADROES.md, «Toda busca igual»; o dono: "falta de padrão dos buscar"): só «Procurar» dentro, e o fundo
         # cinza do Procurar das Configurações (era branco)
         campo = a.locator(".search-box input")
-        check(campo.get_attribute("placeholder") == "Procurar" and campo.get_attribute("aria-label") == "Procurar nos blocos", f"{tag}: Procurar inside")
+        check(campo.get_attribute("placeholder") == "Procurar" and campo.get_attribute("aria-label") == "Procurar nas folhas", f"{tag}: Procurar inside (1.98.0: a tela se chama Folhas)")
         caixa = a.locator(".search-box").evaluate("b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).borderRadius, b.offsetHeight]")
         cartao = a.evaluate("(el) => getComputedStyle(el.renderRoot.querySelector('.panel')).backgroundColor")
         check(caixa[0] != cartao and caixa[1] == "12px" and caixa[2] == 50, f"{tag}: the gray of the fields, not the card ({caixa}, {cartao})")
@@ -210,7 +210,7 @@ with sync_playwright() as p:
         a.locator(".page-title").first.wait_for()
         pg.wait_for_timeout(500)
         if a.evaluate("(el) => el._view().name") != "search":
-            a.locator("nav .tab", has_text="Buscar").click()
+            a.locator("nav .tab", has_text="Folhas").click()
             pg.wait_for_timeout(500)
         check(a.locator(".filters-label").get_attribute("aria-expanded") == "false", f"{tag}: kept closed after reloading")
         a.locator(".filters-label").click()

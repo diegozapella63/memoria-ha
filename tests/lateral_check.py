@@ -83,7 +83,7 @@ with sync_playwright() as p:
         check(a.locator(".side-brand").inner_text().strip() == "MemorIA" and a.locator(".side-brand svg.app-ic").count() == 1, f"{tag}: o nome com o ícone")
         links = [x.strip() for x in a.locator(".side-link").all_inner_texts()]
         # 1.60.0: o Relatório também, antes do Mais
-        check(links == ["Agora", "Buscar", "Blocos", "Gráficos", "Relatório", "Mais"], f"{tag}: Agora, Buscar, Blocos, Gráficos, Relatório e Mais ({links})")
+        check(links == ["Agora", "Folhas", "Blocos", "Gráficos", "Relatório", "Mais"], f"{tag}: Agora, Buscar, Blocos, Gráficos, Relatório e Mais ({links})")
         check(a.evaluate(CUR) == ["Agora"], f"{tag}: o Agora marcado ({a.evaluate(CUR)})")
         names = [x.strip() for x in a.locator(".side-list .sl-name").all_inner_texts()]
         shelf = a.evaluate("(el) => el._blocks().filter((b) => el._ofWho(b, el._shelfWho())).map((b) => b.name)")
@@ -160,12 +160,12 @@ with sync_playwright() as p:
         cols = a.evaluate("(el) => { const s = el.renderRoot.querySelector('.shelf-grp > .shelf'); return s ? getComputedStyle(s).gridTemplateColumns.split(' ').length : 0; }")
         check(cols >= 3, f"{tag}: 1.70.1: em Capas, a grade das capas de sempre ({cols} colunas)")
         # o Buscar também
-        a.locator('.side-link:has-text("Buscar")').click()
+        a.locator('.side-link:has-text("Folhas")').click()
         pg.wait_for_timeout(500)
         a.locator(".who-filter .pick", has_text="Todos").click()
         a.locator(".agrupar-seg button", has_text="De quem").click()
         pg.wait_for_timeout(400)
-        grupos_ok("Buscar")
+        grupos_ok("Folhas")
         pg.screenshot(path=str(SHOTS / f"lateral-buscar-{scheme}.png"), full_page=True)
         a.locator('.side-link:has-text("Blocos")').click()
         pg.wait_for_timeout(500)

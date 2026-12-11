@@ -46,6 +46,14 @@ describe("janela.js: o modo janela pelo endereço", () => {
     assert.equal(janelaDaUrl(), null);
     assert.equal(janelaDaUrl(`?janela=1&novo=${"x".repeat(80)}`).tipo.length, 40, "cortado");
   });
+
+  it("1.98.0: a Nova folha de um equipamento do InventarIA leva o id e o nome do item", () => {
+    assert.deepEqual(janelaDaUrl("?novo=folha&janela=1&equipamento=it-12&nome=Geladeira%20%20Frost%20"), { tipo: "folha", equipamento: "it-12", nome: "Geladeira Frost" });
+    assert.deepEqual(janelaDaUrl("?novo=folha&janela=1&equipamento=it_1.b"), { tipo: "folha", equipamento: "it_1.b" }, "sem o nome");
+    assert.deepEqual(janelaDaUrl("?novo=folha&janela=1&equipamento=a%20b&nome=X"), { tipo: "folha" }, "um id que não é um id fica de fora, com o nome");
+    assert.deepEqual(janelaDaUrl(`?novo=folha&janela=1&equipamento=${"x".repeat(81)}`), { tipo: "folha" }, "comprido demais");
+    assert.equal(janelaDaUrl(`?novo=folha&janela=1&equipamento=e1&nome=${"n".repeat(120)}`).nome.length, 80, "o nome cortado");
+  });
 });
 
 describe("janela.js: o histórico só na memória", () => {

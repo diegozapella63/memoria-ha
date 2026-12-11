@@ -131,7 +131,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(300)
 
         # ---- no Buscar: nas linhas, sim; no Selecionar, não
-        a.locator("nav .tab", has_text="Buscar").click() if movel else a.evaluate("(el) => el._go('/buscar')")
+        a.locator("nav .tab", has_text="Folhas").click() if movel else a.evaluate("(el) => el._go('/buscar')")
         pg.wait_for_timeout(500)
         busca = a.evaluate(LINHAS, ".search-blocks .bl-linha")
         check(len(busca) >= 1 and all(l[1:] == [True, True, True, "Editar bloco", 0] for l in busca), f"{tag}: no Buscar, o lápis em cada linha ({busca})")

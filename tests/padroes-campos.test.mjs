@@ -35,7 +35,7 @@ test("1.72.0: dentro de toda busca, só «Procurar»; o nome diz o quê", () => 
     assert.doesNotMatch(s, /placeholder=[^\s>]*(Buscar|Filtrar)/, f);
   }
   assert.ok(n >= 3, `os campos de busca (${n})`);
-  assert.match(app, /placeholder="Procurar" \.value=\$\{this\._query\}(?:=>|[^>])*aria-label="Procurar nos blocos"/, "a do Buscar");
+  assert.match(app, /placeholder="Procurar" \.value=\$\{this\._query\}(?:=>|[^>])*aria-label="Procurar nas folhas"/, "a de Folhas (1.98.0: o Buscar de antes)");
 });
 
 test("1.72.0: a busca do Buscar e a da barra lateral com o fundo cinza do Procurar das Configurações", () => {

@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.98.0
+
+- A aba **Buscar** agora se chama **Folhas**.
+- **Gráficos**: o fim de cada cartão fica à mesma distância do texto, como nos outros cartões.
+- **Configurações › Opções**: cada opção tem uma frase curta do que ela faz.
+- **Ir para o começo**: depois de rolar a tela, o botão redondo embaixo, à direita, leva ao começo.
+- Com o InventarIA 1.169.0, a **Nova folha** da ficha de um item abre a janela de folha nova daqui: a folha vai para o bloco ligado ao item; sem nenhum, o **Novo bloco** abre antes, com o nome do item e ele no Equipamento.
+- No computador: o **F1** põe o cursor no **Procurar**, o **F3** abre a Conversa, o **Ctrl+>** abre tudo, o **Ctrl+<** fecha tudo e o **F6** faz o que o botão diz. O clique numa aba já põe o cursor no **Procurar** dela.
+
 ## 1.97.15
 
 - A data da folha do bloco e os caminhos em **Dados** leem melhor.

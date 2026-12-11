@@ -101,6 +101,7 @@ function notarTela(req) {
   const t = lembrarTela(req.headers, TELA_FILE);
   tela = t.tela;
   if (t.mudou && correriaOn()) correria.publish();
+  if (t.mudou && equipsOn()) integracao.publish(); // 1.98.0: o InventarIA abre a Nova folha daqui pela tela
 }
 // as lembranças da casa (do CorrerIA) vão para a IA daqui, só com a opção CorrerIA ligada
 // 1 memória só, da casa, de todos os apps da família: na pasta share do Home Assistant, fora da pasta de cada app
@@ -108,7 +109,9 @@ const MEMORIA_ARQ = process.env.MEMORIA_IA_ARQ || path.join(path.dirname(SHARE_D
 comLembrancas(() => memoriaIa.memoriaTexto(MEMORIA_ARQ));
 // the other apps of the family (the CronologIA): what holds now, always on, with the key of share/memoria/integracao.json
 // 1.86.0: o arquivo leva também as anotacoes (a rota das anotações de um equipamento), só com Usar equipamentos ligado
-const integracao = new Integracao({ dataDir: DATA_DIR, shareDir: SHARE_DIR, port: PORT, version: VERSION, log, extra: () => (equipsOn() ? { anotacoes: NOTES_ROUTE } : {}) });
+// 1.98.0 (o dono, no InventarIA: "opção de nova folha aqui"): e a tela (o endereço da tela no navegador), para a ficha do item
+// abrir a janela Nova folha daqui (<tela>/?novo=folha&janela=1&equipamento=<id>&nome=<nome>)
+const integracao = new Integracao({ dataDir: DATA_DIR, shareDir: SHARE_DIR, port: PORT, version: VERSION, log, extra: () => (equipsOn() ? { anotacoes: NOTES_ROUTE, ...(tela ? { tela } : {}) } : {}) });
 // 1.86.0 (o dono: "no memória igual os outros apps, eu poder integrar com o inventaria para integrar com cômodos ou
 // equipamentos e daí na parte de agrupar poder agrupar por equipamentos, bem no padrão resolvia"): Integrações ›
 // InventarIA › Usar cômodos e Usar equipamentos (desligados de início), lidos do InventarIA como no ResolvIA

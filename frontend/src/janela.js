@@ -9,11 +9,17 @@
 //     {novo: "fechou", tipo, erro: "tipo"};
 //   - as ordens, só da página em volta e da mesma origem: {novo: "fechar"} (o mesmo que o X).
 
-/** O modo janela pedido no endereço (?novo=<tipo>&janela=1): {tipo}, ou null fora dele. */
+/**
+ * O modo janela pedido no endereço (?novo=<tipo>&janela=1): {tipo}, ou null fora dele. 1.98.0 (o dono, no InventarIA:
+ * "opção de nova folha aqui", nas Anotações no MemorIA da ficha de um item): &equipamento=<id do item>&nome=<nome do item>
+ * vão junto em {equipamento, nome}, para a Nova folha cair no bloco ligado a ele.
+ */
 export function janelaDaUrl(search = "") {
   const q = new URLSearchParams(search);
   if (q.get("janela") !== "1") return null;
-  return { tipo: String(q.get("novo") || "").slice(0, 40) };
+  const eq = String(q.get("equipamento") || "");
+  const nome = String(q.get("nome") || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  return { tipo: String(q.get("novo") || "").slice(0, 40), ...(/^[\w.-]{1,80}$/.test(eq) ? { equipamento: eq, ...(nome ? { nome } : {}) } : {}) };
 }
 
 /**

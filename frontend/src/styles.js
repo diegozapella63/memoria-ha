@@ -986,6 +986,28 @@ export const styles = css`
   .page-opts .opt-rows .menu-row + .menu-row {
     border-top: 1px solid var(--rv-line);
   }
+  /* 1.98.0 (o dono: "breve explicação das opções, igual tem no adicionar do resolvia"): o nome e a frase do que faz embaixo,
+     como a dica das chaves */
+  .menu-row.op-dica {
+    align-items: flex-start;
+  }
+  .menu-row.op-dica > .i {
+    margin-top: 1px;
+  }
+  .op-txt {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .op-txt > b {
+    font-weight: 500;
+  }
+  .op-txt > small {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--rv-muted);
+  }
   /* 1.67.0 (o dono, com o print da barra lateral: "um botão procurar aqui igual no correria para pesquisar conteudos"):
      o Procurar dos blocos */
   /* 1.72.0 («Toda busca igual»): o fundo cinza, a borda e os cantos do Procurar das Configurações */

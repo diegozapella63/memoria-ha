@@ -139,8 +139,13 @@ with sync_playwright() as p:
         a.locator(".leaf-top .icon-btn[aria-label='Opções da folha']").click()
         pg.wait_for_timeout(500)
         sheet = a.locator(".sheet")
-        rows = [" ".join(t.split()) for t in sheet.locator(".menu-row").all_inner_texts()]
+        rows = [" ".join(t.split()) for t in sheet.locator(".menu-row .op-txt > b").all_inner_texts()]
         check(rows[:2] == ["Adicionar link", "Copiar texto"], f"{tag}: ⋯ has Adicionar link ({rows})")
+        # 1.98.0 (o dono: "breve explicação das opções, igual tem no adicionar do resolvia"): a frase do que faz, embaixo do
+        # nome, menor e em cinza
+        dicas = sheet.locator(".field.page-opts .op-txt").evaluate_all("""(ls) => ls.map((l) => { const b = l.querySelector('b').getBoundingClientRect(),
+            s = l.querySelector('small'), r = s.getBoundingClientRect(); return [s.textContent.trim().length > 20, r.top >= b.bottom - 1, parseFloat(getComputedStyle(s).fontSize) < 14]; })""")
+        check(len(dicas) == 2 and all(d == [True, True, True] for d in dicas), f"{tag}: cada opção com a frase embaixo ({dicas})")
         # 1.67.0 (o dono: "faltou botão de salvar aqui… o adicionar link, copiar texto deve ficar dentro de uma sessão retraível
         # chamado Opções… o apagar deve ser um botão menor do lado esquerdo do salvar"): o Opções, o Salvar e o Apagar pequeno
         check(sheet.locator(".field.page-opts > .flabel").inner_text().strip() == "Opções" and sheet.locator(".field.page-opts .menu-row").count() == 2
@@ -200,7 +205,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(SHOTS / f"links-novos-{scheme}-{w}.png"))
 
         # ---- Buscar: the name and the address; the result shows the name
-        a.locator("nav .tab", has_text="Buscar").click()
+        a.locator("nav .tab", has_text="Folhas").click()
         pg.wait_for_timeout(500)
         box = a.locator(".search-box input")
         for q in ("forma de bolo", "loja-exemplo", "cobertura+de+chocolate"):

@@ -45,11 +45,14 @@ export const graficosStyles = css`
     font-size: 14px;
     color: var(--rv-text-2);
   }
+  /* 1.98.0 (o dono: "o espaçamento no final entre o final do card e o texto está fora do padrão"): o fim do cartão com o
+     mesmo respiro do alto (22 px: os 6 do cartão e os 16 do título), e os dois cartões de uma linha com a altura do maior
+     (o fechado fica só com o título) */
   .graf-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    align-items: start;
+    gap: 18px;
+    align-items: stretch;
   }
   @media (min-width: 1000px) {
     .graf-grid {
@@ -61,6 +64,11 @@ export const graficosStyles = css`
   }
   .graf-grid > .panel {
     margin: 0;
+    padding-bottom: 22px;
+  }
+  .graf-grid > .panel.fechada {
+    align-self: start;
+    padding-bottom: 6px;
   }
   .graf-kpis {
     display: grid;

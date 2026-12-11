@@ -167,6 +167,24 @@ test("o correria.json: os novos com a opção ligada, a tela depois do primeiro 
   b.ws.close();
 });
 
+test("1.98.0: o integracao.json leva a tela só com Usar equipamentos (a Nova folha da ficha do InventarIA)", async () => {
+  const INT = path.join(dir, "share", "integracao.json");
+  const lerInt = () => JSON.parse(fs.readFileSync(INT, "utf8"));
+  const a = await screen();
+  await (await fetch(`${base}/`, { headers: { "x-ingress-path": TOKEN } })).text();
+  assert.ok(await waitFor(() => fs.existsSync(INT)), "o integracao.json existe sempre");
+  assert.equal(lerInt().tela, undefined, "sem os equipamentos, sem a tela");
+  await a.call("memoria/settings/save", { app: { equips_on: true } });
+  assert.ok(await waitFor(() => lerInt().tela === TOKEN), "com os equipamentos, a tela");
+  assert.ok(lerInt().anotacoes, "e a rota das anotações");
+  // a tela muda (o ingress mudou): o integracao.json é gravado de novo
+  await (await fetch(`${base}/`, { headers: { "x-ingress-path": OUTRO } })).text();
+  assert.ok(await waitFor(() => lerInt().tela === OUTRO), "a tela nova no integracao.json");
+  await a.call("memoria/settings/save", { app: { equips_on: null } });
+  assert.ok(await waitFor(() => lerInt().tela === undefined && !lerInt().anotacoes), "desligados, sem a tela e sem as anotações");
+  a.ws.close();
+});
+
 test("os novos: sem as categorias (Opções › Usar categorias desligado), sem a Categoria; ligadas de novo, ela volta", async () => {
   const a = await screen();
   await a.call("memoria/settings/save", { app: { correria: true } });

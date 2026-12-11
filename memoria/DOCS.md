@@ -20,9 +20,9 @@ Na primeira vez já existem dois blocos de exemplo, **Diário** (abre à noite) 
 
 ### Caderno aberto na tela grande
 
-No computador (a partir de 1000 px de largura), a barra de baixo vira a barra lateral dos outros apps: o **Adicionar**, **Agora**, **Buscar**, **Blocos** e **Mais**, e os seus blocos (os do De quem é escolhido em Blocos), um toque abre. O **Procurar** acima deles acha um bloco pelo nome ou pelo que está escrito nas folhas. As janelas abrem no meio da tela. As telas ficam com até 1040 px de largura, como as do ResolvIA. Nos grupos de **Blocos** (em **Lista**) e do **Buscar**, cada grupo ocupa a largura toda e os blocos dele ficam em duas colunas, na ordem de sempre, sem linhas entre eles.
+No computador (a partir de 1000 px de largura), a barra de baixo vira a barra lateral dos outros apps: o **Adicionar**, **Agora**, **Folhas**, **Blocos** e **Mais**, e os seus blocos (os do De quem é escolhido em Blocos), um toque abre. O **Procurar** acima deles acha um bloco pelo nome ou pelo que está escrito nas folhas. As janelas abrem no meio da tela. As telas ficam com até 1040 px de largura, como as do ResolvIA. Nos grupos de **Blocos** (em **Lista**) e do **Folhas**, cada grupo ocupa a largura toda e os blocos dele ficam em duas colunas, na ordem de sempre, sem linhas entre eles.
 
-**Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla. O Tab passa pelos campos e botões, mas não pelo **Abrir tudo**, pelo **Fechar tudo**, pelo X das janelas (o **Esc** fecha) nem pela lixeira de uma linha.
+**Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla. O **F1** põe o cursor no **Procurar** da janela aberta ou da tela; o **F3** abre a Conversa; o **Ctrl+>** é o **Abrir tudo**, o **Ctrl+<** é o **Fechar tudo** e o **F6** faz o que o botão diz. No computador, o clique numa aba já põe o cursor no **Procurar** dela. O Tab passa pelos campos e botões, mas não pelo **Abrir tudo**, pelo **Fechar tudo**, pelo X das janelas (o **Esc** fecha) nem pela lixeira de uma linha.
 
 **Campo obrigatório**: o nome de uma categoria tem a borda na cor do app. Tocar em **Salvar** com ele vazio deixa a borda vermelha até você escrever; no computador, o cursor vai para ele; no celular, o teclado não abre sozinho.
 
@@ -59,7 +59,7 @@ Para escrever, toque no texto da folha: a escrita abre bem ali, com os endereço
 
 Em **⋯ › Adicionar link**, cole o **Link** e, se quiser, um **Nome** (por exemplo "Receita da vó"). O link entra no fim da folha, guardado como `[Receita da vó](https://…)`, e aparece com o nome. O Voltar do celular, **Cancelar** e tocar fora voltam para o ⋯.
 
-**Buscar** acha tanto o nome quanto o endereço. No **Relatório** e no PDF, o link aparece como o nome e o site; na exportação, o texto continua legível.
+**Folhas** acha tanto o nome quanto o endereço. No **Relatório** e no PDF, o link aparece como o nome e o site; na exportação, o texto continua legível.
 
 ## Abrir sozinho: períodos e horários
 
@@ -89,7 +89,7 @@ Numa instalação nova, o **Controle por pessoa** começa desligado: ligue em **
 
 ## Arquivar um bloco
 
-Um bloco que não se usa mais, mas que vale guardar: nos ajustes dele, em **Opções**, ligue a chave **Arquivar** e toque em **Salvar**. Nada é apagado: o bloco só sai da estante, do **Agora** (não abre mais sozinho), do **Adicionar**, do **Buscar** e da conversa com a IA. Logo depois, **Desfazer** traz de volta.
+Um bloco que não se usa mais, mas que vale guardar: nos ajustes dele, em **Opções**, ligue a chave **Arquivar** e toque em **Salvar**. Nada é apagado: o bloco só sai da estante, do **Agora** (não abre mais sozinho), do **Adicionar**, do **Folhas** e da conversa com a IA. Logo depois, **Desfazer** traz de volta.
 
 Os arquivados ficam em **Arquivados**, recolhido no fim da tela **Blocos**, com o número deles; toque para ver e toque num deles para abrir. Ele abre normalmente, com o aviso **Arquivado em …** no alto e o botão **Desarquivar**, que devolve o bloco à estante com tudo como era (inclusive os horários). Um toque no aviso abre os ajustes do bloco: desligar a chave **Arquivar** e salvar também desarquiva.
 
@@ -100,7 +100,7 @@ Em **Mais › Categorias**, crie categorias para agrupar os blocos (por exemplo 
 Nos ajustes do bloco, escolha **Sem categoria**, uma das categorias ou **Nova** (escreva o nome ali mesmo; ela é criada ao salvar o bloco).
 
 
-No alto de **Blocos**, o **Filtros** (De quem e a categoria) fecha e abre num toque no título; fechado, mostra ao lado o que está valendo («Filtros · Ana, Trabalho»). O aparelho lembra. O **Filtros** do **Buscar** é igual.
+No alto de **Blocos**, o **Filtros** (De quem e a categoria) fecha e abre num toque no título; fechado, mostra ao lado o que está valendo («Filtros · Ana, Trabalho»). O aparelho lembra. O **Filtros** do **Folhas** é igual.
 
 **Agrupar** (logo embaixo do Filtros) junta duas escolhas. **Por**: **Categoria** (de início, com categorias), **De quem é**, **Horário** (Manhã, Tarde, Noite e Sem horário; o bloco que abre em mais de um período aparece em cada um) ou **Nenhum**. **Ver como**: **Capas** (na etiqueta, o nome e de quem é; embaixo, quantas folhas o bloco tem) ou **Lista** (uma linha por bloco: a cor, o nome, as folhas, de quem é e quando abre). Cada grupo mostra quantos blocos e fecha num toque no título; o título **Agrupar** fecha o bloco e mostra ao lado os escolhidos (**Categoria · Lista**). O aparelho lembra.
 
@@ -169,13 +169,13 @@ Em **Mais › Configurações › Integrações**:
 - **Falar**: mostra se a fala para texto está pronta e deixa escolher qual o app usa (**Automático** usa a do assistente de voz preferido). Não muda o assistente de voz do Home Assistant.
 - **Uso da IA**: quantas vezes o app chamou a IA hoje, nos últimos 7 dias e no mês, uma barra por dia (toque para ver o dia), os tipos de chamada (mensagens, fotos, conversa) e as últimas chamadas, com o tempo e os tokens estimados. O Home Assistant não informa o consumo exato: o rodapé leva ao painel de cada IA em uso (a de conversar e a de ler fotos): o Gemini no Google AI Studio, o Claude no Claude Console (o saldo dos créditos, em Billing) e a OpenAI no painel dela.
 
-## Buscar
+## Folhas
 
-Em **Buscar**, procure qualquer palavra nas folhas dos blocos, sem se importar com acentos. Logo abaixo da caixa, **De quem** escolhe os blocos (os seus e os de **Todos**, para começar; os de outra pessoa; ou todos), como em **Blocos**, mas com a escolha própria. Cada resultado mostra o trecho com a palavra marcada, o bloco e quando foi escrito; toque para abrir a folha.
+Em **Folhas**, procure qualquer palavra nas folhas dos blocos, sem se importar com acentos. Logo abaixo da caixa, **De quem** escolhe os blocos (os seus e os de **Todos**, para começar; os de outra pessoa; ou todos), como em **Blocos**, mas com a escolha própria. Cada resultado mostra o trecho com a palavra marcada, o bloco e quando foi escrito; toque para abrir a folha.
 
 Os blocos arquivados ficam de fora. Para procurar neles também, toque em **Incluir arquivados**; eles vêm depois dos outros (os blocos e as folhas), e as escolhas ficam guardadas no aparelho. Nos **Filtros**, a **categoria** (como em Blocos: Todos, cada categoria ou Sem categoria) deixa só os blocos e as folhas dela. O título **Filtros** fecha e abre o De quem, a categoria e o Incluir arquivados num toque; fechado, os filtros continuam valendo, e ele continua fechado ao voltar.
 
-Antes de escrever, o **Buscar** já mostra os blocos (os de **De quem**, com a categoria de cada um); escrevendo, ficam os do nome procurado, e as folhas encontradas vêm embaixo. Toque num bloco para abrir.
+Antes de escrever, o **Folhas** já mostra os blocos (os de **De quem**, com a categoria de cada um); escrevendo, ficam os do nome procurado, e as folhas encontradas vêm embaixo. Toque num bloco para abrir.
 
 Para mudar vários blocos de uma vez, como no ResolvIA: toque em **Selecionar** (ou segure o dedo num bloco, que já vem marcado), marque os blocos (**Todos** marca a lista; de novo, **Nenhum**) e toque em **Alterar**, embaixo. A janela tem **Categoria** e **De quem é** (com o controle por pessoa ligado), cada um começando em **Manter**: mude um ou os dois e toque em **Aplicar**. O aviso tem **Desfazer**. O **X** ou o Voltar do celular saem do Selecionar.
 
@@ -220,12 +220,15 @@ Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 0
 
 Em **Mais › Configurações › Integrações › InventarIA**, duas chaves, desligadas de início:
 
-- **Usar cômodos**: no Ajustes do bloco aparece o **Cômodo** (Nenhum, Todos ou um ou mais cômodos da casa). Em Blocos e no
-  Buscar, o **Agrupar por** ganha **Cômodo**.
+- **Usar cômodos**: no Ajustes do bloco aparece o **Cômodo** (Nenhum, Todos ou um ou mais cômodos da casa). Em Blocos e em
+  Folhas, o **Agrupar por** ganha **Cômodo**.
 - **Usar equipamentos**: no Ajustes do bloco aparece o **Equipamento**, com a busca dos itens do InventarIA (até 10). A lista mostra os 10 primeiros, e o **Ver mais** traz o resto (1.90.0). O
   **Agrupar por** ganha **Equipamento**, e o InventarIA pode mostrar as anotações do bloco na ficha do item (ligue lá, em
   Integrações › MemorIA): a última folha de cada bloco aparece lá inteira, como uma folha de caderno, com o papel do bloco
-  (pautado, quadriculado, pontilhado ou liso) e a Letra de mão.
+  (pautado, quadriculado, pontilhado ou liso) e a Letra de mão. A **Nova folha** da ficha (InventarIA 1.169.0) abre a
+  janela de folha nova daqui por cima dela: a folha vai para o bloco ligado ao item (o de folha mais recente); sem nenhum,
+  a janela abre antes o **Novo bloco** com o nome do item e ele no Equipamento, e o **Adicionar** segue para a folha. Para
+  isso, abra o MemorIA uma vez depois de atualizar (o InventarIA precisa do endereço da tela daqui).
 - **Usar bens** (com o InventarIA que tem a área Bens): no Ajustes do bloco aparece o **Onde**: **Nenhum**, **Casa** (os
   cômodos e os equipamentos da casa) ou **Bens** (só os bens, como a casa e o carro).
 
@@ -287,7 +290,7 @@ Em **Mais › Configurações › Aparência**:
 
 O **Mais** é um menu, como nos outros apps da família: **Categorias**, **Relatório de anotações**, **Configurações** e, por último, **Sobre**. Cada linha abre a sua tela. **Configurações** tem as abas **Integrações** (CorrerIA, IA do Home Assistant, Falar, Uso da IA e Sensores), **Dados**, **Aparência** e **Opções** (os períodos do dia); a aba escolhida fica guardada. O Voltar do celular, o **‹ Mais** no alto e arrastar o dedo para a direita voltam ao menu.
 
-Embaixo ficam **Agora**, **Buscar**, **Adicionar** (o do meio), **Blocos** e **Mais** (os três pontos), na ordem dos outros apps. Arrastar o dedo para os lados (fora da folha) troca de aba, nessa ordem. Na folha, arrastar continua virando a página; dentro de um bloco, arrastar para a direita volta.
+Embaixo ficam **Agora**, **Folhas**, **Adicionar** (o do meio), **Blocos** e **Mais** (os três pontos), na ordem dos outros apps. Arrastar o dedo para os lados (fora da folha) troca de aba, nessa ordem. Na folha, arrastar continua virando a página; dentro de um bloco, arrastar para a direita volta.
 
 ## Sobre
 
@@ -297,7 +300,7 @@ Em **Mais › Sobre**, a última linha do Mais: quem faz o app (**CorrerIA Code*
 
 **Abrir tudo e Fechar tudo**: na linha do campo de busca das Configurações, à direita, um toque fecha todos os cartões abertos, de todas as abas (**Fechar tudo**), ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um. Nas janelas com dois campos que fecham ou mais, o mesmo fica logo abaixo do título, à direita.
 
-Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Procurar** fica sempre à vista, também com um bloco só, e acha pelo nome, a categoria ou de quem é; o **Abrir tudo** e o **Fechar tudo** dos grupos ficam à direita dele. O **Buscar** do app procura nas folhas, com o **Abrir tudo** e o **Fechar tudo** dos grupos à direita do Procurar.
+Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Procurar** fica sempre à vista, também com um bloco só, e acha pelo nome, a categoria ou de quem é; o **Abrir tudo** e o **Fechar tudo** dos grupos ficam à direita dele. O **Folhas** do app procura nas folhas, com o **Abrir tudo** e o **Fechar tudo** dos grupos à direita do Procurar.
 
 Numa janela com **Salvar** (um bloco, uma categoria, o Alterar vários), se você mudou algo e toca no X, fora da janela ou no Voltar, o app pergunta **Salvar as mudanças?**. **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta continua editando; o Voltar de novo fecha sem salvar.
 
