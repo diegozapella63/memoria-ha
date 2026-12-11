@@ -244,7 +244,7 @@ O **CronologIA** (o calendário da família) pode mostrar no **Agora** dele a fo
 Em **Mais › Relatório de anotações** (no computador, também na barra lateral), os blocos e as folhas escritas numa tela do app, como as outras: a barra lateral continua à vista no computador, o **‹ Mais** fica no alto e o Voltar volta para a tela de onde você veio:
 
 - no alto, a **categoria** e o **bloco** (só os da categoria escolhida); a escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora de "Todos os blocos", mas aparecem no fim da lista, em **Arquivados (N)**, para escolher um deles;
-- o **Baixar PDF**, ao lado da escolha. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
+- o **Baixar PDF**, ao lado da escolha, num cartão na largura toda. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
 - o cabeçalho, igual ao dos relatórios dos outros apps da família: o ícone, **MemorIA · anotações**, quantos blocos e folhas e quando foi gerado;
 - os gráficos **Por categoria** e **Por bloco** (quantas folhas em cada), quando há mais de um;
 - cada bloco com a categoria, de quem é, quantas folhas e quando abre sozinho, e cada folha com o número, o dia em que foi escrita, o horário próprio (se tiver) e o texto, com o negrito, o maior e as cores de cada parte;

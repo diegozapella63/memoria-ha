@@ -1449,7 +1449,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // o mais, se ele não veio da sessão mais?"): o alto de toda tela, com o título; o ‹ Mais só sem a barra lateral
     return html`<section class="page relatorio-tela">
       ${this._renderHead("Relatório", null, !this._sideOn())}
-      <div class="rep-tools" style=${`--n:${n}`}>
+      <div class="panel rep-tools" style=${`--n:${n}`}>
         ${sels}
         <a class="btn primary" href=${pdf} download=${(esc && esc.pdf) || "anotacoes.pdf"} aria-disabled=${this._repEsperando ? "true" : "false"} @click=${(e) => this._baixarPdf(e)}>${icon("download")}Baixar PDF</a>
       </div>

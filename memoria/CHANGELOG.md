@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.98.1
+
+- **Relatório**: as escolhas e o **Baixar PDF** ficam num cartão e ocupam a largura toda, como no CorrerIA.
+
 ## 1.98.0
 
 - A aba **Buscar** agora se chama **Folhas**.

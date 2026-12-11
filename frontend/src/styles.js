@@ -5668,12 +5668,18 @@ export const notebookStyles = css`
 
   /* 1.73.0 (o dono: "pq o relatório do inventaria trás e deixa o menu lateral…"; "Igual ao InventarIA"): a tela do
      Relatório, como a do InventarIA: as escolhas e o Baixar PDF lado a lado, e o relatório embaixo (o <rel-corpo>) */
+  /* 1.98.1 (o dono, com os prints do Relatório do ResolvIA e do CorrerIA: "veja o relatório do correria os campos se
+     expandem na largura… faz igual do correria que ficou top"): as escolhas num cartão (.panel.rep-tools), na largura toda
+     dele, sem o limite de 280 px de cada uma */
   .rep-tools {
     display: grid;
     grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
-    gap: 18px 8px;  /* 1.84.0: um embaixo do outro, 18 px, como entre os blocos (o PADROES.md, «Espaçamentos») */
+    gap: 10px;
     margin: 0;
-    max-width: calc(280px * var(--n, 2));
+  }
+  .panel.rep-tools {
+    padding: 14px;
+    margin: 0;
   }
   .rep-tools .btn {
     justify-content: center;
