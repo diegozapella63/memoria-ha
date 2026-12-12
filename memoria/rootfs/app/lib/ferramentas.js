@@ -212,8 +212,8 @@ export const FERRAMENTAS = [
     titulo: "Mudar ou apagar categoria",
     grava: true,
     apaga: true,
-    descricao: "Muda o nome ou a cor de uma categoria, ou apaga (os blocos dela ficam sem categoria; nenhuma folha se perde).",
-    entrada: obj({ categoria: { type: "string", description: "O id ou o nome da categoria." }, nome: { type: "string", description: "O nome novo." }, cor: { type: "string", enum: COLORS }, apagar: { type: "boolean" } }, ["categoria"]),
+    descricao: "Muda o nome, a cor ou se está ativa (ativa: false a tira da escolha dos blocos novos), ou apaga. Apagar uma categoria que algum bloco usa só a deixa inativa; sem nenhum bloco, ela sai de vez.",
+    entrada: obj({ categoria: { type: "string", description: "O id ou o nome da categoria." }, nome: { type: "string", description: "O nome novo." }, cor: { type: "string", enum: COLORS }, ativa: { type: "boolean" }, apagar: { type: "boolean" } }, ["categoria"]),
   },
   {
     // 1.44.0 (o dono: "todos os apps que tenham as funções de PDF ou imagem ou foto funcionem no correria/rondas"): a
@@ -600,7 +600,7 @@ function resumo(store, a, now, pessoa, ctx = {}) {
     out.ultimas = last.map((p) => ({ n: list.indexOf(p) + 1, id: p.id, titulo: clip(titleOf(p), 120), editada: ymd(p.updated), ...(p.times && p.times.length ? { horarios: p.times.join(", ") } : {}) }));
     return out;
   });
-  const categorias = catsOf(store).map((c) => ({ id: c.id, nome: c.name, blocos: listed.filter((b) => b.category === c.id).length }));
+  const categorias = catsOf(store).map((c) => ({ id: c.id, nome: c.name, blocos: listed.filter((b) => b.category === c.id).length, ...(c.inactive ? { inativa: true } : {}) }));
   const ids = new Set(listed.map((b) => b.id));
   const hidden = data.blocks.filter((b) => b.archived && !ids.has(b.id)).length;
   return json({ hoje: ymdhm(now.getTime()), agora, categorias, blocos, ...(hidden ? { blocos_arquivados: hidden } : {}), total_folhas: data.pages.filter((p) => ids.has(p.block)).length, mostrando_folhas: shown });
@@ -843,6 +843,11 @@ function novaCategoria(store, a) {
   const name = oneLine(a.nome, 40);
   if (!name) throw new ToolError("Falta o nome da categoria.");
   const same = catsOf(store).find((c) => key(c.name) === key(name));
+  // 1.100.0: com o nome de uma inativa, ela volta a ser ativa (como a Nova escrita no Ajustes do bloco)
+  if (same && same.inactive) {
+    const category = store.saveCategory({ id: same.id, inactive: false });
+    return { texto: `A categoria ${category.name} estava inativa: voltou a ser ativa. id: ${category.id}`, events: [{ kind: "category", category }] };
+  }
   if (same) throw new ToolError(`Já existe a categoria ${same.name} (${same.id}).`);
   const category = store.saveCategory({ name, color: has(a, "cor") ? color(a.cor) : freeColor(store.data.categories, COLORS, "grafite") });
   return { texto: `Categoria criada: ${category.name} · ${category.color}. id: ${category.id}`, events: [{ kind: "category", category }] };
@@ -858,11 +863,15 @@ function apagarBloco(store, a) {
 function editarCategoria(store, a) {
   const c = findCategory(store, a.categoria);
   if (a.apagar === true) {
-    const blocks = store.deleteCategory(c.id);
-    return {
-      texto: `Categoria apagada: ${c.name}.${blocks.length ? ` ${blocks.length === 1 ? "1 bloco ficou" : `${blocks.length} blocos ficaram`} sem categoria.` : ""}`,
-      events: [{ kind: "category_deleted", id: c.id, blocks }],
-    };
+    // 1.100.0: em algum bloco, ela fica inativa (fora da escolha dos blocos novos), como o Apagar da tela
+    const r = store.removeCategory(c.id);
+    if (r.inativa) {
+      return {
+        texto: `A categoria ${c.name} está em ${r.blocks === 1 ? "1 bloco" : `${r.blocks} blocos`}: ficou inativa (fora da escolha dos blocos novos). Os blocos continuam com ela.`,
+        events: [{ kind: "category", category: r.category }],
+      };
+    }
+    return { texto: `Categoria apagada: ${c.name}.`, events: [{ kind: "category_deleted", id: c.id, blocks: r.blocks }] };
   }
   const input = { id: c.id };
   if (has(a, "nome")) {
@@ -873,10 +882,15 @@ function editarCategoria(store, a) {
     input.name = name;
   }
   if (has(a, "cor")) input.color = color(a.cor);
-  if (Object.keys(input).length === 1) throw new ToolError("Diga o que muda: nome ou cor (ou apagar: true).");
-  const before = `${c.name} · ${c.color}`;
+  // 1.100.0: ativa false deixa inativa (fora da escolha dos blocos novos); true, ativa de novo
+  if (has(a, "ativa")) {
+    if (typeof a.ativa !== "boolean") throw new ToolError("ativa: true ou false.");
+    input.inactive = !a.ativa;
+  }
+  if (Object.keys(input).length === 1) throw new ToolError("Diga o que muda: nome, cor ou ativa (ou apagar: true).");
+  const before = `${c.name} · ${c.color}${c.inactive ? " · inativa" : ""}`;
   const category = store.saveCategory(input);
-  return { texto: `Categoria mudada: ${category.name} · ${category.color}. Antes: ${before}.`, events: [{ kind: "category", category }] };
+  return { texto: `Categoria mudada: ${category.name} · ${category.color}${category.inactive ? " · inativa" : ""}. Antes: ${before}.`, events: [{ kind: "category", category }] };
 }
 
 // ------------------------------------------------------------------ call

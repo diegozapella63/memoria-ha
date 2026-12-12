@@ -89,6 +89,10 @@ with sync_playwright() as p:
         cats = texts(a.locator(".cat-row .grow"))
         check(cats == ["Pessoal 2 blocos: Treino, Diário", "Trabalho 1 bloco: Trabalho"], f"{tag}: the categories and their blocks ({cats})")
         check(a.locator(".nova-cat").count() == 0, f"{tag}: 1.62.1: with categories, no Nova categoria at the end (the + makes one)")
+        # 1.100.0 (o dono: "criar dois cards Ativos e Inativos na aba categorias e criar o abrir tudo/fechar tudo"): o cartão
+        # Ativas (sem inativas, só ele) e o Fechar tudo ao lado do Procurar
+        check(a.locator("#cats-ativas .mais-head h2").inner_text().strip() == "Ativas" and a.locator("#cats-inativas").count() == 0, f"{tag}: the card Ativas, no Inativas yet")
+        check(a.locator(".busca-linha .dobrar-tudo").is_visible() and a.locator(".busca-linha .dobrar-tudo").inner_text().strip() == "Fechar tudo", f"{tag}: Fechar tudo beside Procurar")
         check(not a.evaluate(OVER), f"{tag}: Categorias: nothing past the edge {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"categorias-{scheme}-{w}.png"))
         # 1.59.0 (o dono: "ter a busca de categorias aqui"): the field at the top filters the categories
@@ -145,13 +149,14 @@ with sync_playwright() as p:
         pg.wait_for_timeout(600)
         check("Cursos" in texts(a.locator(".cat-row .label")), f"{tag}: renamed")
 
-        # delete: Back, the X and Cancelar return to the category; Apagar leaves its blocks without one
+        # delete: Back, the X and Cancelar return to the category; 1.100.0 (o dono: "ao excluir a categoria, se ela já estiver
+        # sendo usada em blocos, ele deve ser inativado"): in use, Apagar makes it inactive (Inativas), and the blocks keep it
         a.locator(".cat-row", has_text="Pessoal").click()
         pg.wait_for_timeout(500)
         for how in ("back", "fora", "cancelar"):
             sheet.locator(".btn.danger").click()
             pg.wait_for_timeout(500)
-            check(a.evaluate("(el) => el._sheet") == "confirm" and "Os 2 blocos dela ficam sem categoria" in sheet.inner_text(), f"{tag}: Apagar asks first ({how})")
+            check(a.evaluate("(el) => el._sheet") == "confirm" and "Está em 2 blocos: vai para Inativas" in sheet.inner_text() and sheet.locator("h3").inner_text().strip() == "Inativar “Pessoal”?", f"{tag}: Apagar asks first ({how})")
             if how == "back":
                 pg.go_back()
             elif how == "fora":
@@ -163,6 +168,31 @@ with sync_playwright() as p:
         pg.screenshot(path=str(SHOTS / f"categoria-{scheme}-{w}.png"))
         sheet.locator(".btn.danger").click()
         pg.wait_for_timeout(400)
+        pg.screenshot(path=str(SHOTS / f"categoria-inativar-{scheme}-{w}.png"))
+        sheet.locator(".sheet-actions .btn.primary", has_text="Inativar").click()
+        pg.wait_for_timeout(700)
+        check(a.evaluate("(el) => el._sheet") is None and "Categoria inativa" in a.locator(".toast").inner_text(), f"{tag}: Pessoal inactive")
+        check(texts(a.locator("#cats-ativas .cat-row .label")) == ["Trabalho", "Cursos"], f"{tag}: out of Ativas ({texts(a.locator('#cats-ativas .cat-row .label'))})")
+        ina = a.locator("#cats-inativas")
+        check(ina.count() == 1 and "fechada" in (ina.get_attribute("class") or "") and ina.locator(".mh-count").inner_text().strip() == "1", f"{tag}: the card Inativas, closed at first, with 1")
+        check(a.evaluate("(el) => el._data.blocks.filter((b) => b.name === 'Treino' || b.name === 'Diário').every((b) => b.category === el._cats().find((c) => c.name === 'Pessoal').id)"), f"{tag}: its blocks keep it")
+        ina.locator(".mais-head").click()
+        pg.wait_for_timeout(300)
+        check(texts(ina.locator(".cat-row .label")) == ["Pessoal"] and not a.evaluate(OVER), f"{tag}: opened: Pessoal there")
+        pg.screenshot(path=str(SHOTS / f"categorias-inativas-{scheme}-{w}.png"))
+        ina.locator(".cat-row", has_text="Pessoal").click()
+        pg.wait_for_timeout(500)
+        check(sheet.locator(".cat-opts input[role=switch]").is_checked() and sheet.locator(".sheet-actions .btn.danger").count() == 0, f"{tag}: its sheet: Inativa on; in use, no Apagar")
+        pg.go_back()
+        pg.wait_for_timeout(500)
+        # with no block in it any more, Apagar deletes it
+        a.evaluate("async (el) => { for (const b of el._data.blocks.filter((x) => x.name === 'Treino' || x.name === 'Diário')) el._onEvent({kind: 'block', block: await el.api.saveBlock({id: b.id, category: ''})}); }")
+        pg.wait_for_timeout(600)
+        ina.locator(".cat-row", has_text="Pessoal").click()
+        pg.wait_for_timeout(500)
+        sheet.locator(".sheet-actions .btn.danger").click()
+        pg.wait_for_timeout(400)
+        check("Nenhum bloco usa esta categoria." in sheet.inner_text(), f"{tag}: without blocks, Apagar for real")
         pg.screenshot(path=str(SHOTS / f"categoria-apagar-{scheme}-{w}.png"))
         sheet.locator(".sheet-actions .btn.danger").click()
         pg.wait_for_timeout(700)

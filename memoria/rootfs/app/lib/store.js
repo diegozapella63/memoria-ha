@@ -108,6 +108,8 @@ function normCategories(list, now) {
       order: Number.isInteger(c.order) ? c.order : out.length,
       created: when(c.created, now),
       updated: when(c.updated, now),
+      // 1.100.0: a categoria apagada que ainda estava em blocos fica inativa (fora da escolha dos blocos novos)
+      ...(c.inactive === true ? { inactive: true } : {}),
     });
   }
   return out;
@@ -459,11 +461,31 @@ export class Store {
     }
     if ("color" in input) c.color = paletteColor(input.color, c.color);
     if ("order" in input && Number.isInteger(input.order)) c.order = input.order;
+    // 1.100.0: inativa (Categorias › Inativas) ou ativa de novo
+    if ("inactive" in input) {
+      if (input.inactive === true) c.inactive = true;
+      else delete c.inactive;
+    }
     c.updated = now;
-    if (existing) Object.assign(existing, c);
-    else this.data.categories.push(c);
+    if (existing) {
+      Object.assign(existing, c);
+      if (!c.inactive) delete existing.inactive;
+    } else this.data.categories.push(c);
     this.save();
     return existing || c;
+  }
+
+  /**
+   * 1.100.0 (o dono: "ao excluir a categoria, se ela já estiver sendo usada em blocos, ele deve ser inativado"): o Apagar
+   * da categoria. Em algum bloco (também arquivado), ela fica inativa: {inativa: true, category, blocks: N}; em nenhum,
+   * sai de vez: {inativa: false, blocks: []}.
+   */
+  removeCategory(id) {
+    const c = this.category(id);
+    if (!c) fail("categoria não existe");
+    const em = this.data.blocks.filter((b) => b.category === id).length;
+    if (!em) return { inativa: false, blocks: this.deleteCategory(id) };
+    return { inativa: true, category: this.saveCategory({ id, inactive: true }), blocks: em };
   }
 
   /** Deletes a category; its blocks stay, without a category. Returns those blocks. */

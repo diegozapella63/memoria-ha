@@ -124,6 +124,28 @@ test("categories: a block goes into one, out of it, and a deleted one leaves its
   store.flush();
 });
 
+test("1.100.0: a categoria em algum bloco (também arquivado) fica inativa no Apagar; sem bloco, sai de vez", () => {
+  const { store } = fresh();
+  const cat = store.saveCategory({ name: "Trabalho", color: "laranja" });
+  const [b1] = store.data.blocks;
+  store.saveBlock({ id: b1.id, category: cat.id, archived: true });
+  const r = store.removeCategory(cat.id);
+  assert.deepEqual([r.inativa, r.blocks, r.category.inactive], [true, 1, true]);
+  assert.equal(store.block(b1.id).category, cat.id, "o bloco continua com ela");
+  // guardada e lida de novo; ativa de novo tira a marca
+  assert.equal(normalize(JSON.parse(JSON.stringify(store.data))).categories.find((c) => c.id === cat.id).inactive, true);
+  assert.equal("inactive" in store.saveCategory({ id: cat.id, inactive: false }), false);
+  assert.equal(store.saveCategory({ id: cat.id, inactive: true }).inactive, true);
+  assert.equal(store.saveCategory({ id: cat.id, name: "Trampo" }).inactive, true, "mudar o nome não ativa");
+  store.saveBlock({ id: b1.id, category: "" });
+  assert.deepEqual(store.removeCategory(cat.id), { inativa: false, blocks: [] });
+  assert.equal(store.category(cat.id), undefined);
+  assert.throws(() => store.removeCategory(cat.id), /não existe/);
+  // uma marca que não é true não fica
+  assert.equal("inactive" in normalize({ ...JSON.parse(JSON.stringify(store.data)), categories: [{ name: "Casa", inactive: "sim" }] }).categories[0], false);
+  store.flush();
+});
+
 test("categories: Começar do zero keeps them; an import brings and validates them", () => {
   const { store } = fresh();
   store.saveCategory({ name: "Casa", color: "menta" });

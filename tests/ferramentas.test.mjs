@@ -371,12 +371,38 @@ test("1.48.0: apagar_bloco (with its sheets) and editar_categoria (name, color, 
   bad(s, "editar_categoria", { categoria: "Lar" }, /Diga o que muda/);
   bad(s, "editar_categoria", { categoria: "Lar", nome: "estudos" }, /Já existe a categoria Estudos/);
   bad(s, "editar_categoria", { categoria: "Lar", cor: "roxo" }, /Cor inválida/);
-  const deles = s.data.blocks.filter((b) => b.category === "catcasa0001").length;
+  // 1.100.0: em algum bloco, o apagar a deixa inativa; sem bloco nenhum, ela sai de vez
+  for (const b of s.data.blocks.filter((x) => x.category === "catcasa0001")) s.saveBlock({ id: b.id, category: "" });
   out = run(s, "editar_categoria", { categoria: "Lar", apagar: true });
-  assert.ok(out.texto.startsWith("Categoria apagada: Lar."), out.texto);
-  if (deles) assert.match(out.texto, /sem categoria\.$/);
+  assert.equal(out.texto, "Categoria apagada: Lar.");
   assert.equal(s.category("catcasa0001"), undefined);
   assert.equal(out.events[0].kind, "category_deleted");
+  s.flush();
+});
+
+test("1.100.0: a categoria em uso fica inativa; ativa de novo pelo editar ou pela nova com o mesmo nome", () => {
+  const s = house();
+  const c = s.data.categories.find((x) => s.data.blocks.some((b) => b.category === x.id));
+  const n = s.data.blocks.filter((b) => b.category === c.id).length;
+  let out = run(s, "editar_categoria", { categoria: c.name, apagar: true });
+  assert.equal(out.texto, `A categoria ${c.name} está em ${n === 1 ? "1 bloco" : `${n} blocos`}: ficou inativa (fora da escolha dos blocos novos). Os blocos continuam com ela.`);
+  assert.equal(s.category(c.id).inactive, true);
+  assert.equal(s.data.blocks.filter((b) => b.category === c.id).length, n, "os blocos continuam com ela");
+  assert.deepEqual(out.events, [{ kind: "category", category: s.category(c.id) }]);
+  const resumo = JSON.parse(run(s, "resumo", {}).texto);
+  assert.equal(resumo.categorias.find((x) => x.id === c.id).inativa, true);
+  assert.equal(resumo.categorias.filter((x) => x.inativa).length, 1, "as outras sem o inativa");
+  // ativa de novo: pelo editar e pela nova categoria com o mesmo nome
+  out = run(s, "editar_categoria", { categoria: c.name, ativa: true });
+  assert.match(out.texto, / · inativa\.$/, "o antes diz que estava inativa");
+  assert.equal(s.category(c.id).inactive, undefined);
+  run(s, "editar_categoria", { categoria: c.name, ativa: false });
+  assert.equal(s.category(c.id).inactive, true);
+  bad(s, "editar_categoria", { categoria: c.name, ativa: "sim" }, /ativa: true ou false/);
+  out = run(s, "nova_categoria", { nome: c.name.toUpperCase() });
+  assert.equal(out.texto, `A categoria ${c.name} estava inativa: voltou a ser ativa. id: ${c.id}`);
+  assert.equal(s.category(c.id).inactive, undefined);
+  bad(s, "nova_categoria", { nome: c.name }, /Já existe a categoria/);
   s.flush();
 });
 

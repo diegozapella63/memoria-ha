@@ -244,6 +244,10 @@ export class MockApi {
       c.name = name;
     }
     if (COLORS.includes(input.color)) c.color = input.color;
+    if ("inactive" in input) {
+      if (input.inactive === true) c.inactive = true;
+      else delete c.inactive;
+    }
     c.updated = now;
     this.emit({ kind: "category", category: c });
     return clone(c);
@@ -252,6 +256,11 @@ export class MockApi {
   async deleteCategory(cid) {
     await wait(40);
     const d = this.data;
+    // 1.100.0: em algum bloco, ela fica inativa, como no servidor
+    if (d.blocks.some((b) => b.category === cid)) {
+      const category = await this.saveCategory({ id: cid, inactive: true });
+      return { inativa: true, category, blocks: [] };
+    }
     d.categories = d.categories.filter((c) => c.id !== cid);
     const blocks = [];
     for (const b of d.blocks) {

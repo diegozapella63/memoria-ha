@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.100.0
+
+- **Categorias**: apagar uma categoria que algum bloco usa agora só a deixa **inativa**. Ela sai da escolha dos blocos novos, e os blocos continuam com ela. Sem bloco nenhum, ela sai de vez, como antes.
+- Dois cartões em **Mais › Categorias**: **Ativas** e, embaixo, **Inativas** (fechado de início). O **Abrir tudo** e o **Fechar tudo** ficam ao lado do **Procurar**.
+- Na janela da categoria, as **Opções** têm a chave **Inativa**, para tirar ou trazer de volta à escolha dos blocos.
+- **CorrerIA**: a ferramenta de mudar uma categoria faz o mesmo, e aceita deixar a categoria ativa ou inativa.
+
 ## 1.99.1
 
 - No computador, a janela de uma folha (o horário, o Fica no Agora, o bloco e as opções) fica larga, como as de adicionar.

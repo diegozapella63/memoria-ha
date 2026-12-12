@@ -130,9 +130,16 @@ test("categories over the WebSocket: the other screens hear them", async () => {
   const block = await a.call("memoria/block/save", { block: { id: "ideias00001", category: cat.id } });
   assert.equal(block.category, cat.id);
   await assert.rejects(a.call("memoria/block/save", { block: { id: "ideias00001", category: "naoexiste1" } }), /categoria não existe/);
+  // 1.100.0: em algum bloco, o apagar deixa inativa (o evento category); sem bloco, sai de vez
+  const ina = await a.call("memoria/category/delete", { category_id: cat.id });
+  assert.equal(ina.inativa, true);
+  assert.equal(ina.category.inactive, true);
+  assert.ok(await waitFor(() => b.events.some((e) => e.kind === "category" && e.category.id === cat.id && e.category.inactive === true)));
+  assert.equal((await a.call("memoria/category/save", { category: { id: cat.id, inactive: false } })).inactive, undefined);
+  await a.call("memoria/block/save", { block: { id: "ideias00001", category: "" } });
   const del = await a.call("memoria/category/delete", { category_id: cat.id });
-  assert.deepEqual(del.blocks.map((x) => x.id), ["ideias00001"]);
-  assert.ok(await waitFor(() => b.events.some((e) => e.kind === "category_deleted" && e.id === cat.id && e.blocks.length === 1)));
+  assert.deepEqual(del.blocks, []);
+  assert.ok(await waitFor(() => b.events.some((e) => e.kind === "category_deleted" && e.id === cat.id && e.blocks.length === 0)));
   a.ws.close();
   b.ws.close();
 });

@@ -95,7 +95,7 @@ Os arquivados ficam em **Arquivados**, recolhido no fim da tela **Blocos**, com 
 
 ## Categorias
 
-Em **Mais › Categorias**, crie categorias para agrupar os blocos (por exemplo Trabalho, Casa e Estudos). Toque numa categoria para mudar o nome ou a cor, ou para apagá-la: os blocos dela ficam sem categoria, e as folhas não mudam. Não dá para ter duas com o mesmo nome.
+Em **Mais › Categorias**, crie categorias para agrupar os blocos (por exemplo Trabalho, Casa e Estudos). Toque numa categoria para mudar o nome ou a cor, ou para apagá-la. Uma categoria que algum bloco usa (também arquivado) não sai de vez: fica **inativa**, sai da escolha dos blocos novos, e os blocos continuam com ela. As inativas ficam no cartão **Inativas**, embaixo do **Ativas**, fechado de início; nas **Opções** de cada uma, a chave **Inativa** liga e desliga. Sem bloco nenhum, o Apagar tira a categoria de vez. Escrever no bloco uma Nova com o nome de uma inativa traz ela de volta. O **Abrir tudo** e o **Fechar tudo** dos dois cartões ficam ao lado do **Procurar**. Não dá para ter duas com o mesmo nome.
 
 Nos ajustes do bloco, escolha **Sem categoria**, uma das categorias ou **Nova** (escreva o nome ali mesmo; ela é criada ao salvar o bloco).
 

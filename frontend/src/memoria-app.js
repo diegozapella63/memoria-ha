@@ -370,7 +370,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       const card = head.parentElement;
       const key = foldKeyOf(card);
       if (!key) continue;
-      const off = shut.has(key);
+      // 1.100.0: um cartão com o data-inicio-fechado (as Inativas de Categorias) começa fechado, e a chave guardada diz que a
+      // pessoa abriu; procurando (.buscando), fica aberto (o do ResolvIA 2.153.0)
+      const off = shut.has(key) !== card.hasAttribute("data-inicio-fechado") && !card.classList.contains("buscando");
       card.classList.add("dobra");
       card.classList.toggle("fechada", off);
       head.setAttribute("role", "button");
@@ -2212,8 +2214,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       if (f.newCat != null && f.newCat.trim()) {
         const name = f.newCat.trim();
         const same = this._cats().find((c) => fold(c.name).trim() === fold(name));
-        const cat = same || (await this.api.saveCategory({ name, color: this._cats().some((c) => c.color === f.color) ? this._freeCatColor() : f.color }));
-        if (!same) this._putCategory(cat);
+        // 1.100.0: com o nome de uma inativa, ela volta a ser ativa
+        const cat = same && !same.inactive ? same : same ? await this.api.saveCategory({ id: same.id, inactive: false }) : await this.api.saveCategory({ name, color: this._cats().some((c) => c.color === f.color) ? this._freeCatColor() : f.color });
+        if (cat !== same) this._putCategory(cat);
         block.category = cat.id;
         this._setForm({ category: cat.id, newCat: null });
       }
@@ -2293,7 +2296,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   _openCategorySheet(cat) {
-    this._openSheet("category", { id: cat ? cat.id : null, name: cat ? cat.name : "", color: cat ? cat.color : this._freeCatColor() });
+    this._openSheet("category", { id: cat ? cat.id : null, name: cat ? cat.name : "", color: cat ? cat.color : this._freeCatColor(), inactive: !!(cat && cat.inactive) });
     if (!cat) {
       this.updateComplete.then(() => {
         const input = this.renderRoot.querySelector(".sheet input[type=text]");
@@ -2313,7 +2316,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (!name) return this._recusar("name");
     this._setForm({ busy: true });
     try {
-      const saved = await this.api.saveCategory({ ...(f.id ? { id: f.id } : {}), name, color: f.color });
+      const saved = await this.api.saveCategory({ ...(f.id ? { id: f.id, inactive: !!f.inactive } : {}), name, color: f.color });
       this._putCategory(saved);
       this._janelaSalvou(saved.name);
       this._closeSheet();
@@ -2325,19 +2328,29 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     }
   }
 
+  /**
+   * 1.100.0 (o dono: "ao excluir a categoria, se ela já estiver sendo usada em blocos, ele deve ser inativado"): numa
+   * categoria em algum bloco (também arquivado), o Apagar a deixa inativa (o servidor decide; Categorias › Inativas);
+   * em nenhum, apaga de vez.
+   */
   _confirmDeleteCategory() {
     const c = this._cat(this._form.id);
     if (!c) return;
     const n = this._data.blocks.filter((b) => b.category === c.id).length;
     this._openConfirm({
-      title: `Apagar “${clip(c.name, 24)}”?`,
-      text: n ? `${n === 1 ? "O bloco dela fica" : `Os ${n} blocos dela ficam`} sem categoria. As folhas não mudam.` : "Nenhum bloco usa esta categoria.",
-      label: "Apagar categoria",
-      danger: true,
+      title: n ? `Inativar “${clip(c.name, 24)}”?` : `Apagar “${clip(c.name, 24)}”?`,
+      ...(n ? { icon: "eye-off" } : {}),
+      text: n ? `Está em ${n === 1 ? "1 bloco" : `${n} blocos`}: vai para Inativas e sai da escolha dos blocos novos. Os blocos continuam com ela.` : "Nenhum bloco usa esta categoria.",
+      label: n ? "Inativar" : "Apagar categoria",
+      danger: !n,
       run: async () => {
         this._closeSheet();
         try {
-          await this.api.deleteCategory(c.id);
+          const r = await this.api.deleteCategory(c.id);
+          if (r && r.inativa) {
+            this._putCategory(r.category);
+            return this._showToast("Categoria inativa");
+          }
           this._onEvent({ kind: "category_deleted", id: c.id });
           if (local.get(SHELF_KEY, "") === c.id) local.set(SHELF_KEY, "");
           this._showToast("Categoria apagada");
@@ -5175,32 +5188,47 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     </div>`;
   }
 
-  /** Mais › Categorias: the categories of the blocks; tap one to change its name or color, or delete it. */
+  /**
+   * Mais › Categorias: the categories of the blocks; tap one to change its name or color, or delete it. 1.100.0 (o dono:
+   * "dai você vai criar dois cards Ativos e Inativos na aba categorias e criar o abrir tudo/fechar tudo"): o cartão Ativas
+   * e, com alguma inativa, o Inativas embaixo, fechado de início (o data-inicio-fechado); o Abrir tudo e o Fechar tudo dos
+   * dois ao lado do Procurar (sem a busca, na linha fina).
+   */
   _renderCategories() {
     const cats = this._cats();
     const blocks = this._blocks();
+    const ativas = cats.filter((c) => !c.inactive && this._casa("cats", c.name));
+    const inativas = cats.filter((c) => c.inactive && this._casa("cats", c.name));
+    const buscando = this._buscando("cats");
+    const cab = (ic, titulo, n) => html`<div class="mais-head"><span class="mais-ic" aria-hidden="true">${icon(ic)}</span><h2>${titulo}</h2><small class="mh-count">${n}</small></div>`;
+    const dobrar = html`<button type="button" class="dobrar-tudo" data-cabecas=".cats-panel > .mais-head" data-escopo=".page" data-min="1" hidden></button>`;
+    const linha = (c) => {
+      const mine = blocks.filter((b) => b.category === c.id);
+      const arch = this._data.blocks.filter((b) => b.archived && b.category === c.id).length;
+      const hint = [mine.length ? `${plural(mine.length, "bloco", "blocos")}: ${mine.map((b) => b.name).join(", ")}` : arch ? "" : "Nenhum bloco", arch ? plural(arch, "arquivado", "arquivados") : ""].filter(Boolean).join(" · ");
+      return html`<button class="row cat-row" style=${colorVars(colorById(c.color) || colorById("grafite"), this._dark)} @click=${() => this._openCategorySheet(c)}>
+        <span class="tile">${icon("tag")}</span>
+        <div class="grow"><div class="label">${c.name}</div><div class="hint">${hint}</div></div>
+        ${icon("chevron-right", "chev")}
+      </button>`;
+    };
     return html`<section class="page">
       ${this._renderHead("Categorias", null, true)}
-      ${cats.length > 1 ? this._buscaCampo("cats", "Procurar categoria", !cats.some((c) => this._casa("cats", c.name))) : nothing}
-      <div class="panel cats-panel">
-        ${cats.length
-          ? html`${repeat(
-                cats.filter((c) => this._casa("cats", c.name)),
-                (c) => c.id,
-                (c) => {
-                  const mine = blocks.filter((b) => b.category === c.id);
-                  const arch = this._data.blocks.filter((b) => b.archived && b.category === c.id).length;
-                  const hint = [mine.length ? `${plural(mine.length, "bloco", "blocos")}: ${mine.map((b) => b.name).join(", ")}` : arch ? "" : "Nenhum bloco", arch ? plural(arch, "arquivado", "arquivados") : ""].filter(Boolean).join(" · ");
-                  return html`<button class="row cat-row" style=${colorVars(colorById(c.color) || colorById("grafite"), this._dark)} @click=${() => this._openCategorySheet(c)}>
-                    <span class="tile">${icon("tag")}</span>
-                    <div class="grow"><div class="label">${c.name}</div><div class="hint">${hint}</div></div>
-                    ${icon("chevron-right", "chev")}
-                  </button>`;
-                },
-              )}`
-          : html`<div class="empty"><div class="em-icon">${icon("tag")}</div><h3>Agrupe os blocos</h3><p>Por exemplo Trabalho, Casa e Estudos. Em Blocos, filtre por categoria.</p></div>`}
-        ${cats.length ? nothing : html`<div class="btn-row nova-fim"><button class="btn nova nova-cat" @click=${() => this._openCategorySheet(null)}>${icon("plus")}Nova categoria</button></div>`}
-      </div>
+      ${cats.length > 1 ? this._buscaCampo("cats", "Procurar categoria", !ativas.length && !inativas.length, "Nenhuma categoria com esse nome.", dobrar) : cats.length ? html`<div class="dobrar-linha">${dobrar}</div>` : nothing}
+      ${ativas.length || !buscando
+        ? html`<section class="panel cats-panel" id="cats-ativas">
+            ${cats.length ? cab("tag", "Ativas", ativas.length) : nothing}
+            ${cats.length
+              ? ativas.length
+                ? repeat(ativas, (c) => c.id, linha)
+                : html`<div class="row"><div class="hint">Nenhuma categoria ativa.</div></div>`
+              : html`<div class="empty"><div class="em-icon">${icon("tag")}</div><h3>Agrupe os blocos</h3><p>Por exemplo Trabalho, Casa e Estudos. Em Blocos, filtre por categoria.</p></div>`}
+            ${cats.length ? nothing : html`<div class="btn-row nova-fim"><button class="btn nova nova-cat" @click=${() => this._openCategorySheet(null)}>${icon("plus")}Nova categoria</button></div>`}
+          </section>`
+        : nothing}
+      ${inativas.length
+        ? html`<section class="panel cats-panel inativas ${buscando ? "buscando" : ""}" id="cats-inativas" data-inicio-fechado>${cab("eye-off", "Inativas", inativas.length)}${repeat(inativas, (c) => c.id, linha)}</section>`
+        : nothing}
     </section>`;
   }
 
@@ -5450,7 +5478,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <span class="flabel">${icon("tag", "lbl-ic")}Categoria</span>
         <div class="chip-row grid cat-pick">
           <button class="pick ${!f.category && f.newCat == null ? "on" : ""}" @click=${() => this._setForm({ category: "", newCat: null })}>${icon("x")}<span>Sem categoria</span></button>
-          ${this._cats().map(
+          ${this._cats().filter((c) => !c.inactive || c.id === f.category).map(
             (c) => html`<button class="pick list ${f.category === c.id && f.newCat == null ? "on" : ""}" style=${colorVars(colorById(c.color) || colorById("grafite"), this._dark)} @click=${() => this._setForm({ category: c.id, newCat: null })}><span class="dot"></span><span>${clip(c.name, 22)}</span></button>`,
           )}
           <button class="pick ${f.newCat != null ? "on" : ""}" @click=${() => {
@@ -5625,8 +5653,23 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           ${PALETTE.map((c) => html`<button class="sw ${f.color === c.id ? "on" : ""}" style="--c:${c.fill}" aria-label=${c.label} @click=${() => this._setForm({ color: c.id })}>${f.color === c.id ? icon("check") : nothing}</button>`)}
         </div>
       </div>
+      ${'' /* 1.100.0: a chave Inativa no campo Opções (como o Arquivar do bloco), com a frase do que faz; vale ao Salvar */}
+      ${f.id
+        ? html`<div class="field cat-opts">
+            <span class="flabel">${icon("sliders-horizontal", "lbl-ic")}Opções</span>
+            <div class="opt-rows">
+              <div class="row">
+                <div class="grow">
+                  <div class="label">${icon("eye-off", "lbl-ic")}Inativa</div>
+                  <div class="hint">Fica em Inativas e sai da escolha dos blocos novos. Os blocos dela continuam com ela.</div>
+                </div>
+                <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.inactive} @change=${(e) => this._setForm({ inactive: e.target.checked })} aria-label="Inativa" /><span class="track"></span></label>
+              </div>
+            </div>
+          </div>`
+        : nothing}
       <div class="sheet-actions">
-        ${f.id ? html`<button class="btn danger" @click=${() => this._confirmDeleteCategory()} aria-label="Apagar categoria">${icon("trash")}</button>` : nothing}
+        ${f.id && !(f.inactive && this._data.blocks.some((b) => b.category === f.id)) ? html`<button class="btn danger" @click=${() => this._confirmDeleteCategory()} aria-label="Apagar categoria">${icon("trash")}</button>` : nothing}
         <button class="btn primary" ?disabled=${f.busy} @click=${() => this._saveCategorySheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Adicionar"}</button>
       </div>
     `;

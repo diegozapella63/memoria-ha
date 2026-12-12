@@ -318,9 +318,14 @@ class Session {
 
       case "memoria/category/delete": {
         const catId = String(msg.category_id || "");
-        const blocks = store.deleteCategory(catId);
-        this.result(id, { blocks });
-        return broadcast({ kind: "category_deleted", id: catId, blocks });
+        // 1.100.0: em algum bloco, ela fica inativa (o evento category, com o inactive); em nenhum, sai de vez
+        const r = store.removeCategory(catId);
+        if (r.inativa) {
+          this.result(id, { inativa: true, category: r.category, blocks: [] });
+          return broadcast({ kind: "category", category: r.category });
+        }
+        this.result(id, { blocks: r.blocks });
+        return broadcast({ kind: "category_deleted", id: catId, blocks: r.blocks });
       }
 
       case "memoria/versions/list":

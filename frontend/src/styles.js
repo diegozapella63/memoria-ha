@@ -2979,25 +2979,25 @@ export const styles = css`
     -webkit-tap-highlight-color: transparent;
   }
   /* 1.80.0: Ajustes do bloco › Opções: a chave Arquivar com a frase do que faz, no quadro recuado (como no ResolvIA) */
-  .block-opts .opt-rows {
+  :is(.block-opts, .cat-opts) .opt-rows {
     margin: 4px 0 0 26px;
     padding: 0 12px;
     border: 1px solid var(--rv-line);
     border-radius: 14px;
   }
-  .block-opts .opt-rows .row {
+  :is(.block-opts, .cat-opts) .opt-rows .row {
     padding: 8px 0;
     border: 0;
   }
-  .block-opts .opt-rows .row + .row {
+  :is(.block-opts, .cat-opts) .opt-rows .row + .row {
     border-top: 1px solid var(--rv-line);
   }
-  .block-opts .opt-rows .row .label {
+  :is(.block-opts, .cat-opts) .opt-rows .row .label {
     font-size: 14px;
     font-weight: 500;
     color: var(--rv-text-2);
   }
-  .block-opts .opt-rows .row .hint {
+  :is(.block-opts, .cat-opts) .opt-rows .row .hint {
     white-space: normal;
   }
   /* the choices of a sheet (Categoria, De quem é, the periods, the blocks): a grid of buttons of the same size, like the
@@ -3089,6 +3089,16 @@ export const styles = css`
   }
   .cats-panel .empty {
     padding-top: 18px;
+  }
+  /* 1.100.0: os cartões Ativas e Inativas de Categorias, com quantas ao lado do título */
+  .cats-panel > .mais-head > .mh-count {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rv-muted);
+  }
+  .cats-panel.inativas .cat-row .tile {
+    opacity: 0.6;
   }
   .cats-panel .panel-lead {
     margin-top: 14px;

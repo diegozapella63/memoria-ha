@@ -36,10 +36,14 @@ test("nomes: um começo que serve a dois blocos pede o id; numa casa só com arq
   assert.equal(read(store, "ler_bloco", { bloco: "Inglês" }).arquivado, "2026-11-08");
 });
 
-test("categorias: apagar diz quantos blocos ficaram sem; sem nenhuma, a IA ouve como criar", () => {
+test("categorias: apagar a que está em blocos a deixa inativa (diz em quantos); sem nenhuma, a IA ouve como criar", () => {
   const store = house();
-  assert.equal(run(store, "editar_categoria", { categoria: "Casa", apagar: true }).texto, "Categoria apagada: Casa. 2 blocos ficaram sem categoria.");
-  assert.equal(run(store, "editar_categoria", { categoria: "Estudos", apagar: true }).texto, "Categoria apagada: Estudos. 1 bloco ficou sem categoria.");
+  // 1.100.0: em blocos, o apagar deixa inativa
+  assert.equal(run(store, "editar_categoria", { categoria: "Casa", apagar: true }).texto, "A categoria Casa está em 2 blocos: ficou inativa (fora da escolha dos blocos novos). Os blocos continuam com ela.");
+  assert.equal(run(store, "editar_categoria", { categoria: "Estudos", apagar: true }).texto, "A categoria Estudos está em 1 bloco: ficou inativa (fora da escolha dos blocos novos). Os blocos continuam com ela.");
+  for (const b of store.data.blocks.filter((x) => x.category)) store.saveBlock({ id: b.id, category: "" });
+  assert.equal(run(store, "editar_categoria", { categoria: "Casa", apagar: true }).texto, "Categoria apagada: Casa.");
+  assert.equal(run(store, "editar_categoria", { categoria: "Estudos", apagar: true }).texto, "Categoria apagada: Estudos.");
   bad(store, "buscar", { categoria: "Casa" }, /^Categoria não encontrada: Casa\. Ainda não há categorias: crie com memoria_nova_categoria\.$/);
   const nova = run(store, "nova_categoria", { nome: "Jardim" });
   assert.match(nova.texto, /^Categoria criada: Jardim · [a-z]+\. id: /, "sem cor: a menos usada");
