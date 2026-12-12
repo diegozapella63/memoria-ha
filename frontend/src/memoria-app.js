@@ -117,8 +117,10 @@ const local = {
 /** The icon of each screen (the family: every title with its icon). */
 /* 1.99.0 (o dono: "em telas maiores essas telas de adicionar de todos os apps poderiam ter largura pelo menos o dobro
    maior, até para ter mais espaço para os botões, isso vale para TODOS os APPS"): as janelas de adicionar e de editar
-   (.sheet.larga, até 1280 px a partir de 1000 px); as confirmações, os menus, o link e a Conversa ficam como estão */
-export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk"]);
+   (.sheet.larga, até 1280 px a partir de 1000 px); as confirmações, os menus, o link e a Conversa ficam como estão.
+   1.99.1 (o dono, com o print da janela de uma folha: "nao deveria ficar com a largura aumentada nos nossos padroes?"): a
+   da folha (pagemenu: o horário, o Fica no Agora, o bloco e as opções) também */
+export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk", "pagemenu"]);
 const PAGE_IC = { Agora: "clock-3", Blocos: "library", Folhas: "file-text", Mais: "ellipsis", Categorias: "tag", "Gráficos": "chart-column", "Configurações": "sliders-horizontal", Sobre: "info", "Relatório": "clipboard-list" };
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>

@@ -1812,6 +1812,14 @@ export const styles = css`
     :host(:not([full])) .sheet.larga {
       max-width: min(1280px, calc(100vw - var(--rv-side-w) - 48px));
     }
+    /* 1.99.1 (o dono: "como aumentamos a largura, esses 3 botões cabem numa linha só nessa versão com largura aumentada"):
+       na janela larga, o Colar, o Como está e o Organizar numa linha, do mesmo tamanho */
+    :host(:not([full])) .sheet.larga .sheet-actions.tri {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    :host(:not([full])) .sheet.larga .sheet-actions.tri > .btn.primary {
+      grid-column: auto;
+    }
     :host(:not([full])) .toast,
     :host(:not([full])) .toast.has-sheet {
       left: calc(50% + var(--rv-side-w) / 2);

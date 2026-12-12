@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.99.1
+
+- No computador, a janela de uma folha (o horário, o Fica no Agora, o bloco e as opções) fica larga, como as de adicionar.
+- No **Colar mensagem**, na janela larga, o **Colar**, o **Como está** e o **Organizar** ficam numa linha só.
+- No computador, o Tab para uma vez só em cada campo de escolhas e vai para o que vem depois; as setas andam entre as opções. O Tab também não para mais no ‹ Voltar de uma janela nem no **Ver mais**.
+
 ## 1.99.0
 
 - **Gráficos**: cada cartão do **Resumo** tem o ícone ao lado do nome, e as **Checklists** mostram quantas caixas foram marcadas num anel («3/5»), como os **Remédios de hoje** da CronologIA.
