@@ -129,8 +129,9 @@ with sync_playwright() as p:
         heads = [t.strip() for t in sheet.locator(".flabel").all_inner_texts()]
         check(heads == ["Categoria", "De quem é"], f"{tag}: Categoria and De quem é ({heads})")
         # 1.74.2 (o dono: "deixar opção de abrir/retrair tudo"): os dois campos fecham, e o Fechar tudo no alto da janela
-        dt = sheet.locator(".dt-janela .dobrar-tudo")
-        check(dt.count() == 1 and dt.is_visible() and sheet.locator(".field.dobravel").count() == 2, f"{tag}: 1.74.2: o Abrir tudo e o Fechar tudo no Alterar")
+        # 1.100.1 (o dono: "gostei da ideia 1, pode seguir"): no cabeçalho, antes do X, sem a linha fina embaixo
+        dt = sheet.locator(".sheet-head > .dobrar-tudo.dt-cab")
+        check(dt.count() == 1 and dt.is_visible() and sheet.locator(".field.dobravel").count() == 2 and sheet.locator(".dt-janela").count() == 0, f"{tag}: 1.74.2: o Abrir tudo e o Fechar tudo no Alterar")
         dt.click()
         pg.wait_for_timeout(250)
         vals = [x.get_attribute("data-val") for x in sheet.locator(".field.shut > .flabel").all()]

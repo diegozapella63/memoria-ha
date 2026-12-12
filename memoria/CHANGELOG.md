@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.100.1
+
+- **Janelas**: o **Abrir tudo** e o **Fechar tudo** ficam no cabeçalho, ao lado do X, e saiu a linha fina que vinha logo embaixo dele (eram duas linhas seguidas no alto). No celular, só o ícone.
+
 ## 1.100.0
 
 - **Categorias**: apagar uma categoria que algum bloco usa agora só a deixa **inativa**. Ela sai da escolha dos blocos novos, e os blocos continuam com ela. Sem bloco nenhum, ela sai de vez, como antes.
