@@ -115,6 +115,10 @@ const local = {
 };
 
 /** The icon of each screen (the family: every title with its icon). */
+/* 1.99.0 (o dono: "em telas maiores essas telas de adicionar de todos os apps poderiam ter largura pelo menos o dobro
+   maior, até para ter mais espaço para os botões, isso vale para TODOS os APPS"): as janelas de adicionar e de editar
+   (.sheet.larga, até 1280 px a partir de 1000 px); as confirmações, os menus, o link e a Conversa ficam como estão */
+export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk"]);
 const PAGE_IC = { Agora: "clock-3", Blocos: "library", Folhas: "file-text", Mais: "ellipsis", Categorias: "tag", "Gráficos": "chart-column", "Configurações": "sliders-horizontal", Sobre: "info", "Relatório": "clipboard-list" };
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>
@@ -5329,7 +5333,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const style = c ? `--rv-accent:${c.fill};--rv-accent-ink:${this._dark ? c.fill : c.ink};--rv-accent-soft:${hexToRgba(c.fill, this._dark ? 0.18 : 0.14)};` : "";
     return html`
       <div class="scrim ${this._sheet === "chat" ? "chat-scrim" : ""}" @click=${() => this._sheetBack()}></div>
-      <div class="sheet ${this._sheet === "chat" ? "sheet-chat" : ""}" tabindex="-1" role="dialog" aria-modal="true" style=${style} @keydown=${(e) => e.key === "Escape" && this._sheetBack()}>
+      <div class="sheet ${JANELAS_LARGAS.has(this._sheet) ? "larga" : ""} ${this._sheet === "chat" ? "sheet-chat" : ""}" tabindex="-1" role="dialog" aria-modal="true" style=${style} @keydown=${(e) => e.key === "Escape" && this._sheetBack()}>
         <div class="grab"></div>
         ${body}
       </div>

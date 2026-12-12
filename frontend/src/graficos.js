@@ -2,6 +2,7 @@
 import { html, nothing, css } from "../vendor/lit-all.min.js";
 import { memoriaGraficosStats } from "../../memoria/rootfs/app/lib/graficos.js";
 import { colorById, plural } from "./util.js";
+import { anelDe } from "./anel.js";
 
 export const graficosStyles = css`
   .graf-page .graf-filtros {
@@ -81,28 +82,110 @@ export const graficosStyles = css`
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
+  /* 1.99.0: o ícone e o nome em cima, o número embaixo; num que conta, o anel à direita do número */
   .graf-kpi {
+    min-width: 0;
     padding: 12px 14px;
     border-radius: 14px;
     background: color-mix(in srgb, var(--rv-text) 4%, transparent);
     border: 1px solid var(--rv-line);
     display: grid;
-    gap: 3px;
+    grid-template-columns: 30px minmax(0, 1fr);
+    align-items: center;
+    align-content: start;
+    column-gap: 10px;
+    row-gap: 6px;
   }
-  .graf-kpi b {
+  .graf-kpi.com-anel {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+  }
+  .graf-kpi-ic {
+    grid-column: 1;
+    grid-row: 1;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: var(--rv-accent-soft);
+    color: var(--rv-accent-ink);
+  }
+  .graf-kpi-ic .i {
+    width: 18px;
+    height: 18px;
+  }
+  .graf-kpi > .graf-kpi-t {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rv-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .graf-kpi > b {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    min-width: 0;
     font-family: var(--rv-display);
     font-size: 28px;
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
   }
-  .graf-kpi span {
-    font-size: 13px;
-    color: var(--rv-text-2);
-  }
-  .graf-kpi small {
+  .graf-kpi > small {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: -4px;
     font-size: 12px;
     color: var(--rv-text-2);
     opacity: 0.85;
+  }
+  .graf-kpi > .graf-kpi-anel {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .anel {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+  }
+  .anel svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .anel circle {
+    fill: none;
+    stroke-width: 3.6;
+  }
+  .anel .a-bg {
+    stroke: var(--rv-line);
+  }
+  .anel .a-fg {
+    stroke: var(--rv-accent);
+    stroke-linecap: round;
+  }
+  .anel.ok .a-fg {
+    stroke: var(--rv-ok, #2f9e44);
+  }
+  .anel b {
+    position: relative;
+    font-family: var(--rv-display);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rv-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .anel b.longo {
+    font-size: 10px;
+    letter-spacing: -0.2px;
   }
   .graf-bars {
     display: grid;
@@ -275,10 +358,12 @@ export function renderMemoriaGraficos(host, icon) {
         <div class="panel graf-full" id="mg-resumo">
           ${host._secHead("chart-column", "Resumo", `${plural(r.blocos, "bloco", "blocos")} · ${plural(r.folhas, "folha", "folhas")}`)}
           <div class="graf-kpis">
-            <div class="graf-kpi"><b>${r.blocos}</b><span>${r.blocos === 1 ? "Bloco" : "Blocos"}</span>${r.arquivados ? html`<small>${plural(r.arquivados, "arquivado", "arquivados")}</small>` : nothing}</div>
-            <div class="graf-kpi"><b>${r.folhas}</b><span>${r.folhas === 1 ? "Folha" : "Folhas"}</span><small>${r.palavras.toLocaleString("pt-BR")} palavras</small></div>
-            <div class="graf-kpi"><b>${totChecks ? `${Math.round((r.checkFeitos / totChecks) * 100)}%` : "—"}</b><span>Checklists</span><small>${totChecks ? `${r.checkFeitos} de ${totChecks} marcados` : "Nenhuma caixa"}</small></div>
-            <div class="graf-kpi"><b>${r.comHorario}</b><span>Com horário</span><small>${r.comEquip ? `${plural(r.comEquip, "ligado a item", "ligados a itens")}` : "Abrem sozinhos"}</small></div>
+            ${/* 1.99.0 (o dono: "faltou uns icones nesses cards de resumo, de todos os apps"): o ícone ao lado do nome; as
+                 Checklists com o anel («3/5») no lugar do «3 de 5 marcados» */ ""}
+            <div class="graf-kpi"><span class="graf-kpi-ic">${icon("notebook")}</span><b>${r.blocos}</b><span class="graf-kpi-t">${r.blocos === 1 ? "Bloco" : "Blocos"}</span>${r.arquivados ? html`<small>${plural(r.arquivados, "arquivado", "arquivados")}</small>` : nothing}</div>
+            <div class="graf-kpi"><span class="graf-kpi-ic">${icon("notebook-text")}</span><b>${r.folhas}</b><span class="graf-kpi-t">${r.folhas === 1 ? "Folha" : "Folhas"}</span><small>${r.palavras.toLocaleString("pt-BR")} palavras</small></div>
+            <div class="graf-kpi${totChecks ? " com-anel" : ""}"><span class="graf-kpi-ic">${icon("square-check")}</span><b>${totChecks ? `${Math.round((r.checkFeitos / totChecks) * 100)}%` : "—"}</b><span class="graf-kpi-t">Checklists</span>${totChecks ? anelDe(r.checkFeitos, totChecks, "graf-kpi-anel") : html`<small>Nenhuma caixa</small>`}</div>
+            <div class="graf-kpi"><span class="graf-kpi-ic">${icon("clock")}</span><b>${r.comHorario}</b><span class="graf-kpi-t">Com horário</span><small>${r.comEquip ? `${plural(r.comEquip, "ligado a item", "ligados a itens")}` : "Abrem sozinhos"}</small></div>
           </div>
         </div>
 

@@ -1808,6 +1808,10 @@ export const styles = css`
     :host(:not([full])) .sheet .grab {
       display: none;
     }
+    /* 1.99.0: as janelas de adicionar e de editar com o dobro da largura (até 1280 px), 24 px de folga de cada lado */
+    :host(:not([full])) .sheet.larga {
+      max-width: min(1280px, calc(100vw - var(--rv-side-w) - 48px));
+    }
     :host(:not([full])) .toast,
     :host(:not([full])) .toast.has-sheet {
       left: calc(50% + var(--rv-side-w) / 2);

@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.99.0
+
+- **Gráficos**: cada cartão do **Resumo** tem o ícone ao lado do nome, e as **Checklists** mostram quantas caixas foram marcadas num anel («3/5»), como os **Remédios de hoje** da CronologIA.
+
+- No computador, as janelas de adicionar e de editar ficam bem mais largas (até 1280 px): os campos e os botões têm mais espaço. As confirmações e a Conversa ficam como estavam.
+- No computador, os botões de escolha (as pessoas, os tipos, os períodos) ficam numa linha só quando todos cabem inteiros; senão, ficam como antes.
 ## 1.98.1
 
 - **Relatório**: as escolhas e o **Baixar PDF** ficam num cartão e ocupam a largura toda, como no CorrerIA.
