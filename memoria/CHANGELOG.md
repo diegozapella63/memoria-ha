@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.103.3
+
+- O **Adicionar e abrir outro** também no **Escrever** (a folha nova na janela do CorrerIA) e no **Revisar folha** (o que a IA leu da mensagem, da foto ou do que você falou): a folha é gravada e a janela fica aberta, limpa, no mesmo bloco.
+
 ## 1.103.2
 
 - No celular estreito, o **Adicionar e abrir outro** e o **Adicionar** ficam com o ícone e na altura de sempre (em 320 px, iam para três linhas).

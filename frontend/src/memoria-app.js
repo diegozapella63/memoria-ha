@@ -2765,14 +2765,15 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     }
   }
 
-  _createFromText(text) {
+  _createFromText(text, outro = false) {
     const target = this._form.target;
     if (!this._block(target) || !text.trim()) return;
-    if (this.janela) return this._janelaCriarFolha(target, text);
+    if (this.janela) return this._janelaCriarFolha(target, text, outro);
     const now = Date.now();
     const page = { id: newId(), block: target, text: text.trim(), times: [], created: now, updated: now };
     this._putPage(page);
     this._queueSave(page.id, 0);
+    if (outro) return this._outroFolha(page.text);
     this._haptic("success");
     this._closeSheet();
     this._openPage(target, page.id);
@@ -3143,7 +3144,22 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   /** A folha escrita (ou lida) no modo janela: gravada já (sem esperar o caderno), e então o aviso salvo e a janela fecha. */
-  async _janelaCriarFolha(target, text) {
+  /** 1.103.3 (o dono: "Já falei 200x que vale pra tudo"): o Adicionar e abrir outro do Escrever e do Revisar folha: a
+   *  folha gravada e a janela de novo no começo, limpa, no mesmo bloco (o Escrever continua no Escrever; o que a IA leu
+   *  volta às opções, pelo Voltar da entrada do passo, como a seta). */
+  _outroFolha(texto) {
+    const escrever = this._form.step === "escrever";
+    this._releaseImages();
+    this._importToken = 0;
+    const limpo = { text: "", images: [], result: "", provider: null, heard: null, error: null, note: null, busy: false };
+    if (!escrever && history.state && history.state.rvStep && this._passo) {
+      this._setForm(limpo);
+      history.go(history.state.rvOver ? -2 : -1);
+    } else this._setForm({ ...limpo, step: escrever ? "escrever" : "pick" });
+    this._abriuOutro(firstLine(linksToText(texto)) || "Folha");
+  }
+
+  async _janelaCriarFolha(target, text, outro = false) {
     if (this._form.busy) return;
     this._setForm({ busy: true });
     const now = Date.now();
@@ -3152,6 +3168,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       const saved = await this.api.savePage({ id: page.id, block: target, text: page.text, created: now });
       this._base.set(page.id, saved.updated);
       this._putPage({ ...page, ...saved });
+      if (outro) return this._outroFolha(page.text);
       this._haptic("success");
       this._janelaSalvou(firstLine(linksToText(page.text)) || "Folha");
       this._closeSheet();
@@ -5826,6 +5843,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <textarea class="review-text" .value=${f.result || ""} aria-label="Texto da folha" placeholder="Escreva a folha…" @input=${(e) => this._setForm({ result: e.target.value })}></textarea>
         ${targets()}
         <div class="sheet-actions">
+          <button class="btn outline outro" ?disabled=${!(f.result || "").trim() || f.busy} @click=${() => this._createFromText(f.result, true)}>${icon("plus")}Adicionar e abrir outro</button>
           <button class="btn primary" ?disabled=${!(f.result || "").trim() || f.busy} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar${target ? ` em ${clip(target.name, 18)}` : ""}</button>
         </div>
       `;
@@ -5862,6 +5880,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           : nothing}
         ${targets()}
         <div class="sheet-actions">
+          <button class="btn outline outro" ?disabled=${!(f.result || "").trim()} @click=${() => this._createFromText(f.result, true)}>${icon("plus")}Adicionar e abrir outro</button>
           <button class="btn primary" ?disabled=${!(f.result || "").trim()} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar${target ? ` em ${clip(target.name, 18)}` : ""}</button>
         </div>
       `;

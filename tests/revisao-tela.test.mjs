@@ -565,3 +565,61 @@ describe("1.103.0: Adicionar e abrir outro também na Nova categoria, no Adicion
     assert.match(appSrc, /_janelaAdicionou\(nome\) \{\n\s+if \(!this\.janela\) return;\n\s+avisar\(\{ novo: "adicionado", tipo: this\.janela\.tipo,/);
   });
 });
+
+describe("1.103.3: Adicionar e abrir outro também no Escrever e no Revisar folha", () => {
+  // o dono: "Já falei 200x que vale pra tudo"
+  const comFolha = (cabeca) => {
+    const i = appSrc.indexOf(`\n  ${cabeca} {\n`);
+    assert.ok(i > 0, cabeca);
+    const fim = appSrc.indexOf("\n  }\n", i);
+    const corpo = appSrc.slice(i + 1, fim + 4);
+    const firstLine = (t) => String(t).split("\n")[0];
+    return new Function("firstLine", "linksToText", "newId", "history", `return ({${corpo}});`)(firstLine, (t) => t, () => "pg000000009", { state: null });
+  };
+  const app = (step, ditos) => ({
+    _form: { target: "b1", step, text: "x", result: "Lista da Ana\nleite", images: [{}], provider: "ia", busy: false },
+    janela: false,
+    _block: () => ({ id: "b1" }),
+    _setForm(x) { this._form = { ...this._form, ...x }; },
+    _putPage: (p) => ditos.push(`folha ${p.text.split("\n")[0]}`),
+    _queueSave: () => ditos.push("salvar"),
+    _releaseImages: () => ditos.push("soltou"),
+    _abriuOutro: (n) => ditos.push(`outro ${n}`),
+    _closeSheet: () => ditos.push("fechou"),
+    _openPage: () => ditos.push("abriu a folha"),
+    _haptic() {},
+    _showToast: (m) => ditos.push(m),
+  });
+
+  it("o Escrever grava a folha e continua no Escrever, limpo, no mesmo bloco; a janela não fecha", () => {
+    const ditos = [], a = app("escrever", ditos);
+    Object.assign(a, comFolha("_outroFolha(texto)"));
+    comFolha("_createFromText(text, outro = false)")._createFromText.call(a, a._form.result, true);
+    assert.deepEqual(ditos, ["folha Lista da Ana", "salvar", "soltou", "outro Lista da Ana"]);
+    assert.equal(a._form.step, "escrever");
+    assert.equal(a._form.result, "");
+    assert.equal(a._form.target, "b1");
+    assert.deepEqual(a._form.images, []);
+  });
+
+  it("o Revisar folha (o que a IA leu) grava e volta às opções, limpo; sem o outro, fecha e abre a folha como antes", () => {
+    const ditos = [], a = app("review", ditos);
+    Object.assign(a, comFolha("_outroFolha(texto)"));
+    comFolha("_createFromText(text, outro = false)")._createFromText.call(a, a._form.result, true);
+    assert.equal(a._form.step, "pick");
+    assert.equal(a._form.provider, null);
+    const d2 = [], b = app("review", d2);
+    comFolha("_createFromText(text, outro = false)")._createFromText.call(b, b._form.result);
+    assert.deepEqual(d2, ["folha Lista da Ana", "salvar", "fechou", "abriu a folha", "Folha criada"]);
+  });
+
+  it("na janela de outro app, a folha gravada pelo outro avisa adicionado e a janela fica", () => {
+    assert.match(appSrc, /async _janelaCriarFolha\(target, text, outro = false\) \{[\s\S]*?if \(outro\) return this\._outroFolha\(page\.text\);\n\s+this\._haptic\("success"\);\n\s+this\._janelaSalvou/);
+    assert.match(appSrc, /_outroFolha\(texto\) \{[\s\S]*?this\._abriuOutro\(firstLine\(linksToText\(texto\)\) \|\| "Folha"\);/);
+  });
+
+  it("os dois pés com o Adicionar e abrir outro, com contorno, antes do Adicionar", () => {
+    const n = appSrc.match(/<button class="btn outline outro" \?disabled=\$\{!\(f\.result \|\| ""\)\.trim\(\)( \|\| f\.busy)?\} @click=\$\{\(\) => this\._createFromText\(f\.result, true\)\}>\$\{icon\("plus"\)\}Adicionar e abrir outro<\/button>\n\s+<button class="btn primary"/g) || [];
+    assert.equal(n.length, 2);
+  });
+});
