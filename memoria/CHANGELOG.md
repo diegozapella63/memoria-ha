@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.102.1
+
+- No celular estreito, o **Adicionar e abrir outro** e o **Adicionar** ficam com a altura dos outros botões: o nome em duas linhas justas, sem o ícone.
+
 ## 1.102.0
 
 - No **Novo bloco**, o **Adicionar e abrir outro**, com contorno, ao lado do **Adicionar**: adiciona e deixa a janela aberta, limpa, para o próximo, com a mesma categoria, de quem é e o papel.
