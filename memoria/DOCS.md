@@ -24,7 +24,7 @@ No computador (a partir de 1000 px de largura), a barra de baixo vira a barra la
 
 **Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla. O **F1** põe o cursor no **Procurar** da janela aberta ou da tela; o **F3** abre a Conversa; o **Ctrl+>** é o **Abrir tudo**, o **Ctrl+<** é o **Fechar tudo** e o **F6** faz o que o botão diz. No computador, o clique numa aba já põe o cursor no **Procurar** dela. O Tab passa pelos campos e botões, mas não pelo **Abrir tudo**, pelo **Fechar tudo**, pelo X das janelas (o **Esc** fecha) nem pela lixeira de uma linha.
 
-**Adicionar e abrir outro**: no **Novo bloco**, este botão (com contorno, ao lado do **Adicionar**) cria o bloco e deixa a janela aberta, limpa, com a mesma categoria, de quem é e o papel, para o próximo.
+**Adicionar e abrir outro**: no **Novo bloco**, na **Nova categoria** e no **Adicionar link**, este botão (com contorno, ao lado do **Adicionar**) cria e deixa a janela aberta, limpa, para o próximo (no bloco, com a mesma categoria, de quem é e o papel). Vale também na janela que o CorrerIA abre. Com o **Agrupar por Nenhum**, os blocos ficam num cartão só, **Blocos**, que fecha como os outros grupos.
 
 **Campo obrigatório**: o nome de uma categoria tem a borda na cor do app. Tocar em **Salvar** com ele vazio deixa a borda vermelha até você escrever; no computador, o cursor vai para ele; no celular, o teclado não abre sozinho.
 

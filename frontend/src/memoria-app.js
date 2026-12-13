@@ -2226,15 +2226,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       const saved = await this.api.saveBlock(block);
       if (outro && !f.id) {
         this._onEvent({ kind: "block", block: saved });
-        this._haptic("success");
         this._openBlockSheet(null);
         this._form = { ...this._form, category: block.category, owner: f.owner || "", paper: f.paper };
-        this._guardaAbriu();
-        this.updateComplete.then(() => {
-          const sh = this.renderRoot && this.renderRoot.querySelector(".sheet");
-          if (sh) sh.scrollTop = 0;
-        });
-        this._showToast("Adicionado. Pode adicionar o próximo.");
+        this._abriuOutro(saved.name);
         return;
       }
       // 1.98.0: o bloco novo da Nova folha de um equipamento segue para a folha (o aviso salvo vem depois, da folha)
@@ -2325,7 +2319,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this._onEvent({ kind: "category", category: c });
   }
 
-  async _saveCategorySheet() {
+  async _saveCategorySheet(outro = false) {
     const f = this._form;
     const name = (f.name || "").trim();
     if (f.busy) return;
@@ -2334,6 +2328,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     try {
       const saved = await this.api.saveCategory({ ...(f.id ? { id: f.id, inactive: !!f.inactive } : {}), name, color: f.color });
       this._putCategory(saved);
+      if (outro && !f.id) {
+        // 1.103.0: a categoria nova gravada e a janela limpa, com a próxima cor livre
+        this._openCategorySheet(null);
+        this._abriuOutro(saved.name);
+        return;
+      }
       this._janelaSalvou(saved.name);
       this._closeSheet();
       this._haptic("success");
@@ -2563,12 +2563,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <textarea class="grow" rows="1" maxlength="120" .value=${f.name} placeholder="Ex.: Receita do bolo" aria-label="Nome do link" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => enterKey(e) && (e.preventDefault(), this._addLink())}></textarea>
       </label>
       <div class="sheet-actions">
+        <button class="btn outline outro" ?disabled=${!(f.url || "").trim()} @click=${() => this._addLink(true)}>${icon("plus")}Adicionar e abrir outro</button>
         <button class="btn primary" ?disabled=${!(f.url || "").trim()} @click=${() => this._addLink()}>${icon("plus")}Adicionar</button>
       </div>
     `;
   }
 
-  async _addLink() {
+  async _addLink(outro = false) {
     const f = this._form;
     const page = this._page(f.page);
     if (!page) return this._closeSheet();
@@ -2579,6 +2580,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     }
     this._putPage({ ...page, text: appendLink(page.text, url, f.name) });
     this._queueSave(page.id, 0);
+    if (outro) {
+      // 1.103.0: o link entra no fim da folha e os campos ficam limpos para o próximo
+      this._setForm({ url: "", name: "", error: "" });
+      return this._abriuOutro("");
+    }
     this._closeSheet();
     this._haptic("success");
     this._showToast("Link adicionado");
@@ -3108,6 +3114,26 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     j.fim = true;
     avisar(msg);
     this.requestUpdate();
+  }
+
+  /** 1.103.0 (o dono: "Cadê os adicionar e abrir outra? Tem um monte de lugar faltando"): o Adicionar e abrir outro também
+   *  na janela que outro app abre (o CorrerIA): cada um gravado avisa adicionado (a janela fica aberta, limpa); fechada
+   *  depois, o fechou de sempre. */
+  _janelaAdicionou(nome) {
+    if (!this.janela) return;
+    avisar({ novo: "adicionado", tipo: this.janela.tipo, ...(nome ? { nome: String(nome).slice(0, 80) } : {}) });
+  }
+
+  /** 1.103.0: a janela limpa para o próximo, sem entrada nova no histórico, com o aviso de sempre. */
+  _abriuOutro(nome) {
+    this._haptic("success");
+    this._janelaAdicionou(nome);
+    this._guardaAbriu();
+    this.updateComplete.then(() => {
+      const sh = this.renderRoot && this.renderRoot.querySelector(".sheet");
+      if (sh) sh.scrollTop = 0;
+    });
+    this._showToast("Adicionado. Pode adicionar o próximo.");
   }
 
   /** Salvou de verdade (o bloco, a categoria, a folha): no modo janela, o aviso salvo com o nome. */
@@ -4115,7 +4141,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
               ${this._renderAgrupar(ags, como)}
             </div>`
           : nothing}
-        ${como
+        ${como || blocks.length
           ? this._renderShelfGroups(blocks, como)
           : this._shelfList()
           ? this._renderShelfList(blocks, !all.length)
@@ -4217,6 +4243,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   /** The groups of Blocos for Agrupar por: [{k, nome, ic, cor?, blocks}], in order, only the ones with blocks. */
   _shelfGroups(blocks, como) {
+    // 1.103.0 (o dono: "Abrir e fechar tudo deve sempre aparecer, mesmo quando marcado nenhum, padrão, todos os apps"): com o
+    // Nenhum, os blocos num cartão só (Blocos, com quantos), que fecha como os outros grupos
+    if (!como) return blocks.length ? [{ k: "", nome: "Blocos", ic: "notebook", blocks }] : [];
     const m = new Map();
     const put = (k, b) => (m.has(k) ? m.get(k) : m.set(k, []).get(k)).push(b);
     let ordem;
@@ -4668,7 +4697,6 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           },
         )}
       </div>`;
-    if (!como) return html`${head}${lista(blocks)}`;
     // 1.66.0: agrupados, cada grupo é um cartão (o .shelf-grp de Blocos), que fecha pelo título (BUSCA_GRUPOS_KEY). 1.70.1:
     // no computador, os blocos de cada grupo em duas colunas, como em Blocos
     const shut = new Set(local.get(BUSCA_GRUPOS_KEY, []) || []);
@@ -5556,7 +5584,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         : nothing}
       <div class="sheet-actions">
         ${f.id ? html`<button class="btn danger" @click=${() => this._confirmDeleteBlock()} aria-label="Apagar bloco">${icon("trash")}</button>` : nothing}
-        ${f.id || this.janela
+        ${f.id || (this._janelaEst && this._janelaEst.depois === "folha")
           ? nothing
           : html`<button class="btn outline outro" ?disabled=${f.busy} @click=${() => this._saveBlockSheet({}, true)}>${icon("plus")}Adicionar e abrir outro</button>`}
         <button class="btn primary" ?disabled=${f.busy} @click=${() => this._saveBlockSheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Adicionar"}</button>
@@ -5689,6 +5717,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         : nothing}
       <div class="sheet-actions">
         ${f.id && !(f.inactive && this._data.blocks.some((b) => b.category === f.id)) ? html`<button class="btn danger" @click=${() => this._confirmDeleteCategory()} aria-label="Apagar categoria">${icon("trash")}</button>` : nothing}
+        ${f.id ? nothing : html`<button class="btn outline outro" ?disabled=${f.busy} @click=${() => this._saveCategorySheet(true)}>${icon("plus")}Adicionar e abrir outro</button>`}
         <button class="btn primary" ?disabled=${f.busy} @click=${() => this._saveCategorySheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Adicionar"}</button>
       </div>
     `;

@@ -148,7 +148,11 @@ with sync_playwright() as p:
         a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Nenhum").click()
         a.locator(".agrupar .ver-seg button", has_text="Capas").click()
         pg.wait_for_timeout(300)
-        check(a.locator(".shelf-grp:not(.seu-dia)").count() == 0 and a.locator(".shelf .cover:not(.add)").count() == n_blocos, f"{tag}: de volta ao Nenhum")
+        # 1.103.0 (o dono: "Abrir e fechar tudo deve sempre aparecer, mesmo quando marcado nenhum"): o Nenhum é um grupo só,
+        # Blocos, com todos os blocos, e o Abrir tudo à vista
+        g = a.locator(".shelf-grp:not(.seu-dia)")
+        check(g.count() == 1 and "Blocos" in g.locator(".grp-h b").inner_text() and a.locator(".shelf-grp .cover:not(.add)").count() == n_blocos, f"{tag}: de volta ao Nenhum, num cartão só")
+        check(a.locator(".busca-linha > .dobrar-tudo:not([hidden])").count() == 1, f"{tag}: o Abrir tudo também com o Nenhum")
         # 1.70.0 (o dono: "na parte de blocos colocar a busca rapida, ao lado esquerdo do abrir e fechar, igual nos outros
         # apps"): o Procurar bloco à vista também com um bloco só, com o Abrir tudo e o Fechar tudo à direita dele
         a.evaluate("(el) => { el._data = { ...el._data, blocks: el._data.blocks.filter((b) => b.id === 'ideias00001') }; el.requestUpdate(); }")

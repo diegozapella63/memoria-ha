@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.103.0
+
+- O **Adicionar e abrir outro** também na **Nova categoria**, no **Adicionar link** e na janela que o CorrerIA abre: cada um adicionado avisa o CorrerIA, e a janela fica aberta, limpa, para o próximo.
+- Com o **Agrupar por Nenhum**, em Blocos e em Folhas, os blocos ficam num cartão só, que fecha, com o **Abrir tudo** e o **Fechar tudo**.
+- Os botões não perdem mais o ícone no celular estreito: o nome quebra a linha antes.
+
 ## 1.102.1
 
 - No celular estreito, o **Adicionar e abrir outro** e o **Adicionar** ficam com a altura dos outros botões: o nome em duas linhas justas, sem o ícone.

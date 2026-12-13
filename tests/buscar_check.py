@@ -237,6 +237,8 @@ with sync_playwright() as p:
             check(d["x"] >= c["x"] + c["width"] - 1, f"{tag}: à direita do campo ({d}, {c})")
             a.locator(".panel.alto-lista .agrupar-seg button", has_text="Nenhum").click()
             pg.wait_for_timeout(300)
+            # 1.103.0: com o Nenhum, os blocos num cartão só, e o Abrir tudo continua à vista
+            check(a.locator(".shelf-grp").count() == 1 and a.locator(".busca-linha > .dobrar-tudo:not([hidden])").count() == 1, f"{tag}: o Nenhum num cartão só, com o Abrir tudo")
 
         # ---- Nova (+): a Nova folha, sem o Novo bloco (1.61.2, o dono: "eliminar novo bloco daqui, aqui se refere a folha")
         a.locator("nav .tab.fab").click()

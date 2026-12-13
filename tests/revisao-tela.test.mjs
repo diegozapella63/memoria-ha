@@ -402,6 +402,8 @@ describe("1.102.0: Adicionar e abrir outro, no Novo bloco", () => {
       _haptic() {},
       _openPage: (id) => ditos.push(`abriu ${id}`),
       _openBlockSheet(b) { abertos.push(b); this._form = { name: "", color: "verde", paper: "pautado", category: "", owner: "" }; },
+      _abriuOutro: metodo("_abriuOutro(nome)")._abriuOutro,
+      _janelaAdicionou: (n) => ditos.push(`adicionado ${n}`),
       _guardaAbriu: () => ditos.push("guarda"),
       updateComplete: Promise.resolve(),
       renderRoot: { querySelector: () => ({ scrollTop: 40 }) },
@@ -410,11 +412,11 @@ describe("1.102.0: Adicionar e abrir outro, no Novo bloco", () => {
     await m._saveBlockSheet.call(app, {}, true);
     assert.deepEqual(abertos, [null]);
     assert.deepEqual([app._form.name, app._form.category, app._form.owner, app._form.paper, app._form.color], ["", "c1", "Ana", "quadriculado", "verde"]);
-    assert.deepEqual(ditos, ["novo receitas001", "guarda", "Adicionado. Pode adicionar o próximo."]);
+    assert.deepEqual(ditos, ["novo receitas001", "adicionado Receitas da Ana", "guarda", "Adicionado. Pode adicionar o próximo."]);
   });
 
-  it("o botão só no bloco novo e fora da janela de outro app, com contorno, antes do Adicionar", () => {
-    assert.match(appSrc, /\$\{f\.id \|\| this\.janela\n\s+\? nothing\n\s+: html`<button class="btn outline outro" \?disabled=\$\{f\.busy\} @click=\$\{\(\) => this\._saveBlockSheet\(\{\}, true\)\}>\$\{icon\("plus"\)\}Adicionar e abrir outro<\/button>`\}\n\s+<button class="btn primary"/);
+  it("o botão só no bloco novo (1.103.0: também na janela de outro app, menos na que segue para a folha), com contorno, antes do Adicionar", () => {
+    assert.match(appSrc, /\$\{f\.id \|\| \(this\._janelaEst && this\._janelaEst\.depois === "folha"\)\n\s+\? nothing\n\s+: html`<button class="btn outline outro" \?disabled=\$\{f\.busy\} @click=\$\{\(\) => this\._saveBlockSheet\(\{\}, true\)\}>\$\{icon\("plus"\)\}Adicionar e abrir outro<\/button>`\}\n\s+<button class="btn primary"/);
   });
 });
 
@@ -506,5 +508,60 @@ describe("revisão: Marcar no Agora manda só a linha que mudou", () => {
     await m._markLine.call(app, folha, 2);
     assert.deepEqual(app._data.marks.pg000000002.lines, ["Carvão"]);
     assert.deepEqual(ditos, ["Não consegui marcar: Sem conexão com o MemorIA"]);
+  });
+});
+
+describe("1.103.0: Adicionar e abrir outro também na Nova categoria, no Adicionar link e na janela de outro app", () => {
+  // o dono: "Cadê os adicionar e abrir outra? Tem um monte de lugar faltando"
+  const base = (ditos, abertos) => ({
+    _form: { id: null, name: "Estudos", color: "azul", inactive: false },
+    _sheet: "category",
+    janela: false,
+    _setForm(x) { this._form = { ...this._form, ...x }; },
+    _recusar: (c) => ditos.push(`recusou ${c}`),
+    api: { saveCategory: async (c) => ({ ...c, id: "cat9" }) },
+    _putCategory: (c) => ditos.push(`categoria ${c.id}`),
+    _janelaSalvou: (n) => ditos.push(`salvo ${n}`),
+    _closeSheet: () => ditos.push("fechou"),
+    _openCategorySheet(c) { abertos.push(c); this._form = { id: null, name: "", color: "verde", inactive: false }; },
+    _abriuOutro: metodo("_abriuOutro(nome)")._abriuOutro,
+    _janelaAdicionou: (n) => ditos.push(`adicionado ${n}`),
+    _guardaAbriu: () => ditos.push("guarda"),
+    _haptic() {},
+    updateComplete: Promise.resolve(),
+    renderRoot: { querySelector: () => ({ scrollTop: 40 }) },
+    _showToast: (msg) => ditos.push(msg),
+  });
+
+  it("a Nova categoria grava e a janela fica, limpa, com a próxima cor livre", async () => {
+    const m = metodo("async _saveCategorySheet(outro = false)");
+    const ditos = [], abertos = [];
+    const app = base(ditos, abertos);
+    await m._saveCategorySheet.call(app, true);
+    assert.deepEqual(abertos, [null]);
+    assert.deepEqual([app._form.name, app._form.color], ["", "verde"]);
+    assert.deepEqual(ditos, ["categoria cat9", "adicionado Estudos", "guarda", "Adicionado. Pode adicionar o próximo."]);
+  });
+
+  it("o Adicionar de sempre fecha a janela; o nome vazio é recusado e nada grava", async () => {
+    const m = metodo("async _saveCategorySheet(outro = false)");
+    let ditos = [], abertos = [];
+    await m._saveCategorySheet.call(base(ditos, abertos));
+    assert.deepEqual(ditos, ["categoria cat9", "salvo Estudos", "fechou", "Categoria criada"]);
+    ditos = [];
+    const vazio = base(ditos, abertos);
+    vazio._form.name = "  ";
+    await m._saveCategorySheet.call(vazio, true);
+    assert.deepEqual(ditos, ["recusou name"]);
+  });
+
+  it("os botões: na categoria nova e no Adicionar link, com contorno, antes do Adicionar verde", () => {
+    assert.match(appSrc, /\$\{f\.id \? nothing : html`<button class="btn outline outro" \?disabled=\$\{f\.busy\} @click=\$\{\(\) => this\._saveCategorySheet\(true\)\}>\$\{icon\("plus"\)\}Adicionar e abrir outro<\/button>`\}\n\s+<button class="btn primary"/);
+    assert.match(appSrc, /<button class="btn outline outro" \?disabled=\$\{!\(f\.url \|\| ""\)\.trim\(\)\} @click=\$\{\(\) => this\._addLink\(true\)\}>\$\{icon\("plus"\)\}Adicionar e abrir outro<\/button>\n\s+<button class="btn primary"/);
+    assert.match(appSrc, /if \(outro\) \{\n[^\n]*\n\s+this\._setForm\(\{ url: "", name: "", error: "" \}\);\n\s+return this\._abriuOutro\(""\);/);
+  });
+
+  it("na janela de outro app, cada um gravado avisa adicionado (a janela fica); fora dela, nada", () => {
+    assert.match(appSrc, /_janelaAdicionou\(nome\) \{\n\s+if \(!this\.janela\) return;\n\s+avisar\(\{ novo: "adicionado", tipo: this\.janela\.tipo,/);
   });
 });
