@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.101.1
+
+- O **Ir para o começo** fica bem no fim da tela, ou logo acima da barra de baixo do app. Antes ficava mais alto, com um vão embaixo.
+
 ## 1.101.0
 
 - **Ícones no PDF do relatório**, como na tela: cada gráfico tem o ícone num quadrado na cor do app, e cada bloco, na cor dele.
