@@ -172,7 +172,9 @@ with sync_playwright() as p:
         check(add.is_disabled(), f"{tag}: no link, no adding")
         bw = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.sheet .sheet-actions .btn')].map((x) => Math.round(x.getBoundingClientRect().width))")
         sw = a.evaluate("(el) => Math.round(el.renderRoot.querySelector('.sheet .sheet-actions').getBoundingClientRect().width)")
-        check(len(bw) == 1 and abs(bw[0] - sw) <= 1, f"{tag}: 1.85.2: only Adicionar, the width of the sheet ({bw}, {sw})")
+        # 1.103.0 (o PADROES.md, «Adicionar e abrir outro»): o Adicionar e abrir outro e o Adicionar, lado a lado, do mesmo
+        # tamanho, dividindo a largura da janela
+        check(len(bw) == 2 and abs(bw[0] - bw[1]) <= 1 and abs(sum(bw) + 8 - sw) <= 12, f"{tag}: o Adicionar e abrir outro e o Adicionar, na largura da janela ({bw}, {sw})")
         sheet.locator('textarea[aria-label="Link"]').fill("javascript:alert(1)")
         add.click()
         pg.wait_for_timeout(300)

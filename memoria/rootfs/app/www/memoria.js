@@ -2603,6 +2603,15 @@ ${t}`:String(t)}var vi=(i,t,e="")=>Ga(i,fi(t,e)),xi=/^([ \t]*)(☐|☑|\[ \]|\[[
     padding-bottom: 3px;
     text-wrap: balance;
   }
+  /* no celular estreito, o respiro de dentro menor: o nome em duas linhas cabe nos 50 px com o ícone (o dono: "Todo. Botões devem ter ícone"; em 320 px ia para três linhas, 58 px) */
+  @media (max-width: 380px) {
+    .sheet-actions > .btn.outro,
+    .sheet-actions > .btn.outro ~ .btn.primary {
+      padding-left: 10px;
+      padding-right: 10px;
+      gap: 5px;
+    }
+  }
   .btn {
     flex: 1;
     display: inline-flex;

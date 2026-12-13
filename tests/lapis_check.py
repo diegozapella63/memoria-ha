@@ -108,7 +108,11 @@ with sync_playwright() as p:
         linhas = a.evaluate(LINHAS, ".shelf-list .bl-linha")
         check(len(linhas) == len(nomes) and all(l[1:] == [True, True, True, "Editar bloco", 0] for l in linhas), f"{tag}: na Lista, o lápis no fim de cada linha, antes da seta ({linhas})")
         bordas = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.shelf-list .bl-linha > .block-row')].map((r) => getComputedStyle(r).borderTopWidth)")
-        check(bordas[0] == "0px" and all(x == "1px" for x in bordas[1:]), f"{tag}: a linha fina entre os blocos, sem a de cima ({bordas})")
+        # 1.103.0: o Agrupar por Nenhum é um grupo só, e no computador o grupo fica em duas colunas, sem as linhas (1.70.1)
+        if w >= 1000:
+            check(bordas and all(x == "0px" for x in bordas), f"{tag}: no computador, o grupo em duas colunas, sem as linhas ({bordas})")
+        else:
+            check(bordas[0] == "0px" and all(x == "1px" for x in bordas[1:]), f"{tag}: a linha fina entre os blocos, sem a de cima ({bordas})")
         pg.screenshot(path=str(SHOTS / f"lapis-{scheme}-{w}-lista.png"))
         a.locator(".shelf-list .bl-linha", has_text=alvo).locator(".lapis").click()
         sheet.wait_for()
