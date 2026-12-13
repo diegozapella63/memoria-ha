@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.102.0
+
+- No **Novo bloco**, o **Adicionar e abrir outro**, com contorno, ao lado do **Adicionar**: adiciona e deixa a janela aberta, limpa, para o próximo, com a mesma categoria, de quem é e o papel.
+
 ## 1.101.1
 
 - O **Ir para o começo** fica bem no fim da tela, ou logo acima da barra de baixo do app. Antes ficava mais alto, com um vão embaixo.

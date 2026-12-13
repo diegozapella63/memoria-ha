@@ -343,7 +343,7 @@ describe("revisão: o Novo bloco salvando não salva duas vezes", () => {
   };
 
   it("o segundo toque (o Enter, o F4) enquanto o primeiro salva não cria outro bloco; o botão fica inativo", async () => {
-    const m = metodo("async _saveBlockSheet(extra = {})");
+    const m = metodo("async _saveBlockSheet(extra = {}, outro = false)");
     let solta;
     const blocos = [];
     const { app, ditos } = casaDeMentira(async (b) => {
@@ -363,7 +363,7 @@ describe("revisão: o Novo bloco salvando não salva duas vezes", () => {
   });
 
   it("deu erro: o botão volta, e dá para tentar de novo", async () => {
-    const m = metodo("async _saveBlockSheet(extra = {})");
+    const m = metodo("async _saveBlockSheet(extra = {}, outro = false)");
     let falha = true;
     const { app, ditos } = casaDeMentira(async (b) => {
       if (falha) throw new Error("Sem conexão com o MemorIA");
@@ -382,6 +382,39 @@ describe("revisão: o Novo bloco salvando não salva duas vezes", () => {
     });
     await m._saveBlockSheet.call(outra);
     assert.equal(outra._form.busy, true);
+  });
+});
+
+describe("1.102.0: Adicionar e abrir outro, no Novo bloco", () => {
+  it("cria o bloco e a janela fica, limpa, com a mesma categoria, de quem é e o papel; a folha do bloco não abre", async () => {
+    const m = metodo("async _saveBlockSheet(extra = {}, outro = false)");
+    const ditos = [], abertos = [];
+    const app = {
+      _form: { name: "Receitas da Ana", color: "azul", paper: "quadriculado", periods: [], times: [], dur: 0, category: "c1", owner: "Ana" },
+      _sheet: "block",
+      janela: false,
+      _setForm(x) { this._form = { ...this._form, ...x }; },
+      _block: () => null, _roomsOn: () => false, _equipsOn: () => false, _invRooms: () => [], _invItems: () => [], _cats: () => [],
+      api: { saveBlock: async (b) => ({ ...b, id: "receitas001" }) },
+      _janelaSalvou: () => ditos.push("janelaSalvou"),
+      async _closeSheet() { ditos.push("fechou"); },
+      _onEvent: (e) => ditos.push(`novo ${e.block.id}`),
+      _haptic() {},
+      _openPage: (id) => ditos.push(`abriu ${id}`),
+      _openBlockSheet(b) { abertos.push(b); this._form = { name: "", color: "verde", paper: "pautado", category: "", owner: "" }; },
+      _guardaAbriu: () => ditos.push("guarda"),
+      updateComplete: Promise.resolve(),
+      renderRoot: { querySelector: () => ({ scrollTop: 40 }) },
+      _showToast: (msg) => ditos.push(msg),
+    };
+    await m._saveBlockSheet.call(app, {}, true);
+    assert.deepEqual(abertos, [null]);
+    assert.deepEqual([app._form.name, app._form.category, app._form.owner, app._form.paper, app._form.color], ["", "c1", "Ana", "quadriculado", "verde"]);
+    assert.deepEqual(ditos, ["novo receitas001", "guarda", "Adicionado. Pode adicionar o próximo."]);
+  });
+
+  it("o botão só no bloco novo e fora da janela de outro app, com contorno, antes do Adicionar", () => {
+    assert.match(appSrc, /\$\{f\.id \|\| this\.janela\n\s+\? nothing\n\s+: html`<button class="btn outline outro" \?disabled=\$\{f\.busy\} @click=\$\{\(\) => this\._saveBlockSheet\(\{\}, true\)\}>\$\{icon\("plus"\)\}Adicionar e abrir outro<\/button>`\}\n\s+<button class="btn primary"/);
   });
 });
 

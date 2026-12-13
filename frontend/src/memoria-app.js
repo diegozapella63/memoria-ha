@@ -2188,8 +2188,10 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     }
   }
 
-  /** extra: {archived: true|false}; the Arquivar of Opções (1.80.0) goes in it when it changed. */
-  async _saveBlockSheet(extra = {}) {
+  /** extra: {archived: true|false}; the Arquivar of Opções (1.80.0) goes in it when it changed. outro (1.102.0, o dono, com o
+   *  Adicionar e abrir outro do GerencIA: "faz para todos os apps"): o bloco novo é criado e a janela fica aberta, limpa, com a
+   *  mesma categoria, de quem é e o papel (sem fechar: nenhuma entrada nova no histórico; a folha do bloco não abre). */
+  async _saveBlockSheet(extra = {}, outro = false) {
     const f = this._form;
     // salvando: o Enter de novo, o F4 ou outro toque no botão não criam o bloco (e a categoria nova) em dobro
     if (f.busy) return;
@@ -2222,6 +2224,19 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         this._setForm({ category: cat.id, newCat: null });
       }
       const saved = await this.api.saveBlock(block);
+      if (outro && !f.id) {
+        this._onEvent({ kind: "block", block: saved });
+        this._haptic("success");
+        this._openBlockSheet(null);
+        this._form = { ...this._form, category: block.category, owner: f.owner || "", paper: f.paper };
+        this._guardaAbriu();
+        this.updateComplete.then(() => {
+          const sh = this.renderRoot && this.renderRoot.querySelector(".sheet");
+          if (sh) sh.scrollTop = 0;
+        });
+        this._showToast("Adicionado. Pode adicionar o próximo.");
+        return;
+      }
       // 1.98.0: o bloco novo da Nova folha de um equipamento segue para a folha (o aviso salvo vem depois, da folha)
       const j = this._janelaEst, seguir = !f.id && !!this.janela && !!j && j.depois === "folha";
       if (seguir) j.trocando = true;
@@ -5541,6 +5556,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         : nothing}
       <div class="sheet-actions">
         ${f.id ? html`<button class="btn danger" @click=${() => this._confirmDeleteBlock()} aria-label="Apagar bloco">${icon("trash")}</button>` : nothing}
+        ${f.id || this.janela
+          ? nothing
+          : html`<button class="btn outline outro" ?disabled=${f.busy} @click=${() => this._saveBlockSheet({}, true)}>${icon("plus")}Adicionar e abrir outro</button>`}
         <button class="btn primary" ?disabled=${f.busy} @click=${() => this._saveBlockSheet()}>${icon(f.id ? "check" : "plus")}${f.id ? "Salvar" : "Adicionar"}</button>
       </div>
     `;
