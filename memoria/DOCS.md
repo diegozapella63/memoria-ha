@@ -250,7 +250,7 @@ Em **Mais › Relatório de anotações** (no computador, também na barra later
 - cada bloco com a categoria, de quem é, quantas folhas e quando abre sozinho, e cada folha com o número, o dia em que foi escrita, o horário próprio (se tiver) e o texto, com o negrito, o maior e as cores de cada parte;
 - no fim, a marca da **CorrerIA Code**, como no **Sobre** (no PDF, no pé de cada página, com o número da página).
 
-O relatório vem no tema e na cor do app; o PDF é sempre branco.
+O relatório vem no tema e na cor do app; o PDF é sempre branco, com os mesmos ícones da tela.
 
 ## Dados e backup
 

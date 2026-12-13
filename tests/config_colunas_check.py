@@ -1,0 +1,78 @@
+# MemorIA 1.101.0 (o dono: "amei a ideia de duas colunas nas config. faz em TODOS os apps na config."; "deixar os cards sempre
+# alinhados igual fizemos no ronda… eles sempre 'encerram' junto seus cards"): no computador, os cartões de cada aba das
+# Configurações em linhas de dois (o busca.js, igual nos três apps em Lit), os dois de uma linha terminando juntos; procurando,
+# um cartão sozinho usa a largura toda; no celular, um embaixo do outro.
+#
+# Uses the preview (no server): cd frontend && npm run build, then
+#   python3 tests/config_colunas_check.py [folder for the screenshots]
+import os, sys, tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+REPO = Path(__file__).resolve().parent.parent
+PREVIEW = os.environ.get("MEMORIA_PREVIEW_URL") or (REPO / "preview" / "memoria-preview.html").as_uri()
+SHOTS = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("MEMORIA_SHOTS", Path(tempfile.gettempdir()) / "memoria-shots"))
+SHOTS.mkdir(parents=True, exist_ok=True)
+KIDS = "(g) => [...g.children].flatMap(c => c.classList.contains('cfg-junto') ? [...c.children] : [c]).filter(c => !c.classList.contains('sr'))"
+MEDE = """(el) => { const KIDS = """ + KIDS + """; const g = el.renderRoot.querySelector('.config-page .cfg-pares'); if (!g) return null;
+  const cs = KIDS(g).filter(c => c.getClientRects().length).map(c => ({r: c.getBoundingClientRect(), f: c.classList.contains('fechada')})), linhas = {};
+  cs.forEach(c => (linhas[Math.round(c.r.top)] ||= []).push(c));
+  const ls = Object.values(linhas);
+  // duas colunas, no máximo dois por linha, os dois abertos de uma linha terminando juntos e alguma linha com dois
+  return [new Set(cs.map(c => Math.round(c.r.left))).size, ls.every(l => l.length <= 2),
+    ls.every(l => l.length < 2 || l.some(c => c.f) || Math.abs(l[0].r.bottom - l[1].r.bottom) <= 1), ls.some(l => l.length === 2)]; }"""
+
+# nenhum botão sai do cartão dele (o Criar backup passava da borda do cartão de meia largura)
+FORA = """(el) => { const g = el.renderRoot.querySelector('.config-page .cfg-pares'), fora = [];
+  for (const p of g.querySelectorAll('.panel')) { const r = p.getBoundingClientRect(); if (!r.width) continue;
+    for (const b of p.querySelectorAll('.btn')) { const q = b.getBoundingClientRect();
+      if (q.width && (q.left < r.left - 1 || q.right > r.right + 1)) fora.push((b.textContent || '').trim()); } }
+  return fora; }"""
+
+n_ok, failed = 0, []
+
+
+def check(c, label):
+    global n_ok
+    print(("PASS " if c else "FAIL ") + label, flush=True)
+    if c:
+        n_ok += 1
+    else:
+        failed.append(label)
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.set_default_timeout(8000)
+    erros = []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    pg.goto(PREVIEW)
+    a = pg.locator("memoria-app")
+    a.locator(".page-title").first.wait_for()
+    pg.wait_for_timeout(500)
+    for aba, caminho in (("Dados", "/config/dados"), ("Integrações", "/config"), ("Aparência", "/config/aparencia"), ("Opções", "/config/opcoes")):
+        a.evaluate(f"(el) => el._go('{caminho}')")
+        pg.wait_for_timeout(1200)
+        r = a.evaluate(MEDE)
+        check(r == [2, True, True, True], f"computer: Configurações › {aba} in rows of two that end together ({r})")
+        fora = a.evaluate(FORA)
+        check(not fora, f"computer: Configurações › {aba}, every button inside its card ({fora})")
+        pg.screenshot(path=str(SHOTS / f"config-colunas-{aba[:5].lower()}.png"), full_page=True)
+    # procurando, um cartão sozinho usa a largura toda
+    a.locator("#busca-config, input[data-busca='config']").first.fill("planilha")
+    pg.wait_for_timeout(900)
+    larg = a.evaluate("(el) => { const KIDS = " + KIDS + "; const g = el.renderRoot.querySelector('.config-page .cfg-pares'), c = KIDS(g).find(c => c.getClientRects().length); return [g.classList.contains('mos-um'), Math.round(c.getBoundingClientRect().width), Math.round(g.getBoundingClientRect().width)]; }")
+    check(larg[0] and abs(larg[1] - larg[2]) <= 1, f"computer: a search with one card, the whole width ({larg})")
+    # no celular, uma coluna
+    a.locator("#busca-config, input[data-busca='config']").first.fill("")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.wait_for_timeout(900)
+    r = a.evaluate(MEDE)
+    check(r is not None and r[0] == 1 and not r[3], f"phone: one column ({r})")
+    check(not erros, f"no page errors ({erros})")
+    b.close()
+
+print(f"{n_ok} checks passed" if not failed else f"{len(failed)} FAILED of {n_ok + len(failed)}")
+print(f"screenshots in {SHOTS}")
+sys.exit(1 if failed else 0)

@@ -498,6 +498,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     if (j && j.aberta && !j.fim && !j.trocando && !this._sheet && !this._cam) this._janelaFim({ novo: "fechou", tipo: j.tipo });
     this._repLoad(); // 1.73.0: a parte do relatório, na tela do relatório
     this._buscaConfig();
+    this._cfgPares(); // 1.101.0: as Configurações em linhas de dois no computador (busca.js)
     this._realcarDepois(this._query); // o termo marcado depois de a tela parar de mudar (busca.js)
     this._overSync();
     this.toggleAttribute("full", this._fullOn());
@@ -4955,11 +4956,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ${this._renderHead("Configurações", null, true)}
         ${this._buscaCampo("config", "Procurar", false, "", html`<button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".page" data-todas hidden></button>`)}<p class="busca-nada" id="config-nada" hidden>Nenhuma configuração com isso.</p>
         ${busca
-          ? html`<div class="config-tudo">${body}</div>`
+          ? html`<div class="config-tudo cfg-pares">${body}</div>`
           : html`<div class="tabs-wrap"><div class="seg compact more-tabs" role="tablist" aria-label="Seções de Configurações" @scroll=${() => this._markTabs()}>
           ${tabs.map(([k, label, ic]) => html`<button class=${tab === k ? "on" : ""} role="tab" aria-selected=${tab === k ? "true" : "false"} @click=${() => go(k)}>${icon(ic)}<span>${label}</span></button>`)}
         </div><span class="tabs-fim esq" aria-hidden="true">${icon("chevron-left")}</span><span class="tabs-fim dir" aria-hidden="true">${icon("chevron-right")}</span></div>
-        <div role="tabpanel" aria-label=${tabs.find((t) => t[0] === tab)[1]}>${body}</div>`}
+        <div class="cfg-pares" role="tabpanel" aria-label=${tabs.find((t) => t[0] === tab)[1]}>${body}</div>`}
       </section>
     `;
   }
@@ -5248,7 +5249,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       <div class="ot"><b>${icon(EXP_IC[fmt], "lbl-ic")}${title}</b><span>${text}</span></div>
       <a class="btn outline sm" href=${this.api.exportUrl(fmt) || "#"} download @click=${(e) => this._export(fmt, e)}>${icon("download")}${label}</a>
     </li>`;
-    return html`<div id="dados">
+    return html`<div id="dados" class="cfg-junto">
       <div class="panel">
         ${this._secHead("download", "Exportar")}
         <ul class="opts">

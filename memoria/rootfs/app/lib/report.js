@@ -267,6 +267,11 @@ const IC = {
 };
 const svg = (name) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[name] || IC.notebook}</svg>`;
 const CHART_IC = { "Por categoria": "tag", "Por bloco": "library" };
+/** A color mixed with white (k: how much of the color stays), as #rrggbb: the light fill of the icon squares in the PDF. */
+export const mixWhite = (hex, k) => {
+  const c = /^#[0-9a-f]{6}$/i.test(hex || "") ? hex : DEFAULT_COLOR;
+  return `#${[1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(c.slice(i, i + 2), 16)) * k).toString(16).padStart(2, "0")).join("")}`;
+};
 
 function chartHtml(c) {
   const f = foldTop(c.rows);
@@ -575,7 +580,9 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
     pdf.rect(x, top, w, hh, { stroke: C.line, r: 8 });
     const ix = x + 12;
     const iw = w - 24;
-    pdf.text(ix, top + 20, c.title, { size: 12.5, bold: true, color: C.fg });
+    // the owner: "nos relatórios pdf não tem os icones, igual da tela mesmo": the icon of the chart, as on the screen
+    pdf.iconBox(ix, top + 7, 17, IC[CHART_IC[c.title] || "notebook"], { color: A, fill: mixWhite(A, 0.16) });
+    pdf.text(ix + 24, top + 20, c.title, { size: 12.5, bold: true, color: C.fg });
     let cy = top + 30;
     const split = [...f.shown, ...(f.more ? [{ n: f.moreN, color: "#aab3bd" }] : [])];
     if (split.length > 1) {
@@ -613,8 +620,10 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
   const sectionHead = (s, cont = false) => {
     const meta = sectionMeta(s);
     const title = `${withEmoji(s.name, emo)}${cont ? " (continuação)" : ""}`;
-    pdf.text(M, y + 14, title, { size: 14, bold: true, color: C.fg });
-    const room = W - textWidth(title, 14, true) - 16;
+    const cor = okColor(s.color, A); // the notebook of the block in its color, as on the screen
+    pdf.iconBox(M, y + 1, 19, IC.notebook, { color: cor, fill: mixWhite(cor, 0.16) });
+    pdf.text(M + 26, y + 14, title, { size: 14, bold: true, color: C.fg });
+    const room = W - 26 - textWidth(title, 14, true) - 16;
     const metaLine = wrap(meta, Math.max(80, room), 9)[0] || "";
     pdf.text(M + W, y + 14, metaLine, { size: 9, color: C.mut, align: "right" });
     pdf.line(M, y + 21, M + W, y + 21, { color: s.color, width: 1.5 });

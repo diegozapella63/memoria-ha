@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.101.0
+
+- **Ícones no PDF do relatório**, como na tela: cada gráfico tem o ícone num quadrado na cor do app, e cada bloco, na cor dele.
+- **Configurações em duas colunas** no computador: os cartões de cada aba ficam lado a lado, dois por linha, na ordem de sempre. Os dois de uma linha terminam juntos, com a altura do maior. Procurando, um cartão sozinho usa a largura toda. No celular, nada muda.
+
 ## 1.100.2
 
 - O **Abrir tudo** e o **Fechar tudo** aparecem sempre que a tela ou a janela tem algo que fecha, também com um cartão, grupo ou campo só. Antes, com um só, o botão ficava escondido.
