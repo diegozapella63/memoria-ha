@@ -11,12 +11,17 @@ const ICONES = /cm ([\d. ]+) RG \1 rg 2\.20 w 1 J 1 j/g;
 const rep = () => anotacoes(casa(), { now: new Date(2026, 10, 8, 10, 30).getTime() });
 const cores = (pdf) => [...pdf.toString("latin1").matchAll(ICONES)].map((m) => m[1]);
 
-test("1.101.0: os ícones dos gráficos e de cada bloco", () => {
+test("1.101.0: os ícones dos gráficos e de cada bloco (1.104.0: e de cada número do alto, o ruim em vermelho)", () => {
   const r = rep();
   const c = cores(reportPdf(r, { cor: "#B99BFF" }));
-  assert.equal(c.length, 2 + r.sections.length, "os 2 gráficos e um por bloco");
-  assert.deepEqual(c.slice(0, 2), [rgb("#B99BFF"), rgb("#B99BFF")], "os gráficos na cor do app");
-  assert.ok(new Set(c.slice(2)).size > 1, "cada bloco na cor dele");
+  const nums = r.numeros.length;
+  const charts = r.cartoes.length;
+  assert.deepEqual([nums, charts], [4, 6]);
+  // um bloco que continua na página seguinte ganha o ícone de novo, com «(continuação)»
+  assert.ok(c.length >= nums + charts + r.sections.length, `os 4 números, os 6 gráficos e um por bloco (${c.length})`);
+  assert.deepEqual(c.slice(0, nums), r.numeros.map((n) => rgb(n.ruim ? "#d92d20" : "#B99BFF")), "os números na cor do app; o ruim, vermelho");
+  assert.deepEqual(c.slice(nums, nums + charts), Array(charts).fill(rgb("#B99BFF")), "os gráficos na cor do app");
+  assert.ok(new Set(c.slice(nums + charts)).size > 1, "cada bloco na cor dele");
   assert.ok(reportPdf(r, { cor: "#B99BFF" }).toString("latin1").includes(`${rgb(mixWhite("#B99BFF", 0.16))} rg`), "o fundo clarinho");
   assert.equal(cores(reportPdf(r, { cor: "nada" })).length, c.length, "uma cor que não vale: a de sempre");
 });

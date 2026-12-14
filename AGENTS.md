@@ -56,7 +56,7 @@ Ao mudar um, mude nos outros: `frontend/src/selectsheet.js` (as caixas de seleç
 ## Como os apps conversam
 
 - **MemorIA → CronologIA**: `share/memoria/integracao.json` e a rota `/api/integracao/agora` (o trecho de agora e os dois próximos de uma pessoa, pelo relógio do celular de quem olha; 1.33.0: `?proximos=N`, até 12, cada horário uma vez só, para a Tela cheia da CronologIA passar de um em um), em `lib/integracao.js`. `texto` vai sem as marcas; desde a 1.32.0, uma folha com negrito, maior ou cor leva também `texto_formatado` (com `**negrito**`, `++maior++` e `{cor:texto}`, cortado no fim de uma linha para não partir uma marca).
-- **CorrerIA → MemorIA**: o contrato de todos os apps da família (ver o CONTRATO.md do CorrerIA); os detalhes daqui estão no README.md, em **Como os apps conversam**.
+- **CorrerIA → MemorIA**: o contrato de todos os apps da família (ver o CONTRATO.md do CorrerIA); os detalhes daqui estão no README.md, em **Como os apps conversam**. 1.104.0: a ferramenta `indicadores` (`graficos: true` traz as séries dos Gráficos; os ids no DOCS.md) e o «Diário parado» com `tom: "atrasado"` no `agora`.
 
 ## Como o dono gosta (interface)
 
@@ -88,7 +88,8 @@ O que o dono pediu e ainda vale só aqui (entre parênteses, a versão de origem
 - **Folhas** (antes Buscar; o caminho `/buscar` continua): o **Selecionar** só existe aqui; a caixinha de marcar é o primeiro item da linha (esquerda, antes do ícone); o **Abrir tudo** fica ao lado do **Procurar**, e o **Selecionar** e a contagem à direita (1.98.0, 1.77.0, 1.81.0, 1.73.2)
 - **Blocos**: o botão **Novo bloco** só aparece com a casa sem nenhum bloco (o resto é o + principal); **Nova categoria** em **Categorias** idem, só com a lista vazia; o dono do bloco novo é a pessoa escolhida no Filtros de Blocos (1.61.1, 1.62.1, 1.66.0)
 - **Blocos** e **Folhas** agrupam por Nenhum, Categoria, De quem é, Horário, e (com o InventarIA ligado) Cômodo e Equipamento; "Nenhum" é um grupo só chamado **Blocos** (para ter o Abrir tudo); **Ver como** é Capas ou Lista; a lista, no computador, fica em duas colunas dentro de cada grupo, sem linhas entre os grupos (1.51.0, 1.62.0, 1.86.0, 1.103.0, 1.70.1)
-- O **Relatório** é uma tela própria (`/relatorio`, como no InventarIA, com a barra lateral à vista), não uma janela; sem **Usar categorias** não mostra a escolha, o gráfico nem a categoria dos blocos, e sem **Controle por pessoa** não mostra o dono (1.73.0, 1.55.1)
+- O **Relatório** é uma tela própria (`/relatorio`, como no InventarIA, com a barra lateral à vista), não uma janela; sem **Usar categorias** não mostra a escolha nem a categoria dos blocos, e sem **Controle por pessoa** não mostra o dono nem o **Quem escreve** (1.73.0, 1.55.1, 1.104.0)
+- **Gráficos** só com o que diz bom ou ruim (o ruim em `--rv-late`), na ordem Blocos parados, Hábito de escrita, Abrem sozinhos sem escrita, Checklists abertos, Ritmo de escrita e Quem escreve; tudo sai do `lib/graficos.js` (`memoriaGraficosStats`, `cartoesMemoria`, `numerosMemoria`), o mesmo para a tela, o Relatório (página e PDF) e a ferramenta `indicadores`; contagem parada (maiores, palavras, por categoria, por período) não volta (1.104.0)
 - **Seu dia** (em **Blocos**, um grupo como os outros, com o ícone e quantos horários): o horário que já passou fica apagado, com o nome riscado e o ✓ verde, mesmo sem horário ativo; as capas mostram o número de folhas, não os horários (1.81.0, 1.82.0, 1.95.2)
 - No **Agora**, a linha do tempo mostra 4 cartões com uma seta entre um e o seguinte (nunca depois do último); o `ahead` do `lib/integracao.js` continua com 3 (1.73.4)
 - Espiando outro horário no **Agora**, o Voltar do celular volta para o horário de agora (uma entrada só no histórico), não sai do app (1.46.5)

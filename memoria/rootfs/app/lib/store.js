@@ -219,6 +219,11 @@ export class Store {
     this.log = log;
     this.timer = null;
     this.lastVersion = 0;
+    // 1.104.0: o histórico dos Gráficos (lib/historico.js) fica sabendo de cada folha escrita (onText(folha, antes, quem))
+    // e de cada bloco usado no Agora (onMark(bloco)); autor é quem está escrevendo agora (comAutor)
+    this.onText = null;
+    this.onMark = null;
+    this.autor = "";
     // o memoria.json que não abre ainda está no lugar (badAt) e se a cópia dele já foi guardada (badKept)
     this.badAt = false;
     this.badKept = false;
@@ -516,6 +521,27 @@ export class Store {
     return removed;
   }
 
+  /** Roda fn com autor = pessoa (quem escreve, para o histórico) e volta ao de antes. */
+  comAutor(pessoa, fn) {
+    const antes = this.autor;
+    this.autor = pessoa || "";
+    try {
+      return fn();
+    } finally {
+      this.autor = antes;
+    }
+  }
+
+  /** Avisa o histórico sem nunca derrubar quem salvou. */
+  _avisar(fn, ...args) {
+    if (!fn) return;
+    try {
+      fn(...args);
+    } catch (err) {
+      this.log.warn(`Histórico: ${err.message}`);
+    }
+  }
+
   savePage(input) {
     if (!input || typeof input !== "object") fail("página inválida");
     const now = Date.now();
@@ -549,12 +575,15 @@ export class Store {
     }
     // updated é a hora do texto (a «Editada em» e a base dos conflitos): só os horários, o tempo ou o bloco não mudam,
     // e quem está escrevendo a folha em outro aparelho não leva um conflito falso (o texto dele virava folha nova)
-    if (!existing || p.text !== existing.text) p.updated = now;
+    const escreveu = !existing || p.text !== existing.text;
+    if (escreveu) p.updated = now;
+    const antes = existing ? { text: existing.text, updated: existing.updated } : null;
     if (existing) {
       if (!("dur" in p)) delete existing.dur;
       Object.assign(existing, p);
     } else this.data.pages.push(p);
     this.save();
+    if (escreveu) this._avisar(this.onText, existing || p, antes, this.autor);
     return existing || p;
   }
 
@@ -572,6 +601,7 @@ export class Store {
     if (clean.length) all[pageId] = { at, lines: clean };
     this.data.marks = all;
     this.save();
+    if (clean.length) this._avisar(this.onMark, this.page(pageId).block);
     return all[pageId] || null;
   }
 

@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { acceptUpgrade } from "./lib/ws.js";
 import { HAClient } from "./lib/ha.js";
 import { Store } from "./lib/store.js";
+import { Historico } from "./lib/historico.js";
 import { AI, comLembrancas } from "./lib/ai.js";
 import * as memoriaIa from "./lib/memoria-ia.js";
 import { csp } from "./lib/seguranca.js";
@@ -56,6 +57,12 @@ const log = {
 if (!TOKEN) log.error("Sem SUPERVISOR_TOKEN. O homeassistant_api está ligado no app?");
 
 const store = new Store(DATA_DIR, log);
+// 1.104.0: o histórico dos Gráficos (as folhas escritas por dia e pessoa, os blocos usados no Agora e desde quando cada
+// item das caixas de marcar está aberto), em /data/historico_edicoes.json e /data/historico_checks.json
+const historico = new Historico(DATA_DIR, log);
+historico.semear(store.data);
+store.onText = (page, antes, quem) => historico.escreveu(page, antes, quem);
+store.onMark = (bloco) => historico.marcou(bloco);
 const emojis = new Emojis(DATA_DIR, log); // 1.41.0: the pictures of the emojis, for the Relatório in PDF
 const ha = new HAClient(HA_URL, TOKEN, log);
 const ai = new AI({ ha, log, mediaDir: MEDIA_DIR, selected: () => store.data.app.ai_entity || "", selectedPhotos: () => store.data.app.ai_photos || "" });
@@ -138,6 +145,12 @@ async function people(fresh = false) {
   return list;
 }
 const peopleSafe = (fresh) => people(fresh).catch(() => null);
+
+/** Quem escreve, para o histórico: a pessoa da casa deste login (a última lista lida) ou, sem ela, o nome do login. */
+function quemEscreve(user) {
+  const me = user.id && peopleCache.list ? peopleCache.list.find((p) => p.user_id === user.id) : null;
+  return me ? me.name : user.name || "";
+}
 
 /** The people for the screen: the names, and the person of this login ("": a login that is not a person of the house). */
 async function peopleFor(user, fresh = false) {
@@ -277,7 +290,7 @@ class Session {
       }
 
       case "memoria/page/save": {
-        const page = store.savePage(msg.page);
+        const page = store.comAutor(quemEscreve(this.user), () => store.savePage(msg.page));
         this.result(id, page);
         return broadcast({ kind: "page", page });
       }
@@ -289,6 +302,10 @@ class Session {
       }
 
       // Marcar no Agora: the ticked lines of a sheet for one time of it (the text doesn't change)
+      // 1.104.0, Gráficos: o histórico (lib/historico.js), para as contas da tela (lib/graficos.js)
+      case "memoria/historico":
+        return this.result(id, historico.estado());
+
       case "memoria/marks/save": {
         const pageId = String(msg.page_id || "");
         // a tela manda a linha que mudou (line, marked); o conjunto inteiro (lines) fica para uma tela de antes
@@ -401,6 +418,8 @@ const counts = () => ({ blocks: store.data.blocks.length, pages: store.data.page
 
 /** Everything changed at once (import, restore, erase): every screen reloads. */
 function replaced(data, what) {
+  if (what === "começar do zero") historico.zerar();
+  else historico.semear(data);
   log.info(`Dados trocados (${what}): ${data.blocks.length} blocos, ${data.pages.length} folhas`);
   broadcast({ kind: "reset", data });
 }
@@ -602,7 +621,7 @@ async function handleTools(req, res) {
     const out =
       body.nome === "ler_arquivo"
         ? { texto: await lerArquivo(body.argumentos, body.anexo, ler, Array.isArray(body.anexos) ? body.anexos : null), events: [] }
-        : callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx() });
+        : store.comAutor(who || pessoa, () => callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx(), hist: () => historico.estado() }));
     for (const ev of out.events) broadcast(ev);
     sendJson(res, 200, { texto: out.texto });
     if (body.nome === "agora") return; // 1.54.0: the Agora of the CorrerIA asks every minute: not a use
@@ -742,7 +761,7 @@ function handleEmojis(req, res) {
 }
 
 function handleReport(url, res, pdf) {
-  const rep = anotacoes(store.data, { categoria: url.searchParams.get("categoria") || "", bloco: url.searchParams.get("bloco") || "" });
+  const rep = anotacoes(store.data, { categoria: url.searchParams.get("categoria") || "", bloco: url.searchParams.get("bloco") || "", hist: historico.estado() });
   const cor = url.searchParams.get("cor");
   const need = emojisOf(rep);
   if (pdf) {
@@ -880,6 +899,7 @@ inventario.start(); // 1.86.0: os cômodos e os equipamentos do InventarIA, com 
 const shutdown = () => {
   log.info("Encerrando…");
   store.flush();
+  historico.gravar();
   ha.stop();
   server.close();
   setTimeout(() => process.exit(0), 300);

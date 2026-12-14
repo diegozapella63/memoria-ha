@@ -260,6 +260,11 @@ export class Api {
     return this.call("memoria/ai/status");
   }
 
+  /** 1.104.0, Gráficos: the history of the server (lib/historico.js estado). */
+  historico() {
+    return this.call("memoria/historico");
+  }
+
   /** Uso da IA: today, 7 days, this month, the days and the last calls (counted by the server). */
   usage() {
     return this.call("memoria/usage");

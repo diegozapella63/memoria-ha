@@ -309,6 +309,22 @@ export class MockApi {
     return { lista: this._memIa.map((x) => ({ ...x })), max: 60 };
   }
 
+  // 1.104.0: o histórico dos Gráficos, inventado: Ana no Diário e Beto no Treino nos últimos 40 dias
+  async historico() {
+    await wait(30);
+    const now = new Date();
+    const dia = (k) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const edicoes = [];
+    for (let k = 40; k >= 0; k--) {
+      if (k % 3 !== 1) edicoes.push([dia(k), "diario00001", "Ana", 1 + (k % 2)]);
+      if (k % 4 === 0) edicoes.push([dia(k), "treino00001", "Beto", 1]);
+    }
+    return { desde: dia(40), edicoes, marcas: [[dia(1), "trabalho001"]], checks: {} };
+  }
+
   async usage() {
     await wait(60);
     const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

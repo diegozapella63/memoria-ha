@@ -1,8 +1,10 @@
 // 1.97.0: Aba Gráficos do MemorIA (no padrão dos outros apps da família: cartões dobráveis, Abrir/Fechar tudo e mosaico no computador).
+// 1.104.0 (o dono: «gráficos que realmente importam, que tragam coisas boas ou ruins»): os números e os gráficos de
+// lib/graficos.js (os mesmos do Relatório e da ferramenta indicadores), cada um com o sinal e a ação dele: Abrir e Arquivar
+// nos parados, Mudar o horário e Tirar o horário nos que abrem sozinhos sem escrita.
 import { html, nothing, css } from "../vendor/lit-all.min.js";
-import { memoriaGraficosStats } from "../../memoria/rootfs/app/lib/graficos.js";
+import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia } from "../../memoria/rootfs/app/lib/graficos.js";
 import { colorById, plural } from "./util.js";
-import { anelDe } from "./anel.js";
 
 export const graficosStyles = css`
   .graf-page .graf-filtros {
@@ -82,7 +84,7 @@ export const graficosStyles = css`
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
-  /* 1.99.0: o ícone e o nome em cima, o número embaixo; num que conta, o anel à direita do número */
+  /* 1.99.0: o ícone e o nome em cima, o número embaixo (1.104.0: o nome quebra a linha, nunca cortado) */
   .graf-kpi {
     min-width: 0;
     padding: 12px 14px;
@@ -95,9 +97,6 @@ export const graficosStyles = css`
     align-content: start;
     column-gap: 10px;
     row-gap: 6px;
-  }
-  .graf-kpi.com-anel {
-    grid-template-columns: 30px minmax(0, 1fr) auto;
   }
   .graf-kpi-ic {
     grid-column: 1;
@@ -120,10 +119,9 @@ export const graficosStyles = css`
     min-width: 0;
     font-size: 14px;
     font-weight: 600;
+    line-height: 1.2;
     color: var(--rv-text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .graf-kpi > b {
     grid-column: 1 / 3;
@@ -141,51 +139,6 @@ export const graficosStyles = css`
     font-size: 12px;
     color: var(--rv-text-2);
     opacity: 0.85;
-  }
-  .graf-kpi > .graf-kpi-anel {
-    grid-column: 3;
-    grid-row: 2;
-  }
-  .anel {
-    position: relative;
-    width: 44px;
-    height: 44px;
-    flex: none;
-    display: inline-grid;
-    place-items: center;
-  }
-  .anel svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-  }
-  .anel circle {
-    fill: none;
-    stroke-width: 3.6;
-  }
-  .anel .a-bg {
-    stroke: var(--rv-line);
-  }
-  .anel .a-fg {
-    stroke: var(--rv-accent);
-    stroke-linecap: round;
-  }
-  .anel.ok .a-fg {
-    stroke: var(--rv-ok, #2f9e44);
-  }
-  .anel b {
-    position: relative;
-    font-family: var(--rv-display);
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--rv-text);
-    font-variant-numeric: tabular-nums;
-  }
-  .anel b.longo {
-    font-size: 10px;
-    letter-spacing: -0.2px;
   }
   .graf-bars {
     display: grid;
@@ -306,33 +259,176 @@ export const graficosStyles = css`
     font-size: 14px;
     color: var(--rv-text-2);
   }
+  /* 1.104.0: o ruim em vermelho (o número, o ícone dele, a linha de baixo do gráfico e o valor da linha) */
+  .graf-kpi.ruim > b {
+    color: var(--rv-late);
+  }
+  .graf-kpi.ruim .graf-kpi-ic {
+    background: color-mix(in srgb, var(--rv-late) 16%, transparent);
+    color: var(--rv-late);
+  }
+  .graf-page .panel-lead.ruim,
+  .graf-bar-val.ruim,
+  .graf-bar-val.ruim b {
+    color: var(--rv-late);
+    font-weight: 600;
+  }
+  .graf-bar-det {
+    font-size: 12.5px;
+    color: var(--rv-text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .graf-acoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .graf-acoes .btn.sm {
+    width: 100%;
+    justify-content: center;
+  }
+  .graf-cal {
+    display: grid;
+    grid-template-rows: repeat(7, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 3px;
+    max-width: 420px;
+    margin-top: 12px;
+  }
+  .graf-cal i {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 3px;
+  }
+  .graf-cal .n0,
+  .graf-legenda .n0 {
+    background: color-mix(in srgb, var(--rv-text) 8%, transparent);
+  }
+  .graf-cal .n1,
+  .graf-legenda .n1 {
+    background: color-mix(in srgb, var(--rv-accent-ink) 30%, transparent);
+  }
+  .graf-cal .n2,
+  .graf-legenda .n2 {
+    background: color-mix(in srgb, var(--rv-accent-ink) 55%, transparent);
+  }
+  .graf-cal .n3,
+  .graf-legenda .n3 {
+    background: color-mix(in srgb, var(--rv-accent-ink) 80%, transparent);
+  }
+  .graf-cal .n4,
+  .graf-legenda .n4 {
+    background: var(--rv-accent-ink);
+  }
+  .graf-legenda {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 3px;
+    max-width: 420px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--rv-text-2);
+  }
+  .graf-legenda i {
+    display: block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+  }
+  .graf-legenda span {
+    margin: 0 4px;
+  }
 `;
 
+/** «Tirar o horário»: o bloco e as folhas dele deixam de abrir sozinhos; o Desfazer põe de volta. */
+async function tirarHorario(host, id) {
+  const b = ((host._data && host._data.blocks) || []).find((x) => x.id === id);
+  if (!b) return;
+  const antes = { periods: [...(b.periods || [])], times: [...(b.times || [])] };
+  const folhas = ((host._data && host._data.pages) || []).filter((p) => p.block === id && (p.times || []).length).map((p) => ({ id: p.id, times: [...p.times] }));
+  const gravar = async (bloco, paginas) => {
+    host._onEvent({ kind: "block", block: await host.api.saveBlock({ id, ...bloco }) });
+    for (const p of paginas) host._onEvent({ kind: "page", page: await host.api.savePage(p) });
+  };
+  try {
+    await gravar({ periods: [], times: [] }, folhas.map((p) => ({ id: p.id, times: [] })));
+    host._haptic("success");
+    host._showToast("O bloco não abre mais sozinho", {
+      label: "Desfazer",
+      run: () => gravar(antes, folhas).catch((err) => host._showToast(`Não consegui desfazer: ${err.message}`)),
+    });
+  } catch (err) {
+    host._showToast(`Não consegui tirar o horário: ${err.message}`);
+  }
+}
+
 export function renderMemoriaGraficos(host, icon) {
-  const catsOn = host._catsOn();
   const ownersOn = host._ownersOn();
   const who = host._grafWho || "*";
   const includeArchived = !!host._grafArq;
-  const st = memoriaGraficosStats(host._data, { now: host._now || Date.now(), catsOn, ownersOn, who, includeArchived });
+  const st = memoriaGraficosStats(host._data, { now: host._now || Date.now(), ownersOn, who, includeArchived, hist: host._hist || null });
   const r = st.resumo;
   const corHex = (id) => (colorById(id) || {}).fill || "var(--rv-accent-ink)";
+  const blocoDe = (id) => ((host._data && host._data.blocks) || []).find((b) => b.id === id);
 
   const donos = ownersOn
     ? [...new Set(((host._data && host._data.blocks) || []).map((b) => b.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"))
     : [];
   const temFiltros = (ownersOn && donos.length > 0) || r.arquivados > 0;
 
-  const maxMes = Math.max(1, ...st.atividade.map((m) => m.folhas));
-  const maxCat = Math.max(1, ...st.porCategoria.map((c) => c.folhas || c.blocos));
-  const maxBloco = Math.max(1, ...st.maioresBlocos.map((b) => b.folhas || 1));
-  const maxHor = Math.max(1, ...st.horarios.map((h) => h.entradas));
-  const maxPes = Math.max(1, ...st.porPessoa.map((p) => p.folhas || p.blocos));
-  const maxPar = Math.max(1, ...st.parados.map((p) => p.dias));
-  const totChecks = r.checkFeitos + r.checkAbertos;
-
-  const abrirCat = (catId) => {
-    if (host._openShelfCat) host._openShelfCat(catId);
-    else host._goTab("/blocos");
+  const lead = (c) => (c.sub ? html`<p class="panel-lead ${c.sinal === "ruim" ? "ruim" : ""}">${c.sub}</p>` : nothing);
+  const valor = (l) => html`<span class="graf-bar-val ${l.ruim ? "ruim" : ""}"><b>${l.valor}</b> ${l.texto.replace(/^\d+\s*/, "")}</span>`;
+  const barras = (c, acoes = null, abrir = null) => {
+    if (!c.linhas.length) return html`<p class="graf-empty">${c.vazio}</p>`;
+    const max = Math.max(1, ...c.linhas.map((l) => l.valor));
+    const corpo = (l) => html`<div class="graf-bar-top">
+        <span class="graf-bar-name">${l.cor ? html`<i class="graf-dot" style=${`background:${corHex(l.cor)}`}></i>` : nothing}<span>${l.nome}</span></span>
+        ${valor(l)}
+      </div>
+      ${l.detalhe ? html`<span class="graf-bar-det">${l.detalhe}</span>` : nothing}
+      <div class="graf-track"><span class="graf-fill" style=${`width:${Math.max(2, Math.round((l.valor / max) * 100))}%;background:${l.ruim ? "var(--rv-late)" : l.cor ? corHex(l.cor) : "var(--rv-accent-ink)"}`}></span></div>`;
+    return html`<div class="graf-bars">
+      ${c.linhas.map((l) =>
+        acoes
+          ? html`<div class="graf-bar-row" data-bloco=${l.id}>${corpo(l)}<div class="graf-acoes">${acoes(l)}</div></div>`
+          : abrir
+            ? html`<button type="button" class="graf-bar-row" @click=${() => abrir(l)}>${corpo(l)}</button>`
+            : html`<div class="graf-bar-row">${corpo(l)}</div>`,
+      )}
+      ${c.mais ? html`<p class="graf-empty">e mais ${c.mais}</p>` : nothing}
+    </div>`;
+  };
+  const acoesDe = {
+    parados: (l) => html`<button type="button" class="btn sm" @click=${() => host._openPage(l.id)}>${icon("book-open")}Abrir</button>
+      <button type="button" class="btn sm" @click=${() => blocoDe(l.id) && host._setArchived(blocoDe(l.id), true)}>${icon("archive")}Arquivar</button>`,
+    abrem: (l) => html`<button type="button" class="btn sm" @click=${() => blocoDe(l.id) && host._openBlockSheet(blocoDe(l.id))}>${icon("clock")}Mudar o horário</button>
+      <button type="button" class="btn sm" @click=${() => tirarHorario(host, l.id)}>${icon("x")}Tirar o horário</button>`,
+  };
+  const corpoDe = (c) => {
+    if (c.tipo === "calendario")
+      return html`<div class="graf-cal" role="img" aria-label=${`${c.titulo}: ${c.sub}`}>
+          ${c.semanas.flat().map((d) => (d ? html`<i class=${`n${nivelDia(d.n)}`} title=${`${d.dia.slice(8, 10)}/${d.dia.slice(5, 7)}: ${plural(d.n, "folha", "folhas")}`}></i>` : html`<i></i>`))}
+        </div>
+        <div class="graf-legenda" aria-hidden="true"><span>Menos</span><i class="n0"></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i><span>Mais</span></div>`;
+    if (c.tipo === "colunas") {
+      const max = Math.max(1, ...c.colunas.map((m) => m.n));
+      return html`<div class="graf-cols" role="img" aria-label=${`${c.titulo}: ${c.colunas.map((m) => `${m.label} ${m.n}`).join(", ")}`}>
+        ${c.colunas.map(
+          (m) => html`<div class="graf-col">
+            <b>${m.n || ""}</b>
+            <div class="graf-col-track"><span class="graf-col-bar" style=${`height:${m.n ? Math.max(8, Math.round((m.n / max) * 100)) : 0}%`}></span></div>
+            <span>${m.label}</span>
+          </div>`,
+        )}
+      </div>`;
+    }
+    if (c.id === "checklists") return barras(c, null, (l) => host._openPage(l.id, l.folha));
+    return barras(c, acoesDe[c.id] || null);
   };
 
   return html`
@@ -358,129 +454,18 @@ export function renderMemoriaGraficos(host, icon) {
         <div class="panel graf-full" id="mg-resumo">
           ${host._secHead("chart-column", "Resumo", `${plural(r.blocos, "bloco", "blocos")} · ${plural(r.folhas, "folha", "folhas")}`)}
           <div class="graf-kpis">
-            ${/* 1.99.0 (o dono: "faltou uns icones nesses cards de resumo, de todos os apps"): o ícone ao lado do nome; as
-                 Checklists com o anel («3/5») no lugar do «3 de 5 marcados» */ ""}
-            <div class="graf-kpi"><span class="graf-kpi-ic">${icon("notebook")}</span><b>${r.blocos}</b><span class="graf-kpi-t">${r.blocos === 1 ? "Bloco" : "Blocos"}</span>${r.arquivados ? html`<small>${plural(r.arquivados, "arquivado", "arquivados")}</small>` : nothing}</div>
-            <div class="graf-kpi"><span class="graf-kpi-ic">${icon("notebook-text")}</span><b>${r.folhas}</b><span class="graf-kpi-t">${r.folhas === 1 ? "Folha" : "Folhas"}</span><small>${r.palavras.toLocaleString("pt-BR")} palavras</small></div>
-            <div class="graf-kpi${totChecks ? " com-anel" : ""}"><span class="graf-kpi-ic">${icon("square-check")}</span><b>${totChecks ? `${Math.round((r.checkFeitos / totChecks) * 100)}%` : "—"}</b><span class="graf-kpi-t">Checklists</span>${totChecks ? anelDe(r.checkFeitos, totChecks, "graf-kpi-anel") : html`<small>Nenhuma caixa</small>`}</div>
-            <div class="graf-kpi"><span class="graf-kpi-ic">${icon("clock")}</span><b>${r.comHorario}</b><span class="graf-kpi-t">Com horário</span><small>${r.comEquip ? `${plural(r.comEquip, "ligado a item", "ligados a itens")}` : "Abrem sozinhos"}</small></div>
-          </div>
-        </div>
-
-        <div class="panel" id="mg-ritmo">
-          ${host._secHead("calendar-clock", "Ritmo de escrita", "Folhas criadas nos últimos 6 meses")}
-          <div class="graf-cols" role="img" aria-label="Folhas criadas por mês nos últimos 6 meses">
-            ${st.atividade.map(
-              (m) => html`<div class="graf-col">
-                <b>${m.folhas || ""}</b>
-                <div class="graf-col-track"><span class="graf-col-bar" style=${`height:${m.folhas ? Math.max(8, Math.round((m.folhas / maxMes) * 100)) : 0}%`}></span></div>
-                <span>${m.label}</span>
-              </div>`,
+            ${numerosMemoria(st).map(
+              (n) => html`<div class="graf-kpi ${n.ruim ? "ruim" : ""}" data-n=${n.id}><span class="graf-kpi-ic">${icon(n.ic)}</span><b>${n.valor}</b><span class="graf-kpi-t">${n.titulo}</span><small>${n.nota}</small></div>`,
             )}
           </div>
         </div>
-
-        ${catsOn && st.porCategoria.length
-          ? html`<div class="panel" id="mg-cats">
-              ${host._secHead("tag", "Por categoria", "Folhas e blocos em cada categoria")}
-              <div class="graf-bars">
-                ${st.porCategoria.map(
-                  (c) => html`<button type="button" class="graf-bar-row" @click=${() => abrirCat(c.id)}>
-                    <div class="graf-bar-top">
-                      <span class="graf-bar-name"><i class="graf-dot" style=${`background:${corHex(c.cor)}`}></i><span>${c.nome}</span></span>
-                      <span class="graf-bar-val"><b>${c.folhas}</b> ${c.folhas === 1 ? "folha" : "folhas"} · ${plural(c.blocos, "bloco", "blocos")}</span>
-                    </div>
-                    <div class="graf-track"><span class="graf-fill" style=${`width:${Math.round(((c.folhas || c.blocos) / maxCat) * 100)}%;background:${corHex(c.cor)}`}></span></div>
-                  </button>`,
-                )}
-              </div>
-            </div>`
-          : nothing}
-
-        <div class="panel" id="mg-blocos">
-          ${host._secHead("notebook-text", "Maiores blocos", "Por quantidade de folhas")}
-          ${st.maioresBlocos.length
-            ? html`<div class="graf-bars">
-                ${st.maioresBlocos.map(
-                  (b) => html`<button type="button" class="graf-bar-row" @click=${() => host._go(`/bloco/${b.id}`)}>
-                    <div class="graf-bar-top">
-                      <span class="graf-bar-name"><i class="graf-dot" style=${`background:${corHex(b.cor)}`}></i><span>${b.nome}</span></span>
-                      <span class="graf-bar-val"><b>${b.folhas}</b> ${b.folhas === 1 ? "folha" : "folhas"}</span>
-                    </div>
-                    <div class="graf-track"><span class="graf-fill" style=${`width:${Math.round((b.folhas / maxBloco) * 100)}%;background:${corHex(b.cor)}`}></span></div>
-                  </button>`,
-                )}
-              </div>`
-            : html`<p class="graf-empty">Nenhum bloco ainda.</p>`}
-        </div>
-
-        <div class="panel" id="mg-checks">
-          ${host._secHead("list-checks", "Checklists", "Progresso das caixas de marcar por bloco")}
-          ${st.checklists.length
-            ? html`<div class="graf-bars">
-                ${st.checklists.map(
-                  (c) => html`<button type="button" class="graf-bar-row" @click=${() => host._go(`/bloco/${c.id}`)}>
-                    <div class="graf-bar-top">
-                      <span class="graf-bar-name"><i class="graf-dot" style=${`background:${corHex(c.cor)}`}></i><span>${c.nome}</span></span>
-                      <span class="graf-bar-val"><b>${c.feitos}/${c.total}</b> · ${c.pct}%</span>
-                    </div>
-                    <div class="graf-track"><span class="graf-fill" style=${`width:${c.pct}%;background:${corHex(c.cor)}`}></span></div>
-                  </button>`,
-                )}
-              </div>`
-            : html`<p class="graf-empty">Nenhuma lista com caixas de marcar.</p>`}
-        </div>
-
-        <div class="panel" id="mg-horarios">
-          ${host._secHead("clock", "Abre sozinho por período", "Blocos e folhas ligados a horários do dia")}
-          ${st.horarios.some((h) => h.entradas > 0)
-            ? html`<div class="graf-bars">
-                ${st.horarios.map(
-                  (h) => html`<div class="graf-bar-row">
-                    <div class="graf-bar-top">
-                      <span class="graf-bar-name"><span>${h.label}</span></span>
-                      <span class="graf-bar-val"><b>${h.entradas}</b> ${h.entradas === 1 ? "horário" : "horários"} · ${plural(h.blocos, "bloco", "blocos")}</span>
-                    </div>
-                    <div class="graf-track"><span class="graf-fill" style=${`width:${h.entradas ? Math.round((h.entradas / maxHor) * 100) : 0}%;background:var(--rv-accent-ink)`}></span></div>
-                  </div>`,
-                )}
-              </div>`
-            : html`<p class="graf-empty">Nenhum bloco ou folha com horário automático.</p>`}
-        </div>
-
-        ${ownersOn && st.porPessoa.length > 1
-          ? html`<div class="panel" id="mg-pessoas">
-              ${host._secHead("users", "Por pessoa", "Blocos da casa e de cada pessoa")}
-              <div class="graf-bars">
-                ${st.porPessoa.map(
-                  (p) => html`<div class="graf-bar-row">
-                    <div class="graf-bar-top">
-                      <span class="graf-bar-name"><span>${p.nome}</span></span>
-                      <span class="graf-bar-val"><b>${p.folhas}</b> ${p.folhas === 1 ? "folha" : "folhas"} · ${plural(p.blocos, "bloco", "blocos")}</span>
-                    </div>
-                    <div class="graf-track"><span class="graf-fill" style=${`width:${Math.round(((p.folhas || p.blocos) / maxPes) * 100)}%;background:var(--rv-accent-ink)`}></span></div>
-                  </div>`,
-                )}
-              </div>
-            </div>`
-          : nothing}
-
-        ${st.parados.length
-          ? html`<div class="panel" id="mg-parados">
-              ${host._secHead("archive", "Sem mexer há mais tempo", "Blocos ativos há 30 dias ou mais sem edição")}
-              <div class="graf-bars">
-                ${st.parados.map(
-                  (p) => html`<button type="button" class="graf-bar-row" @click=${() => host._go(`/bloco/${p.id}`)}>
-                    <div class="graf-bar-top">
-                      <span class="graf-bar-name"><i class="graf-dot" style=${`background:${corHex(p.cor)}`}></i><span>${p.nome}</span></span>
-                      <span class="graf-bar-val">há <b>${p.dias}</b> dias</span>
-                    </div>
-                    <div class="graf-track"><span class="graf-fill" style=${`width:${Math.round((p.dias / maxPar) * 100)}%;background:${corHex(p.cor)}`}></span></div>
-                  </button>`,
-                )}
-              </div>
-            </div>`
-          : nothing}
+        ${cartoesMemoria(st, { ownersOn }).map(
+          (c) => html`<div class="panel" id=${`mg-${c.id}`}>
+            ${host._secHead(c.ic, c.titulo)}
+            ${lead(c)}
+            ${corpoDe(c)}
+          </div>`,
+        )}
       </div>
     </section>
   `;

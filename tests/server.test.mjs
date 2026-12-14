@@ -373,7 +373,7 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   assert.equal(res.status, 200);
   const list = await res.json();
   assert.match(list.instrucoes, /memoria_resumo/);
-  assert.equal(list.ferramentas.length, 22);
+  assert.equal(list.ferramentas.length, 23);
   // a lista (mais de 1 KB) vai comprimida para quem aceita, com o Vary, e é o mesmo JSON
   const gz = await new Promise((resolve, reject) => {
     http.get(`${base}/api/integracao/ferramentas`, { headers: { authorization: `Bearer ${info.chave}`, "x-app": "CorrerIA", "accept-encoding": "gzip" } }, (r) => {
@@ -729,4 +729,32 @@ test("Memória da IA: a tela lê, guarda e apaga; fica na pasta share da casa, p
   assert.deepEqual((await c.call("memoria/memoria_ia/get")).lista.map((x) => x.app), ["MemorIA", "InventarIA"]);
   assert.deepEqual((await c.call("memoria/memoria_ia/del", { frase: r.lista[0].id })).lista.map((x) => x.texto), ["A feira é no sábado"]);
   c.ws.close();
+});
+
+// 1.104.0 (o dono: «gráficos que realmente importam»): o histórico dos Gráficos pelo servidor de verdade
+test("1.104.0: o histórico: quem escreveu cada folha, as marcas do Agora, as caixas abertas, os arquivos em /data e o Relatório", async () => {
+  const beto = await screen({ "x-remote-user-id": "u-beto", "x-remote-user-display-name": "Beto" });
+  await beto.call("memoria/bootstrap"); // a lista das pessoas da casa (Beto é person.beto)
+  const block = await beto.call("memoria/block/save", { block: { name: "Feira do Beto" } });
+  const page = await beto.call("memoria/page/save", { page: { block: block.id, text: "Feira\n☐ Banana\n☐ Alface" } });
+  await beto.call("memoria/page/save", { page: { id: page.id, text: "Feira\n☑ Banana\n☐ Alface" } });
+  await beto.call("memoria/marks/save", { page_id: page.id, at: "2026-11-09T08:00", lines: ["Alface"] });
+  const h = await beto.call("memoria/historico");
+  const hoje = new Date();
+  const dia = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+  assert.deepEqual(h.edicoes.filter((e) => e[1] === block.id), [[dia, block.id, "Beto", 1]], "a mesma folha conta uma vez no dia");
+  assert.deepEqual(h.marcas.filter((m) => m[1] === block.id), [[dia, block.id]]);
+  const meus = Object.entries(h.checks).filter(([k]) => k.startsWith(`${page.id}:`));
+  assert.deepEqual(meus.map(([, v]) => v).sort(), [[dia], [dia, dia]]);
+  assert.ok(await waitFor(() => fs.existsSync(path.join(dir, "historico_edicoes.json")) && fs.existsSync(path.join(dir, "historico_checks.json"))), "gravados em /data");
+  if (process.platform !== "win32") assert.equal(fs.statSync(path.join(dir, "historico_checks.json")).mode & 0o777, 0o600);
+  // o Relatório tem os números e os gráficos dos Gráficos
+  const rel = await (await fetch(`${base}/relatorio?parte=1`)).text();
+  assert.match(rel, /<div class="resumo">/);
+  assert.match(rel, /data-g="habito"/);
+  // começar do zero: o histórico também
+  await beto.call("memoria/data/erase");
+  const zero = await beto.call("memoria/historico");
+  assert.deepEqual([zero.edicoes, zero.marcas, zero.checks], [[], [], {}]);
+  beto.ws.close();
 });

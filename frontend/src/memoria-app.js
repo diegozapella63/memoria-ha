@@ -497,6 +497,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const j = this._janelaEst;
     if (j && j.aberta && !j.fim && !j.trocando && !this._sheet && !this._cam) this._janelaFim({ novo: "fechou", tipo: j.tipo });
     this._repLoad(); // 1.73.0: a parte do relatório, na tela do relatório
+    this._histLoad(); // 1.104.0: o histórico, na tela dos Gráficos
     this._buscaConfig();
     this._cfgPares(); // 1.101.0: as Configurações em linhas de dois no computador (busca.js)
     this._realcarDepois(this._query); // o termo marcado depois de a tela parar de mudar (busca.js)
@@ -1406,6 +1407,25 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         this._repHtml = aviso("Não deu para abrir o relatório. Tente de novo.");
         this.requestUpdate();
       });
+  }
+
+  /**
+   * 1.104.0: o histórico dos Gráficos (lib/historico.js: as folhas escritas por dia e pessoa, os blocos usados no Agora e
+   * desde quando cada item aberto está aberto), pedido cada vez que a tela abre; até chegar, as contas usam as datas das
+   * folhas, e o que está na tela fica à vista (Trocar o filtro não pisca).
+   */
+  _histLoad() {
+    const aqui = this._view().name === "graficos";
+    const entrou = aqui && !this._histAqui;
+    this._histAqui = aqui;
+    if (!entrou || !this.api.historico) return;
+    this.api
+      .historico()
+      .then((h) => {
+        this._hist = h;
+        this.requestUpdate();
+      })
+      .catch(() => {});
   }
 
   /** Os emojis que o PDF ainda não tem: desenhados aqui e mandados ao servidor; o Baixar PDF espera (até 4 segundos). */
@@ -4939,7 +4959,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       // without Usar categorias, no Categorias
       // 1.83.1 (o dono: "Categorias não está explicando o que é, igual os outros"): a linha diz o que é a tela, não os nomes
       ...(this._catsOn() ? [["/categorias", "tag", "Categorias", "Para agrupar os blocos, cada uma com a sua cor."]] : []),
-      ["/graficos", "chart-column", "Gráficos", "Blocos, folhas, ritmo de escrita, checklists e horários."],
+      // 1.104.0: os gráficos que trazem o bom ou o ruim
+      ["/graficos", "chart-column", "Gráficos", "Blocos parados, hábito de escrita e checklists esquecidos."],
       ["/relatorio", "clipboard-list", "Relatório de anotações", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
       ["/config", "sliders-horizontal", "Configurações", cfg[0].toUpperCase() + cfg.slice(1)],
       ["/sobre", "info", "Sobre", "CorrerIA Code, os apps e o GitHub."],

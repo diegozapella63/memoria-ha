@@ -57,14 +57,19 @@ test("sheetParts: the first line with text is the title; blank lines around the 
   assert.deepEqual(sheetParts("a\r\nb"), { title: "a", body: ["b"] });
 });
 
-test("the charts: by category (with Sem categoria) and by block, most first", () => {
-  const g = graficos(anotacoes(casa(), { now: NOW }));
-  assert.deepEqual(g.map((c) => c.title), ["Por categoria", "Por bloco"]);
-  assert.deepEqual(g[0].rows.map((r) => [r.name, r.n]), [["Casa", 3], ["Estudos", 1], ["Sem categoria", 1]]);
-  assert.deepEqual(g[1].rows.map((r) => r.name), ["Mercado", "Reforma da cozinha", "Inglês", "Ideias soltas"]);
-  // one block: no charts
-  assert.deepEqual(graficos(anotacoes(casa(), { bloco: "mercado0001", now: NOW })), []);
-  assert.deepEqual(graficos(anotacoes({ ...casa(), pages: [] }, { now: NOW })), []);
+test("1.104.0: the numbers and the charts of Mais › Gráficos, of the blocks chosen", () => {
+  const rep = anotacoes(casa(), { now: NOW });
+  assert.deepEqual(graficos(rep).map((c) => c.id), ["parados", "habito", "abrem", "checklists", "ritmo", "pessoas"]);
+  assert.deepEqual(rep.numeros.map((n) => n.id), ["parados", "sem_escrever", "itens", "abrem"]);
+  // one block: the same charts, of it
+  const um = anotacoes(casa(), { bloco: "mercado0001", now: NOW });
+  assert.equal(graficos(um).length, 6);
+  assert.equal(um.cartoes.find((c) => c.id === "ritmo").colunas.reduce((n, m) => n + m.n, 0), 2, "the 2 sheets of Mercado");
+  // no block at all: none
+  assert.deepEqual(graficos(anotacoes({ ...casa(), blocks: [], pages: [] }, { now: NOW })), []);
+  assert.deepEqual(anotacoes({ ...casa(), blocks: [], pages: [] }, { now: NOW }).numeros, []);
+  // Controle por pessoa off: no Quem escreve
+  assert.ok(!graficos(anotacoes({ ...casa(), app: { owners_off: true } }, { now: NOW })).some((c) => c.id === "pessoas"));
 });
 
 test("the name of the PDF", () => {

@@ -17,6 +17,7 @@ import { opensText } from "./report.js";
 import { COLORS, MAX_TEXT } from "./store.js";
 import { MIMES, correriaFiles } from "./anexos.js";
 import { trechos } from "./integracao.js";
+import { indicadoresMemoria, ultimoDiaEscrito, diaDe, diasEntre, SEM_ESCREVER_RUIM } from "./graficos.js";
 
 const MAX_LIST = 200; // sheets in one answer
 const SUMMARY_PER_BLOCK = 15; // the last sheets of each block in the summary
@@ -294,6 +295,22 @@ export const FERRAMENTAS = [
     grava: false,
     descricao: "Tudo o que abre sozinho hoje no Agora da casa toda (os horários dos blocos, os das folhas e as manhãs, tardes e noites dos blocos; os arquivados não), na ordem do dia: o bloco, a hora, o título da folha quando o horário é de uma folha e se a hora já passou. Use para \"o que tem para hoje no caderno?\".",
     entrada: obj({}),
+  },
+  // 1.104.0 (o dono: «gráficos que realmente importam»; «no CorrerIA a conversa precisa ter o contexto dos gráficos para me
+  // gerar análises quando eu pedir uma análise»): os números dos Gráficos, para os gráficos da família no CorrerIA
+  {
+    nome: "indicadores",
+    titulo: "Indicadores das anotações",
+    grava: false,
+    descricao:
+      "Os sinais que importam no MemorIA, cada um bom, ruim ou neutro: blocos_parados_60d (blocos sem escrita há mais de 60 dias), " +
+      "dias_sem_escrever (14 ou mais é diário parado), checklists_abertos_30d (itens abertos há 30 dias ou mais), abrem_sem_escrita " +
+      "(blocos que abrem sozinhos e ninguém escreveu nas últimas 7 vezes) e edicoes_semana (folhas escritas ou mudadas em 7 dias); " +
+      "mensal (até 12 meses: edicoes, folhas_novas e checks_feitos) e, com Controle por pessoa, pessoas (edicoes_semana e " +
+      "edicoes_4_semanas de cada uma). É a fonte para análise, «como estamos», «o que piorou» e «o que melhorou» nas anotações. " +
+      "Com graficos: true, também as séries de cada gráfico da tela Gráficos (pergunta, sinal, nota e serie), para escrever uma análise. " +
+      "Só números e nomes de pessoas: para os nomes dos blocos, use memoria_resumo (parados_ha_dias).",
+    entrada: obj({ graficos: { type: "boolean", description: "true: inclui as séries de cada gráfico da tela Gráficos." } }),
   },
 ];
 const AGORA_PROXIMOS = 3; // 1.54.0: the next ones in the agora
@@ -1011,13 +1028,23 @@ function fazerBackup(store, a, now, people, ctx) {
  * vire uma centralzinha de infos"): what is open now and what opens next, in short lines for the Agora of the CorrerIA:
  * {linhas: [{texto, detalhe?, tom?: hoje}], total}. The blocks of the house (no person: as the Tela cheia of the CronologIA).
  */
-function agora(store, a, now) {
+function agora(store, a, now, pessoa, ctx = {}) {
   const linhas = trechos(store.data, { person: "", now, next: AGORA_PROXIMOS }).map((t) => {
     const tit = oneLine(t.titulo, 60);
     const quando = t.agora ? `agora${t.fim ? `, até ${t.fim}` : ""}` : `${t.amanha ? "amanhã " : ""}às ${t.inicio}`;
     return { texto: oneLine(t.bloco, 90) || "(sem nome)", detalhe: tit ? `${quando} · ${tit}` : quando, ...(t.agora ? { tom: "hoje" } : {}), tipo: "bloco" }; // 1.54.1: o ícone no CorrerIA
   });
+  // 1.104.0: o diário parado (nada escrito na casa há 14 dias ou mais), em vermelho no Hoje nos apps do CorrerIA
+  const ultimo = ultimoDiaEscrito(store.data, ctx.hist ? ctx.hist() : null);
+  const parado = ultimo ? diasEntre(ultimo, diaDe(now.getTime())) : 0;
+  if (parado >= SEM_ESCREVER_RUIM) linhas.unshift({ texto: "Diário parado", detalhe: `nada escrito há ${parado} dias`, tom: "atrasado", tipo: "bloco" });
   return json({ linhas, total: linhas.length });
+}
+
+/** 1.104.0: os indicadores (lib/graficos.js indicadoresMemoria): os mesmos números dos Gráficos. */
+function indicadores(store, a, now, pessoa, ctx = {}) {
+  if (has(a, "graficos") && typeof a.graficos !== "boolean") throw new ToolError("graficos é true ou false.");
+  return json(indicadoresMemoria(store.data, ctx.hist ? ctx.hist() : null, { now: now.getTime(), graficos: a.graficos === true }));
 }
 
 /**
@@ -1045,7 +1072,7 @@ function lembretesHoje(store, a, now) {
   return json({ hoje });
 }
 
-const READ = { resumo, buscar, ler_bloco: lerBloco, ler_folha: lerFolha, opcoes, agora, lembretes_hoje: lembretesHoje };
+const READ = { resumo, buscar, ler_bloco: lerBloco, ler_folha: lerFolha, opcoes, agora, lembretes_hoje: lembretesHoje, indicadores };
 const WRITE = { nova_folha: novaFolha, acrescentar, editar_folha: editarFolha, adicionar_link: adicionarLink, apagar_folha: apagarFolha, novo_bloco: novoBloco, editar_bloco: editarBloco, nova_categoria: novaCategoria, apagar_bloco: apagarBloco, editar_categoria: editarCategoria, marcar_no_agora: marcarNoAgora, alterar_blocos: alterarBlocos, mudar_opcoes: mudarOpcoes, fazer_backup: fazerBackup };
 
 /**
@@ -1075,13 +1102,13 @@ export async function lerArquivo(args, anexo, ler, anexos = null) {
   return `O texto ${files.length > 1 ? `dos ${files.length} arquivos` : "do arquivo"} (lido pela IA do MemorIA${out.provider ? `, ${out.provider}` : ""}):\n${text}\nNada foi escrito. Mostre à pessoa e guarde com memoria_nova_folha ou memoria_acrescentar no bloco que ela disser.`;
 }
 
-export function callTool(name, args, { store, now = new Date(), pessoa = "", people = null, aplicar = null, backup = null, inv = null }) {
+export function callTool(name, args, { store, now = new Date(), pessoa = "", people = null, aplicar = null, backup = null, inv = null, hist = null }) {
   const n = String(name || "");
   if (!BY_NAME.has(n)) throw new UnknownTool(`Ferramenta desconhecida: ${oneLine(name, 60) || "(sem nome)"}.`);
   const a = args && typeof args === "object" && !Array.isArray(args) ? args : {};
   if (n === "ler_arquivo") throw new ToolError("Falta o arquivo: peça para a pessoa mandar a foto ou o PDF na conversa e tente de novo."); // it runs by lerArquivo, with the file
   try {
-    if (READ[n]) return { texto: READ[n](store, a, now, pessoa, { inv }), events: [] };
+    if (READ[n]) return { texto: READ[n](store, a, now, pessoa, { inv, hist }), events: [] };
     return WRITE[n](store, a, now, people, { pessoa, aplicar, backup, inv });
   } catch (err) {
     // the Store says what is wrong in lower case ("blocos demais", "categoria não existe")

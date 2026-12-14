@@ -116,7 +116,11 @@ try:
             bx = [a.locator(s).bounding_box() for s in (".rep-tools select[aria-label=Categoria]", ".rep-tools select[aria-label=Bloco]", ".rep-tools a.btn")]
             check(len({round(x["width"]) for x in bx}) == 1 and (a.locator(".rep-tools a.btn").inner_text()).strip() == "Baixar PDF", f"{tag}: the category, the block and Baixar PDF on top ({[round(x['width']) for x in bx]})")
             heads = [h.strip() for h in pg.locator("rel-corpo .g h3").all_inner_texts()]
-            check(heads == ["Por categoria", "Por bloco"], f"{tag}: the charts ({heads})")
+            # 1.104.0: the charts of Mais › Gráficos (o dono: «gráficos que realmente importam»), the numbers above them
+            check(heads == ["Blocos parados", "Hábito de escrita", "Abrem sozinhos, sem escrita", "Checklists abertos há muito tempo", "Ritmo de escrita", "Quem escreve"], f"{tag}: 1.104.0: the charts of Gráficos ({heads})")
+            nums = [" ".join(t.split()) for t in pg.locator("rel-corpo .resumo > div").all_inner_texts()]
+            check(len(nums) == 4 and nums[0].startswith("Parados"), f"{tag}: 1.104.0: the 4 numbers ({nums})")
+            check(pg.locator("rel-corpo .g[data-g=habito] .cal").count() == 1, f"{tag}: 1.104.0: the calendar of the habit")
             blocks = [h.strip() for h in pg.locator("rel-corpo .bloco h2 > span:first-child").all_inner_texts()]
             check(blocks == ["Mercado", "Reforma da cozinha", "Inglês", "Ideias soltas"], f"{tag}: the blocks ({blocks})")
             check(pg.locator("rel-corpo .folha").count() == 5, f"{tag}: the sheets with text")
@@ -143,7 +147,7 @@ try:
             a.locator(".rep-tools select[aria-label=Bloco]").select_option("reforma0001")
             pg.wait_for_timeout(1200)
             check(pg.locator("rel-corpo .cab p").inner_text().strip().startswith("Reforma da cozinha · 1 folha"), f"{tag}: one block")
-            check(pg.locator("rel-corpo .g").count() == 0, f"{tag}: one block, no charts")
+            check(pg.locator("rel-corpo .g").count() == 6, f"{tag}: 1.104.0: one block, the charts of it")
             kept = json.loads(pg.evaluate("() => localStorage.getItem('memoria.relatorio')"))
             check(kept == {"categoria": "catcasa0001", "bloco": "reforma0001"}, f"{tag}: the choice is kept ({kept})")
             # Baixar PDF: the file of what is on screen

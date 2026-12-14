@@ -1,12 +1,14 @@
 // Mais › Relatório: the notebooks (blocks) and their sheets, to see, print or download as PDF, like the reports of the
 // other apps of the family (ResolvIA, GerencIA): the header of the apps (a card with the stripe in the color of the
 // app, the icon, MemorIA · anotações, the title, the count and when), the choice of the category and of the block,
-// Voltar and Baixar PDF, the charts (by category, by block), a part per block with its sheets and, at the end, the
+// Voltar and Baixar PDF, the numbers and the charts of Mais › Gráficos (1.104.0: the same ones, lib/graficos.js), a part
+// per block with its sheets and, at the end, the
 // mark of CorrerIA Code as in Mais › Sobre. The PDF is made here (the app Home Assistant on the phone doesn't print
 // a page): the same parts, and the mark and the page at the foot of each page.
 import { parseFormat, FORMAT_INK, FORMAT_INK_DARK } from "./format.js";
 import { Pdf, wrap, textWidth, glyphChar } from "./pdf.js";
 import { parseLinks, linksToText, domainOf } from "./links.js";
+import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia } from "./graficos.js";
 
 // The colors of the app (frontend/src/util.js PALETTE)
 export const PALETTE = {
@@ -164,7 +166,7 @@ export function opensText(b, periods) {
  * chosen (they come last among the choices). Returns {at, categories, blocks, cat, block, sections, total, pages}:
  * categories and blocks are the choices of the page (blocks: the ones of the category chosen).
  */
-export function anotacoes(data, { categoria = "", bloco = "", now = Date.now() } = {}) {
+export function anotacoes(data, { categoria = "", bloco = "", now = Date.now(), hist = null } = {}) {
   // 1.55.1 (o dono: "mostra categorias mas a opção de categorias está desativada"; PADROES.md, Opção desligada some de tudo):
   // com Usar categorias desligado, nem a escolha, nem o gráfico, nem a categoria de cada bloco; com Controle por pessoa
   // desligado, nem de quem é
@@ -197,6 +199,10 @@ export function anotacoes(data, { categoria = "", bloco = "", now = Date.now() }
     };
   });
   const total = sections.reduce((n, s) => n + s.pages.length, 0);
+  // 1.104.0 (o dono: «gráficos que realmente importam»): os números e os gráficos de Mais › Gráficos, dos blocos escolhidos
+  // (sem escolha, como a tela os mostra: todos os ativos)
+  const escolha = cat || block ? new Set(sections.map((s) => s.id)) : null;
+  const st = memoriaGraficosStats(data, { now, ownersOn: whoOn, who: "*", includeArchived: !!escolha, hist, blocos: escolha });
   return {
     at: now,
     categories: cats.map((c) => ({ id: c.id, name: c.name, color: PALETTE[c.color] || PALETTE.grafite })),
@@ -207,6 +213,8 @@ export function anotacoes(data, { categoria = "", bloco = "", now = Date.now() }
     block,
     sections,
     total,
+    numeros: sections.length ? numerosMemoria(st) : [],
+    cartoes: sections.length ? cartoesMemoria(st, { ownersOn: whoOn }) : [],
   };
 }
 
@@ -223,65 +231,72 @@ export function countText(rep) {
   return [rep.catName, plural(rep.sections.length, "bloco", "blocos"), n].filter(Boolean).join(" · ");
 }
 
-// ------------------------------------------------------------------ charts (the same look as the ResolvIA's)
+// ------------------------------------------------------------------ charts (1.104.0: the ones of Mais › Gráficos)
 
-/** Rows shown before "+N"; it only folds when that hides two or more. */
-const TOP = 6;
-const rank = (rows) =>
-  rows
-    .map((r, k) => [r, k])
-    .filter(([r]) => r.n > 0)
-    .sort((a, b) => b[0].n - a[0].n || a[1] - b[1])
-    .map(([r]) => r);
-export const foldTop = (rows) => (rows.length <= TOP + 1 ? { shown: rows, more: 0, moreN: 0 } : { shown: rows.slice(0, TOP), more: rows.length - TOP, moreN: rows.slice(TOP).reduce((n, r) => n + r.n, 0) });
 const share = (n, of) => (n && of ? Math.max(1, Math.round((n / of) * 100)) : 0);
 
-/** The charts of what is in the report: sheets by category (two or more groups) and by block (two or more blocks). */
-export function graficos(rep) {
-  if (!rep.total) return [];
-  const chart = (title, rows, unit) => ({ title, rows, unit, max: Math.max(0, ...rows.map((x) => x.n)), total: rows.reduce((n, x) => n + x.n, 0) });
-  const out = [];
-  if (rep.categories.length && !rep.block) {
-    const groups = new Map();
-    for (const s of rep.sections) {
-      const k = s.category || "";
-      const g = groups.get(k) || { name: s.category || "Sem categoria", n: 0, color: s.categoryColor || "#aab3bd" };
-      g.n += s.pages.length;
-      groups.set(k, g);
-    }
-    const rows = rank([...groups.values()]);
-    if (rows.length > 1) out.push(chart("Por categoria", rows, ["categoria", "categorias"]));
-  }
-  const byBlock = rank(rep.sections.map((s) => ({ name: s.name, n: s.pages.length, color: s.color })));
-  if (byBlock.length > 1) out.push(chart("Por bloco", byBlock, ["bloco", "blocos"]));
-  return out;
-}
+/** The charts of the report: the same as Mais › Gráficos (lib/graficos.js cartoesMemoria), without the buttons. */
+export const graficos = (rep) => rep.cartoes || [];
 
-/** The icons of the page (Lucide, the same as the app): each chart, each block, Voltar and Baixar PDF (1.23.0). */
+/** The icons of the page (Lucide, the same as the app): each number, each chart, each block, Voltar and Baixar PDF. */
 const IC = {
-  tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
   notebook: '<path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M16 2v20"/>',
-  library: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+  archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  "pen-line": '<path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+  "list-checks": '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  "calendar-days": '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>',
+  "calendar-clock": '<path d="M16 14v2.2l1.6 1"/><path d="M16 2v3"/><path d="M21 7.338V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2.338"/><path d="M3 9h5.859"/><path d="M8 2v3"/><circle cx="16" cy="16" r="6"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
   "chevron-left": '<path d="m15 18-6-6 6-6"/>',
   download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
 };
 const svg = (name) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[name] || IC.notebook}</svg>`;
-const CHART_IC = { "Por categoria": "tag", "Por bloco": "library" };
 /** A color mixed with white (k: how much of the color stays), as #rrggbb: the light fill of the icon squares in the PDF. */
 export const mixWhite = (hex, k) => {
   const c = /^#[0-9a-f]{6}$/i.test(hex || "") ? hex : DEFAULT_COLOR;
   return `#${[1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(c.slice(i, i + 2), 16)) * k).toString(16).padStart(2, "0")).join("")}`;
 };
+const corDe = (id) => PALETTE[id] || DEFAULT_COLOR;
+
+/** The numbers at the top (each one a card of its own, the bad one in red), as in Mais › Gráficos. */
+const numerosHtml = (rep) =>
+  rep.numeros && rep.numeros.length
+    ? `<div class="resumo">${rep.numeros.map((n) => `<div class="${n.ruim ? "late" : ""}" data-n="${n.id}"><span class="hic">${svg(n.ic)}</span><span class="rt">${esc(n.titulo)}</span><b>${esc(n.valor)}</b><small>${esc(n.nota)}</small></div>`).join("")}</div>`
+    : "";
+
+/** The Hábito de escrita: 16 weeks, a column each (Sunday on top), the darker the more sheets written that day. */
+const calHtml = (c) =>
+  `<div class="cal" role="img" aria-label="${esc(`${c.titulo}: ${c.sub}`)}">${c.semanas
+    .flat()
+    .map((x) => (x ? `<i class="n${nivelDia(x.n)}" title="${esc(`${x.dia.slice(8, 10)}/${x.dia.slice(5, 7)}: ${x.n}`)}"></i>` : "<i></i>"))
+    .join("")}</div>`;
+
+/** The Ritmo de escrita: a column for each month. */
+function colsHtml(c) {
+  const max = Math.max(1, ...c.colunas.map((x) => x.n));
+  return `<div class="cols" role="img" aria-label="${esc(`${c.titulo}: ${c.colunas.map((x) => `${x.label} ${x.n}`).join(", ")}`)}">${c.colunas
+    .map((x) => `<div><b>${x.n || ""}</b><span class="ct"><i style="height:${x.n ? Math.max(8, share(x.n, max)) : 0}%"></i></span><small>${x.label}</small></div>`)
+    .join("")}</div>`;
+}
 
 function chartHtml(c) {
-  const f = foldTop(c.rows);
-  const split = [...f.shown, ...(f.more ? [{ name: `+${plural(f.more, c.unit[0], c.unit[1])}`, n: f.moreN, color: "var(--g2)" }] : [])];
-  const bar = split.length > 1 ? `<div class="split" role="img" aria-label="${esc(c.title)}: ${esc(split.map((x) => `${x.name} ${x.n}`).join(", "))}">${split.map((x) => `<i style="flex:${x.n} 1 0;background:${x.color}"></i>`).join("")}</div>` : "";
-  const rows = f.shown
-    .map((x) => `<div class="gl"><span class="nm"><b>${esc(x.name)}</b></span><span class="v">${x.n}</span><span class="bar"><i style="width:${share(x.n, c.max)}%;background:${x.color}"></i></span></div>`)
-    .join("");
-  const more = f.more ? `<p class="gpe">+${plural(f.more, c.unit[0], c.unit[1])}: <b>${f.moreN}</b></p>` : "";
-  return `<section class="g"><h3><span class="hic">${svg(CHART_IC[c.title])}</span>${esc(c.title)}</h3>${bar}${rows}${more}</section>`;
+  let body;
+  if (c.tipo === "calendario") body = calHtml(c);
+  else if (c.tipo === "colunas") body = colsHtml(c);
+  else if (!c.linhas.length) body = `<p class="vazio">${esc(c.vazio)}</p>`;
+  else {
+    const max = Math.max(1, ...c.linhas.map((x) => x.valor));
+    body =
+      c.linhas
+        .map(
+          (x) =>
+            `<div class="gl${x.ruim ? " ruim" : ""}"><span class="nm"><b>${esc(x.nome)}</b>${x.detalhe ? `<small>${esc(x.detalhe)}</small>` : ""}</span><span class="v">${esc(x.texto)}</span><span class="bar"><i style="width:${share(x.valor, max)}%;background:${x.ruim ? "var(--late)" : x.cor ? corDe(x.cor) : "var(--a)"}"></i></span></div>`,
+        )
+        .join("") + (c.mais ? `<p class="gpe">e mais <b>${c.mais}</b></p>` : "");
+  }
+  const sub = c.sub ? `<p class="gsub${c.sinal === "ruim" ? " ruim" : ""}">${esc(c.sub)}</p>` : "";
+  return `<section class="g" data-g="${c.id}"><h3><span class="hic">${svg(c.ic)}</span>${esc(c.titulo)}</h3>${sub}${body}</section>`;
 }
 
 // ------------------------------------------------------------------ the page
@@ -379,12 +394,32 @@ const CSS_B = `.folha a{color:inherit;text-decoration-color:var(--a);text-decora
 .hic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--b,var(--a)) 22%,transparent);color:var(--fg)}
 .hic .i{width:17px;height:17px}
 h2 > span:first-child{display:inline-flex;align-items:center;gap:10px}
-.split{display:flex;gap:2px;height:10px;margin:0 0 8px}
-.split i{display:block;min-width:4px}
-.split i:first-child{border-radius:5px 0 0 5px}
-.split i:last-child{border-radius:0 5px 5px 0}
+.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin-bottom:0}
+.resumo div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:10px 12px}
+.resumo b{grid-column:1/-1;display:block;font:700 26px/1.1 "Barlow Condensed",Barlow,sans-serif}
+.resumo small{grid-column:1/-1;margin-top:-4px;color:var(--mut);font-size:12px}
+.resumo .late b{color:var(--late)}
+.resumo .late .hic,.g .ruim .hic{--b:var(--late)}
+.resumo .rt{min-width:0;font-size:14px;font-weight:600;line-height:1.2;color:var(--fg);overflow-wrap:anywhere}
+.gsub{margin:-4px 0 8px;color:var(--mut);font-size:13px}
+.gsub.ruim{color:var(--late);font-weight:600}
+.gl.ruim .v{color:var(--late)}
+.nm small{color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;max-width:420px;margin:4px 0 6px}
+.cal i{display:block;aspect-ratio:1;border-radius:3px}
+.cal .n0{background:var(--linha2)}
+.cal .n1{background:color-mix(in srgb,var(--a) 30%,var(--linha2))}
+.cal .n2{background:color-mix(in srgb,var(--a) 55%,var(--linha2))}
+.cal .n3{background:color-mix(in srgb,var(--a) 80%,var(--linha2))}
+.cal .n4{background:var(--a)}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:132px;margin-top:6px}
+.cols div{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:6px;height:100%}
+.cols b{font-size:13px;font-variant-numeric:tabular-nums}
+.cols .ct{display:flex;align-items:flex-end;width:100%;max-width:34px;border-radius:8px;background:var(--linha2);overflow:hidden}
+.cols .ct i{display:block;width:100%;border-radius:8px;background:var(--a)}
+.cols small{color:var(--mut);font-size:12px;text-transform:uppercase}
 .gl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;align-items:center;padding:7px 0}
-.nm{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden}
+.nm{display:flex;flex-direction:column;gap:1px;min-width:0;overflow:hidden}
 .nm b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v{font:700 19px/1 "Barlow Condensed",Barlow,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
 .bar{grid-column:1/-1;height:7px;border-radius:4px;background:var(--linha2);overflow:hidden}
@@ -429,9 +464,10 @@ export function reportHtml(rep, { tema = null, cor = DEFAULT_COLOR, faltam = [],
     return `<section class="bloco" style="--b:${s.color}"><h2><span><span class="hic">${svg("notebook")}</span>${esc(s.name)}</span><small>${esc(sub)}</small></h2>${s.pages.length ? s.pages.map(page).join("") : `<p class="vazio">Nenhuma folha escrita neste bloco.</p>`}</section>`;
   };
   const charts = graficos(rep);
-  const claro = "--bg:var(--ha-bg-light,#fafafa);--card:var(--ha-card-light,#fff);--fg:#141a22;--mut:#5b6573;--linha:#e3e7ec;--linha2:#eef1f4;--borda:#d6dbe2;--g2:#aab3bd";
-  const escuro = "--bg:var(--ha-bg-dark,#111111);--card:var(--ha-card-dark,#1c1c1c);--fg:#e8edf3;--mut:#9aa6b4;--linha:#2a3340;--linha2:#1f2732;--borda:#334051;--g2:#66727f";
+  const claro = "--bg:var(--ha-bg-light,#fafafa);--card:var(--ha-card-light,#fff);--fg:#141a22;--mut:#5b6573;--linha:#e3e7ec;--linha2:#eef1f4;--borda:#d6dbe2;--g2:#aab3bd;--late:#d92d20";
+  const escuro = "--bg:var(--ha-bg-dark,#111111);--card:var(--ha-card-dark,#1c1c1c);--fg:#e8edf3;--mut:#9aa6b4;--linha:#2a3340;--linha2:#1f2732;--borda:#334051;--g2:#66727f;--late:#ff6b5e";
   const conteudo = `<header class="cab">${ICON(accent)}<div><div class="app"><span class="wm">Memor<b>IA</b></span> · anotações</div><h1>Relatório de anotações</h1><p>${esc(countText(rep))} · ${whenGenerated(rep.at)}</p></div></header>
+${numerosHtml(rep)}
 ${charts.length ? `<div class="graficos">${charts.map(chartHtml).join("")}</div>` : ""}
 ${rep.sections.length ? rep.sections.map(section).join("") : `<p class="vazio">${emptyText(rep)}</p>`}
 ${MARCA}`;
@@ -516,7 +552,7 @@ const circle = (cx, cy, r, k = 20) => Array.from({ length: k }, (_, i) => [cx + 
 /** The report as a PDF (A4, always light). cor: the color of the app. */
 export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
   const A = okColor(cor);
-  const C = { fg: "#141a22", mut: "#5b6573", line: "#e3e7ec", line2: "#eef1f4", card: "#f6f7f9" };
+  const C = { fg: "#141a22", mut: "#5b6573", line: "#e3e7ec", line2: "#eef1f4", card: "#f6f7f9", late: "#d92d20" };
   const pdf = new Pdf({ title: "Relatório de anotações · MemorIA", producer: "MemorIA" });
   // 1.41.0: emojis: Map(emoji -> {w, h, rgba}), the pictures the screen sent; each one used gets a character of its own
   const chars = new Map();
@@ -569,49 +605,90 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
     y += 26;
   };
 
-  // the charts, two by two, each in a card
-  const ROW = 24;
+  // the numbers (1.104.0: the ones of Mais › Gráficos), each one with the icon in a square, the bad one in red
+  if (rep.numeros && rep.numeros.length) {
+    const gap = 10;
+    const tw = (W - gap * (rep.numeros.length - 1)) / rep.numeros.length;
+    rep.numeros.forEach((n, i) => {
+      const x = M + i * (tw + gap);
+      const cor = n.ruim ? C.late : A;
+      pdf.rect(x, y, tw, 70, { stroke: C.line, r: 8 });
+      pdf.iconBox(x + 10, y + 9, 17, IC[n.ic], { color: cor, fill: mixWhite(cor, 0.16) });
+      pdf.text(x + 33, y + 21, n.titulo, { size: 9, color: C.mut });
+      pdf.text(x + 12, y + 48, n.valor, { size: 18, bold: true, color: n.ruim ? C.late : C.fg });
+      pdf.text(x + 12, y + 62, wrap(n.nota, tw - 20, 8)[0] || "", { size: 8, color: C.mut });
+    });
+    y += 84;
+  }
+
+  // the charts, two by two, each in a card (the same as Mais › Gráficos)
+  const ROW = 26;
+  const CEL = 9.5;
+  const cw = (W - 12) / 2;
+  // the line under the title and the empty text: whole, in up to 2 lines (nothing cut)
+  const subDe = (c) => (c.sub ? wrap(c.sub, cw - 24, 8.5, c.sinal === "ruim").slice(0, 2) : []);
+  const vazioDe = (c) => wrap(c.vazio, cw - 24, 9.5).slice(0, 2);
   const chartH = (c) => {
-    const f = foldTop(c.rows);
-    return 34 + (f.shown.length + (f.more ? 1 : 0) > 1 ? 16 : 0) + f.shown.length * ROW + (f.more ? 15 : 0) + 4;
+    const top = 34 + (c.sub ? 3 + 11 * subDe(c).length : 0);
+    if (c.tipo === "calendario") return top + 7 * (CEL + 2) + 8;
+    if (c.tipo === "colunas") return top + 92;
+    return top + (c.linhas.length ? c.linhas.length * ROW + (c.mais ? 14 : 0) : 6 + 12 * vazioDe(c).length) + 4;
   };
   const drawChart = (c, x, top, w, hh) => {
-    const f = foldTop(c.rows);
     pdf.rect(x, top, w, hh, { stroke: C.line, r: 8 });
     const ix = x + 12;
     const iw = w - 24;
     // the owner: "nos relatórios pdf não tem os icones, igual da tela mesmo": the icon of the chart, as on the screen
-    pdf.iconBox(ix, top + 7, 17, IC[CHART_IC[c.title] || "notebook"], { color: A, fill: mixWhite(A, 0.16) });
-    pdf.text(ix + 24, top + 20, c.title, { size: 12.5, bold: true, color: C.fg });
+    pdf.iconBox(ix, top + 7, 17, IC[c.ic], { color: A, fill: mixWhite(A, 0.16) });
+    pdf.text(ix + 24, top + 20, c.titulo, { size: 12.5, bold: true, color: C.fg });
     let cy = top + 30;
-    const split = [...f.shown, ...(f.more ? [{ n: f.moreN, color: "#aab3bd" }] : [])];
-    if (split.length > 1) {
-      const sum = split.reduce((n, p) => n + p.n, 0);
-      const gap = 1.5;
-      const room = iw - gap * (split.length - 1);
-      let sx = ix;
-      for (const p of split) {
-        const pw = Math.max(3, (p.n / sum) * room);
-        pdf.rect(sx, cy, pw, 7, { fill: p.color, r: 1.5 });
-        sx += pw + gap;
+    if (c.sub) {
+      for (const s of subDe(c)) {
+        pdf.text(ix, cy + 8, s, { size: 8.5, bold: c.sinal === "ruim", color: c.sinal === "ruim" ? C.late : C.mut });
+        cy += 11;
       }
-      cy += 16;
+      cy += 3;
     }
-    for (const p of f.shown) {
-      pdf.text(ix, cy + 10, wrap(p.name, iw - 40, 10)[0] || "", { size: 10, color: C.fg });
-      pdf.text(ix + iw, cy + 10, String(p.n), { size: 11, bold: true, color: C.fg, align: "right" });
+    if (c.tipo === "calendario") {
+      const tons = [C.line2, mixWhite(A, 0.3), mixWhite(A, 0.55), mixWhite(A, 0.8), A];
+      c.semanas.forEach((col, wk) => col.forEach((d, k) => d && pdf.rect(ix + wk * (CEL + 2), cy + 4 + k * (CEL + 2), CEL, CEL, { fill: tons[nivelDia(d.n)], r: 2 })));
+      return;
+    }
+    if (c.tipo === "colunas") {
+      const max = Math.max(1, ...c.colunas.map((m) => m.n));
+      const cw = iw / c.colunas.length;
+      c.colunas.forEach((m, k) => {
+        const cx = ix + k * cw + cw / 2;
+        const bh = m.n ? Math.max(4, (56 * m.n) / max) : 0;
+        pdf.rect(cx - 9, cy + 18, 18, 56, { fill: C.line2, r: 4 });
+        if (bh) pdf.rect(cx - 9, cy + 18 + 56 - bh, 18, bh, { fill: A, r: 4 });
+        if (m.n) pdf.text(cx, cy + 12, String(m.n), { size: 9, bold: true, color: C.fg, align: "center" });
+        pdf.text(cx, cy + 86, m.label.toUpperCase(), { size: 8, color: C.mut, align: "center" });
+      });
+      return;
+    }
+    if (!c.linhas.length) {
+      vazioDe(c).forEach((s, k) => pdf.text(ix, cy + 10 + 12 * k, s, { size: 9.5, color: C.mut }));
+      return;
+    }
+    const max = Math.max(1, ...c.linhas.map((l) => l.valor));
+    for (const l of c.linhas) {
+      const vw = textWidth(l.texto, 11, true) + 8;
+      const nome = wrap(l.nome, iw - vw, 10)[0] || "";
+      pdf.text(ix, cy + 10, nome, { size: 10, color: C.fg });
+      if (l.detalhe) pdf.text(ix + textWidth(nome, 10) + 6, cy + 10, wrap(l.detalhe, Math.max(20, iw - vw - textWidth(nome, 10) - 6), 8)[0] || "", { size: 8, color: C.mut });
+      pdf.text(ix + iw, cy + 10, l.texto, { size: 11, bold: true, color: l.ruim ? C.late : C.fg, align: "right" });
       pdf.rect(ix, cy + 15, iw, 4, { fill: C.line2, r: 2 });
-      pdf.rect(ix, cy + 15, Math.max(2, (iw * share(p.n, c.max)) / 100), 4, { fill: p.color, r: 2 });
+      pdf.rect(ix, cy + 15, Math.max(2, (iw * share(l.valor, max)) / 100), 4, { fill: l.ruim ? C.late : l.cor ? corDe(l.cor) : A, r: 2 });
       cy += ROW;
     }
-    if (f.more) pdf.text(ix, cy + 9, `+${plural(f.more, c.unit[0], c.unit[1])}: ${f.moreN}`, { size: 9, color: C.mut });
+    if (c.mais) pdf.text(ix, cy + 9, `e mais ${c.mais}`, { size: 9, color: C.mut });
   };
   const charts = graficos(rep);
   for (let k = 0; k < charts.length; k += 2) {
     const pair = charts.slice(k, k + 2);
     const hh = Math.max(...pair.map(chartH));
     if (y + hh > BOTTOM) newPage();
-    const cw = (W - 12) / 2;
     pair.forEach((c, i) => drawChart(c, M + i * (cw + 12), y, cw, hh));
     y += hh + 12;
   }

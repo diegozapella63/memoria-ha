@@ -1,5 +1,17 @@
 # Mudanças
 
+## 1.104.0
+
+- **Gráficos** novos, que dizem o que vai bem ou mal (o ruim em vermelho), e quatro números no alto: **Parados**, **Sem escrever**, **Itens abertos** e **Abrem sem escrita**.
+- **Blocos parados** vem primeiro: os blocos sem escrita há mais tempo, com **Abrir** e **Arquivar** em cada um.
+- **Hábito de escrita**: um calendário das últimas 16 semanas com os dias em que você escreveu; 14 dias sem escrever é **Diário parado**, que aparece também no **Hoje nos apps** do CorrerIA.
+- **Abrem sozinhos, sem escrita**: os blocos com horário em que ninguém escreveu nas últimas 7 vezes, com **Mudar o horário** e **Tirar o horário**.
+- **Checklists abertos há muito tempo**: os itens com caixa esquecidos, do mais antigo; um toque abre a folha.
+- **Ritmo de escrita** compara o mês passado com a média, e **Por pessoa** virou **Quem escreve** (as últimas 4 semanas e as 4 de antes).
+- Saíram **Maiores blocos**, a contagem de palavras, a porcentagem das caixas, **Por categoria** e **Abre sozinho por período**: só contavam, não diziam se algo ia bem ou mal.
+- O **Relatório** (a tela e o PDF) mostra os mesmos números e gráficos, dos blocos escolhidos.
+- No CorrerIA, a Conversa lê os números dos Gráficos (`memoria_indicadores`) para fazer uma análise quando você pede.
+
 ## 1.103.3
 
 - O **Adicionar e abrir outro** também no **Escrever** (a folha nova na janela do CorrerIA) e no **Revisar folha** (o que a IA leu da mensagem, da foto ou do que você falou): a folha é gravada e a janela fica aberta, limpa, no mesmo bloco.

@@ -21,10 +21,9 @@ describe("1.99.0: quantos de quantos num anel", () => {
     assert.match(render(anelDe(0, 0)).html, /class="anel ok"[\s\S]*a-fg/, "sem nenhuma, a volta cheia");
     assert.match(render(anelDe(7, 5)).html, /stroke-dasharray="94\.25 94\.25"/, "mais do que o total, a volta só fecha");
   });
-  it("o Resumo dos Gráficos: o ícone em cada cartão e o anel nas Checklists", () => {
-    assert.equal((graf.match(/<span class="graf-kpi-ic">/g) || []).length, 4);
-    assert.match(graf, /anelDe\(r\.checkFeitos, totChecks, "graf-kpi-anel"\)/);
-    assert.doesNotMatch(graf, /marcados<\/small>/, "o «3 de 5 marcados» saiu");
-    assert.match(graf, /\.graf-kpi > \.graf-kpi-anel \{ grid-column: 3; grid-row: 2; \}/);
+  it("1.104.0: o Resumo dos Gráficos: o ícone em cada um dos 4 números (de numerosMemoria), sem o anel das Checklists", () => {
+    // o dono: «gráficos que realmente importam»: a porcentagem das caixas marcadas (uma contagem parada) saiu
+    assert.match(graf, /numerosMemoria\(st\)\.map\( \(n\) => html`<div class="graf-kpi \$\{n\.ruim \? "ruim" : ""\}" data-n=\$\{n\.id\}><span class="graf-kpi-ic">\$\{icon\(n\.ic\)\}<\/span>/);
+    assert.doesNotMatch(graf, /anelDe|graf-kpi-anel/);
   });
 });

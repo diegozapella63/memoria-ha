@@ -212,6 +212,20 @@ Também dá para marcar uma linha com caixa da folha de agora (só desta vez, co
 
 Os blocos arquivados ficam fora do resumo e da busca, a não ser que eles peçam, e dá para ler um arquivado pelo nome. As folhas de um bloco arquivado não mudam até ele ser desarquivado.
 
+**Indicadores** (1.104.0): a ferramenta `indicadores` (no CorrerIA, `memoria_indicadores`) dá os números de **Mais › Gráficos** para a Conversa do CorrerIA responder «como estamos?», «o que piorou?» ou escrever uma análise. Só lê. Devolve `{app: "memoria", em, itens, mensal, pessoas?}`; com `graficos: true`, também `graficos`, as séries de cada gráfico (até 24 pontos cada, sem o texto das folhas: só números e os nomes das pessoas da casa). Os `itens` (cada um com `titulo`, `valor`, `unidade`, `sinal` bom, ruim ou neutro, e `detalhe`):
+
+| id | o que é | ruim quando |
+|---|---|---|
+| `blocos_parados_60d` | blocos sem escrita há mais de 60 dias | algum |
+| `dias_sem_escrever` | dias desde a última folha escrita ou mudada | 14 ou mais (diário parado) |
+| `checklists_abertos_30d` | itens com caixa sem marcar há 30 dias ou mais | algum |
+| `abrem_sem_escrita` | blocos que abrem sozinhos sem escrita nas últimas 7 vezes | algum |
+| `edicoes_semana` | folhas escritas ou mudadas nos últimos 7 dias | menos da metade da média das 4 semanas |
+
+`mensal`: até 12 meses, `{mes: "AAAA-MM", edicoes, folhas_novas, checks_feitos}` (os `checks_feitos` desde que o histórico começou). `pessoas` (com o Controle por pessoa): `{"Ana": {edicoes_semana, edicoes_4_semanas}}`. Os `graficos`: `parados`, `habito` (dias com escrita por semana, 16 semanas), `abrem`, `checklists`, `ritmo` e `pessoas`, cada um com `titulo`, `pergunta`, `sinal`, `nota` e `serie`.
+
+O **Diário parado** (14 dias sem escrever) também aparece em vermelho, primeiro, no **Hoje nos apps** do CorrerIA (a ferramenta `agora`).
+
 Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 09:41"). Desligado, o acesso deixa de valer na hora. O CorrerIA acha o MemorIA pelo arquivo `share/memoria/correria.json`, com uma chave de acesso própria, que só existe enquanto a chave está ligada.
 
 **Ler foto ou PDF** (1.44.0, com o CorrerIA 1.24.0): mande no CorrerIA a foto de uma página ou um PDF e peça para guardar num bloco. A IA do MemorIA lê o texto (precisa do Usar IA ligado) e o CorrerIA mostra antes de escrever.
@@ -241,6 +255,19 @@ Usar bens, a área Bens do InventarIA fica de fora. Desligar uma chave não apag
 
 O **CronologIA** (o calendário da família) pode mostrar no **Agora** dele a folha do MemorIA que vale agora, de quem está usando, como no **Agora** daqui: pelo relógio do celular de quem olha (mesmo viajando, em outro fuso), no mesmo papel, com a mesma letra e com o negrito, o maior e as cores. Na tela cheia do Agora de lá, dá para passar para as folhas dos próximos horários (amanhã também) e voltar, sem sair da tela cheia. Ligue lá, em **Mais › Configurações › Integrações › MemorIA**. Aqui não há nada para ligar: o CronologIA acha o MemorIA pelo arquivo `share/memoria/integracao.json`, com uma chave de acesso própria, e só lê.
 
+## Gráficos
+
+Em **Mais › Gráficos** (no computador, também na barra lateral), só os gráficos que dizem se algo vai bem ou mal; o que precisa de atenção fica em vermelho. No alto, os filtros (**Todos**, **Da casa** ou uma pessoa, e **Incluir arquivados**) e quatro números: **Parados** (blocos sem escrita há mais de 60 dias), **Sem escrever** (dias desde a última folha escrita ou mudada), **Itens abertos** (caixas sem marcar há 30 dias ou mais) e **Abrem sem escrita**. Depois, na ordem:
+
+- **Blocos parados**: os blocos sem escrita há 30 dias ou mais, do mais parado ao menos; mais de 60 dias, em vermelho. Em cada um, **Abrir** e **Arquivar** (com **Desfazer**).
+- **Hábito de escrita**: um calendário das últimas 16 semanas, cada quadrado um dia, mais forte quanto mais folhas escritas ou mudadas. Sem escrever há 14 dias, **Diário parado**, em vermelho.
+- **Abrem sozinhos, sem escrita**: os blocos com horário que abriram nas últimas 7 vezes e ninguém escreveu nem marcou uma caixa no Agora. Em cada um, **Mudar o horário** (os ajustes do bloco) e **Tirar o horário** (o bloco e as folhas dele deixam de abrir sozinhos, com **Desfazer**).
+- **Checklists abertos há muito tempo**: os itens com caixa sem marcar há 7 dias ou mais, do mais antigo; 30 dias ou mais, em vermelho. Um toque abre a folha.
+- **Ritmo de escrita**: as folhas novas por mês nos últimos 6 meses; em vermelho quando o mês passado teve menos da metade da média dos 4 de antes.
+- **Quem escreve** (com o **Controle por pessoa**): as folhas escritas ou mudadas por cada pessoa nas últimas 4 semanas e nas 4 de antes. Começa a aparecer com 2 semanas de histórico.
+
+Para saber quem escreveu e quando, o app guarda um histórico pequeno em `/data`: `historico_edicoes.json` (por dia, o bloco, a pessoa e quantas folhas mudaram, e os blocos usados no Agora) e `historico_checks.json` (desde quando cada item com caixa está aberto e o dia em que foi marcado, sem o texto do item). Ficam os últimos 400 dias, entram no backup do Home Assistant e o **Começar do zero** apaga os dois. Os itens que já estavam abertos antes da 1.104.0 contam desde a última mudança da folha.
+
 ## Relatório
 
 Em **Mais › Relatório de anotações** (no computador, também na barra lateral), os blocos e as folhas escritas numa tela do app, como as outras: a barra lateral continua à vista no computador, o **‹ Mais** fica no alto e o Voltar volta para a tela de onde você veio:
@@ -248,7 +275,7 @@ Em **Mais › Relatório de anotações** (no computador, também na barra later
 - no alto, a **categoria** e o **bloco** (só os da categoria escolhida); a escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora de "Todos os blocos", mas aparecem no fim da lista, em **Arquivados (N)**, para escolher um deles;
 - o **Baixar PDF**, ao lado da escolha, num cartão na largura toda. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
 - o cabeçalho, igual ao dos relatórios dos outros apps da família: o ícone, **MemorIA · anotações**, quantos blocos e folhas e quando foi gerado;
-- os gráficos **Por categoria** e **Por bloco** (quantas folhas em cada), quando há mais de um;
+- os quatro números e os gráficos de **Mais › Gráficos** (os mesmos, só dos blocos escolhidos; no PDF, iguais);
 - cada bloco com a categoria, de quem é, quantas folhas e quando abre sozinho, e cada folha com o número, o dia em que foi escrita, o horário próprio (se tiver) e o texto, com o negrito, o maior e as cores de cada parte;
 - no fim, a marca da **CorrerIA Code**, como no **Sobre** (no PDF, no pé de cada página, com o número da página).
 

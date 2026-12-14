@@ -51,10 +51,10 @@ test("1.44.0: ler_arquivo: the AI of the app reads the photo or the PDF of the c
   await bad(lerArquivo({}, null, ler, [arq("image/heic")]), /lê foto/);
 });
 
-test("the list follows the contract: 22 tools, reads first, JSON Schema, grava and apaga", () => {
+test("the list follows the contract: 23 tools, reads first, JSON Schema, grava and apaga", () => {
   const { instrucoes, ferramentas } = listTools();
   assert.match(instrucoes, /memoria_resumo/);
-  assert.equal(ferramentas.length, 22);
+  assert.equal(ferramentas.length, 23);
   assert.deepEqual(ferramentas.slice(0, 4).map((f) => f.nome), ["resumo", "buscar", "ler_bloco", "ler_folha"]);
   for (const f of ferramentas) {
     assert.match(f.nome, /^[a-z0-9_]{1,40}$/);
@@ -68,8 +68,8 @@ test("the list follows the contract: 22 tools, reads first, JSON Schema, grava a
     if (f.apaga) assert.equal(f.grava, true);
   }
   assert.deepEqual(ferramentas.filter((f) => f.apaga).map((f) => f.nome), ["apagar_folha", "apagar_bloco", "editar_categoria"]);
-  assert.deepEqual(ferramentas.filter((f) => !f.grava).map((f) => f.nome), ["resumo", "buscar", "ler_bloco", "ler_folha", "ler_arquivo", "opcoes", "agora", "lembretes_hoje"]);
-  assert.equal(FERRAMENTAS.length, 22);
+  assert.deepEqual(ferramentas.filter((f) => !f.grava).map((f) => f.nome), ["resumo", "buscar", "ler_bloco", "ler_folha", "ler_arquivo", "opcoes", "agora", "lembretes_hoje", "indicadores"]);
+  assert.equal(FERRAMENTAS.length, 23);
   assert.throws(() => run(house(), "voar"), (err) => err instanceof UnknownTool && err.message === "Ferramenta desconhecida: voar.");
 });
 
@@ -508,4 +508,42 @@ test("1.54.0: agora: what is open now and what opens next, for the Agora of the 
   const noite = JSON.parse(callTool("agora", {}, { store: s, now: new Date(2026, 10, 8, 23, 30) }).texto);
   assert.equal(noite.linhas[0].texto, "Inglês");
   assert.equal(FERRAMENTAS.find((f) => f.nome === "agora").grava, false);
+});
+
+// 1.104.0 (o dono: «gráficos que realmente importam»; «no CorrerIA a conversa precisa ter o contexto dos gráficos para me
+// gerar análises quando eu pedir uma análise»)
+test("1.104.0: indicadores: os sinais, o mensal e, com graficos, as séries dos Gráficos", () => {
+  const s = house();
+  const def = listTools().ferramentas.find((f) => f.nome === "indicadores");
+  assert.deepEqual([def.grava, def.apaga, Object.keys(def.entrada.properties)], [false, false, ["graficos"]]);
+  assert.match(def.descricao, /análise.*como estamos.*o que piorou/);
+  const hist = { desde: "2026-10-01", edicoes: [["2026-11-08", "mercado0001", "Ana", 2]], marcas: [], checks: {} };
+  const ind = JSON.parse(callTool("indicadores", {}, { store: s, now: NOW, hist: () => hist }).texto);
+  assert.deepEqual([ind.app, ind.em], ["memoria", "2026-11-08"]);
+  assert.deepEqual(ind.itens.map((i) => i.id), ["blocos_parados_60d", "dias_sem_escrever", "checklists_abertos_30d", "abrem_sem_escrita", "edicoes_semana"]);
+  assert.equal(ind.itens[1].valor, 0, "o registro: escrito hoje");
+  assert.deepEqual(ind.pessoas, { Ana: { edicoes_semana: 2, edicoes_4_semanas: 2 } });
+  assert.equal(ind.graficos, undefined);
+  const g = read(s, "indicadores", { graficos: true });
+  assert.equal(g.graficos.length, 6);
+  assert.equal(g.itens[1].valor, 1, "sem o registro: a folha de ontem");
+  bad(s, "indicadores", { graficos: "sim" }, /graficos é true ou false/);
+});
+
+test("1.104.0: agora: o diário parado (nada escrito há 14 dias) vem primeiro, em vermelho, no Hoje nos apps do CorrerIA", () => {
+  const s = house();
+  const daqui = (dias) => JSON.parse(callTool("agora", {}, { store: s, now: new Date(NOW.getTime() + dias * 86400000) }).texto);
+  assert.ok(!daqui(0).linhas.some((l) => l.tom === "atrasado"));
+  assert.ok(!daqui(12).linhas.some((l) => l.texto === "Diário parado"), "13 dias depois da última folha (ontem): ainda não");
+  assert.equal(daqui(13).linhas[0].detalhe, "nada escrito há 14 dias");
+  const r = daqui(15);
+  assert.deepEqual(r.linhas[0], { texto: "Diário parado", detalhe: "nada escrito há 16 dias", tom: "atrasado", tipo: "bloco" });
+  assert.equal(r.total, r.linhas.length);
+  // o registro sabe de uma escrita mais nova (uma folha que já saiu)
+  const comHist = JSON.parse(callTool("agora", {}, { store: s, now: new Date(NOW.getTime() + 15 * 86400000), hist: () => ({ edicoes: [["2026-11-20", "x", "Ana", 1]] }) }).texto);
+  assert.ok(!comHist.linhas.some((l) => l.texto === "Diário parado"));
+  const vazia = new Store(fs.mkdtempSync(path.join(os.tmpdir(), "memoria-tools-")), log);
+  vazia.data.blocks = [];
+  vazia.data.pages = [];
+  assert.deepEqual(JSON.parse(callTool("agora", {}, { store: vazia, now: NOW }).texto), { linhas: [], total: 0 }, "sem nenhuma folha, nada");
 });
