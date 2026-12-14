@@ -127,6 +127,14 @@ export class MockApi {
       { id: "ai_task.ollama_ai_task", name: "Ollama AI Task", images: false, available: true },
     ];
     const sel = this.data.app.ai_entity || "";
+    // a escolhida que saiu (do Home Assistant ou do CorrerIA): sem IA, e o porquê, como o servidor (lib/ai.js, resolve)
+    if (sel && !entities.some((e) => e.id === sel)) {
+      const central = { "correria.claude": "Claude pelo CorrerIA", "correria.gemini": "Gemini pelo CorrerIA" }[sel];
+      const reason = central
+        ? `O ${central} não está mais disponível: confira a opção CorrerIA em Integrações e Chaves para os apps no CorrerIA.`
+        : "A IA escolhida não está mais no Home Assistant. Escolha outra em Mais › Configurações › Integrações.";
+      return { ready: false, images: false, selected: sel, selected_photos: this.data.app.ai_photos || "", using: null, entities, reason };
+    }
     const using = entities.find((e) => e.id === sel) || entities[0];
     return {
       ready: true,

@@ -4,12 +4,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Inventario } from "../memoria/rootfs/app/lib/inventario.js";
+import { tmpDir } from "./_helpers.mjs";
 
 const origFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = origFetch; });
 
 function mkShare(cfg) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mem-inv-"));
+  const dir = tmpDir("mem-inv-");
   if (cfg !== null) {
     fs.mkdirSync(path.join(dir, "inventario"), { recursive: true });
     fs.writeFileSync(path.join(dir, "inventario", "integracao.json"), typeof cfg === "string" ? cfg : JSON.stringify(cfg));

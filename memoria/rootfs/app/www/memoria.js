@@ -7468,7 +7468,8 @@ ${s.indent}${Lt} `;this._inkSet(t,a.slice(0,o)+l+a.slice(o),o+l.length)}_inkDone
               <select class="select" aria-label="IA para conversar" @change=${p=>this._chooseAi(p.target.value)}>
                 <option value="" ?selected=${!a}>Padrão do Home Assistant</option>
                 ${t.map(p=>d`<option value=${p.id} ?selected=${p.id===a}>${p.name}${p.available?"":" (indispon\xEDvel)"}</option>`)}
-                ${a&&!t.some(p=>p.id===a)?d`<option value=${a} selected>${Eo(a)} (não encontrada)</option>`:g}
+                ${""}
+                ${a&&!t.some(p=>p.id===a)?d`<option value=${a} selected>${Eo(a)}</option>`:g}
               </select>
             </label>
             <label class="field" style="margin:14px 0 0">
@@ -7476,7 +7477,7 @@ ${s.indent}${Lt} `;this._inkSet(t,a.slice(0,o)+l+a.slice(o),o+l.length)}_inkDone
               <select class="select" aria-label="IA para ler fotos e PDFs" @change=${p=>this._chooseAi(p.target.value,"ai_photos")}>
                 <option value="" ?selected=${!o}>Igual à de conversar</option>
                 ${t.filter(p=>p.images||p.id===o).map(p=>d`<option value=${p.id} ?selected=${p.id===o}>${p.name}${p.available?"":" (indispon\xEDvel)"}</option>`)}
-                ${o&&!t.some(p=>p.id===o)?d`<option value=${o} selected>${Eo(o)} (não encontrada)</option>`:g}
+                ${o&&!t.some(p=>p.id===o)?d`<option value=${o} selected>${Eo(o)}</option>`:g}
               </select>
             </label>`:g}
       ${e.ready&&e.images?g:d`<div class="steps-box">

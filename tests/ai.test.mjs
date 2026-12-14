@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { AI } from "../memoria/rootfs/app/lib/ai.js";
+import { tmpDir } from "./_helpers.mjs";
 
 const STATES = [
   { entity_id: "ai_task.conversa", state: "unknown", attributes: { friendly_name: "Conversa", supported_features: 1 } },
@@ -13,7 +14,7 @@ const STATES = [
 ];
 const ha = { ready: true, send: async (m) => (m.type === "get_states" ? STATES : m.type === "ai_task/preferences/get" ? { gen_data_entity_id: "ai_task.conversa" } : null) };
 const log = { info() {}, warn() {}, error() {} };
-const mk = (sel, photos) => new AI({ ha, log, mediaDir: fs.mkdtempSync(path.join(os.tmpdir(), "memoria-ai-")), selected: () => sel, selectedPhotos: () => photos });
+const mk = (sel, photos) => new AI({ ha, log, mediaDir: tmpDir("memoria-ai-"), selected: () => sel, selectedPhotos: () => photos });
 
 describe("AI: one for conversing, one for photos and PDFs", () => {
   it("photos go to the one chosen for them; none chosen, to the one for conversing; the default of Home Assistant without any", async () => {
@@ -27,7 +28,7 @@ describe("AI: one for conversing, one for photos and PDFs", () => {
 });
 
 describe("AI: what the screen is told when something is missing", () => {
-  const withHa = (h, o = {}) => new AI({ ha: h, log, mediaDir: o.mediaDir || fs.mkdtempSync(path.join(os.tmpdir(), "memoria-ai-")), selected: () => o.sel || "", selectedPhotos: () => o.photos || "" });
+  const withHa = (h, o = {}) => new AI({ ha: h, log, mediaDir: o.mediaDir || tmpDir("memoria-ai-"), selected: () => o.sel || "", selectedPhotos: () => o.photos || "" });
   const states = (list, prefs = async () => null) => ({ ready: true, send: async (m) => (m.type === "get_states" ? list : m.type === "ai_task/preferences/get" ? prefs() : null) });
   const off = (s) => ({ ...s, state: "unavailable" });
 
@@ -51,7 +52,7 @@ describe("AI: what the screen is told when something is missing", () => {
   });
 
   it("the media folder out of reach: the AI answers, but no photos", async () => {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "memoria-ai-")), "um-arquivo");
+    const file = path.join(tmpDir("memoria-ai-"), "um-arquivo");
     fs.writeFileSync(file, "x");
     const ai = withHa(states(STATES), { mediaDir: file });
     assert.equal(ai.mediaWritable(), false);

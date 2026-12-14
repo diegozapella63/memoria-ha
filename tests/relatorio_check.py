@@ -10,7 +10,7 @@
 # in the <rel-corpo>; the category, the block and Baixar PDF on top; Voltar returns to where it was.
 # Starts dev/fake-ha.mjs and the server (Node 22) on free ports:
 #   python3 tests/relatorio_check.py [folder for the screenshots]
-import json, os, socket, subprocess, sys, tempfile, time
+import json, os, shutil, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -198,6 +198,12 @@ try:
 finally:
     for pr in procs:
         pr.terminate()
+    for pr in procs:
+        try:
+            pr.wait(10)
+        except subprocess.TimeoutExpired:
+            pr.kill()
+    shutil.rmtree(tmp, ignore_errors=True)  # os dados do servidor de teste (as capturas ficam em SHOTS)
 
 print(f"{n_ok} checks passed" if not failed else f"{len(failed)} FAILED, {n_ok} passed")
 print(f"screenshots in {SHOTS}")

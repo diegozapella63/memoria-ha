@@ -7,7 +7,7 @@
 # dev/fake-ha.mjs e o servidor com a casa inventada de tests/fixtures/casa.mjs, e confere no /api/export/json. E o caminho
 # /novo/<tipo> (o painel do Home Assistant passa o caminho): o app normal, com a janela daquele tipo aberta.
 #   python3 tests/janela_check.py [pasta das capturas]
-import json, os, socket, subprocess, sys, tempfile, time, urllib.request
+import json, os, shutil, socket, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -203,6 +203,12 @@ try:
 finally:
     for pr in procs:
         pr.terminate()
+    for pr in procs:
+        try:
+            pr.wait(10)
+        except subprocess.TimeoutExpired:
+            pr.kill()
+    shutil.rmtree(tmp, ignore_errors=True)  # os dados do servidor de teste (as capturas ficam em SHOTS)
 
 print(f"{n_ok} checks passed" if not failed else f"{len(failed)} FAILED, {n_ok} passed")
 print(f"screenshots in {SHOTS}")

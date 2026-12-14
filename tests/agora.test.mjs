@@ -128,6 +128,7 @@ import { Store } from "../memoria/rootfs/app/lib/store.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { tmpDir } from "./_helpers.mjs";
 
 test("Fica no Agora: past its time, nothing holds until the next start", () => {
   const d = casa();
@@ -170,7 +171,7 @@ test("the time a start comes: the one of now started today or yesterday; one pee
 });
 
 test("the store: Fica no Agora on blocks and sheets, and the marks apart from the text", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "memoria-tempo-"));
+  const dir = tmpDir("memoria-tempo-");
   const s = new Store(dir, { warn() {}, info() {} });
   const b = s.saveBlock({ name: "Janta", times: ["18:00"], dur: 240 });
   assert.equal(b.dur, 240);

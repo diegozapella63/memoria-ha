@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { Notebook, markdownDoBloco, partesDe, dataBR, sha256, quando, NB_SEMANA } from "../memoria/rootfs/app/lib/notebook.js";
 import { Store, normalize } from "../memoria/rootfs/app/lib/store.js";
+import { tmpDir } from "./_helpers.mjs";
 
 const T0 = new Date(2026, 11, 13, 10, 0).getTime();
 const log = () => {
@@ -29,7 +30,7 @@ const casa = () => ({
 });
 /** Uma casa com a pasta share (o share/memoria do app e o share/correria do CorrerIA) e o /data. */
 function montar({ estado = null, agora = T0 } = {}) {
-  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "memoria-nb-"));
+  const raiz = tmpDir("memoria-nb-");
   const r = { raiz, t: agora, l: log() };
   r.share = path.join(raiz, "share");
   r.app = path.join(r.share, "memoria");
@@ -272,7 +273,7 @@ test("1.106.0: um notebook.json estragado vai para o log; um erro ao gravar tamb
 });
 
 test("1.106.0: o Store guarda o nb_auto do bloco (desligado de início)", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "memoria-nb-store-"));
+  const dir = tmpDir("memoria-nb-store-");
   const store = new Store(dir, log());
   const b = store.saveBlock({ name: "Mercado" });
   assert.equal("nb_auto" in b, false);

@@ -9,6 +9,7 @@ import { Store } from "../memoria/rootfs/app/lib/store.js";
 import { callTool, listTools, ToolError, UnknownTool, FERRAMENTAS } from "../memoria/rootfs/app/lib/ferramentas.js";
 import { appendText, appendLink, freeColor } from "../memoria/rootfs/app/lib/writing.js";
 import { casa } from "./fixtures/casa.mjs";
+import { tmpDir } from "./_helpers.mjs";
 
 const log = { info() {}, warn() {}, error() {} };
 const NOW = new Date(2026, 10, 8, 10, 30); // Sunday, 8 Nov 2026, 10:30 (local)
@@ -17,7 +18,7 @@ before(() => mock.timers.enable({ apis: ["Date"], now: NOW.getTime() }));
 after(() => mock.timers.reset());
 
 function house() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "memoria-tools-"));
+  const dir = tmpDir("memoria-tools-");
   fs.writeFileSync(path.join(dir, "memoria.json"), JSON.stringify(casa(NOW.getTime())));
   return new Store(dir, log);
 }
@@ -543,7 +544,7 @@ test("1.104.0: agora: o diário parado (nada escrito há 14 dias) vem primeiro, 
   // o registro sabe de uma escrita mais nova (uma folha que já saiu)
   const comHist = JSON.parse(callTool("agora", {}, { store: s, now: new Date(NOW.getTime() + 15 * 86400000), hist: () => ({ edicoes: [["2026-11-20", "x", "Ana", 1]] }) }).texto);
   assert.ok(!comHist.linhas.some((l) => l.texto === "Diário parado"));
-  const vazia = new Store(fs.mkdtempSync(path.join(os.tmpdir(), "memoria-tools-")), log);
+  const vazia = new Store(tmpDir("memoria-tools-"), log);
   vazia.data.blocks = [];
   vazia.data.pages = [];
   assert.deepEqual(JSON.parse(callTool("agora", {}, { store: vazia, now: NOW }).texto), { linhas: [], total: 0 }, "sem nenhuma folha, nada");

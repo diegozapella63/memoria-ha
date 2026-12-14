@@ -18,6 +18,12 @@ SHOTS.mkdir(parents=True, exist_ok=True)
 n_ok, failed = 0, []
 
 
+# the text of the chosen option and the room for it in the closed box (without the padding and the arrow), in px
+CABE = """(s) => { const cs = getComputedStyle(s); const c = document.createElement("canvas").getContext("2d");
+  c.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  return [Math.ceil(c.measureText(s.options[s.selectedIndex].textContent.trim()).width), s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; }"""
+
+
 def check(c, label):
     global n_ok
     print(("PASS " if c else "FAIL ") + label, flush=True)
@@ -90,6 +96,18 @@ with sync_playwright() as p:
         tap(pg, pg.locator(".ss-opt").first)
         pg.wait_for_timeout(700)
         check(sel.evaluate("(s) => s.value") == "", f"{scheme}: back to the default")
+        # 1.108.1: a escolhida que saiu do CorrerIA: no celular (390 px) o nome cabe na caixa fechada (antes,
+        # «Gemini pelo CorrerIA (não encontrada)» era cortado), e o porquê fica no alto do cartão
+        a.evaluate("(el) => el._chooseAi('correria.gemini')")
+        pg.wait_for_timeout(900)
+        nome = sel.evaluate("(s) => s.options[s.selectedIndex].textContent.trim()")
+        check(nome == "Gemini pelo CorrerIA", f"{scheme}: the AI that left, by its name ({nome})")
+        check("não está mais disponível" in a.locator("#leitura-ia .ai-state").inner_text(), f"{scheme}: the card says why")
+        cabe = sel.evaluate(CABE)
+        check(cabe[0] <= cabe[1], f"{scheme}: 390 px: the name fits in the closed box ({cabe})")
+        a.locator("#leitura-ia").screenshot(path=str(SHOTS / f"mmss-saiu-{scheme}.png"))
+        a.evaluate("(el) => el._chooseAi('')")
+        pg.wait_for_timeout(900)
         check(not errs, f"{scheme}: no page errors {errs}")
         ctx.close()
     # a computer: a card in the middle; the mouse and the keyboard

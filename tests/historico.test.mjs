@@ -9,10 +9,11 @@ import path from "node:path";
 import { Historico, EDICOES, CHECKS, GUARDA_DIAS } from "../memoria/rootfs/app/lib/historico.js";
 import { chaveItem } from "../memoria/rootfs/app/lib/graficos.js";
 import { Store } from "../memoria/rootfs/app/lib/store.js";
+import { tmpDir } from "./_helpers.mjs";
 
 const DIA = 86400000;
 const T0 = new Date(2026, 11, 8, 10, 0).getTime();
-const pasta = () => fs.mkdtempSync(path.join(os.tmpdir(), "memoria-hist-"));
+const pasta = () => tmpDir("memoria-hist-");
 const log = () => {
   const l = { avisos: [], warn: (m) => l.avisos.push(m), info() {}, error: (m) => l.avisos.push(m) };
   return l;

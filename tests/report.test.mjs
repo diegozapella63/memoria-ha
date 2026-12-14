@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { casa } from "./fixtures/casa.mjs";
+import { tmpDir } from "./_helpers.mjs";
 
 const NOW = new Date(2026, 10, 8, 10, 30).getTime();
 
@@ -312,7 +313,7 @@ test("the report in PDF with the emojis the screen sent: each one in its place; 
 });
 
 test("the pictures of the emojis kept in /data/emojis: only an emoji, only the right size, never over one kept", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "memoria-emo-"));
+  const dir = tmpDir("memoria-emo-");
   const E = new Emojis(dir);
   assert.deepEqual([oneEmoji("☕"), oneEmoji("👨‍👩‍👧"), oneEmoji("☕☕"), oneEmoji("a"), oneEmoji("../x"), oneEmoji(""), oneEmoji(7)], [true, true, false, false, false, false, false]);
   assert.equal(fileOf("☕"), "2615.rgba");

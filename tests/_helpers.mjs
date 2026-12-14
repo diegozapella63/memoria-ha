@@ -9,7 +9,8 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 export const LIB = path.join(ROOT, "memoria", "rootfs", "app", "lib");
 export const FRONT = path.join(ROOT, "frontend", "src");
 
-/** A fresh temp directory, removed when the process exits. */
+/** A fresh temp directory, removed when the process exits (also after a failed test: nothing is left in the Temp folder;
+ *  on Windows a file a server just closed can stay busy for a moment, hence the retries). */
 const made = [];
 export function tmpDir(prefix = "memoria-test-") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -19,7 +20,7 @@ export function tmpDir(prefix = "memoria-test-") {
 process.on("exit", () => {
   for (const d of made) {
     try {
-      fs.rmSync(d, { recursive: true, force: true });
+      fs.rmSync(d, { recursive: true, force: true, maxRetries: 5 });
     } catch (e) {
       /* best effort */
     }

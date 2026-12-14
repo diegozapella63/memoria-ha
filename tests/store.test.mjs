@@ -7,9 +7,10 @@ import path from "node:path";
 import { Store, normalize } from "../memoria/rootfs/app/lib/store.js";
 import { buildSchedule, currentAt, opensFor, ownerName } from "../memoria/rootfs/app/lib/schedule.js";
 import { Sensor } from "../memoria/rootfs/app/lib/sensor.js";
+import { tmpDir } from "./_helpers.mjs";
 
 const log = { info() {}, warn() {}, error() {} };
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "memoria-test-"));
+const tmp = () => tmpDir("memoria-test-");
 
 function fresh() {
   const dir = tmp();

@@ -8,6 +8,7 @@ import { describe, it } from "node:test";
 import { ondeDe, ondeVai } from "../frontend/src/onde.js";
 import { Store } from "../memoria/rootfs/app/lib/store.js";
 import { callTool } from "../memoria/rootfs/app/lib/ferramentas.js";
+import { tmpDir } from "./_helpers.mjs";
 
 const ROOMS = [
   { id: "sala", nome: "Sala" },
@@ -101,7 +102,7 @@ describe("onde: o Ajustes do bloco", () => {
 describe("onde: Usar bens", () => {
   const log = { info() {}, warn() {}, error() {} };
   it("desligado de início; a chave liga e desliga, e fica gravada", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "memoria-bens-"));
+    const dir = tmpDir("memoria-bens-");
     const store = new Store(dir, log);
     assert.equal(store.data.app.bens_on, undefined);
     assert.equal(store.saveSettings({ app: { bens_on: true } }).app.bens_on, true);
@@ -110,7 +111,7 @@ describe("onde: Usar bens", () => {
     assert.equal(store.saveSettings({ app: { bens_on: null } }).app.bens_on, undefined);
   });
   it("as ferramentas opcoes e mudar_opcoes com usar_bens", () => {
-    const store = new Store(fs.mkdtempSync(path.join(os.tmpdir(), "memoria-bens-")), log);
+    const store = new Store(tmpDir("memoria-bens-"), log);
     const ctx = { store, now: new Date("2026-12-05T12:00:00-03:00") };
     assert.equal(JSON.parse(callTool("opcoes", {}, ctx).texto).usar_bens, false);
     assert.match(callTool("mudar_opcoes", { usar_bens: true }, ctx).texto, /bens do InventarIA ligados/);

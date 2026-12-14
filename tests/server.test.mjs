@@ -12,6 +12,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { casa } from "./fixtures/casa.mjs";
+import { tmpDir } from "./_helpers.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const procs = [];
@@ -47,7 +48,7 @@ function start(file, env, ready) {
 }
 
 before(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "memoria-srv-"));
+  dir = tmpDir("memoria-srv-");
   fs.mkdirSync(path.join(dir, "media"));
   fs.writeFileSync(path.join(dir, "memoria.json"), JSON.stringify(casa(Date.now())));
   const haPort = await freePort();
