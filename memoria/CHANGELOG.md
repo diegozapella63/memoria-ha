@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.107.0
+
+- **Quem escreve**, em **Gráficos** e no **Relatório**, agora diz se vai bem ou mal: em vermelho quando a escrita da casa caiu para menos da metade das 4 semanas de antes, ou quando só uma pessoa escreveu e há mais gente com blocos; a pessoa que escreveu bem menos que antes também fica em vermelho. O **Ainda juntando dados** continua nas 2 primeiras semanas.
+- O CorrerIA passa a saber **o que vem**: quantas vezes algo abre sozinho de hoje até daqui a 6 dias, com os próximos blocos e a hora, para o quadro do que vence logo.
+
 ## 1.106.0
 
 - **Mandar ao Gemini Notebook**: com o CorrerIA ligado e conectado ao Gemini Notebook, o **Ajustes do bloco** ganha, nas **Opções**, o botão que manda as folhas do bloco ao notebook, só o texto: o nome do bloco e cada folha com o título, as caixas de marcar como estão (feitas e por fazer) e, com **Usar categorias**, a categoria.

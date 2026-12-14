@@ -5,7 +5,9 @@
 // (lib/ferramentas.js): memoriaGraficosStats faz as contas e cartoesMemoria, o que cada gráfico diz.
 // O histórico (lib/historico.js) entra como `hist`: {desde, edicoes: [[dia, bloco, pessoa, n]], marcas: [[dia, bloco]],
 // checks: {chave: [aberto_desde, feito_em?]}}; sem ele, as contas usam só as datas das folhas.
-import { buildSchedule } from "./schedule.js";
+// 1.107.0: o Quem escreve diz bom ou ruim (quemSinal: a escrita caiu, ou uma pessoa só escreveu) e os indicadores levam o
+// lembretes_7_dias (lembretes7Dias: o que abre sozinho no resto de hoje e nos 6 dias seguintes).
+import { buildSchedule, lembretesDoDia, foldName, fmtMin, minutesOf } from "./schedule.js";
 import { checkOf } from "./writing.js";
 
 export const DIA_MS = 86400000;
@@ -17,6 +19,9 @@ export const ITEM_LISTA = 7; // um item aberto entra na lista com uma semana
 export const ITEM_VELHO = 30; // 🔴 aberto há 30 dias ou mais
 export const SEMANAS = 16; // o calendário do Hábito de escrita
 export const JUNTANDO = 14; // dias de histórico para o Quem escreve
+export const QUEDA_MIN = 4; // o Quem escreve só fala em queda com 4 folhas ou mais nas 4 semanas de antes (uma por semana)
+export const LEMBRETES_DIAS = 7; // os lembretes_7_dias: hoje e os 6 dias seguintes
+const PROXIMOS = 3; // os próximos blocos no detalhe do lembretes_7_dias
 const MAX_LINHAS = 8;
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -237,6 +242,9 @@ export function memoriaGraficosStats(data, { now = Date.now(), ownersOn = true, 
     .map((p) => ({ ...p, ultimas4: p.semanas.slice(4).reduce((a, n) => a + n, 0), antes4: p.semanas.slice(0, 4).reduce((a, n) => a + n, 0) }))
     .sort((a, b) => b.ultimas4 - a.ultimas4 || byName(a, b));
   const juntando = !H.desde || diasEntre(H.desde, hoje) < JUNTANDO;
+  // 1.107.0: quantas pessoas o Quem escreve conhece (quem escreveu nas 8 semanas e os donos dos blocos ativos): com uma
+  // só, «só ela escreveu» não diz nada
+  const casa = new Set([...quemEscreve.map((p) => p.nome), ...ativos.map((b) => b.owner).filter(Boolean)].map(foldName));
 
   return {
     resumo: {
@@ -254,6 +262,7 @@ export function memoriaGraficosStats(data, { now = Date.now(), ownersOn = true, 
     abertos,
     ritmo,
     pessoas: ownersOn ? quemEscreve : [],
+    pessoasCasa: ownersOn ? casa.size : 0,
     juntando,
   };
 }
@@ -286,6 +295,25 @@ function ritmoSinal(ritmo) {
   if (passado >= media) return { sinal: "bom", sub: `${ritmo[4].label}: na média ou acima (${m})` };
   if (passado < media / 2) return { sinal: "ruim", sub: `${ritmo[4].label}: menos da metade da média (${m})` };
   return { sinal: "neutro", sub: `${ritmo[4].label}: abaixo da média (${m})` };
+}
+
+/** Uma pessoa que escreveu menos da metade das 4 semanas de antes (com uma folha por semana ou mais antes). */
+const caiu = (agora, antes) => antes >= QUEDA_MIN && agora < antes / 2;
+
+/**
+ * 1.107.0 (o Quem escreve sempre neutro não dizia nada): as últimas 4 semanas da casa com as 4 de antes (menos da metade é
+ * ruim; igual ou mais, bom) e uma pessoa só escrevendo quando a casa tem mais gente (ruim).
+ */
+function quemSinal(st) {
+  if (st.juntando || !st.pessoas.length) return { sinal: "neutro", sub: "" };
+  const agora = st.pessoas.reduce((a, p) => a + p.ultimas4, 0);
+  const antes = st.pessoas.reduce((a, p) => a + p.antes4, 0);
+  const conta = `${plural(agora, "folha", "folhas")} nas últimas 4 semanas (antes, ${antes})`;
+  if (caiu(agora, antes)) return { sinal: "ruim", sub: `A escrita caiu: ${conta}` };
+  const escreveram = st.pessoas.filter((p) => p.ultimas4 > 0);
+  if (escreveram.length === 1 && st.pessoasCasa > 1) return { sinal: "ruim", sub: `Só ${escreveram[0].nome} escreveu nas últimas 4 semanas` };
+  if (agora >= antes) return { sinal: "bom", sub: conta };
+  return { sinal: "neutro", sub: `Abaixo das 4 semanas de antes: ${conta}` };
 }
 
 /**
@@ -356,10 +384,9 @@ export function cartoesMemoria(st, { ownersOn = true } = {}) {
       titulo: "Quem escreve",
       ic: "users",
       pergunta: "Quantas folhas cada pessoa escreveu nas últimas semanas?",
-      sinal: "neutro",
-      sub: st.juntando ? "" : "Folhas escritas ou mudadas nas últimas 4 semanas (antes, as 4 de antes)",
+      ...quemSinal(st),
       juntando: st.juntando,
-      linhas: st.juntando ? [] : lista(st.pessoas, (p) => ({ nome: p.nome, valor: p.ultimas4, texto: `${p.ultimas4}`, detalhe: `antes, ${p.antes4}`, semanas: p.semanas })),
+      linhas: st.juntando ? [] : lista(st.pessoas, (p) => ({ nome: p.nome, valor: p.ultimas4, texto: `${p.ultimas4}`, detalhe: `antes, ${p.antes4}`, semanas: p.semanas, ruim: caiu(p.ultimas4, p.antes4) })),
       vazio: st.juntando ? `Ainda juntando dados: o gráfico aparece com 2 semanas de histórico.` : "Ninguém escreveu nas últimas 8 semanas.",
     });
   return out;
@@ -372,6 +399,27 @@ export function ultimoDiaEscrito(data, hist) {
   let d = t ? diaDe(t) : "";
   for (const [dia] of histOk(hist).edicoes) if (dia > d) d = dia;
   return d;
+}
+
+/**
+ * 1.107.0: os lembretes dos próximos 7 dias: quantas vezes algo abre sozinho na casa toda no resto de hoje (o que ainda não
+ * passou, como o passou do lembretes_hoje) e nos 6 dias seguintes (todo dia igual: o lembretesDoDia), e os próximos
+ * blocos, cada um uma vez, com a hora: {valor, porDia, proximos: [{bloco, hora, amanha}]}.
+ */
+export function lembretes7Dias(data, now = Date.now()) {
+  const dia = lembretesDoDia(data);
+  const min = minutesOf(new Date(now));
+  const hoje = dia.filter((e) => e.min >= min);
+  const nomes = new Map(((data && data.blocks) || []).map((b) => [b.id, String(b.name || "").replace(/\s+/g, " ").trim().slice(0, 60) || "(sem nome)"]));
+  const proximos = [];
+  const vistos = new Set();
+  for (const [e, amanha] of [...hoje.map((e) => [e, false]), ...dia.map((e) => [e, true])]) {
+    if (proximos.length >= PROXIMOS) break;
+    if (vistos.has(e.block)) continue;
+    vistos.add(e.block);
+    proximos.push({ bloco: nomes.get(e.block), hora: fmtMin(e.min), amanha });
+  }
+  return { valor: hoje.length + (LEMBRETES_DIAS - 1) * dia.length, porDia: dia.length, proximos };
 }
 
 /**
@@ -429,6 +477,18 @@ export function indicadoresMemoria(data, hist, { now = Date.now(), graficos = fa
       detalhe: `nos 7 dias de antes, ${h.semanaAntes}`,
     },
   ];
+  // 1.107.0: o que vem (os de hoje, um a um, na ferramenta lembretes_hoje); para o «O que vence logo» do CorrerIA
+  const lem = lembretes7Dias(data, now);
+  itens.push({
+    id: "lembretes_7_dias",
+    titulo: `Lembretes nos próximos ${LEMBRETES_DIAS} dias`,
+    valor: lem.valor,
+    unidade: "lembretes",
+    sinal: "neutro",
+    detalhe: lem.porDia
+      ? `${lem.porDia} por dia; a seguir: ${lem.proximos.map((p) => `${p.bloco} ${p.amanha ? "amanhã " : ""}às ${p.hora}`).join(", ")}`
+      : "nada abre sozinho",
+  });
   const mesDesde = H.desde.slice(0, 7);
   const feitos = {};
   for (const e of Object.values(H.checks)) if (Array.isArray(e) && typeof e[1] === "string") feitos[e[1].slice(0, 7)] = (feitos[e[1].slice(0, 7)] || 0) + 1;

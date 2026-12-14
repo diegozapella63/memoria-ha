@@ -212,7 +212,7 @@ Também dá para marcar uma linha com caixa da folha de agora (só desta vez, co
 
 Os blocos arquivados ficam fora do resumo e da busca, a não ser que eles peçam, e dá para ler um arquivado pelo nome. As folhas de um bloco arquivado não mudam até ele ser desarquivado.
 
-**Indicadores** (1.104.0): a ferramenta `indicadores` (no CorrerIA, `memoria_indicadores`) dá os números de **Mais › Gráficos** para a Conversa do CorrerIA responder «como estamos?», «o que piorou?» ou escrever uma análise. Só lê. Devolve `{app: "memoria", em, itens, mensal, pessoas?}`; com `graficos: true`, também `graficos`, as séries de cada gráfico (até 24 pontos cada, sem o texto das folhas: só números e os nomes das pessoas da casa). Os `itens` (cada um com `titulo`, `valor`, `unidade`, `sinal` bom, ruim ou neutro, e `detalhe`):
+**Indicadores** (1.104.0): a ferramenta `indicadores` (no CorrerIA, `memoria_indicadores`) dá os números de **Mais › Gráficos** para a Conversa do CorrerIA responder «como estamos?», «o que piorou?» ou escrever uma análise. Só lê. Devolve `{app: "memoria", em, itens, mensal, pessoas?}`; com `graficos: true`, também `graficos`, as séries de cada gráfico (até 24 pontos cada, sem o texto das folhas: só números, os nomes das pessoas da casa e, no `lembretes_7_dias`, os nomes dos próximos blocos). Os `itens` (cada um com `titulo`, `valor`, `unidade`, `sinal` bom, ruim ou neutro, e `detalhe`):
 
 | id | o que é | ruim quando |
 |---|---|---|
@@ -221,6 +221,7 @@ Os blocos arquivados ficam fora do resumo e da busca, a não ser que eles peçam
 | `checklists_abertos_30d` | itens com caixa sem marcar há 30 dias ou mais | algum |
 | `abrem_sem_escrita` | blocos que abrem sozinhos sem escrita nas últimas 7 vezes | algum |
 | `edicoes_semana` | folhas escritas ou mudadas nos últimos 7 dias | menos da metade da média das 4 semanas |
+| `lembretes_7_dias` | quantas vezes algo abre sozinho no resto de hoje e nos 6 dias seguintes (1.107.0); o `detalhe` diz quantos por dia e os próximos blocos com a hora (o de hoje, um a um, é a ferramenta `lembretes_hoje`) | nunca (neutro) |
 
 `mensal`: até 12 meses, `{mes: "AAAA-MM", edicoes, folhas_novas, checks_feitos}` (os `checks_feitos` desde que o histórico começou). `pessoas` (com o Controle por pessoa): `{"Ana": {edicoes_semana, edicoes_4_semanas}}`. Os `graficos`: `parados`, `habito` (dias com escrita por semana, 16 semanas), `abrem`, `checklists`, `ritmo` e `pessoas`, cada um com `titulo`, `pergunta`, `sinal`, `nota` e `serie`.
 
@@ -286,7 +287,7 @@ Em **Mais › Gráficos** (no computador, também na barra lateral), só os grá
 - **Abrem sozinhos, sem escrita**: os blocos com horário que abriram nas últimas 7 vezes e ninguém escreveu nem marcou uma caixa no Agora. Em cada um, **Mudar o horário** (os ajustes do bloco) e **Tirar o horário** (o bloco e as folhas dele deixam de abrir sozinhos, com **Desfazer**).
 - **Checklists abertos há muito tempo**: os itens com caixa sem marcar há 7 dias ou mais, do mais antigo; 30 dias ou mais, em vermelho. Um toque abre a folha.
 - **Ritmo de escrita**: as folhas novas por mês nos últimos 6 meses; em vermelho quando o mês passado teve menos da metade da média dos 4 de antes.
-- **Quem escreve** (com o **Controle por pessoa**): as folhas escritas ou mudadas por cada pessoa nas últimas 4 semanas e nas 4 de antes. Começa a aparecer com 2 semanas de histórico.
+- **Quem escreve** (com o **Controle por pessoa**): as folhas escritas ou mudadas por cada pessoa nas últimas 4 semanas e nas 4 de antes. Em vermelho quando a casa escreveu menos da metade das 4 semanas de antes (com uma folha por semana ou mais antes) ou quando só uma pessoa escreveu e a casa tem mais gente (outra pessoa com bloco ou que escreveu nas 8 semanas); a pessoa que caiu para menos da metade fica em vermelho na lista. Igual ou mais que antes, vai bem. Começa a aparecer com 2 semanas de histórico.
 
 Para saber quem escreveu e quando, o app guarda um histórico pequeno em `/data`: `historico_edicoes.json` (por dia, o bloco, a pessoa e quantas folhas mudaram, e os blocos usados no Agora) e `historico_checks.json` (desde quando cada item com caixa está aberto e o dia em que foi marcado, sem o texto do item). Ficam os últimos 400 dias, entram no backup do Home Assistant e o **Começar do zero** apaga os dois. Os itens que já estavam abertos antes da 1.104.0 contam desde a última mudança da folha.
 

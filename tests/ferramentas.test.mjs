@@ -520,7 +520,8 @@ test("1.104.0: indicadores: os sinais, o mensal e, com graficos, as séries dos 
   const hist = { desde: "2026-10-01", edicoes: [["2026-11-08", "mercado0001", "Ana", 2]], marcas: [], checks: {} };
   const ind = JSON.parse(callTool("indicadores", {}, { store: s, now: NOW, hist: () => hist }).texto);
   assert.deepEqual([ind.app, ind.em], ["memoria", "2026-11-08"]);
-  assert.deepEqual(ind.itens.map((i) => i.id), ["blocos_parados_60d", "dias_sem_escrever", "checklists_abertos_30d", "abrem_sem_escrita", "edicoes_semana"]);
+  assert.deepEqual(ind.itens.map((i) => i.id), ["blocos_parados_60d", "dias_sem_escrever", "checklists_abertos_30d", "abrem_sem_escrita", "edicoes_semana", "lembretes_7_dias"]);
+  assert.match(def.descricao, /lembretes_7_dias .*memoria_lembretes_hoje/, "1.107.0: o que vem, ao lado do lembretes_hoje");
   assert.equal(ind.itens[1].valor, 0, "o registro: escrito hoje");
   assert.deepEqual(ind.pessoas, { Ana: { edicoes_semana: 2, edicoes_4_semanas: 2 } });
   assert.equal(ind.graficos, undefined);

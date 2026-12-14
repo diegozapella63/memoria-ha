@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, indicadoresMemoria, itensDe, chaveItem, histOk, diaDe, diasEntre, nivelDia, ultimoDiaEscrito, SEMANAS } from "../memoria/rootfs/app/lib/graficos.js";
+import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, indicadoresMemoria, lembretes7Dias, itensDe, chaveItem, histOk, diaDe, diasEntre, nivelDia, ultimoDiaEscrito, SEMANAS } from "../memoria/rootfs/app/lib/graficos.js";
 import { clockOf, panelOf, cutMarked, nextOf } from "../memoria/rootfs/app/lib/integracao.js";
 import * as U from "../frontend/src/util.js";
 
@@ -218,6 +218,7 @@ test("1.104.0: o que cada gráfico diz e os números do alto", () => {
   assert.deepEqual(by.checklists.linhas.map((l) => [l.nome, l.detalhe, l.ruim, l.folha]), [["Comprar adubo", "Rotina", true, "p1"], ["Trocar filtro", "Rotina", true, "p1"], ["Item", "Marcado", false, "p6"]]);
   assert.equal(by.ritmo.tipo, "colunas");
   assert.deepEqual(by.pessoas.linhas.map((l) => [l.nome, l.texto, l.detalhe]), [["Ana", "5", "antes, 0"], ["Beto", "2", "antes, 0"]]);
+  assert.deepEqual([by.pessoas.sinal, by.pessoas.sub], ["bom", "7 folhas nas últimas 4 semanas (antes, 0)"], "1.107.0: mais que antes");
   assert.deepEqual(cartoesMemoria(st, { ownersOn: false }).map((x) => x.id), ["parados", "habito", "abrem", "checklists", "ritmo"]);
   // o diário parado: 14 dias sem escrever
   const parado = memoriaGraficosStats(casaG(), { now: NOW + 20 * DIA, hist: histG() });
@@ -265,8 +266,10 @@ test("1.104.0: os indicadores do CorrerIA: os mesmos números, pequenos e sem o 
     ["checklists_abertos_30d", 2, "ruim"],
     ["abrem_sem_escrita", 1, "ruim"],
     ["edicoes_semana", 5, "bom"],
+    ["lembretes_7_dias", 32, "neutro"],
   ]);
   for (const i of ind.itens) assert.ok(i.titulo && i.unidade && i.detalhe, i.id);
+  assert.equal(ind.itens.at(-1).detalhe, "5 por dia; a seguir: Diário às 18:00, Rotina às 19:00, Marcado amanhã às 05:00");
   assert.equal(ind.graficos, undefined);
   assert.equal(ind.mensal.at(-1).mes, "2026-12");
   assert.deepEqual(ind.mensal.find((m) => m.mes === "2026-11"), { mes: "2026-11", edicoes: 4, folhas_novas: 1, checks_feitos: 0 });
@@ -284,7 +287,10 @@ test("1.104.0: os indicadores do CorrerIA: os mesmos números, pequenos e sem o 
   assert.equal(g.graficos[1].serie.length, 16);
   const txt = JSON.stringify(g);
   assert.ok(txt.length < 6000, `pequeno (${txt.length})`);
-  assert.doesNotMatch(txt, /adubo|Plantas|Pães|Rotina|caseiro/, "nada do texto das folhas nem dos nomes dos blocos");
+  // 1.107.0: os nomes dos blocos só nos próximos lembretes (nunca o texto das folhas)
+  const semLembretes = JSON.stringify({ ...g, itens: g.itens.filter((i) => i.id !== "lembretes_7_dias") });
+  assert.doesNotMatch(semLembretes, /adubo|Plantas|Pães|Rotina|caseiro/, "nada do texto das folhas nem dos nomes dos blocos");
+  assert.doesNotMatch(txt, /adubo|Plantas|caseiro|Ontem|Esquecido/, "nada do texto das folhas");
   // sem Controle por pessoa: sem pessoas; o feito pelo registro conta no mês
   const h = histG();
   h.checks.x = ["2026-11-02", "2026-12-03"];
@@ -301,6 +307,52 @@ test("1.104.0: os indicadores do CorrerIA: os mesmos números, pequenos e sem o 
   assert.equal(menos.itens.find((i) => i.id === "edicoes_semana").sinal, "ruim");
   const igual = indicadoresMemoria({ blocks: [], pages: [] }, null, { now: NOW });
   assert.equal(igual.itens.find((i) => i.id === "edicoes_semana").sinal, "neutro");
+  assert.deepEqual(igual.itens.find((i) => i.id === "lembretes_7_dias"), { id: "lembretes_7_dias", titulo: "Lembretes nos próximos 7 dias", valor: 0, unidade: "lembretes", sinal: "neutro", detalhe: "nada abre sozinho" });
+});
+
+// 1.107.0 (mais dados para o CorrerIA: o indicadores não tinha nada do que vem)
+test("1.107.0: lembretes_7_dias: o resto de hoje e os 6 dias seguintes, e os próximos blocos uma vez cada", () => {
+  const data = casaG();
+  // 05:00 Rotina e Marcado (manhã), 08:00 Novo, 18:00 Diário (noite), 19:00 Rotina; o Pães não abre, o Antigo está arquivado
+  assert.deepEqual(lembretes7Dias(data, NOW), {
+    valor: 2 + 6 * 5,
+    porDia: 5,
+    proximos: [{ bloco: "Diário", hora: "18:00", amanha: false }, { bloco: "Rotina", hora: "19:00", amanha: false }, { bloco: "Marcado", hora: "05:00", amanha: true }],
+  });
+  // às 23:30, hoje não tem mais nada: os próximos são de amanhã, a Rotina uma vez só
+  const noite = lembretes7Dias(data, new Date(2026, 11, 8, 23, 30).getTime());
+  assert.equal(noite.valor, 30);
+  assert.deepEqual(noite.proximos.map((p) => [p.bloco, p.hora, p.amanha]), [["Rotina", "05:00", true], ["Marcado", "05:00", true], ["Novo", "08:00", true]]);
+  // a folha com horário no minuto do bloco abre no lugar dele (como no lembretes_hoje), e o bloco sem nome
+  data.pages.push({ id: "p7", block: "b4", text: "Segredo da folha", times: ["18:00"], created: NOW, updated: NOW });
+  data.blocks.find((b) => b.id === "b4").name = "  ";
+  const comFolha = lembretes7Dias(data, NOW);
+  assert.deepEqual([comFolha.valor, comFolha.proximos[0].bloco], [32, "(sem nome)"]);
+  assert.doesNotMatch(JSON.stringify(indicadoresMemoria(data, null, { now: NOW })), /Segredo/, "nada do texto das folhas");
+  assert.deepEqual(lembretes7Dias({}, NOW), { valor: 0, porDia: 0, proximos: [] });
+});
+
+test("1.107.0: Quem escreve diz bom ou ruim: a escrita caiu, uma pessoa só escreveu, abaixo de antes", () => {
+  const casa = (owners = ["Ana", "Beto"]) => ({ blocks: owners.map((o, i) => ({ id: `q${i}`, name: `Q${i}`, owner: o, created: NOW - 90 * DIA })), pages: [] });
+  const dia = (n) => diaDe(NOW - n * DIA);
+  // as 4 semanas de antes: de 28 a 55 dias atrás; as últimas 4: de 0 a 27
+  const quem = (edicoes, data = casa(), opts = {}) => cartoesMemoria(memoriaGraficosStats(data, { now: NOW, hist: { desde: dia(70), edicoes }, ...opts })).find((c) => c.id === "pessoas");
+  const caiu = quem([[dia(40), "q0", "Ana", 6], [dia(35), "q1", "Beto", 4], [dia(3), "q0", "Ana", 2], [dia(2), "q1", "Beto", 2]]);
+  assert.deepEqual([caiu.sinal, caiu.sub], ["ruim", "A escrita caiu: 4 folhas nas últimas 4 semanas (antes, 10)"]);
+  assert.deepEqual(caiu.linhas.map((l) => [l.nome, l.ruim]), [["Ana", true], ["Beto", false]], "Ana: 2 de 6; Beto: 2 de 4");
+  const so = quem([[dia(40), "q0", "Ana", 2], [dia(3), "q0", "Ana", 3]]);
+  assert.deepEqual([so.sinal, so.sub], ["ruim", "Só Ana escreveu nas últimas 4 semanas"], "Beto tem bloco e não escreveu");
+  const sozinha = quem([[dia(40), "q0", "Ana", 2], [dia(3), "q0", "Ana", 3]], casa(["Ana", "ana "]));
+  assert.deepEqual([sozinha.sinal, sozinha.sub], ["bom", "3 folhas nas últimas 4 semanas (antes, 2)"], "uma pessoa só na casa (o nome sem acento nem espaço)");
+  const abaixo = quem([[dia(40), "q0", "Ana", 3], [dia(30), "q1", "Beto", 2], [dia(3), "q0", "Ana", 2], [dia(2), "q1", "Beto", 1]]);
+  assert.deepEqual([abaixo.sinal, abaixo.sub], ["neutro", "Abaixo das 4 semanas de antes: 3 folhas nas últimas 4 semanas (antes, 5)"]);
+  const pouco = quem([[dia(40), "q0", "Ana", 3]]);
+  assert.deepEqual([pouco.sinal, pouco.linhas.map((l) => [l.texto, l.ruim])], ["neutro", [["0", false]]], "com menos de uma folha por semana antes, não é queda");
+  const ninguem = quem([[dia(1), "q0", "", 3]]);
+  assert.deepEqual([ninguem.sinal, ninguem.sub, ninguem.vazio], ["neutro", "", "Ninguém escreveu nas últimas 8 semanas."]);
+  const juntando = cartoesMemoria(memoriaGraficosStats(casa(), { now: NOW, hist: { desde: dia(5), edicoes: [[dia(1), "q0", "Ana", 9]] } })).find((c) => c.id === "pessoas");
+  assert.deepEqual([juntando.sinal, juntando.sub, juntando.linhas], ["neutro", "", []], "o Ainda juntando fica como estava");
+  assert.equal(memoriaGraficosStats(casa(), { now: NOW, ownersOn: false }).pessoasCasa, 0);
 });
 
 test("MemorIA registra a rota /graficos na barra lateral e no Mais", () => {

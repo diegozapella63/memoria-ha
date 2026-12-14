@@ -42,7 +42,7 @@ export function periodTimes(data) {
   return { ...DEFAULT_PERIODS, ...((data && data.periods) || {}) };
 }
 
-const foldName = (s) =>
+export const foldName = (s) =>
   String(s || "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -111,6 +111,18 @@ export function buildSchedule(data, { person = "" } = {}) {
     seen.add(k);
     return true;
   });
+}
+
+/**
+ * 1.107.0: what opens by itself in a day for the whole house (buildSchedule with no person), in the order of the day. At a
+ * minute when a sheet of the block has its time, the sheet is what opens (the Agora puts the sheet before the block), so
+ * the block's own entry at that minute stays out. The same for the lembretes_hoje tool and the lembretes_7_dias of the
+ * indicadores (lib/graficos.js).
+ */
+export function lembretesDoDia(data) {
+  const entries = buildSchedule(data, { person: "" });
+  const daFolha = new Set(entries.filter((e) => e.page).map((e) => `${e.min}|${e.block}`));
+  return entries.filter((e) => e.page || !daFolha.has(`${e.min}|${e.block}`));
 }
 
 /**

@@ -9,7 +9,7 @@
 // shows the block of the moment for the person who asks, like the Agora of the screen.
 //
 // Each tool: {nome, titulo, descricao, entrada (JSON Schema), grava, apaga}. callTool() returns {texto, events}.
-import { PERIODS, PAPERS, normTime, buildSchedule, currentAt, nextAfter, minutesOf, fmtMin, periodAt, periodTimes, ownerName, occurrence } from "./schedule.js";
+import { PERIODS, PAPERS, normTime, buildSchedule, lembretesDoDia, currentAt, nextAfter, minutesOf, fmtMin, periodAt, periodTimes, ownerName, occurrence } from "./schedule.js";
 import { parseLinks, linksToText, normalizeUrl } from "./links.js";
 import { fold, firstLine, appendText, appendLink, freeColor, checkOf } from "./writing.js";
 import { sheetText } from "./chat.js";
@@ -316,11 +316,14 @@ export const FERRAMENTAS = [
     descricao:
       "Os sinais que importam no MemorIA, cada um bom, ruim ou neutro: blocos_parados_60d (blocos sem escrita há mais de 60 dias), " +
       "dias_sem_escrever (14 ou mais é diário parado), checklists_abertos_30d (itens abertos há 30 dias ou mais), abrem_sem_escrita " +
-      "(blocos que abrem sozinhos e ninguém escreveu nas últimas 7 vezes) e edicoes_semana (folhas escritas ou mudadas em 7 dias); " +
+      "(blocos que abrem sozinhos e ninguém escreveu nas últimas 7 vezes), edicoes_semana (folhas escritas ou mudadas em 7 dias) e " +
+      "lembretes_7_dias (quantas vezes algo abre sozinho no resto de hoje e nos 6 dias seguintes, com os próximos blocos no detalhe; " +
+      "os de hoje, um a um, em memoria_lembretes_hoje); " +
       "mensal (até 12 meses: edicoes, folhas_novas e checks_feitos) e, com Controle por pessoa, pessoas (edicoes_semana e " +
       "edicoes_4_semanas de cada uma). É a fonte para análise, «como estamos», «o que piorou» e «o que melhorou» nas anotações. " +
       "Com graficos: true, também as séries de cada gráfico da tela Gráficos (pergunta, sinal, nota e serie), para escrever uma análise. " +
-      "Só números e nomes de pessoas: para os nomes dos blocos, use memoria_resumo (parados_ha_dias).",
+      "Só números, nomes de pessoas e, no lembretes_7_dias, os nomes dos próximos blocos (nada do texto das folhas): para os " +
+      "outros nomes dos blocos, use memoria_resumo (parados_ha_dias).",
     entrada: obj({ graficos: { type: "boolean", description: "true: inclui as séries de cada gráfico da tela Gráficos." } }),
   },
 ];
@@ -1123,13 +1126,11 @@ function lembretesHoje(store, a, now) {
   const data = store.data;
   const blocks = new Map((data.blocks || []).map((b) => [b.id, b]));
   const pages = new Map((data.pages || []).map((p) => [p.id, p]));
-  const entries = buildSchedule(data, { person: "" });
-  const daFolha = new Set(entries.filter((e) => e.page).map((e) => `${e.min}|${e.block}`));
   const min = minutesOf(now);
   const hoje = [];
-  for (const e of entries) {
+  // 1.107.0: a regra da folha antes do bloco fica no lembretesDoDia (lib/schedule.js), a mesma do lembretes_7_dias
+  for (const e of lembretesDoDia(data)) {
     const b = blocks.get(e.block);
-    if (!b || (!e.page && daFolha.has(`${e.min}|${e.block}`))) continue;
     const page = e.page ? pages.get(e.page) : null;
     const titulo = page ? oneLine(firstLine(linksToText(page.text || "")), 120) : "";
     hoje.push({ bloco: oneLine(b.name, 90) || "(sem nome)", hora: fmtMin(e.min), ...(titulo ? { titulo } : {}), passou: e.min < min });
