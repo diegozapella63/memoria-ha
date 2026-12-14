@@ -17,7 +17,7 @@ import { aboutPage, aboutStyles } from "./about.js";
 import { themePicker, colorPicker, lookStyles, colorOfDay } from "./look.js";
 import { swipeStart, swipeEnd, slideIn } from "./swipe.js";
 import { chatStyles, chatFiles, chatAberto, chatFresh } from "./chat.js";
-import { usagePanel, usageStyles } from "./usage-panel.js";
+import { usagePanel, usageStyles, aiLabel } from "./usage-panel.js";
 import { ChatMixin } from "./chat-panel.js";
 import { appIcon } from "./appicon.js";
 import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.86.0: o mesmo do ResolvIA e da CronologIA
@@ -876,7 +876,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     } else if (ev.kind === "notebook") {
       this._notebook = ev.notebook || null;
     } else if (ev.kind === "settings") {
-      const aiChanged = (ev.app && ev.app.ai_entity) !== this._app("ai_entity", undefined) || (ev.app && ev.app.ai_photos) !== this._app("ai_photos", undefined);
+      // 1.108.0: the CorrerIA option too (its Claude and Gemini come and go in the AI selects)
+      const aiChanged = ["ai_entity", "ai_photos", "correria"].some((k) => (ev.app && ev.app[k]) !== this._app(k, undefined));
       const wasOn = this._aiOn();
       this._data = { ...this._data, periods: ev.periods, app: ev.app };
       if (aiChanged) this._refreshAi();
@@ -5407,7 +5408,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
               <select class="select" aria-label="IA para conversar" @change=${(e) => this._chooseAi(e.target.value)}>
                 <option value="" ?selected=${!sel}>Padrão do Home Assistant</option>
                 ${ents.map((e) => html`<option value=${e.id} ?selected=${e.id === sel}>${e.name}${e.available ? "" : " (indisponível)"}</option>`)}
-                ${sel && !ents.some((e) => e.id === sel) ? html`<option value=${sel} selected>${sel} (não encontrada)</option>` : nothing}
+                ${sel && !ents.some((e) => e.id === sel) ? html`<option value=${sel} selected>${aiLabel(sel)} (não encontrada)</option>` : nothing}
               </select>
             </label>
             <label class="field" style="margin:14px 0 0">
@@ -5415,7 +5416,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
               <select class="select" aria-label="IA para ler fotos e PDFs" @change=${(e) => this._chooseAi(e.target.value, "ai_photos")}>
                 <option value="" ?selected=${!selPhotos}>Igual à de conversar</option>
                 ${ents.filter((e) => e.images || e.id === selPhotos).map((e) => html`<option value=${e.id} ?selected=${e.id === selPhotos}>${e.name}${e.available ? "" : " (indisponível)"}</option>`)}
-                ${selPhotos && !ents.some((e) => e.id === selPhotos) ? html`<option value=${selPhotos} selected>${selPhotos} (não encontrada)</option>` : nothing}
+                ${selPhotos && !ents.some((e) => e.id === selPhotos) ? html`<option value=${selPhotos} selected>${aiLabel(selPhotos)} (não encontrada)</option>` : nothing}
               </select>
             </label>`
         : nothing}

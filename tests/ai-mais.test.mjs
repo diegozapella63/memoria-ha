@@ -121,10 +121,10 @@ describe("Ler com IA: fotos e PDF", () => {
     assert.deepEqual(out, { text: "Página 1\nPágina 2", provider: "ai_task.sem_nome", entity: "ai_task.sem_nome" });
     const call = ha.pedidos.find((m) => m.type === "call_service");
     assert.match(call.service_data.instructions, /Transcreva estas fotos de páginas de caderno/);
-    assert.deepEqual(call.service_data.attachments.map((a) => [a.media_content_id.replace(/foto-[0-9a-f]{12}/, "foto-X"), a.media_content_type]), [
-      ["media-source://media_source/local/memoria/ia-temp/foto-X.png", "image/png"],
-      ["media-source://media_source/local/memoria/ia-temp/foto-X.pdf", "application/pdf"],
-      ["media-source://media_source/local/memoria/ia-temp/foto-X.jpg", "image/jpeg"],
+    assert.deepEqual(call.service_data.attachments.map((a) => [a.media_content_id.replace(/arq-[0-9a-f]{12}/, "arq-X"), a.media_content_type]), [
+      ["media-source://media_source/local/memoria/ia-temp/arq-X.png", "image/png"],
+      ["media-source://media_source/local/memoria/ia-temp/arq-X.pdf", "application/pdf"],
+      ["media-source://media_source/local/memoria/ia-temp/arq-X.jpg", "image/jpeg"],
     ]);
     assert.deepEqual(ha.naHora, [true, true, true], "os arquivos estavam lá quando a IA leu");
     assert.deepEqual(await esvaziada(media), [], "e saíram depois");

@@ -56,7 +56,7 @@ Ao mudar um, mude nos outros: `frontend/src/selectsheet.js` (as caixas de seleç
 ## Como os apps conversam
 
 - **MemorIA → CronologIA**: `share/memoria/integracao.json` e a rota `/api/integracao/agora` (o trecho de agora e os dois próximos de uma pessoa, pelo relógio do celular de quem olha; 1.33.0: `?proximos=N`, até 12, cada horário uma vez só, para a Tela cheia da CronologIA passar de um em um), em `lib/integracao.js`. `texto` vai sem as marcas; desde a 1.32.0, uma folha com negrito, maior ou cor leva também `texto_formatado` (com `**negrito**`, `++maior++` e `{cor:texto}`, cortado no fim de uma linha para não partir uma marca).
-- **CorrerIA → MemorIA**: o contrato de todos os apps da família (ver o CONTRATO.md do CorrerIA); os detalhes daqui estão no README.md, em **Como os apps conversam**. 1.104.0: a ferramenta `indicadores` (`graficos: true` traz as séries dos Gráficos; os ids no DOCS.md) e o «Diário parado» com `tom: "atrasado"` no `agora`.
+- **CorrerIA → MemorIA**: o contrato de todos os apps da família (ver o CONTRATO.md do CorrerIA); os detalhes daqui estão no README.md, em **Como os apps conversam**. 1.104.0: a ferramenta `indicadores` (`graficos: true` traz as séries dos Gráficos; os ids no DOCS.md) e o «Diário parado» com `tom: "atrasado"` no `agora`. 1.108.0: a central do CorrerIA (o `share/correria/central.json`): o Claude e o Gemini de lá nas caixas da IA e o pedido por `POST <url><gerar.rota>`, tudo no `lib/correria.js` (`centrais`, `gerar`, `gerarDados`, o caminho único de toda chamada à IA).
 
 ## Como o dono gosta (interface)
 

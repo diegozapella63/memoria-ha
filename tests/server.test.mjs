@@ -838,3 +838,46 @@ test("1.106.0: Gemini Notebook: só conectado; o bloco vai para a pasta de entra
   a.ws.close();
   b.ws.close();
 });
+
+test("1.108.0: com o CorrerIA ligado, o Claude de lá na caixa da IA, a Conversa por ele e o Uso da IA (um CorrerIA de mentira)", async () => {
+  const pedidos = [];
+  const correria = http.createServer((req, res) => {
+    const partes = [];
+    req.on("data", (p) => partes.push(p));
+    req.on("end", () => {
+      pedidos.push({ url: req.url, headers: req.headers, corpo: JSON.parse(Buffer.concat(partes).toString("utf8")) });
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ data: { resposta: "Oi, pelo CorrerIA.", acoes: [] }, ia: "correria.claude", modelo: "claude-de-mentira", uso: { entrada: 900, saida: 100, custo_usd: 0.003 } }));
+    });
+  });
+  await new Promise((r) => correria.listen(0, "127.0.0.1", r));
+  const a = await screen();
+  try {
+    // o share/correria/central.json, ao lado do share/memoria
+    fs.mkdirSync(path.join(dir, "correria"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "correria", "central.json"), JSON.stringify({ versao: 1, url: `http://127.0.0.1:${correria.address().port}`, ip_url: null, gerar: { rota: "/api/central/gerar" }, ia: [{ id: "correria.claude", nome: "Claude (pelo CorrerIA)", modelo: "claude-de-mentira" }], gravado_em: "2026-12-14T08:00:00-03:00" }));
+    assert.ok((await a.call("memoria/ai/status")).entities.every((e) => e.id.startsWith("ai_task.")), "a opção CorrerIA desligada: só as do Home Assistant");
+    await a.call("memoria/settings/save", { app: { correria: true, ai_entity: "correria.claude" } });
+    const st = await a.call("memoria/ai/status");
+    assert.deepEqual(st.entities.at(-1), { id: "correria.claude", name: "Claude (pelo CorrerIA)", images: true, available: true });
+    assert.deepEqual(st.using, { id: "correria.claude", name: "Claude (pelo CorrerIA)" });
+    const out = await a.call("memoria/ai/chat", { messages: [{ role: "user", text: "Oi" }], context: { blocos: [] } });
+    assert.equal(out.reply, "Oi, pelo CorrerIA.");
+    const chave = JSON.parse(fs.readFileSync(path.join(dir, "share", "correria.json"), "utf8")).chave;
+    assert.deepEqual([pedidos.length, pedidos[0].url, pedidos[0].headers.authorization, pedidos[0].headers["x-app"], pedidos[0].corpo.task_name], [1, "/api/central/gerar", `Bearer ${chave}`, "memoria", "MemorIA: conversa"]);
+    const uso = await a.call("memoria/usage");
+    assert.deepEqual([uso.ultimas[0].ia, uso.ultimas[0].tokens, uso.ultimas[0].custo_usd], ["correria.claude", 1000, 0.003]);
+    // desligada de novo: a escolhida sai, o cartão diz, e nada vai para outra IA
+    await a.call("memoria/settings/save", { app: { correria: null } });
+    const fora = await a.call("memoria/ai/status");
+    assert.equal(fora.ready, false);
+    assert.match(fora.reason, /^O Claude pelo CorrerIA não está mais disponível/);
+    await assert.rejects(a.call("memoria/ai/chat", { messages: [{ role: "user", text: "Oi" }], context: { blocos: [] } }), /não está mais disponível/);
+    assert.equal(pedidos.length, 1);
+  } finally {
+    await a.call("memoria/settings/save", { app: { correria: null, ai_entity: null } });
+    a.ws.close();
+    await new Promise((r) => (correria.closeAllConnections(), correria.close(() => r())));
+    fs.rmSync(path.join(dir, "correria"), { recursive: true, force: true });
+  }
+});

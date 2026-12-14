@@ -79,8 +79,8 @@ const sensor = new Sensor({ store, log, restUrl: HA_REST, token: TOKEN, enabled:
 // Uso da IA (1.17.0, like the other apps): the calls to ai_task counted here; sensor.memoria_ia_hoje only when turned on
 const usage = new AiUsage({ dir: DATA_DIR, sensor: "sensor.memoria_ia_hoje", label: "MemorIA", rest: HA_REST, token: TOKEN, log, enabled: () => sensorsOn() && !aiOff() });
 /** One call to the AI, for Uso da IA: kind (mensagem, fotos, conversa), characters in and out, images, since when. */
-function countAi(kind, { entity = "", input = 0, output = 0, images = 0, started, err = null }) {
-  usage.record({ kind, entity: entity || store.data.app.ai_entity || "", input, output, images, seconds: (Date.now() - started) / 1000, result: resultOf(err) });
+function countAi(kind, { entity = "", input = 0, output = 0, images = 0, started, err = null, uso = null }) {
+  usage.record({ kind, entity: entity || store.data.app.ai_entity || "", input, output, images, seconds: (Date.now() - started) / 1000, result: resultOf(err), uso });
 }
 const backups = new Backups({ dir: SHARE_DIR });
 // Mais › Configurações › Integrações › CorrerIA (off unless turned on; it doesn't need Usar IA: the AI is the CorrerIA's,
@@ -99,6 +99,9 @@ const correria = new Correria({
   extra: () => ({ ...(tela ? { tela } : {}), novos: novosDaqui(), recursos: recursosAqui() }),
 });
 const correriaOn = () => store.data.app.correria === true;
+// 1.108.0 (o dono: «tem que ter como configurar os dois [Claude e Gemini] e em todos os apps… lá nas caixas de seleção das
+// IAs»): the Claude and the Gemini of the CorrerIA in the AI selects, with this option on (lib/correria.js)
+ai.correria = correria;
 // 1.106.0 (o dono: «Podem fazer o Gemini no memória também»): «Mandar ao Gemini Notebook», pela pasta de entrada do share
 // (lib/notebook.js); só com o CorrerIA ligado aqui e conectado ao Gemini Notebook lá (o estado.json dele)
 const notebook = new Notebook({ shareRoot: path.dirname(SHARE_DIR), appDir: SHARE_DIR, dataDir: DATA_DIR, log });
@@ -290,7 +293,7 @@ class Session {
           if (err.code !== "invalid_format" && err.code !== "no_ai") countAi("conversa", { input, started, err });
           throw err;
         }
-        countAi("conversa", { entity: out.entity, input, output: (out.reply || "").length + JSON.stringify(out.actions || []).length, started });
+        countAi("conversa", { entity: out.entity, input, output: (out.reply || "").length + JSON.stringify(out.actions || []).length, started, uso: out.uso });
         log.info(`Conversa via ${out.provider}: ${out.actions.length} ações em ${((Date.now() - started) / 1000).toFixed(1)}s`);
         return this.result(id, out);
       }
@@ -539,7 +542,7 @@ function handleChat(req, res) {
         if (!["invalid_format", "no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code)) countAi("conversa", { input, images, started, err });
         throw err;
       }
-      countAi("conversa", { entity: out.entity, input, output: (out.reply || "").length + JSON.stringify(out.actions || []).length, images, started });
+      countAi("conversa", { entity: out.entity, input, output: (out.reply || "").length + JSON.stringify(out.actions || []).length, images, started, uso: out.uso });
       sendJson(res, 200, out);
     } catch (err) {
       log.warn(`Conversa com arquivo falhou: ${err.message}`);
@@ -587,7 +590,7 @@ function handleExtract(req, res) {
         if (!["invalid_format", "no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code)) countAi(kind, { input, images, started, err });
         throw err;
       }
-      if (out.provider) countAi(kind, { entity: out.entity, input, output: out.text.length, images, started });
+      if (out.provider) countAi(kind, { entity: out.entity, input, output: out.text.length, images, started, uso: out.uso });
       log.info(`Leitura por IA via ${out.provider}: ${out.text.length} caracteres em ${((Date.now() - started) / 1000).toFixed(1)}s`);
       sendJson(res, 200, out);
     } catch (err) {

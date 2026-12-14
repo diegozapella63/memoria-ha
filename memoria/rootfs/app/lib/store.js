@@ -23,6 +23,8 @@ const MAX_CATEGORIES = 50;
 const MAX_VERSIONS = 3;
 const VERSION_EVERY = 10 * 60 * 1000;
 const ID_RE = /^[a-z0-9]{6,32}$/i;
+// the AI of each use: an AI task of Home Assistant or (1.108.0) the Claude or the Gemini of the CorrerIA
+const AI_RE = /^(ai_task\.[a-z0-9_]+|correria\.(claude|gemini))$/;
 const pad = (n) => String(n).padStart(2, "0");
 export const stamp = (d = new Date()) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 
@@ -661,9 +663,10 @@ export class Store {
       // Criar sensores: a folha de agora e, com o Usar IA, as chamadas de IA hoje (sensor.memoria_ia_hoje)
       if ("sensor" in app) next.sensor = Boolean(app.sensor);
       // "" = the AI Home Assistant prefers.
-      if ("ai_entity" in app) next.ai_entity = /^ai_task\.[a-z0-9_]+$/.test(app.ai_entity || "") ? app.ai_entity : undefined;
+      // 1.108.0: an AI task of Home Assistant or the Claude or the Gemini of the CorrerIA
+      if ("ai_entity" in app) next.ai_entity = AI_RE.test(app.ai_entity || "") ? app.ai_entity : undefined;
       // 1.34.0: the AI for photos and PDFs; "" = the same as ai_entity
-      if ("ai_photos" in app) next.ai_photos = /^ai_task\.[a-z0-9_]+$/.test(app.ai_photos || "") ? app.ai_photos : undefined;
+      if ("ai_photos" in app) next.ai_photos = AI_RE.test(app.ai_photos || "") ? app.ai_photos : undefined;
       // Usar IA (on unless turned off): off, no reading by AI, no Falar, no Conversa
       if ("ai_off" in app) next.ai_off = app.ai_off === true ? true : undefined;
       // Opções › Usar categorias and Controle por pessoa (1.11.0; on unless turned off)
