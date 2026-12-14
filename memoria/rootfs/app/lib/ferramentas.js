@@ -57,8 +57,8 @@ const BLOCK_FIELDS = {
   horarios: { ...TIMES, description: "Horários exatos em que abre sozinho (HH:MM)." },
   // 1.86.0 (o dono: "no memória igual os outros apps, eu poder integrar com o inventaria para integrar com cômodos ou
   // equipamentos"): só com Usar cômodos e Usar equipamentos ligados em Integrações › InventarIA
-  comodos: { type: "array", items: { type: "string" }, maxItems: 40, description: "Os cômodos do InventarIA (nome ou id); lista vazia tira. Só com Usar cômodos ligado." },
-  equipamentos: { type: "array", items: { type: "string" }, maxItems: 10, description: "Os equipamentos do InventarIA (nome ou id); lista vazia tira. Só com Usar equipamentos ligado." },
+  comodos: { type: "array", items: { type: "string" }, maxItems: 40, description: "Os cômodos do InventarIA (nome ou id); lista vazia tira. Só com Cômodos do InventarIA ligado." },
+  equipamentos: { type: "array", items: { type: "string" }, maxItems: 10, description: "Os equipamentos do InventarIA (nome ou id); lista vazia tira. Só com Equipamentos do InventarIA ligado." },
 };
 const INV_FILTER = {
   comodo: { type: "string", description: "Só os blocos desse cômodo do InventarIA (nome ou id)." },
@@ -316,8 +316,50 @@ export const FERRAMENTAS = [
 const AGORA_PROXIMOS = 3; // 1.54.0: the next ones in the agora
 const BY_NAME = new Map(FERRAMENTAS.map((f) => [f.nome, f]));
 
-/** What GET /api/integracao/ferramentas answers. */
-export const listTools = () => ({ instrucoes: INSTRUCOES, ferramentas: FERRAMENTAS.map((f) => ({ ...f, apaga: f.apaga === true })) });
+/**
+ * 1.105.0 (o dono, revendo as configurações de todos os apps: «Sim, todos»): o que está ligado em Mais › Configurações,
+ * com os ids do recursos do correria.json (o contrato da família): categorias (Opções › Usar categorias), comodos e
+ * equipamentos (Integrações › InventarIA), bens (Bens do InventarIA, que só vale com os cômodos ou os equipamentos) e ia
+ * (Integrações › Usar IA).
+ */
+export function recursosDe(app) {
+  const a = app && typeof app === "object" ? app : {};
+  const comodos = a.rooms_on === true;
+  const equipamentos = a.equips_on === true;
+  return { categorias: a.cats_off !== true, comodos, equipamentos, bens: a.bens_on === true && (comodos || equipamentos), ia: a.ai_off !== true };
+}
+const TUDO = { categorias: true, comodos: true, equipamentos: true, bens: true, ia: true };
+// o que cada chave desligada tira da lista: as ferramentas, os campos das outras e as frases que falam dela
+// ("inventario": os cômodos e os equipamentos desligados)
+const SO_COM = { nova_categoria: "categorias", editar_categoria: "categorias", ler_arquivo: "ia" };
+const CAMPO_DE = { categoria: "categorias", comodos: "comodos", comodo: "comodos", equipamentos: "equipamentos", equipamento: "equipamentos" };
+/** [o recurso, a ferramenta ("": as instruções), o trecho, o que fica no lugar] */
+export const FRASES = [
+  ["categorias", "", "Um bloco pode ter categoria e abrir sozinho", "Um bloco pode abrir sozinho"],
+  ["categorias", "resumo", "Visão geral: as categorias, os blocos (categoria, de quem é,", "Visão geral: os blocos (de quem é,"],
+  ["categorias", "buscar", "limitar a um bloco ou a uma categoria", "limitar a um bloco"],
+  ["categorias", "ler_bloco", "um arquivado): a categoria, de quem é,", "um arquivado): de quem é,"],
+  ["categorias", "editar_bloco", "o nome, a categoria (vazio tira a categoria), de quem é", "o nome, de quem é"],
+  ["categorias", "alterar_blocos", "a categoria e/ou de quem é", "de quem é"],
+  ["inventario", "resumo", " Com a ligação com o InventarIA, cada bloco diz os cômodos e os equipamentos dele, e comodo ou equipamento deixam só os desse.", ""],
+  ["inventario", "editar_bloco", " Com a ligação com o InventarIA, comodos e equipamentos (a lista toda; vazia tira).", ""],
+];
+
+/**
+ * What GET /api/integracao/ferramentas answers: only what is on (on: recursosDe(app); the ResolvIA's toolList). A tool
+ * called anyway still says what is off (callTool).
+ */
+export function listTools(on = TUDO) {
+  const off = (id) => (id === "inventario" ? !on.comodos && !on.equipamentos : on[id] === false);
+  const texto = (nome, s) => FRASES.reduce((t, [id, n, de, para]) => (n === nome && off(id) ? t.replace(de, para) : t), s);
+  const ferramentas = FERRAMENTAS.filter((f) => !(SO_COM[f.nome] && off(SO_COM[f.nome]))).map((f) => {
+    const properties = Object.fromEntries(Object.entries(f.entrada.properties).filter(([k]) => !(CAMPO_DE[k] && off(CAMPO_DE[k]))));
+    const entrada = { ...f.entrada, properties, required: f.entrada.required.filter((k) => k in properties) };
+    return { ...f, descricao: texto(f.nome, f.descricao), entrada, apaga: f.apaga === true };
+  });
+  return { instrucoes: texto("", INSTRUCOES), ferramentas };
+}
+const CATS_OFF = "Usar categorias está desligado no MemorIA (Mais › Configurações › Opções). Para ligar: memoria_mudar_opcoes com usar_categorias: true.";
 
 // ------------------------------------------------------------------ helpers
 
@@ -352,7 +394,9 @@ function catsOf(store) {
   return [...(store.data.categories || [])].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "pt-BR"));
 }
 
-const catName = (store, id) => (catsOf(store).find((c) => c.id === id) || {}).name || "";
+// 1.105.0: com Usar categorias desligado, nenhuma categoria sai nas respostas (como na tela)
+const catsOn = (store) => (store.data.app || {}).cats_off !== true;
+const catName = (store, id) => (catsOn(store) && (catsOf(store).find((c) => c.id === id) || {}).name) || "";
 const listNames = (items) => items.map((x) => `${x.name} (${x.id})`).join(", ");
 
 /**
@@ -427,7 +471,7 @@ function invOut(inv, b) {
   if (inv && inv.equips && invNames(inv.itens, b.equips).length) out.equipamentos = invNames(inv.itens, b.equips).join(", ");
   return out;
 }
-const INV_OFF = { rooms: "Usar cômodos está desligado em Mais › Configurações › Integrações › InventarIA.", equips: "Usar equipamentos está desligado em Mais › Configurações › Integrações › InventarIA." };
+const INV_OFF = { rooms: "Cômodos do InventarIA está desligado em Mais › Configurações › Integrações › InventarIA.", equips: "Equipamentos do InventarIA está desligado em Mais › Configurações › Integrações › InventarIA." };
 /** One room or item of the InventarIA by the name or the id (kind: rooms or equips). */
 function findInv(inv, kind, value) {
   if (!inv || !inv[kind]) throw new ToolError(INV_OFF[kind]);
@@ -617,10 +661,10 @@ function resumo(store, a, now, pessoa, ctx = {}) {
     out.ultimas = last.map((p) => ({ n: list.indexOf(p) + 1, id: p.id, titulo: clip(titleOf(p), 120), editada: ymd(p.updated), ...(p.times && p.times.length ? { horarios: p.times.join(", ") } : {}) }));
     return out;
   });
-  const categorias = catsOf(store).map((c) => ({ id: c.id, nome: c.name, blocos: listed.filter((b) => b.category === c.id).length, ...(c.inactive ? { inativa: true } : {}) }));
+  const categorias = catsOn(store) ? { categorias: catsOf(store).map((c) => ({ id: c.id, nome: c.name, blocos: listed.filter((b) => b.category === c.id).length, ...(c.inactive ? { inativa: true } : {}) })) } : {};
   const ids = new Set(listed.map((b) => b.id));
   const hidden = data.blocks.filter((b) => b.archived && !ids.has(b.id)).length;
-  return json({ hoje: ymdhm(now.getTime()), agora, categorias, blocos, ...(hidden ? { blocos_arquivados: hidden } : {}), total_folhas: data.pages.filter((p) => ids.has(p.block)).length, mostrando_folhas: shown });
+  return json({ hoje: ymdhm(now.getTime()), agora, ...categorias, blocos, ...(hidden ? { blocos_arquivados: hidden } : {}), total_folhas: data.pages.filter((p) => ids.has(p.block)).length, mostrando_folhas: shown });
 }
 
 function buscar(store, a, now) {
@@ -820,7 +864,7 @@ function describeBlock(store, b, inv = null) {
   const lig = invOut(inv, b);
   return [
     b.name,
-    catName(store, b.category) ? `categoria ${catName(store, b.category)}` : "sem categoria",
+    catName(store, b.category) ? `categoria ${catName(store, b.category)}` : catsOn(store) ? "sem categoria" : "",
     b.owner ? `de ${b.owner}` : "",
     lig.comodos ? `cômodo ${lig.comodos}` : "",
     lig.equipamentos ? `equipamento ${lig.equipamentos}` : "",
@@ -1002,7 +1046,8 @@ function mudarOpcoes(store, a, now, people, ctx) {
   chave("usar_categorias", "cats_off", "categorias ligadas", "categorias desligadas", (v) => !v);
   chave("controle_por_pessoa", "owners_off", "controle por pessoa ligado", "controle por pessoa desligado", (v) => !v);
   chave("tela_cheia", "full_off", "Tela cheia ligada", "Tela cheia desligada", (v) => !v); // 1.67.0
-  // uma chave só para os dois sensores (a folha de agora e as chamadas de IA), como na tela (o sensor_ia não mudava nada)
+  // uma chave só para os dois sensores (a folha de agora e as chamadas de IA), como na tela (o sensor_ia, que não mudava
+  // nada, saiu na 1.105.0)
   chave("sensor", "sensor", "sensores ligados", "sensores desligados", (v) => v);
   chave("usar_comodos", "rooms_on", "cômodos do InventarIA ligados", "cômodos do InventarIA desligados", (v) => v || null); // 1.86.0
   chave("usar_equipamentos", "equips_on", "equipamentos do InventarIA ligados", "equipamentos do InventarIA desligados", (v) => v || null);
@@ -1107,6 +1152,8 @@ export function callTool(name, args, { store, now = new Date(), pessoa = "", peo
   if (!BY_NAME.has(n)) throw new UnknownTool(`Ferramenta desconhecida: ${oneLine(name, 60) || "(sem nome)"}.`);
   const a = args && typeof args === "object" && !Array.isArray(args) ? args : {};
   if (n === "ler_arquivo") throw new ToolError("Falta o arquivo: peça para a pessoa mandar a foto ou o PDF na conversa e tente de novo."); // it runs by lerArquivo, with the file
+  // 1.105.0: fora da lista com Usar categorias desligado; chamada assim mesmo, diz o que está desligado
+  if (!catsOn(store) && (SO_COM[n] === "categorias" || (has(a, "categoria") && oneLine(a.categoria, 200)))) throw new ToolError(CATS_OFF);
   try {
     if (READ[n]) return { texto: READ[n](store, a, now, pessoa, { inv, hist }), events: [] };
     return WRITE[n](store, a, now, people, { pessoa, aplicar, backup, inv });

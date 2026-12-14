@@ -353,7 +353,9 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   const info = JSON.parse(fs.readFileSync(shareFile, "utf8"));
   const version = fs.readFileSync(path.join(ROOT, "memoria/config.yaml"), "utf8").match(/version: "([\d.]+)"/)[1];
   // 1.74.0: e os novos («Adicionar pelo CorrerIA»; a tela só depois de um pedido da tela pelo ingress: tests/adicionar.test.mjs)
-  assert.deepEqual(Object.keys(info).sort(), ["app", "assunto", "chave", "ferramentas", "gravado_em", "ip_url", "nome", "novos", "url", "versao"]);
+  // 1.105.0: e o recursos (o que está ligado aqui, com os ids da família)
+  assert.deepEqual(Object.keys(info).sort(), ["app", "assunto", "chave", "ferramentas", "gravado_em", "ip_url", "nome", "novos", "recursos", "url", "versao"]);
+  assert.deepEqual(info.recursos, { categorias: true, comodos: false, equipamentos: false, bens: false, ia: true });
   assert.equal(info.app, "memoria");
   assert.equal(info.nome, "MemorIA");
   assert.equal(info.versao, version);
@@ -427,7 +429,21 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   res = await call(info.chave, "apagar_folha", { folha: id });
   assert.equal(res.status, 200);
   assert.ok(await waitFor(() => b.events.some((e) => e.kind === "page_deleted" && e.id === id)));
-  await a.call("memoria/settings/save", { app: { ai_off: null } });
+  // 1.105.0 (o dono: «Sim, todos»): o que está desligado sai da lista e do recursos do correria.json, gravado de novo
+  assert.equal(JSON.parse(fs.readFileSync(shareFile, "utf8")).recursos.ia, false);
+  assert.ok(!(await (await tools(info.chave)).json()).ferramentas.some((f) => f.nome === "ler_arquivo"), "sem o Usar IA, sem ler_arquivo");
+  await a.call("memoria/settings/save", { app: { ai_off: null, cats_off: true } });
+  const semCats = JSON.parse(fs.readFileSync(shareFile, "utf8"));
+  assert.deepEqual([semCats.recursos.categorias, semCats.recursos.ia, semCats.novos.map((n) => n.tipo)], [false, true, ["folha", "bloco"]]);
+  const lista = await (await tools(info.chave)).json();
+  assert.deepEqual(lista.ferramentas.filter((f) => /categoria/.test(f.nome)).map((f) => f.nome), []);
+  assert.equal(lista.ferramentas.length, 21);
+  assert.ok(lista.ferramentas.some((f) => f.nome === "ler_arquivo"));
+  assert.equal("categorias" in JSON.parse((await (await call(info.chave, "resumo")).json()).texto), false);
+  res = await call(info.chave, "nova_categoria", { nome: "Viagens" });
+  assert.deepEqual([res.status, (await res.json()).erro], [400, "Usar categorias está desligado no MemorIA (Mais › Configurações › Opções). Para ligar: memoria_mudar_opcoes com usar_categorias: true."]);
+  await a.call("memoria/settings/save", { app: { cats_off: null } });
+  assert.equal(JSON.parse(fs.readFileSync(shareFile, "utf8")).recursos.categorias, true);
 
   // off again: the file goes and the same key no longer works
   await a.call("memoria/settings/save", { app: { correria: null } });

@@ -123,3 +123,17 @@ test("1.37.0: who uses the app, the archived blocks (said so) and whose each blo
   assert.match(p, /Um bloco arquivado não recebe folhas novas/);
   assert.deepEqual(parseChatActions(["criar | Viagem 2024 | Nova mala", "criar | Pilates | Aula de sexta"], c.context).map((a) => a.nome), ["Pilates"], "nothing written in an archived block");
 });
+
+// 1.105.0 (o dono, revendo as configurações: «Sim, todos»): com Usar categorias desligado, a Conversa não vê as categorias
+test("1.105.0: cleanChat com as categorias desligadas: a IA não vê a categoria, nem a que a tela mandasse", async () => {
+  const raw = { messages: [{ role: "user", text: "quais blocos?" }], context: ctx() };
+  const c = cleanChat(raw, { categorias: false });
+  assert.deepEqual(c.context.blocos.map((b) => b.categoria), ["", ""]);
+  assert.doesNotMatch(chatInstructions(c, new Date(2026, 10, 8, 9, 0)), /categoria/);
+  assert.match(chatInstructions(cleanChat(raw), new Date(2026, 10, 8, 9, 0)), /\(categoria Casa\)/);
+  // a tela também não manda (frontend/src/chat-panel.js) e o servidor passa a chave (server.js)
+  const fs = await import("node:fs");
+  assert.match(fs.readFileSync(new URL("../frontend/src/chat-panel.js", import.meta.url), "utf8"), /const cat = this\._catsOn\(\) \? this\._cat\(b\.category\) : null;/);
+  const srv = fs.readFileSync(new URL("../memoria/rootfs/app/server.js", import.meta.url), "utf8");
+  assert.equal(srv.match(/\{ categorias: !catsOff\(\) \}\)/g).length, 2, "as duas rotas da Conversa");
+});

@@ -44,7 +44,7 @@ export const CHAT_STRUCTURE = {
  * categoria, dono, abre, aberto, folhas: [{n, titulo, texto, escrita, horarios}]}]}}. The last message is the person's.
  * The sheets have a budget: the block open on screen first, with more of each text.
  */
-export function cleanChat(raw) {
+export function cleanChat(raw, { categorias = true } = {}) {
   const r = raw && typeof raw === "object" ? raw : {};
   // 1.26.0: a message of the person can be only the files sent (their names; the files go only with the last one)
   const messages = (Array.isArray(r.messages) ? r.messages : [])
@@ -78,7 +78,8 @@ export function cleanChat(raw) {
     blocos.push({
       id: b.id,
       nome: oneLine(b.nome, 60) || "Sem nome",
-      categoria: oneLine(b.categoria, 40),
+      // 1.105.0: com Usar categorias desligado, a IA não vê a categoria (a tela também não manda)
+      categoria: categorias ? oneLine(b.categoria, 40) : "",
       dono: oneLine(b.dono, 80),
       abre: oneLine(b.abre, 120),
       aberto: b.aberto === true,

@@ -200,8 +200,8 @@ export class AI {
    * Conversa: one turn of the chat beside the microphone. {messages, context} as the screen sends them
    * -> {reply, actions, provider}.
    */
-  async chat(raw, now = new Date(), rawFiles = []) {
-    const payload = cleanChat(raw);
+  async chat(raw, now = new Date(), rawFiles = [], { categorias = true } = {}) {
+    const payload = cleanChat(raw, { categorias });
     // 1.26.0: the clip of the Conversa (Tirar foto, Escolher fotos, Escolher arquivo): photos or a PDF with the last message
     const files = cleanFiles(rawFiles);
     const last = payload.messages[payload.messages.length - 1];

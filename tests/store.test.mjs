@@ -381,14 +381,13 @@ test("1.17.0: the palette of the family (12 colors); Framboesa and the old names
   assert.equal(store.saveBlock({ id: "blk000000002", color: "roxo" }).color, "lilas");
   assert.equal(store.saveSettings({ app: { accent: "amarelo" } }).app.accent, "ouro");
   assert.equal("accent" in store.saveSettings({ app: { accent: "nada" } }).app, false);
-  // Sensores › Chamadas de IA hoje: off unless turned on (here it was on in the file)
-  assert.equal(store.data.app.sensor_ia, true);
-  assert.equal("sensor_ia" in store.saveSettings({ app: { sensor_ia: false } }).app, false);
-  assert.equal(store.saveSettings({ app: { sensor_ia: true } }).app.sensor_ia, true);
-  assert.equal("sensor_ia" in store.saveSettings({ app: { sensor_ia: null } }).app, false);
+  // 1.105.0: o sensor_ia (uma chave que não mudava nada; Criar sensores vale para os dois) sai do arquivo ao abrir, e não volta
+  assert.equal("sensor_ia" in store.data.app, false);
+  assert.equal("sensor_ia" in saved.app, false, "gravado sem ele");
+  assert.equal("sensor_ia" in store.saveSettings({ app: { sensor_ia: true } }).app, false);
   // an import too
   const n = normalize({ blocks: [blk("blk000000009", "magenta")], pages: [], categories: [], app: { accent: "framboesa", sensor_ia: true } });
   assert.equal(n.blocks[0].color, "rosa");
-  assert.deepEqual([n.app.accent, n.app.sensor_ia], ["rosa", true]);
+  assert.deepEqual([n.app.accent, "sensor_ia" in n.app], ["rosa", false]);
   store.flush();
 });

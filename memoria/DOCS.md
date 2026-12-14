@@ -226,6 +226,18 @@ Os blocos arquivados ficam fora do resumo e da busca, a não ser que eles peçam
 
 O **Diário parado** (14 dias sem escrever) também aparece em vermelho, primeiro, no **Hoje nos apps** do CorrerIA (a ferramenta `agora`).
 
+**O que está ligado** (1.105.0): a lista das ferramentas que o CorrerIA recebe segue as chaves daqui. Com **Usar categorias** desligado, saem `nova_categoria` e `editar_categoria`, o campo `categoria` das outras e as categorias do resumo, da leitura de um bloco e da Conversa (uma ferramenta chamada assim mesmo diz que está desligado; a categoria de cada bloco fica guardada). Sem os cômodos e os equipamentos do InventarIA, saem os campos deles; sem o **Usar IA**, sai `ler_arquivo`. O `correria.json` leva o `recursos`, gravado de novo quando uma dessas chaves muda:
+
+| id | a chave daqui |
+|---|---|
+| `categorias` | **Mais › Configurações › Opções › Usar categorias** (`cats_off` desligado) |
+| `comodos` | **Integrações › InventarIA › Cômodos do InventarIA** (`rooms_on`) |
+| `equipamentos` | **Integrações › InventarIA › Equipamentos do InventarIA** (`equips_on`) |
+| `bens` | **Integrações › InventarIA › Bens do InventarIA** (`bens_on`), que só vale com os cômodos ou os equipamentos |
+| `ia` | **Integrações › Usar IA** (`ai_off` desligado) |
+
+As chaves guardadas e o que vem ligado de início: **Usar com o CorrerIA** é `correria` (desligado). **Criar sensores** é `sensor` (nos outros apps, `sensors_on`): desligado numa instalação nova desde a 1.57.0; uma casa de antes, sem a chave gravada, continua com os sensores ligados. **Controle por pessoa** é `owners_off` (gravado como desligado numa instalação nova; numa casa de antes, sem a chave, ligado). A chave `sensor_ia`, que não mudava nada, saiu na 1.105.0.
+
 Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 09:41"). Desligado, o acesso deixa de valer na hora. O CorrerIA acha o MemorIA pelo arquivo `share/memoria/correria.json`, com uma chave de acesso própria, que só existe enquanto a chave está ligada.
 
 **Ler foto ou PDF** (1.44.0, com o CorrerIA 1.24.0): mande no CorrerIA a foto de uma página ou um PDF e peça para guardar num bloco. A IA do MemorIA lê o texto (precisa do Usar IA ligado) e o CorrerIA mostra antes de escrever.
@@ -236,20 +248,21 @@ Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 0
 
 Em **Mais › Configurações › Integrações › InventarIA**, duas chaves, desligadas de início:
 
-- **Usar cômodos**: no Ajustes do bloco aparece o **Cômodo** (Nenhum, Todos ou um ou mais cômodos da casa). Em Blocos e em
+- **Cômodos do InventarIA** (antes **Usar cômodos**): no Ajustes do bloco aparece o **Cômodo** (Nenhum, Todos ou um ou mais cômodos da casa). Em Blocos e em
   Folhas, o **Agrupar por** ganha **Cômodo**.
-- **Usar equipamentos**: no Ajustes do bloco aparece o **Equipamento**, com a busca dos itens do InventarIA (até 10). A lista mostra os 10 primeiros, e o **Ver mais** traz o resto (1.90.0). O
+- **Equipamentos do InventarIA** (antes **Usar equipamentos**): no Ajustes do bloco aparece o **Equipamento**, com a busca dos itens do InventarIA (até 10). A lista mostra os 10 primeiros, e o **Ver mais** traz o resto (1.90.0). O
   **Agrupar por** ganha **Equipamento**, e o InventarIA pode mostrar as anotações do bloco na ficha do item (ligue lá, em
   Integrações › MemorIA): a última folha de cada bloco aparece lá inteira, como uma folha de caderno, com o papel do bloco
   (pautado, quadriculado, pontilhado ou liso) e a Letra de mão. A **Nova folha** da ficha (InventarIA 1.169.0) abre a
   janela de folha nova daqui por cima dela: a folha vai para o bloco ligado ao item (o de folha mais recente); sem nenhum,
   a janela abre antes o **Novo bloco** com o nome do item e ele no Equipamento, e o **Adicionar** segue para a folha. Para
   isso, abra o MemorIA uma vez depois de atualizar (o InventarIA precisa do endereço da tela daqui).
-- **Usar bens** (com o InventarIA que tem a área Bens): no Ajustes do bloco aparece o **Onde**: **Nenhum**, **Casa** (os
-  cômodos e os equipamentos da casa) ou **Bens** (só os bens, como a casa e o carro).
+- **Bens do InventarIA** (antes **Usar bens**; com o InventarIA que tem a área Bens): no Ajustes do bloco aparece o **Onde**: **Nenhum**, **Casa** (os
+  cômodos e os equipamentos da casa) ou **Bens** (só os bens, como a casa e o carro). Com o InventarIA sem a área Bens, no lugar da
+  chave aparece o motivo: «O InventarIA não está compartilhando os bens: ligue em InventarIA › Configurações › Opções › Usar bens.»
 
 Os cômodos e os itens vêm do InventarIA instalado neste Home Assistant, de 10 em 10 minutos ou no **Verificar de novo**. Sem o
-Usar bens, a área Bens do InventarIA fica de fora. Desligar uma chave não apaga o que os blocos tinham: ligada de novo, volta.
+Bens do InventarIA, a área Bens de lá fica de fora. Desligar uma chave não apaga o que os blocos tinham: ligada de novo, volta.
 
 ## CronologIA
 

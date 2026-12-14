@@ -547,3 +547,67 @@ test("1.104.0: agora: o diário parado (nada escrito há 14 dias) vem primeiro, 
   vazia.data.pages = [];
   assert.deepEqual(JSON.parse(callTool("agora", {}, { store: vazia, now: NOW }).texto), { linhas: [], total: 0 }, "sem nenhuma folha, nada");
 });
+
+// 1.105.0 (o dono, revendo as configurações de todos os apps: «Sim, todos»): a lista das ferramentas segue as chaves
+test("1.105.0: recursosDe: os ids da família (categorias, comodos, equipamentos, bens e ia) e a chave de cada um", async () => {
+  const { recursosDe } = await import("../memoria/rootfs/app/lib/ferramentas.js");
+  assert.deepEqual(recursosDe(undefined), { categorias: true, comodos: false, equipamentos: false, bens: false, ia: true });
+  assert.deepEqual(recursosDe({ cats_off: true, ai_off: true, bens_on: true }), { categorias: false, comodos: false, equipamentos: false, bens: false, ia: false }, "bens só com os cômodos ou os equipamentos");
+  assert.deepEqual(recursosDe({ rooms_on: true, bens_on: true }), { categorias: true, comodos: true, equipamentos: false, bens: true, ia: true });
+  assert.deepEqual(recursosDe({ equips_on: true }), { categorias: true, comodos: false, equipamentos: true, bens: false, ia: true });
+});
+
+test("1.105.0: listTools(on): o que está desligado sai da lista (as ferramentas, os campos e as frases)", async () => {
+  const { recursosDe, FRASES, INSTRUCOES } = await import("../memoria/rootfs/app/lib/ferramentas.js");
+  // cada frase que sai existe mesmo no texto de hoje (uma mudança no texto não deixa a frase para trás)
+  for (const [, nome, de] of FRASES) assert.ok((nome ? FERRAMENTAS.find((f) => f.nome === nome).descricao : INSTRUCOES).includes(de), `${nome}: ${de}`);
+  const tudo = listTools();
+  assert.deepEqual(listTools(recursosDe({ rooms_on: true, equips_on: true })), tudo, "tudo ligado: a lista inteira");
+  const nomes = (l) => l.ferramentas.map((f) => f.nome);
+  const def = (l, n) => l.ferramentas.find((f) => f.nome === n);
+  // de início (sem o InventarIA): sem os campos dos cômodos e dos equipamentos, nem a frase
+  const inicio = listTools(recursosDe({}));
+  assert.equal(inicio.ferramentas.length, 23);
+  for (const f of inicio.ferramentas) assert.ok(!/^(comodos?|equipamentos?)$/.test(Object.keys(f.entrada.properties).join("|").replace(/\|.*/, "")) && !["comodo", "comodos", "equipamento", "equipamentos"].some((k) => k in f.entrada.properties), f.nome);
+  assert.doesNotMatch(def(inicio, "resumo").descricao + def(inicio, "editar_bloco").descricao, /InventarIA/);
+  // só os cômodos: o campo deles, a frase fica
+  const comodos = listTools(recursosDe({ rooms_on: true }));
+  assert.deepEqual([("comodos" in def(comodos, "novo_bloco").entrada.properties), ("equipamentos" in def(comodos, "novo_bloco").entrada.properties), ("comodo" in def(comodos, "resumo").entrada.properties)], [true, false, true]);
+  assert.match(def(comodos, "resumo").descricao, /InventarIA/);
+  // sem as categorias: sem as duas ferramentas, sem o campo, sem a palavra (fora das opções, que ligam de novo)
+  const semCats = listTools(recursosDe({ cats_off: true }));
+  assert.deepEqual(nomes(tudo).filter((n) => !nomes(semCats).includes(n)), ["nova_categoria", "editar_categoria"]);
+  for (const f of semCats.ferramentas) {
+    assert.equal("categoria" in f.entrada.properties, false, f.nome);
+    if (!["opcoes", "mudar_opcoes", "fazer_backup"].includes(f.nome)) assert.doesNotMatch(f.descricao, /categori/i, f.nome);
+  }
+  assert.doesNotMatch(semCats.instrucoes, /categori/i);
+  assert.match(semCats.instrucoes, /Um bloco pode abrir sozinho de manhã/);
+  assert.deepEqual(def(semCats, "alterar_blocos").entrada.required, ["blocos"]);
+  assert.equal(def(semCats, "alterar_blocos").descricao, "Muda de uma vez de quem é de vários blocos, como o Alterar do Selecionar de Blocos.");
+  assert.ok("usar_categorias" in def(semCats, "mudar_opcoes").entrada.properties, "dá para ligar de novo");
+  assert.equal(FERRAMENTAS.find((f) => f.nome === "buscar").entrada.properties.categoria.type, "string", "a lista de sempre fica como estava");
+  // sem o Usar IA: sem ler_arquivo
+  assert.deepEqual(nomes(tudo).filter((n) => !nomes(listTools(recursosDe({ ai_off: true }))).includes(n)), ["ler_arquivo"]);
+});
+
+test("1.105.0: Usar categorias desligado: as ferramentas não mostram nem mudam as categorias (como a tela)", () => {
+  const s = house();
+  s.saveSettings({ app: { cats_off: true } });
+  const res = read(s, "resumo");
+  assert.equal("categorias" in res, false);
+  assert.ok(res.blocos.length && res.blocos.every((b) => !("categoria" in b)));
+  assert.equal("categoria" in read(s, "ler_bloco", { bloco: "mercado0001" }), false);
+  const off = /^Usar categorias está desligado no MemorIA \(Mais › Configurações › Opções\)\. Para ligar: memoria_mudar_opcoes com usar_categorias: true\.$/;
+  bad(s, "nova_categoria", { nome: "Viagens" }, off);
+  bad(s, "editar_categoria", { categoria: "Casa", nome: "Lar" }, off);
+  bad(s, "buscar", { categoria: "Casa" }, off);
+  bad(s, "editar_bloco", { bloco: "Mercado", categoria: "Casa" }, off);
+  bad(s, "alterar_blocos", { blocos: ["Mercado"], categoria: "Casa" }, off);
+  const txt = run(s, "editar_bloco", { bloco: "Mercado", cor: "azul" }).texto;
+  assert.doesNotMatch(txt, /categoria/);
+  assert.equal(s.block("mercado0001").category, "catcasa0001", "a categoria do bloco fica guardada: ligada de novo, volta");
+  s.saveSettings({ app: { cats_off: null } });
+  assert.ok("categorias" in read(s, "resumo"));
+  assert.match(run(s, "editar_bloco", { bloco: "Mercado", cor: "verde" }).texto, /categoria Casa/);
+});

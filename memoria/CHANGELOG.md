@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.105.0
+
+- Com **Usar categorias** desligado, o CorrerIA e a **Conversa** também deixam de ver e de mudar as categorias, como a tela.
+- O CorrerIA recebe só as ferramentas do que está ligado aqui (as categorias, os cômodos, os equipamentos e a leitura de arquivos pela IA) e sabe o que está ligado.
+- Em **Integrações › InventarIA**, as chaves têm os nomes dos outros apps: **Cômodos do InventarIA**, **Equipamentos do InventarIA** e **Bens do InventarIA**. Sem a área Bens no InventarIA, aparece o motivo no lugar da chave.
+- Saiu uma opção antiga de sensor que não fazia nada: o **Criar sensores** continua valendo para os dois sensores.
+
 ## 1.104.0
 
 - **Gráficos** novos, que dizem o que vai bem ou mal (o ruim em vermelho), e quatro números no alto: **Parados**, **Sem escrever**, **Itens abertos** e **Abrem sem escrita**.

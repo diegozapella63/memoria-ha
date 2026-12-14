@@ -241,7 +241,8 @@ export const ChatMixin = (Base) =>
         agora: `${per ? per.label.toLowerCase() : ""}${curBlock ? `; o bloco do momento é "${curBlock.name}"` : ""}`,
         blocos: blocks.map((b) => {
           const pages = this._pagesOf(b.id);
-          const cat = this._cat(b.category);
+          // 1.105.0: com Usar categorias desligado, a Conversa não manda a categoria
+          const cat = this._catsOn() ? this._cat(b.category) : null;
           return {
             id: b.id,
             nome: b.name,

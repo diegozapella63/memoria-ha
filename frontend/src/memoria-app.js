@@ -5176,8 +5176,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
    * Mais › Configurações › Integrações › CorrerIA (off unless turned on, with or without Usar IA): the WhatsApp, the
    * Claude and the Gemini read and change the blocks through the app CorrerIA. When on, who used it last and when.
    */
-  /** 1.86.0, Mais › Configurações › Integrações › InventarIA (o do ResolvIA): Usar cômodos e Usar equipamentos e, num
-   *  quadro recuado embaixo, o que foi lido e o Verificar de novo. */
+  /** 1.86.0, Mais › Configurações › Integrações › InventarIA (o do ResolvIA): Cômodos do InventarIA e Equipamentos do
+   *  InventarIA (1.105.0: os nomes da família, «<Dado> do <App>») e, num quadro recuado embaixo, o que foi lido e o
+   *  Verificar de novo. Bens do InventarIA com o InventarIA sem a área Bens: o motivo no lugar da chave. */
   _renderInventarioPanel() {
     const r = this._rooms || {};
     const on = this._roomsOn();
@@ -5200,9 +5201,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     </div>`;
     return html`<div class="panel" id="inventario">
       ${this._secHead("house", "InventarIA", "Para ligar um bloco a um cômodo ou a um equipamento da casa.")}
-      ${sw("Usar cômodos", "door-open", on, "Cada bloco pode ter cômodos, e Blocos agrupa por cômodo.", "rooms_on")}
-      ${sw("Usar equipamentos", "package", eon, "Cada bloco pode ser de um equipamento. O InventarIA mostra as anotações na ficha dele.", "equips_on")}
-      ${(on || eon) && (!r.encontrado || r.bens) ? sw("Usar bens", "car", this._app("bens_on", false) === true, "Um bloco pode ser de um bem, como a casa ou o carro.", "bens_on") : nothing}
+      ${sw("Cômodos do InventarIA", "door-open", on, "Cada bloco pode ter cômodos, e Blocos agrupa por cômodo.", "rooms_on")}
+      ${sw("Equipamentos do InventarIA", "package", eon, "Cada bloco pode ser de um equipamento. O InventarIA mostra as anotações na ficha dele.", "equips_on")}
+      ${(on || eon) && (!r.encontrado || r.bens) ? sw("Bens do InventarIA", "car", this._app("bens_on", false) === true, "Um bloco pode ser de um bem, como a casa ou o carro.", "bens_on") : nothing}
+      ${(on || eon) && r.encontrado && !r.erro && !r.bens
+        ? html`<div class="row" id="inv-bens-motivo">
+            <div class="grow"><div class="label">${icon("car", "lbl-ic")}Bens do InventarIA</div><div class="hint" style="white-space:normal">O InventarIA não está compartilhando os bens: ligue em InventarIA › Configurações › Opções › Usar bens.</div></div>
+          </div>`
+        : nothing}
       ${state}
     </div>`;
   }

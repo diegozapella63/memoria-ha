@@ -32,7 +32,7 @@ import { Emojis } from "./lib/emojis.js";
 import { Correria, ROTA as TOOLS_ROUTE, lembrarTela, telaGuardada } from "./lib/correria.js";
 import { Integracao, ROUTE as NOW_ROUTE, NOTES_ROUTE, trechos, blocosDaCasa, anotacoesDoItem, clockOf, panelOf } from "./lib/integracao.js";
 import { Inventario } from "./lib/inventario.js";
-import { listTools, callTool, lerArquivo, ToolError, UnknownTool } from "./lib/ferramentas.js";
+import { listTools, callTool, lerArquivo, recursosDe, ToolError, UnknownTool } from "./lib/ferramentas.js";
 import { sameName } from "./lib/schedule.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -69,6 +69,8 @@ const ai = new AI({ ha, log, mediaDir: MEDIA_DIR, selected: () => store.data.app
 const voice = new Voice({ ha, rest: HA_REST, token: TOKEN, log, pick: () => store.data.app.voice_engine || "" });
 // Mais › Configurações › Integrações › Usar IA: off, nothing goes to the AI
 const aiOff = () => store.data.app.ai_off === true;
+// Opções › Usar categorias (1.105.0: desligado, nem a Conversa nem o CorrerIA veem as categorias)
+const catsOff = () => store.data.app.cats_off === true;
 const offError = () => Object.assign(new Error("A IA está desligada em Mais › Configurações › Integrações."), { code: "ai_off" });
 // Criar sensores (1.23.0, like the ResolvIA): one switch for all of them (MemorIA agora and Chamadas de IA hoje)
 const sensorsOn = () => store.data.app.sensor !== false;
@@ -92,7 +94,8 @@ const correria = new Correria({
   about: { app: "memoria", nome: "MemorIA", assunto: "anotações em blocos (cadernos): folhas, categorias e links" },
   dir: SHARE_DIR, dataDir: DATA_DIR, port: PORT, version: VERSION, log, enabled: () => correriaOn(),
   url: process.env.MEMORIA_URL_INTERNA || "",
-  extra: () => ({ ...(tela ? { tela } : {}), novos: novosDaqui() }),
+  // 1.105.0: e o recursos (o que está ligado aqui, com os ids da família: categorias, comodos, equipamentos, bens e ia)
+  extra: () => ({ ...(tela ? { tela } : {}), novos: novosDaqui(), recursos: recursosDe(store.data.app) }),
 });
 const correriaOn = () => store.data.app.correria === true;
 /** O que o + daqui cria, na ordem dele (a folha, o bloco e, em Mais › Categorias, a categoria); sem as categorias, sem ela. */
@@ -268,7 +271,7 @@ class Session {
         const input = JSON.stringify([msg.messages, msg.context]).length;
         let out;
         try {
-          out = await ai.chat({ messages: msg.messages, context: msg.context });
+          out = await ai.chat({ messages: msg.messages, context: msg.context }, new Date(), [], { categorias: !catsOff() });
         } catch (err) {
           if (err.code !== "invalid_format" && err.code !== "no_ai") countAi("conversa", { input, started, err });
           throw err;
@@ -387,7 +390,7 @@ class Session {
 function applySettings({ periods, app }) {
   if (app && "voice_engine" in app) voice.forget();
   const wasOn = correriaOn();
-  const novosAntes = JSON.stringify(novosDaqui());
+  const novosAntes = JSON.stringify([novosDaqui(), recursosDe(store.data.app)]);
   const invAntes = `${roomsOn()}|${equipsOn()}|${bensOn()}`;
   // 1.53.1 (o dono: "se o usar IA tá desativado não faz sentido esse sensor de IA"): o sensor de IA só com o Usar IA ligado
   const iaWas = usage.enabled();
@@ -399,7 +402,7 @@ function applySettings({ periods, app }) {
   if (correriaOn() !== wasOn) {
     correria.publish();
     log.info(`CorrerIA ${correriaOn() ? "ligado" : "desligado"}`);
-  } else if (correriaOn() && JSON.stringify(novosDaqui()) !== novosAntes) correria.publish(); // 1.74.0: as categorias ligadas ou não
+  } else if (correriaOn() && JSON.stringify([novosDaqui(), recursosDe(store.data.app)]) !== novosAntes) correria.publish(); // 1.74.0: as categorias ligadas ou não; 1.105.0: o recursos
   if (`${roomsOn()}|${equipsOn()}|${bensOn()}` !== invAntes) {
     // 1.86.0: lê o InventarIA de novo e, com os equipamentos ligados ou não, o integracao.json leva ou não as anotacoes
     inventario.refresh().catch(() => {});
@@ -506,7 +509,7 @@ function handleChat(req, res) {
       if (aiOff()) throw offError();
       let out;
       try {
-        out = await ai.chat({ messages: body.messages, context: body.context }, new Date(), body.files);
+        out = await ai.chat({ messages: body.messages, context: body.context }, new Date(), body.files, { categorias: !catsOff() });
       } catch (err) {
         if (!["invalid_format", "no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code)) countAi("conversa", { input, images, started, err });
         throw err;
@@ -594,7 +597,8 @@ async function handleVoice(req, res) {
  */
 async function handleTools(req, res) {
   if (!correria.authorized(req.headers)) return sendJson(res, 401, { erro: "Chave inválida ou CorrerIA desligado no MemorIA." });
-  if (req.method === "GET") return sendJson(res, 200, listTools());
+  // 1.105.0: só as ferramentas do que está ligado (as categorias, os cômodos, os equipamentos e a IA)
+  if (req.method === "GET") return sendJson(res, 200, listTools(recursosDe(store.data.app)));
   if (req.method !== "POST") return sendJson(res, 405, { erro: "Use GET ou POST." });
   let body;
   try {

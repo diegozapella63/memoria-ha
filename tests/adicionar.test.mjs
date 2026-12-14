@@ -134,7 +134,7 @@ test("o correria.json: os novos com a opção ligada, a tela depois do primeiro 
 
   await a.call("memoria/settings/save", { app: { correria: true } });
   let j = ler();
-  assert.deepEqual(Object.keys(j), ["app", "nome", "assunto", "url", "ip_url", "tela", "novos", "chave", "versao", "ferramentas", "gravado_em"]);
+  assert.deepEqual(Object.keys(j), ["app", "nome", "assunto", "url", "ip_url", "tela", "novos", "recursos", "chave", "versao", "ferramentas", "gravado_em"]);
   assert.equal(j.tela, TOKEN);
   assert.deepEqual(j.novos, NOVOS, "a folha, o bloco e a categoria, na ordem do +");
 

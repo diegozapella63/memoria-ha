@@ -122,6 +122,8 @@ describe("onde: Usar bens", () => {
     assert.match(srv, /const bensOn = \(\) => store\.data\.app\.bens_on === true/);
     assert.match(srv, /items: equipsOn, bens: bensOn,/);
     const src = fs.readFileSync(new URL("../frontend/src/memoria-app.js", import.meta.url), "utf8");
-    assert.match(src, /sw\("Usar bens", "car"/);
+    // 1.105.0: os nomes da família («<Dado> do <App>»); sem a área Bens lá, o motivo no lugar da chave
+    assert.match(src, /sw\("Bens do InventarIA", "car"/);
+    assert.match(src, /O InventarIA não está compartilhando os bens: ligue em InventarIA › Configurações › Opções › Usar bens\./);
   });
 });

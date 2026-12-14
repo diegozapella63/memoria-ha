@@ -181,7 +181,7 @@ export function normalize(raw, current = {}) {
   if (typeof a.hand === "boolean") app.hand = a.hand;
   if (a.view === "rolar") app.view = "rolar"; // 1.43.0: Modo de ver (Caderno unless Rolar)
   if (typeof a.sensor === "boolean") app.sensor = a.sensor;
-  if (a.sensor_ia === true) app.sensor_ia = true;
+  // 1.105.0: o sensor_ia (uma chave que não mudava nada: Criar sensores vale para os dois) sai ao abrir o arquivo
   if (a.ai_off === true) app.ai_off = true;
   if (a.cats_off === true) app.cats_off = true;
   if (a.owners_off === true) app.owners_off = true;
@@ -273,6 +273,11 @@ export class Store {
     for (const b of this.data.blocks) fix(b, "color", "lilas");
     for (const c of this.data.categories) fix(c, "color", "grafite");
     fix(this.data.app, "accent", undefined);
+    // 1.105.0: o sensor_ia (uma chave que não mudava nada: o Criar sensores vale para os dois sensores) sai do arquivo, uma vez
+    if ("sensor_ia" in this.data.app) {
+      delete this.data.app.sensor_ia;
+      moved = true;
+    }
     // 1.57.0 (o PADROES.md: "De início, o básico"; os sensores começam desligados): numa instalação nova, o sensor do
     // trecho de agora e o Controle por pessoa (como o De quem é do ResolvIA) começam desligados; uma casa que já usava
     // (sem a chave gravada) fica como estava, com os dois ligados
@@ -647,9 +652,8 @@ export class Store {
       if ("accent_daily" in app) next.accent_daily = app.accent_daily === false ? false : undefined;
       if ("hand" in app) next.hand = Boolean(app.hand);
       if ("view" in app) next.view = app.view === "rolar" ? "rolar" : undefined;
+      // Criar sensores: a folha de agora e, com o Usar IA, as chamadas de IA hoje (sensor.memoria_ia_hoje)
       if ("sensor" in app) next.sensor = Boolean(app.sensor);
-      // Sensores › Chamadas de IA hoje (1.17.0; off unless turned on): sensor.memoria_ia_hoje
-      if ("sensor_ia" in app) next.sensor_ia = app.sensor_ia === true ? true : undefined;
       // "" = the AI Home Assistant prefers.
       if ("ai_entity" in app) next.ai_entity = /^ai_task\.[a-z0-9_]+$/.test(app.ai_entity || "") ? app.ai_entity : undefined;
       // 1.34.0: the AI for photos and PDFs; "" = the same as ai_entity
