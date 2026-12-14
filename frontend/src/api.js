@@ -265,6 +265,14 @@ export class Api {
     return this.call("memoria/historico");
   }
 
+  /** 1.106.0, Gemini Notebook: {conectado, blocos: {id: {estado, texto}}} and «Mandar ao Gemini Notebook» of a block. */
+  notebook() {
+    return this.call("memoria/notebook");
+  }
+  notebookMandar(blockId) {
+    return this.call("memoria/notebook/mandar", { block_id: blockId });
+  }
+
   /** Uso da IA: today, 7 days, this month, the days and the last calls (counted by the server). */
   usage() {
     return this.call("memoria/usage");

@@ -197,6 +197,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     _dark: { state: true },
     _editing: { state: true },
     _correria: { state: true },
+    _notebook: { state: true }, // 1.106.0: o Gemini Notebook (pelo CorrerIA): conectado e o status de cada bloco
   };
 
   static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles), unsafeCSS(equipPickerStyles)];
@@ -598,6 +599,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       this._aiAt = Date.now();
       this._correria = res.correria || { ultimo: null };
       this._rooms = res.rooms || null; // 1.86.0: os cômodos e os equipamentos do InventarIA
+      this._notebook = res.notebook || null; // 1.106.0
       const data = res.data;
       // Keep what is still being typed here.
       const pages = data.pages.filter((p) => !this._dropped.has(p.id));
@@ -871,6 +873,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       this._correria = { ...this._correria, ultimo: ev.ultimo || null };
     } else if (ev.kind === "rooms") {
       this._rooms = ev.rooms || null;
+    } else if (ev.kind === "notebook") {
+      this._notebook = ev.notebook || null;
     } else if (ev.kind === "settings") {
       const aiChanged = (ev.app && ev.app.ai_entity) !== this._app("ai_entity", undefined) || (ev.app && ev.app.ai_photos) !== this._app("ai_photos", undefined);
       const wasOn = this._aiOn();
@@ -2175,6 +2179,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       // padrão a lista de compras… vale para todos os apps"): de Blocos com uma pessoa escolhida no Filtros, dela
       owner: b ? b.owner || "" : this._novoDono(),
       archived: !!(b && b.archived), // 1.80.0: a chave Arquivar das Opções
+      nbAuto: !!(b && b.nb_auto), // 1.106.0: Mandar de novo quando mudar (o Gemini Notebook)
       // 1.86.0: os cômodos e os equipamentos do InventarIA (eqQ e eqAdding são da tela: a busca e o Outro equipamento)
       rooms: b ? [...(b.rooms || [])] : [],
       equips: b ? [...(b.equips || [])] : [...(pre.equips || [])], // 1.98.0: o equipamento da ficha do InventarIA
@@ -2216,6 +2221,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     // salvando: o Enter de novo, o F4 ou outro toque no botão não criam o bloco (e a categoria nova) em dobro
     if (f.busy) return;
     if (f.id && !("archived" in extra) && !!f.archived !== !!(this._block(f.id) || {}).archived) extra = { ...extra, archived: !!f.archived };
+    if (f.id && !!f.nbAuto !== !!(this._block(f.id) || {}).nb_auto) extra = { ...extra, nb_auto: !!f.nbAuto };
     const block = {
       name: (f.name || "").trim() || "Novo bloco",
       color: f.color,
@@ -5552,6 +5558,48 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     </span>`;
   }
 
+  /** 1.106.0 (o dono: «Podem fazer o Gemini no memória também»): o CorrerIA conectado ao Gemini Notebook (o estado.json de lá). */
+  _nbOn() {
+    return this._app("correria", false) === true && !!(this._notebook && this._notebook.conectado);
+  }
+
+  /**
+   * 1.106.0: nas Opções do Ajustes do bloco, «Mandar ao Gemini Notebook» (na hora, com o status: na fila, enviado, já
+   * estava igual ou o motivo do erro) e a chave «Mandar de novo quando mudar» (vale ao Salvar).
+   */
+  _renderNotebookRows(f) {
+    const st = (this._notebook.blocos || {})[f.id];
+    const tom = st ? (st.estado === "erro" ? "bad" : st.estado === "fila" ? "off" : "ok") : "";
+    return html`<div class="row nb-row">
+        <div class="grow">
+          <div class="label">${icon("send", "lbl-ic")}Gemini Notebook</div>
+          <div class="hint" style="white-space:normal">Manda as folhas deste bloco, só o texto, ao notebook conectado no CorrerIA. O que vai fica nos servidores do Google.</div>
+          ${st ? html`<div class="nb-status ${tom}" role="status"><span class="dot"></span>${st.texto}</div>` : nothing}
+          <button class="btn outline nb-mandar" ?disabled=${!!f.nbBusy} @click=${() => this._mandarAoNotebook(f.id)}>${icon("send")}Mandar ao Gemini Notebook</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="grow">
+          <div class="label">${icon("rotate-ccw", "lbl-ic")}Mandar de novo quando mudar</div>
+          <div class="hint" style="white-space:normal">Uma vez por semana, se o texto mudou. Cada envio é uma cópia nova no notebook: o Google ainda não deixa trocar a de antes. Quando deixar, a cópia antiga é trocada.</div>
+        </div>
+        <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.nbAuto} @change=${(e) => this._setForm({ nbAuto: e.target.checked })} aria-label="Mandar de novo quando mudar" /><span class="track"></span></label>
+      </div>`;
+  }
+
+  async _mandarAoNotebook(id) {
+    this._setForm({ nbBusy: true });
+    try {
+      this._notebook = await this.api.notebookMandar(id);
+      this._haptic("success");
+      this._showToast("Na fila do CorrerIA: ele manda ao Gemini Notebook");
+    } catch (err) {
+      this._showToast(`Não consegui mandar: ${err.message}`);
+    } finally {
+      if (this._sheet === "block") this._setForm({ nbBusy: false });
+    }
+  }
+
   _renderBlockSheet() {
     const f = this._form;
     const periods = periodTimes(this._data);
@@ -5623,6 +5671,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                 </div>
                 <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.archived} @change=${(e) => this._setForm({ archived: e.target.checked })} aria-label="Arquivar" /><span class="track"></span></label>
               </div>
+              ${this._nbOn() ? this._renderNotebookRows(f) : nothing}
             </div>
           </div>`
         : nothing}

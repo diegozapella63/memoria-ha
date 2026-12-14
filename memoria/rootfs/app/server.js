@@ -33,6 +33,7 @@ import { Correria, ROTA as TOOLS_ROUTE, lembrarTela, telaGuardada } from "./lib/
 import { Integracao, ROUTE as NOW_ROUTE, NOTES_ROUTE, trechos, blocosDaCasa, anotacoesDoItem, clockOf, panelOf } from "./lib/integracao.js";
 import { Inventario } from "./lib/inventario.js";
 import { listTools, callTool, lerArquivo, recursosDe, ToolError, UnknownTool } from "./lib/ferramentas.js";
+import { Notebook } from "./lib/notebook.js";
 import { sameName } from "./lib/schedule.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -95,9 +96,22 @@ const correria = new Correria({
   dir: SHARE_DIR, dataDir: DATA_DIR, port: PORT, version: VERSION, log, enabled: () => correriaOn(),
   url: process.env.MEMORIA_URL_INTERNA || "",
   // 1.105.0: e o recursos (o que está ligado aqui, com os ids da família: categorias, comodos, equipamentos, bens e ia)
-  extra: () => ({ ...(tela ? { tela } : {}), novos: novosDaqui(), recursos: recursosDe(store.data.app) }),
+  extra: () => ({ ...(tela ? { tela } : {}), novos: novosDaqui(), recursos: recursosAqui() }),
 });
 const correriaOn = () => store.data.app.correria === true;
+// 1.106.0 (o dono: «Podem fazer o Gemini no memória também»): «Mandar ao Gemini Notebook», pela pasta de entrada do share
+// (lib/notebook.js); só com o CorrerIA ligado aqui e conectado ao Gemini Notebook lá (o estado.json dele)
+const notebook = new Notebook({ shareRoot: path.dirname(SHARE_DIR), appDir: SHARE_DIR, dataDir: DATA_DIR, log });
+const nbOn = () => correriaOn() && notebook.conectado();
+const recursosAqui = () => recursosDe(store.data.app, { notebook: nbOn() });
+const notebookTela = () => notebook.paraTela(store.data, nbOn());
+/** Manda o bloco (a tela, a ferramenta e o «Mandar de novo quando mudar»); a tela de todos ouve o status. */
+function mandarAoNotebook(block) {
+  if (!nbOn()) throw Object.assign(new Error("O Gemini Notebook não está conectado no CorrerIA."), { code: "invalid_format" });
+  const r = notebook.mandar(store.data, block, { cats: store.data.app.cats_off !== true });
+  log.info(`Gemini Notebook: o bloco ${block.id} foi para a fila do CorrerIA${r.partes > 1 ? ` (${r.partes} partes)` : ""}`);
+  return { ...r, evento: { kind: "notebook", notebook: notebookTela() } };
+}
 /** O que o + daqui cria, na ordem dele (a folha, o bloco e, em Mais › Categorias, a categoria); sem as categorias, sem ela. */
 function novosDaqui() {
   return [
@@ -234,7 +248,7 @@ class Session {
       case "memoria/bootstrap": {
         const [aiStatus, who] = await Promise.all([ai.status().catch((err) => ({ ready: false, images: false, entities: [], reason: err.message })), peopleFor(this.user)]);
         // atalho: Opções › Atalho no celular, the path of the panel (null outside Home Assistant)
-        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, ai: aiStatus, data: store.data, correria: { ultimo: correria.last }, rooms: inventario.state });
+        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, ai: aiStatus, data: store.data, correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela() });
       }
 
       // 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (refresh: lê de novo agora)
@@ -308,6 +322,17 @@ class Session {
       // 1.104.0, Gráficos: o histórico (lib/historico.js), para as contas da tela (lib/graficos.js)
       case "memoria/historico":
         return this.result(id, historico.estado());
+
+      // 1.106.0: o Gemini Notebook (o status de cada bloco) e o «Mandar ao Gemini Notebook» do Ajustes do bloco
+      case "memoria/notebook":
+        return this.result(id, notebookTela());
+      case "memoria/notebook/mandar": {
+        const block = store.block(String(msg.block_id || ""));
+        if (!block) throw Object.assign(new Error("bloco não existe"), { code: "invalid_format" });
+        const r = mandarAoNotebook(block);
+        this.result(id, r.evento.notebook);
+        return broadcast(r.evento);
+      }
 
       case "memoria/marks/save": {
         const pageId = String(msg.page_id || "");
@@ -390,7 +415,7 @@ class Session {
 function applySettings({ periods, app }) {
   if (app && "voice_engine" in app) voice.forget();
   const wasOn = correriaOn();
-  const novosAntes = JSON.stringify([novosDaqui(), recursosDe(store.data.app)]);
+  const novosAntes = JSON.stringify([novosDaqui(), recursosAqui()]);
   const invAntes = `${roomsOn()}|${equipsOn()}|${bensOn()}`;
   // 1.53.1 (o dono: "se o usar IA tá desativado não faz sentido esse sensor de IA"): o sensor de IA só com o Usar IA ligado
   const iaWas = usage.enabled();
@@ -402,7 +427,7 @@ function applySettings({ periods, app }) {
   if (correriaOn() !== wasOn) {
     correria.publish();
     log.info(`CorrerIA ${correriaOn() ? "ligado" : "desligado"}`);
-  } else if (correriaOn() && JSON.stringify([novosDaqui(), recursosDe(store.data.app)]) !== novosAntes) correria.publish(); // 1.74.0: as categorias ligadas ou não; 1.105.0: o recursos
+  } else if (correriaOn() && JSON.stringify([novosDaqui(), recursosAqui()]) !== novosAntes) correria.publish(); // 1.74.0: as categorias ligadas ou não; 1.105.0: o recursos
   if (`${roomsOn()}|${equipsOn()}|${bensOn()}` !== invAntes) {
     // 1.86.0: lê o InventarIA de novo e, com os equipamentos ligados ou não, o integracao.json leva ou não as anotacoes
     inventario.refresh().catch(() => {});
@@ -598,7 +623,7 @@ async function handleVoice(req, res) {
 async function handleTools(req, res) {
   if (!correria.authorized(req.headers)) return sendJson(res, 401, { erro: "Chave inválida ou CorrerIA desligado no MemorIA." });
   // 1.105.0: só as ferramentas do que está ligado (as categorias, os cômodos, os equipamentos e a IA)
-  if (req.method === "GET") return sendJson(res, 200, listTools(recursosDe(store.data.app)));
+  if (req.method === "GET") return sendJson(res, 200, listTools(recursosAqui()));
   if (req.method !== "POST") return sendJson(res, 405, { erro: "Use GET ou POST." });
   let body;
   try {
@@ -625,7 +650,7 @@ async function handleTools(req, res) {
     const out =
       body.nome === "ler_arquivo"
         ? { texto: await lerArquivo(body.argumentos, body.anexo, ler, Array.isArray(body.anexos) ? body.anexos : null), events: [] }
-        : store.comAutor(who || pessoa, () => callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx(), hist: () => historico.estado() }));
+        : store.comAutor(who || pessoa, () => callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx(), hist: () => historico.estado(), notebook: nbOn() ? mandarAoNotebook : null }));
     for (const ev of out.events) broadcast(ev);
     sendJson(res, 200, { texto: out.texto });
     if (body.nome === "agora") return; // 1.54.0: the Agora of the CorrerIA asks every minute: not a use
@@ -899,6 +924,31 @@ integracao.publish();
 ha.start();
 sensor.start();
 inventario.start(); // 1.86.0: os cômodos e os equipamentos do InventarIA, com as opções ligadas
+// 1.106.0: o Gemini Notebook: o estado.json do CorrerIA olhado a cada 15 s (mudou, as telas ouvem e o correria.json diz se
+// está conectado) e, a cada hora, o «Mandar de novo quando mudar» (uma vez por semana no máximo, só se o texto mudou)
+let nbVisto = JSON.stringify(notebookTela());
+let nbLigado = nbOn();
+const nbOlhar = () => {
+  try {
+    const agora = JSON.stringify(notebookTela());
+    if (agora !== nbVisto) broadcast({ kind: "notebook", notebook: JSON.parse(agora) });
+    nbVisto = agora;
+    if (nbOn() !== nbLigado && correriaOn()) correria.publish();
+    nbLigado = nbOn();
+  } catch (err) {
+    log.warn(`Gemini Notebook: ${err.message}`);
+  }
+};
+const nbRevisar = () => {
+  try {
+    if (nbOn() && notebook.revisar(store.data, { cats: store.data.app.cats_off !== true }).length) nbOlhar();
+  } catch (err) {
+    log.warn(`Gemini Notebook: ${err.message}`);
+  }
+};
+setInterval(nbOlhar, Number(process.env.MEMORIA_NB_OLHAR_MS) || 15000).unref();
+setInterval(nbRevisar, 3600000).unref();
+setTimeout(nbRevisar, 60000).unref();
 
 const shutdown = () => {
   log.info("Encerrando…");

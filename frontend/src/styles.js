@@ -3045,6 +3045,35 @@ export const styles = css`
   :is(.block-opts, .cat-opts) .opt-rows .row .hint {
     white-space: normal;
   }
+  /* 1.106.0: o Gemini Notebook nas Opções do Ajustes do bloco: o status com o ponto e o botão na largura toda */
+  .block-opts .nb-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--rv-text);
+  }
+  .block-opts .nb-status .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--rv-faint);
+  }
+  .block-opts .nb-status.ok .dot {
+    background: #2fb67c;
+  }
+  .block-opts .nb-status.bad {
+    color: var(--rv-late);
+  }
+  .block-opts .nb-status.bad .dot {
+    background: var(--rv-late);
+  }
+  .block-opts .nb-mandar {
+    width: 100%;
+    margin-top: 10px;
+  }
   /* the choices of a sheet (Categoria, De quem é, the periods, the blocks): a grid of buttons of the same size, like the
      other apps; a long name goes to a second line inside its button */
   .chip-row.grid {

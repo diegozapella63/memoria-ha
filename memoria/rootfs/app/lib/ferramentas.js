@@ -281,6 +281,17 @@ export const FERRAMENTAS = [
     descricao: "Salva um backup do MemorIA (os blocos, as folhas e as categorias) na pasta share do Home Assistant (o Backup de Mais › Configurações › Dados). Restaurar, importar e começar do zero, só pela tela.",
     entrada: obj({}),
   },
+  // 1.106.0 (o dono: «Podem fazer o Gemini no memória também»): só enquanto o CorrerIA está conectado ao Gemini Notebook
+  {
+    nome: "mandar_ao_notebook",
+    titulo: "Mandar ao Gemini Notebook",
+    grava: true,
+    descricao:
+      "Manda um bloco ao Gemini Notebook pelo CorrerIA (o mesmo «Mandar ao Gemini Notebook» do Ajustes do bloco): o nome e " +
+      "cada folha em Markdown, só o texto. Use quando a pessoa pedir («manda o bloco Mercado para o notebook»). " +
+      "Cada envio é uma fonte nova no notebook (o Google ainda não deixa trocar a de antes); o status aparece no Ajustes do bloco.",
+    entrada: obj({ bloco: BLOCK }, ["bloco"]),
+  },
   {
     nome: "agora",
     titulo: "O que vale agora",
@@ -322,16 +333,17 @@ const BY_NAME = new Map(FERRAMENTAS.map((f) => [f.nome, f]));
  * equipamentos (Integrações › InventarIA), bens (Bens do InventarIA, que só vale com os cômodos ou os equipamentos) e ia
  * (Integrações › Usar IA).
  */
-export function recursosDe(app) {
+export function recursosDe(app, { notebook = false } = {}) {
   const a = app && typeof app === "object" ? app : {};
   const comodos = a.rooms_on === true;
   const equipamentos = a.equips_on === true;
-  return { categorias: a.cats_off !== true, comodos, equipamentos, bens: a.bens_on === true && (comodos || equipamentos), ia: a.ai_off !== true };
+  // 1.106.0: notebook, o CorrerIA ligado aqui e conectado ao Gemini Notebook (o estado.json dele)
+  return { categorias: a.cats_off !== true, comodos, equipamentos, bens: a.bens_on === true && (comodos || equipamentos), ia: a.ai_off !== true, notebook: notebook === true };
 }
-const TUDO = { categorias: true, comodos: true, equipamentos: true, bens: true, ia: true };
+const TUDO = { categorias: true, comodos: true, equipamentos: true, bens: true, ia: true, notebook: true };
 // o que cada chave desligada tira da lista: as ferramentas, os campos das outras e as frases que falam dela
 // ("inventario": os cômodos e os equipamentos desligados)
-const SO_COM = { nova_categoria: "categorias", editar_categoria: "categorias", ler_arquivo: "ia" };
+const SO_COM = { nova_categoria: "categorias", editar_categoria: "categorias", ler_arquivo: "ia", mandar_ao_notebook: "notebook" };
 const CAMPO_DE = { categoria: "categorias", comodos: "comodos", comodo: "comodos", equipamentos: "equipamentos", equipamento: "equipamentos" };
 /** [o recurso, a ferramenta ("": as instruções), o trecho, o que fica no lugar] */
 export const FRASES = [
@@ -1062,6 +1074,14 @@ function mudarOpcoes(store, a, now, people, ctx) {
   return { texto: `Opções mudadas: ${mud.join("; ")}.`, events: [{ kind: "settings", ...settings }] };
 }
 
+/** 1.106.0: o bloco para a pasta de entrada do share (ctx.notebook, do server.js; null: o Gemini Notebook não está conectado). */
+function mandarAoNotebook(store, a, now, people, ctx) {
+  if (!ctx || !ctx.notebook) throw new ToolError("O Gemini Notebook não está conectado no CorrerIA: conecte em CorrerIA › Integrações › Gemini Notebook.");
+  const b = findBlock(store, a.bloco);
+  const r = ctx.notebook(b);
+  return { texto: `O bloco ${b.name} foi para a fila do CorrerIA${r.partes > 1 ? ` (em ${r.partes} partes)` : ""}, que manda ao Gemini Notebook. Cada envio é uma fonte nova lá.`, events: [r.evento] };
+}
+
 function fazerBackup(store, a, now, people, ctx) {
   if (!ctx || !ctx.backup) throw new ToolError("O backup não está disponível agora.");
   const out = ctx.backup();
@@ -1118,7 +1138,7 @@ function lembretesHoje(store, a, now) {
 }
 
 const READ = { resumo, buscar, ler_bloco: lerBloco, ler_folha: lerFolha, opcoes, agora, lembretes_hoje: lembretesHoje, indicadores };
-const WRITE = { nova_folha: novaFolha, acrescentar, editar_folha: editarFolha, adicionar_link: adicionarLink, apagar_folha: apagarFolha, novo_bloco: novoBloco, editar_bloco: editarBloco, nova_categoria: novaCategoria, apagar_bloco: apagarBloco, editar_categoria: editarCategoria, marcar_no_agora: marcarNoAgora, alterar_blocos: alterarBlocos, mudar_opcoes: mudarOpcoes, fazer_backup: fazerBackup };
+const WRITE = { nova_folha: novaFolha, acrescentar, editar_folha: editarFolha, adicionar_link: adicionarLink, apagar_folha: apagarFolha, novo_bloco: novoBloco, editar_bloco: editarBloco, nova_categoria: novaCategoria, apagar_bloco: apagarBloco, editar_categoria: editarCategoria, marcar_no_agora: marcarNoAgora, alterar_blocos: alterarBlocos, mudar_opcoes: mudarOpcoes, fazer_backup: fazerBackup, mandar_ao_notebook: mandarAoNotebook };
 
 /**
  * Runs a tool on the store. Returns {texto, events}: texto for the AI, events for the screens (as the WebSocket of the
@@ -1147,7 +1167,7 @@ export async function lerArquivo(args, anexo, ler, anexos = null) {
   return `O texto ${files.length > 1 ? `dos ${files.length} arquivos` : "do arquivo"} (lido pela IA do MemorIA${out.provider ? `, ${out.provider}` : ""}):\n${text}\nNada foi escrito. Mostre à pessoa e guarde com memoria_nova_folha ou memoria_acrescentar no bloco que ela disser.`;
 }
 
-export function callTool(name, args, { store, now = new Date(), pessoa = "", people = null, aplicar = null, backup = null, inv = null, hist = null }) {
+export function callTool(name, args, { store, now = new Date(), pessoa = "", people = null, aplicar = null, backup = null, inv = null, hist = null, notebook = null }) {
   const n = String(name || "");
   if (!BY_NAME.has(n)) throw new UnknownTool(`Ferramenta desconhecida: ${oneLine(name, 60) || "(sem nome)"}.`);
   const a = args && typeof args === "object" && !Array.isArray(args) ? args : {};
@@ -1156,7 +1176,7 @@ export function callTool(name, args, { store, now = new Date(), pessoa = "", peo
   if (!catsOn(store) && (SO_COM[n] === "categorias" || (has(a, "categoria") && oneLine(a.categoria, 200)))) throw new ToolError(CATS_OFF);
   try {
     if (READ[n]) return { texto: READ[n](store, a, now, pessoa, { inv, hist }), events: [] };
-    return WRITE[n](store, a, now, people, { pessoa, aplicar, backup, inv });
+    return WRITE[n](store, a, now, people, { pessoa, aplicar, backup, inv, notebook });
   } catch (err) {
     // the Store says what is wrong in lower case ("blocos demais", "categoria não existe")
     if (err.code === "invalid_format") throw new ToolError(`${err.message[0].toUpperCase()}${err.message.slice(1)}.`.replace(/\.\.$/, "."));

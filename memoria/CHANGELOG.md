@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.106.0
+
+- **Mandar ao Gemini Notebook**: com o CorrerIA ligado e conectado ao Gemini Notebook, o **Ajustes do bloco** ganha, nas **Opções**, o botão que manda as folhas do bloco ao notebook, só o texto: o nome do bloco e cada folha com o título, as caixas de marcar como estão (feitas e por fazer) e, com **Usar categorias**, a categoria.
+- Logo abaixo, como foi o último envio: **Na fila do CorrerIA**, **Enviado ao Gemini Notebook em 13/12**, **Já estava igual lá** ou o motivo, quando não deu certo.
+- **Mandar de novo quando mudar** (desligado de início, em cada bloco): uma vez por semana no máximo, e só se o texto mudou. Cada envio é uma cópia nova no notebook, porque o Google ainda não deixa trocar a de antes; quando deixar, a cópia antiga será trocada.
+- Pelo CorrerIA também: «manda o bloco Mercado para o notebook».
+- Fotos e anexos não vão, só o texto. Um bloco muito grande vai em partes.
+
 ## 1.105.0
 
 - Com **Usar categorias** desligado, o CorrerIA e a **Conversa** também deixam de ver e de mudar as categorias, como a tela.

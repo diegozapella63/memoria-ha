@@ -146,6 +146,7 @@ export function normalize(raw, current = {}) {
       ...idsIn("equips", b.equips, MAX_EQUIPS),
       // Arquivar bloco: when (old files: not archived)
       ...(Number.isFinite(b.archived) && b.archived > 0 ? { archived: b.archived } : b.archived === true ? { archived: now } : {}),
+      ...(b.nb_auto === true ? { nb_auto: true } : {}), // 1.106.0: Mandar de novo ao Gemini Notebook quando mudar
       order: Number.isInteger(b.order) ? b.order : blocks.length,
       created: when(b.created, now),
       updated: when(b.updated, now),
@@ -441,10 +442,15 @@ export class Store {
       if (input.archived) b.archived = (existing && existing.archived) || now;
       else delete b.archived;
     }
+    // 1.106.0: «Mandar de novo quando mudar» (o Gemini Notebook, pelo CorrerIA): desligado de início
+    if ("nb_auto" in input) {
+      if (input.nb_auto === true) b.nb_auto = true;
+      else delete b.nb_auto;
+    }
     if ("order" in input && Number.isInteger(input.order)) b.order = input.order;
     b.updated = now;
     if (existing) {
-      for (const k of ["category", "owner", "archived", "dur", "rooms", "equips"]) if (!(k in b)) delete existing[k];
+      for (const k of ["category", "owner", "archived", "dur", "rooms", "equips", "nb_auto"]) if (!(k in b)) delete existing[k];
       Object.assign(existing, b);
     } else this.data.blocks.push(b);
     this.save();

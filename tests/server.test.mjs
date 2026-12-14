@@ -67,6 +67,7 @@ before(async () => {
       SHARE_DIR: path.join(dir, "share"),
       // the Home Assistant user of the screens (the fake Home Assistant has Ana, u-ana, and Beto, u-beto)
       MEMORIA_DEV_USER_ID: "u-ana",
+      MEMORIA_NB_OLHAR_MS: "100", // 1.106.0: o estado.json do CorrerIA (o Gemini Notebook), olhado logo
     },
     /ouvindo na porta/,
   );
@@ -355,7 +356,7 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   // 1.74.0: e os novos («Adicionar pelo CorrerIA»; a tela só depois de um pedido da tela pelo ingress: tests/adicionar.test.mjs)
   // 1.105.0: e o recursos (o que está ligado aqui, com os ids da família)
   assert.deepEqual(Object.keys(info).sort(), ["app", "assunto", "chave", "ferramentas", "gravado_em", "ip_url", "nome", "novos", "recursos", "url", "versao"]);
-  assert.deepEqual(info.recursos, { categorias: true, comodos: false, equipamentos: false, bens: false, ia: true });
+  assert.deepEqual(info.recursos, { categorias: true, comodos: false, equipamentos: false, bens: false, ia: true, notebook: false });
   assert.equal(info.app, "memoria");
   assert.equal(info.nome, "MemorIA");
   assert.equal(info.versao, version);
@@ -773,4 +774,67 @@ test("1.104.0: o histórico: quem escreveu cada folha, as marcas do Agora, as ca
   const zero = await beto.call("memoria/historico");
   assert.deepEqual([zero.edicoes, zero.marcas, zero.checks], [[], [], {}]);
   beto.ws.close();
+});
+
+// 1.106.0 (o dono: «Podem fazer o Gemini no memória também»): «Mandar ao Gemini Notebook» pelo servidor de verdade, com um
+// estado.json do CorrerIA inventado na pasta share
+test("1.106.0: Gemini Notebook: só conectado; o bloco vai para a pasta de entrada; o status chega a todas as telas", async () => {
+  const estadoDir = path.join(dir, "correria", "notebook");
+  const estado = (v) => {
+    fs.mkdirSync(estadoDir, { recursive: true });
+    fs.writeFileSync(path.join(estadoDir, "estado.json"), JSON.stringify(v));
+  };
+  const shareFile = path.join(dir, "share", "correria.json");
+  const entrada = path.join(dir, "share", "notebook", "entrada");
+  const a = await screen();
+  const b = await screen();
+  await b.call("memoria/subscribe");
+  const boot = await a.call("memoria/bootstrap");
+  assert.deepEqual(boot.notebook, { conectado: false, blocos: {} });
+  const block = await a.call("memoria/block/save", { block: { name: "Receitas da Carla" } });
+  await a.call("memoria/page/save", { page: { block: block.id, text: "Bolo de fubá\n☐ Fubá\n☑ Ovos" } });
+  // desconectado (sem o estado.json, ou sem o CorrerIA ligado aqui): não manda
+  await assert.rejects(a.call("memoria/notebook/mandar", { block_id: block.id }), /não está conectado/);
+  estado({ conectado: true, ultimo: {} });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal((await a.call("memoria/notebook")).conectado, false, "o CorrerIA desligado aqui");
+  await a.call("memoria/settings/save", { app: { correria: true } });
+  assert.ok(await waitFor(() => b.events.some((e) => e.kind === "notebook" && e.notebook.conectado)), "as telas ouvem");
+  assert.equal(JSON.parse(fs.readFileSync(shareFile, "utf8")).recursos.notebook, true);
+  const info = JSON.parse(fs.readFileSync(shareFile, "utf8"));
+  const tools = (init = {}) => fetch(`${base}/api/integracao/ferramentas`, { ...init, headers: { authorization: `Bearer ${info.chave}`, "x-app": "CorrerIA", "content-type": "application/json" } });
+  assert.ok((await (await tools()).json()).ferramentas.some((f) => f.nome === "mandar_ao_notebook"));
+  await assert.rejects(a.call("memoria/notebook/mandar", { block_id: "naoexiste01" }), /bloco não existe/);
+  const st = await a.call("memoria/notebook/mandar", { block_id: block.id });
+  assert.deepEqual(st.blocos[block.id], { estado: "fila", texto: "Na fila do CorrerIA" });
+  const arqs = fs.readdirSync(entrada).filter((f) => f.startsWith(block.id));
+  assert.equal(arqs.length, 2);
+  const slug = arqs[0].replace(/\.(md|json)$/, "");
+  assert.match(slug, new RegExp(`^${block.id}-\\d{8}$`));
+  assert.equal(fs.readFileSync(path.join(entrada, `${slug}.md`), "utf8"), "# Receitas da Carla\n\n## Bolo de fubá\n\n- [ ] Fubá\n- [x] Ovos\n");
+  const meta = JSON.parse(fs.readFileSync(path.join(entrada, `${slug}.json`), "utf8"));
+  assert.match(meta.titulo, /^Receitas da Carla — \d\d\/\d\d\/\d{4}$/);
+  assert.equal(meta.app, "memoria");
+  assert.ok(await waitFor(() => b.events.some((e) => e.kind === "notebook" && (e.notebook.blocos[block.id] || {}).estado === "fila")));
+  // o CorrerIA mandou: a tela ouve «Enviado ao Gemini Notebook em dd/mm»
+  estado({ conectado: true, ultimo: { [`memoria/${slug}`]: { estado: "enviado", em: new Date().toISOString(), fonte_id: "f1" } } });
+  assert.ok(await waitFor(() => b.events.some((e) => e.kind === "notebook" && /^Enviado ao Gemini Notebook em \d\d\/\d\d$/.test((e.notebook.blocos[block.id] || {}).texto || ""))));
+  // pela ferramenta do CorrerIA («manda o bloco X para o notebook»)
+  let res = await tools({ method: "POST", body: JSON.stringify({ nome: "mandar_ao_notebook", argumentos: { bloco: "Receitas da Carla" }, pessoa: { id: "person.ana", nome: "Ana" }, cliente: "CorrerIA" }) });
+  assert.equal(res.status, 200);
+  assert.match((await res.json()).texto, /^O bloco Receitas da Carla foi para a fila do CorrerIA/);
+  assert.ok(await waitFor(() => (b.events.filter((e) => e.kind === "notebook").at(-1).notebook.blocos[block.id] || {}).estado === "fila"));
+  // a chave do bloco
+  assert.equal((await a.call("memoria/block/save", { block: { id: block.id, nb_auto: true } })).nb_auto, true);
+  // desconectado no CorrerIA: some da lista e o correria.json diz
+  estado({ conectado: false });
+  assert.ok(await waitFor(() => JSON.parse(fs.readFileSync(shareFile, "utf8")).recursos.notebook === false));
+  assert.equal((await a.call("memoria/notebook")).conectado, false);
+  assert.ok(!(await (await tools()).json()).ferramentas.some((f) => f.nome === "mandar_ao_notebook"));
+  res = await tools({ method: "POST", body: JSON.stringify({ nome: "mandar_ao_notebook", argumentos: { bloco: "Receitas da Carla" }, pessoa: { id: "person.ana", nome: "Ana" }, cliente: "CorrerIA" }) });
+  assert.deepEqual([res.status, /não está conectado/.test((await res.json()).erro)], [400, true]);
+  await a.call("memoria/settings/save", { app: { correria: null } });
+  fs.rmSync(path.join(dir, "correria"), { recursive: true, force: true });
+  a.ws.close();
+  b.ws.close();
 });

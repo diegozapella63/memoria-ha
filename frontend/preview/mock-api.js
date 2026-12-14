@@ -79,6 +79,27 @@ export class MockApi {
     return this.roomsState();
   }
 
+  // 1.106.0, Gemini Notebook (the estado.json of the CorrerIA, invented): off in the preview; the visual checks turn it on
+  // with el.api.nb.conectado = true and el.api.emitNotebook()
+  notebookState() {
+    if (!this.nb) this.nb = { conectado: false, blocos: {} };
+    return clone(this.nb);
+  }
+  emitNotebook() {
+    this.emit({ kind: "notebook", notebook: this.notebookState() });
+  }
+  async notebook() {
+    await wait(30);
+    return this.notebookState();
+  }
+  async notebookMandar(blockId) {
+    await wait(60);
+    if (!this.notebookState().conectado) throw Object.assign(new Error("O Gemini Notebook não está conectado no CorrerIA."), { code: "invalid_format" });
+    this.nb.blocos[blockId] = { estado: "fila", texto: "Na fila do CorrerIA" };
+    this.emitNotebook();
+    return this.notebookState();
+  }
+
   onStatus() {}
   onReconnect() {}
 
@@ -90,7 +111,7 @@ export class MockApi {
     await wait(60);
     // atalho: no path in the preview (outside Home Assistant); ?atalho=/app/... shows the card (the visual checks)
     const atalho = (typeof location !== "undefined" && new URLSearchParams(location.search).get("atalho")) || null;
-    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana" }, people: ["Ana", "Beto"], ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null }, rooms: this.roomsState() };
+    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana" }, people: ["Ana", "Beto"], ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null }, rooms: this.roomsState(), notebook: this.notebookState() };
   }
 
   // De quem é: the people of the house (Ana uses the preview)
@@ -216,6 +237,10 @@ export class MockApi {
     if ("archived" in input) {
       if (input.archived) b.archived = b.archived || now;
       else delete b.archived;
+    }
+    if ("nb_auto" in input) {
+      if (input.nb_auto === true) b.nb_auto = true;
+      else delete b.nb_auto;
     }
     if ("category" in input) {
       if (input.category && !d.categories.some((c) => c.id === input.category)) throw Object.assign(new Error("categoria não existe"), { code: "invalid_format" });

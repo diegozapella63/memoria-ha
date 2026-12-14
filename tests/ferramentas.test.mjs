@@ -51,10 +51,10 @@ test("1.44.0: ler_arquivo: the AI of the app reads the photo or the PDF of the c
   await bad(lerArquivo({}, null, ler, [arq("image/heic")]), /lê foto/);
 });
 
-test("the list follows the contract: 23 tools, reads first, JSON Schema, grava and apaga", () => {
+test("the list follows the contract: 24 tools, reads first, JSON Schema, grava and apaga", () => {
   const { instrucoes, ferramentas } = listTools();
   assert.match(instrucoes, /memoria_resumo/);
-  assert.equal(ferramentas.length, 23);
+  assert.equal(ferramentas.length, 24);
   assert.deepEqual(ferramentas.slice(0, 4).map((f) => f.nome), ["resumo", "buscar", "ler_bloco", "ler_folha"]);
   for (const f of ferramentas) {
     assert.match(f.nome, /^[a-z0-9_]{1,40}$/);
@@ -69,7 +69,7 @@ test("the list follows the contract: 23 tools, reads first, JSON Schema, grava a
   }
   assert.deepEqual(ferramentas.filter((f) => f.apaga).map((f) => f.nome), ["apagar_folha", "apagar_bloco", "editar_categoria"]);
   assert.deepEqual(ferramentas.filter((f) => !f.grava).map((f) => f.nome), ["resumo", "buscar", "ler_bloco", "ler_folha", "ler_arquivo", "opcoes", "agora", "lembretes_hoje", "indicadores"]);
-  assert.equal(FERRAMENTAS.length, 23);
+  assert.equal(FERRAMENTAS.length, 24);
   assert.throws(() => run(house(), "voar"), (err) => err instanceof UnknownTool && err.message === "Ferramenta desconhecida: voar.");
 });
 
@@ -551,10 +551,11 @@ test("1.104.0: agora: o diário parado (nada escrito há 14 dias) vem primeiro, 
 // 1.105.0 (o dono, revendo as configurações de todos os apps: «Sim, todos»): a lista das ferramentas segue as chaves
 test("1.105.0: recursosDe: os ids da família (categorias, comodos, equipamentos, bens e ia) e a chave de cada um", async () => {
   const { recursosDe } = await import("../memoria/rootfs/app/lib/ferramentas.js");
-  assert.deepEqual(recursosDe(undefined), { categorias: true, comodos: false, equipamentos: false, bens: false, ia: true });
-  assert.deepEqual(recursosDe({ cats_off: true, ai_off: true, bens_on: true }), { categorias: false, comodos: false, equipamentos: false, bens: false, ia: false }, "bens só com os cômodos ou os equipamentos");
-  assert.deepEqual(recursosDe({ rooms_on: true, bens_on: true }), { categorias: true, comodos: true, equipamentos: false, bens: true, ia: true });
-  assert.deepEqual(recursosDe({ equips_on: true }), { categorias: true, comodos: false, equipamentos: true, bens: false, ia: true });
+  assert.deepEqual(recursosDe(undefined), { categorias: true, comodos: false, equipamentos: false, bens: false, ia: true, notebook: false });
+  assert.deepEqual(recursosDe({ cats_off: true, ai_off: true, bens_on: true }), { categorias: false, comodos: false, equipamentos: false, bens: false, ia: false, notebook: false }, "bens só com os cômodos ou os equipamentos");
+  assert.deepEqual(recursosDe({ rooms_on: true, bens_on: true }), { categorias: true, comodos: true, equipamentos: false, bens: true, ia: true, notebook: false });
+  assert.deepEqual(recursosDe({ equips_on: true }, { notebook: true }), { categorias: true, comodos: false, equipamentos: true, bens: false, ia: true, notebook: true });
+  assert.equal(recursosDe({}, { notebook: "sim" }).notebook, false);
 });
 
 test("1.105.0: listTools(on): o que está desligado sai da lista (as ferramentas, os campos e as frases)", async () => {
@@ -562,7 +563,7 @@ test("1.105.0: listTools(on): o que está desligado sai da lista (as ferramentas
   // cada frase que sai existe mesmo no texto de hoje (uma mudança no texto não deixa a frase para trás)
   for (const [, nome, de] of FRASES) assert.ok((nome ? FERRAMENTAS.find((f) => f.nome === nome).descricao : INSTRUCOES).includes(de), `${nome}: ${de}`);
   const tudo = listTools();
-  assert.deepEqual(listTools(recursosDe({ rooms_on: true, equips_on: true })), tudo, "tudo ligado: a lista inteira");
+  assert.deepEqual(listTools(recursosDe({ rooms_on: true, equips_on: true }, { notebook: true })), tudo, "tudo ligado: a lista inteira");
   const nomes = (l) => l.ferramentas.map((f) => f.nome);
   const def = (l, n) => l.ferramentas.find((f) => f.nome === n);
   // de início (sem o InventarIA): sem os campos dos cômodos e dos equipamentos, nem a frase
@@ -575,7 +576,7 @@ test("1.105.0: listTools(on): o que está desligado sai da lista (as ferramentas
   assert.deepEqual([("comodos" in def(comodos, "novo_bloco").entrada.properties), ("equipamentos" in def(comodos, "novo_bloco").entrada.properties), ("comodo" in def(comodos, "resumo").entrada.properties)], [true, false, true]);
   assert.match(def(comodos, "resumo").descricao, /InventarIA/);
   // sem as categorias: sem as duas ferramentas, sem o campo, sem a palavra (fora das opções, que ligam de novo)
-  const semCats = listTools(recursosDe({ cats_off: true }));
+  const semCats = listTools(recursosDe({ cats_off: true }, { notebook: true }));
   assert.deepEqual(nomes(tudo).filter((n) => !nomes(semCats).includes(n)), ["nova_categoria", "editar_categoria"]);
   for (const f of semCats.ferramentas) {
     assert.equal("categoria" in f.entrada.properties, false, f.nome);
@@ -588,7 +589,27 @@ test("1.105.0: listTools(on): o que está desligado sai da lista (as ferramentas
   assert.ok("usar_categorias" in def(semCats, "mudar_opcoes").entrada.properties, "dá para ligar de novo");
   assert.equal(FERRAMENTAS.find((f) => f.nome === "buscar").entrada.properties.categoria.type, "string", "a lista de sempre fica como estava");
   // sem o Usar IA: sem ler_arquivo
-  assert.deepEqual(nomes(tudo).filter((n) => !nomes(listTools(recursosDe({ ai_off: true }))).includes(n)), ["ler_arquivo"]);
+  assert.deepEqual(nomes(tudo).filter((n) => !nomes(listTools(recursosDe({ ai_off: true }, { notebook: true }))).includes(n)), ["ler_arquivo"]);
+  // 1.106.0: sem o Gemini Notebook conectado (o de início): sem mandar_ao_notebook
+  assert.deepEqual(nomes(tudo).filter((n) => !nomes(listTools(recursosDe({ rooms_on: true, equips_on: true }))).includes(n)), ["mandar_ao_notebook"]);
+});
+
+test("1.106.0: mandar_ao_notebook: só com o Gemini Notebook conectado; o bloco vai pela função do servidor", () => {
+  const s = house();
+  const def = listTools().ferramentas.find((f) => f.nome === "mandar_ao_notebook");
+  assert.deepEqual([def.grava, def.apaga, def.entrada.required], [true, false, ["bloco"]]);
+  bad(s, "mandar_ao_notebook", { bloco: "Mercado" }, /não está conectado no CorrerIA/);
+  const foram = [];
+  const evento = { kind: "notebook", notebook: { conectado: true, blocos: {} } };
+  const notebook = (b) => (foram.push(b.id), { slugs: [`${b.id}-20261213`], partes: foram.length, evento });
+  const call = (a) => callTool("mandar_ao_notebook", a, { store: s, now: NOW, notebook });
+  const out = call({ bloco: "Mercado" });
+  assert.equal(out.texto, "O bloco Mercado foi para a fila do CorrerIA, que manda ao Gemini Notebook. Cada envio é uma fonte nova lá.");
+  assert.deepEqual(out.events, [evento]);
+  assert.match(call({ bloco: "mercado0001" }).texto, /\(em 2 partes\)/);
+  assert.deepEqual(foram, ["mercado0001", "mercado0001"]);
+  assert.throws(() => call({ bloco: "Bloco que não existe" }), ToolError);
+  assert.throws(() => call({}), ToolError);
 });
 
 test("1.105.0: Usar categorias desligado: as ferramentas não mostram nem mudam as categorias (como a tela)", () => {

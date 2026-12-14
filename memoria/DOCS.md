@@ -235,8 +235,17 @@ O **Diário parado** (14 dias sem escrever) também aparece em vermelho, primeir
 | `equipamentos` | **Integrações › InventarIA › Equipamentos do InventarIA** (`equips_on`) |
 | `bens` | **Integrações › InventarIA › Bens do InventarIA** (`bens_on`), que só vale com os cômodos ou os equipamentos |
 | `ia` | **Integrações › Usar IA** (`ai_off` desligado) |
+| `notebook` | **Usar com o CorrerIA** ligado e o CorrerIA conectado ao Gemini Notebook (1.106.0) |
 
 As chaves guardadas e o que vem ligado de início: **Usar com o CorrerIA** é `correria` (desligado). **Criar sensores** é `sensor` (nos outros apps, `sensors_on`): desligado numa instalação nova desde a 1.57.0; uma casa de antes, sem a chave gravada, continua com os sensores ligados. **Controle por pessoa** é `owners_off` (gravado como desligado numa instalação nova; numa casa de antes, sem a chave, ligado). A chave `sensor_ia`, que não mudava nada, saiu na 1.105.0.
+
+**Mandar ao Gemini Notebook** (1.106.0): com **Usar com o CorrerIA** ligado aqui e o CorrerIA conectado ao Gemini Notebook (no CorrerIA, **Integrações › Gemini Notebook**), o **Ajustes do bloco** de um bloco que já existe ganha, nas **Opções**, o botão **Mandar ao Gemini Notebook**. Desconectado, ele não aparece. O MemorIA não guarda nenhuma chave do Google: ele põe o bloco na pasta de entrada dele e o CorrerIA manda.
+
+- O que vai: um arquivo Markdown com o nome do bloco, a categoria (só com **Usar categorias**) e cada folha com texto como um título `##` (a primeira linha) e o resto. As caixas de marcar viram `- [ ]` e `- [x]`; o negrito e o **Maior** ficam em negrito; as cores, só o texto; os links, como estão. Sem ids nem campos internos, sem fotos nem anexos. O título no notebook é o nome do bloco com a data, como «Mercado — 13/12/2026».
+- Os arquivos: `share/memoria/notebook/entrada/<id do bloco>-<aaaammdd>.md` e o `.json` ao lado, `{"titulo", "app": "memoria", "pedido_em"}`. Uma fonte de texto vai até 1 MB: maior, em partes (`-parte-2`, com «(parte 2)» no título). O CorrerIA manda cada um e apaga o que mandou; o MemorIA guarda em `/data/notebook.json` (permissão 600) o último envio de cada bloco (os nomes dos arquivos, o sha256 do texto e quando).
+- O status, embaixo do botão, vem do `share/correria/notebook/estado.json` do CorrerIA (olhado a cada 15 segundos; todas as telas abertas ouvem): **Na fila do CorrerIA**, **Enviado ao Gemini Notebook em 13/12**, **Já estava igual lá** (o CorrerIA já tinha o mesmo texto com o mesmo título) ou «Não foi enviado:» com o motivo.
+- **Mandar de novo quando mudar** (a chave `nb_auto` do bloco, desligada de início; vale ao **Salvar**): uma vez por semana no máximo, e só se o texto mudou desde o último envio (o sha256). Um bloco que nunca foi mandado não vai sozinho. Cada envio é uma fonte nova no notebook, porque a API do Google ainda não troca uma fonte; quando trocar, a cópia antiga será trocada.
+- A ferramenta `mandar_ao_notebook(bloco)` (no CorrerIA, `memoria_mandar_ao_notebook`: «manda o bloco Mercado para o notebook») só aparece na lista enquanto está conectado; o recurso dela no `recursos` do `correria.json` é `notebook` (o CorrerIA ligado aqui e `conectado: true` no estado.json de lá).
 
 Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 09:41"). Desligado, o acesso deixa de valer na hora. O CorrerIA acha o MemorIA pelo arquivo `share/memoria/correria.json`, com uma chave de acesso própria, que só existe enquanto a chave está ligada.
 
