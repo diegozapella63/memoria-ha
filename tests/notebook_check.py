@@ -101,6 +101,12 @@ with sync_playwright() as p:
         check("Uma vez por semana, se o texto mudou." in dica and "Cada envio é uma cópia nova no notebook" in dica and "Quando deixar, a cópia antiga é trocada." in dica, f"{tag}: a frase da cópia nova e da troca")
         check("O que vai fica nos servidores do Google." in dica, f"{tag}: diz que o texto vai ao Google")
         bb, rb = btn.bounding_box(), row.bounding_box()
+        for _ in range(20):  # a janela ainda pode estar abrindo (no GitHub mediu 851 de 855): mede quando o tamanho para de mudar
+            pg.wait_for_timeout(100)
+            agora = (btn.bounding_box(), row.bounding_box())
+            if agora == (bb, rb):
+                break
+            bb, rb = agora
         check(bb["height"] >= 44 and bb["width"] >= rb["width"] - 4, f"{tag}: o botão na largura da linha ({bb['width']:.0f} de {rb['width']:.0f}, {bb['height']:.0f} px)")
         check(a.evaluate(OVER) == [], f"{tag}: nada passa da tela nem da janela ({a.evaluate(OVER)})")
 
