@@ -171,7 +171,7 @@ Em **Mais › Configurações › Integrações**:
 
 - **Usar IA**: desligada, somem a leitura por IA (Organizar, fotos e Digitalizar), **Falar** e **Conversar**, em todos os aparelhos. Colar mensagem continua, criando a folha do jeito que está.
 - **Falar**: mostra se a fala para texto está pronta e deixa escolher qual o app usa (**Automático** usa a do assistente de voz preferido). Não muda o assistente de voz do Home Assistant.
-- **Uso da IA**: quantas vezes o app chamou a IA hoje, nos últimos 7 dias e no mês, uma barra por dia (toque para ver o dia), os tipos de chamada (mensagens, fotos, conversa) e as últimas chamadas, com o tempo e os tokens estimados. O Home Assistant não informa o consumo exato: o rodapé leva ao painel de cada IA em uso (a de conversar e a de ler fotos): o Gemini no Google AI Studio, o Claude no Claude Console (o saldo dos créditos, em Billing) e a OpenAI no painel dela.
+- **Uso da IA**: quantas vezes o app chamou a IA hoje, nos últimos 7 dias e no mês, uma barra por dia (toque para ver o dia), os tipos de pedido (mensagens, fotos, conversa) e os últimos pedidos, com o tempo e os tokens estimados. O Home Assistant não informa o consumo exato: o rodapé leva ao painel de cada IA em uso (a de conversar e a de ler fotos): o Gemini no Google AI Studio, o Claude no Claude Console (o saldo dos créditos, em Billing) e a OpenAI no painel dela.
 
 ## Folhas
 
@@ -199,7 +199,7 @@ content: >
   {{ state_attr('sensor.memoria_agora', 'texto') }}
 ```
 
-Junto vem `sensor.memoria_ia_hoje`, com as chamadas de IA do dia (os erros, os tokens estimados e os tipos nos atributos). Numa instalação nova, o **Criar sensores** começa desligado. Os dois saem com **Criar sensores** desligado, em **Mais › Configurações › Integrações › Sensores no Home Assistant** (ligado, a lista dos sensores fica embaixo da chave).
+Junto vem `sensor.memoria_ia_hoje`, com os pedidos à IA do dia (os erros, os tokens estimados e os tipos nos atributos). Numa instalação nova, o **Criar sensores** começa desligado. Os dois saem com **Criar sensores** desligado, em **Mais › Configurações › Integrações › Sensores no Home Assistant** (ligado, a lista dos sensores fica embaixo da chave).
 
 ## CorrerIA
 
@@ -221,7 +221,7 @@ Os blocos arquivados ficam fora do resumo e da busca, a não ser que eles peçam
 | `blocos_parados_60d` | blocos sem escrita há mais de 60 dias | algum |
 | `dias_sem_escrever` | dias desde a última folha escrita ou mudada | 14 ou mais (diário parado) |
 | `checklists_abertos_30d` | itens com caixa sem marcar há 30 dias ou mais | algum |
-| `abrem_sem_escrita` | blocos que abrem sozinhos sem escrita nas últimas 7 vezes | algum |
+| `abrem_sem_escrita` | blocos que abrem sozinhos sem escrita nas últimas 7 vezes (só aqui, para o CorrerIA: desde a 1.108.2, fora dos Gráficos e do Relatório) | algum |
 | `edicoes_semana` | folhas escritas ou mudadas nos últimos 7 dias | menos da metade da média das 4 semanas |
 | `lembretes_7_dias` | quantas vezes algo abre sozinho no resto de hoje e nos 6 dias seguintes (1.107.0); o `detalhe` diz quantos por dia e os próximos blocos com a hora (o de hoje, um a um, é a ferramenta `lembretes_hoje`) | nunca (neutro) |
 
@@ -242,12 +242,12 @@ O **Diário parado** (14 dias sem escrever) também aparece em vermelho, primeir
 
 As chaves guardadas e o que vem ligado de início: **Usar com o CorrerIA** é `correria` (desligado). **Criar sensores** é `sensor` (nos outros apps, `sensors_on`): desligado numa instalação nova desde a 1.57.0; uma casa de antes, sem a chave gravada, continua com os sensores ligados. **Controle por pessoa** é `owners_off` (gravado como desligado numa instalação nova; numa casa de antes, sem a chave, ligado). A chave `sensor_ia`, que não mudava nada, saiu na 1.105.0.
 
-**Mandar ao Gemini Notebook** (1.106.0): com **Usar com o CorrerIA** ligado aqui e o CorrerIA conectado ao Gemini Notebook (no CorrerIA, **Integrações › Gemini Notebook**), o **Ajustes do bloco** de um bloco que já existe ganha, nas **Opções**, o botão **Mandar ao Gemini Notebook**. Desconectado, ele não aparece. O MemorIA não guarda nenhuma chave do Google: ele põe o bloco na pasta de entrada dele e o CorrerIA manda.
+**Gemini Notebook** (1.106.0): com **Usar com o CorrerIA** ligado aqui e o CorrerIA conectado ao Gemini Notebook (no CorrerIA, **Integrações › Gemini Notebook**), o **Ajustes do bloco** de um bloco que já existe ganha, nas **Opções**, a chave **Gemini Notebook** (1.108.2: uma opção de ligar e desligar, como o **Arquivar**, desligada de início; antes era um botão). Ligada e salva (**Salvar**), o bloco vai ao notebook; desligada, nada mais vai (o que já foi fica lá; a chave `nb` do bloco). Desconectado, ela não aparece. O MemorIA não guarda nenhuma chave do Google: ele põe o bloco na pasta de entrada dele e o CorrerIA manda.
 
 - O que vai: um arquivo Markdown com o nome do bloco, a categoria (só com **Usar categorias**) e cada folha com texto como um título `##` (a primeira linha) e o resto. As caixas de marcar viram `- [ ]` e `- [x]`; o negrito e o **Maior** ficam em negrito; as cores, só o texto; os links, como estão. Sem ids nem campos internos, sem fotos nem anexos. O título no notebook é o nome do bloco com a data, como «Mercado — 13/12/2026».
 - Os arquivos: `share/memoria/notebook/entrada/<id do bloco>-<aaaammdd>.md` e o `.json` ao lado, `{"titulo", "app": "memoria", "pedido_em"}`. Uma fonte de texto vai até 1 MB: maior, em partes (`-parte-2`, com «(parte 2)» no título). O CorrerIA manda cada um e apaga o que mandou; o MemorIA guarda em `/data/notebook.json` (permissão 600) o último envio de cada bloco (os nomes dos arquivos, o sha256 do texto e quando).
-- O status, embaixo do botão, vem do `share/correria/notebook/estado.json` do CorrerIA (olhado a cada 15 segundos; todas as telas abertas ouvem): **Na fila do CorrerIA**, **Enviado ao Gemini Notebook em 13/12**, **Já estava igual lá** (o CorrerIA já tinha o mesmo texto com o mesmo título) ou «Não foi enviado:» com o motivo.
-- **Mandar de novo quando mudar** (a chave `nb_auto` do bloco, desligada de início; vale ao **Salvar**): uma vez por semana no máximo, e só se o texto mudou desde o último envio (o sha256). Um bloco que nunca foi mandado não vai sozinho. Cada envio é uma fonte nova no notebook, porque a API do Google ainda não troca uma fonte; quando trocar, a cópia antiga será trocada.
+- O status, embaixo da chave (só com ela ligada), vem do `share/correria/notebook/estado.json` do CorrerIA (olhado a cada 15 segundos; todas as telas abertas ouvem): **Na fila do CorrerIA**, **Enviado ao Gemini Notebook em 13/12**, **Já estava igual lá** (o CorrerIA já tinha o mesmo texto com o mesmo título) ou «Não foi enviado:» com o motivo.
+- **Mandar de novo quando mudar** (a chave `nb_auto` do bloco, desligada de início; só aparece com o **Gemini Notebook** ligado e sai com ele; vale ao **Salvar**): uma vez por semana no máximo, e só se o texto mudou desde o último envio (o sha256). Um bloco que nunca foi mandado não vai sozinho. Cada envio entra no notebook como uma cópia nova (uma fonte nova); as antigas ficam lá até você apagar.
 - A ferramenta `mandar_ao_notebook(bloco)` (no CorrerIA, `memoria_mandar_ao_notebook`: «manda o bloco Mercado para o notebook») só aparece na lista enquanto está conectado; o recurso dela no `recursos` do `correria.json` é `notebook` (o CorrerIA ligado aqui e `conectado: true` no estado.json de lá).
 
 Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 09:41"). Desligado, o acesso deixa de valer na hora. O CorrerIA acha o MemorIA pelo arquivo `share/memoria/correria.json`, com uma chave de acesso própria, que só existe enquanto a chave está ligada.
@@ -282,11 +282,10 @@ O **CronologIA** (o calendário da família) pode mostrar no **Agora** dele a fo
 
 ## Gráficos
 
-Em **Mais › Gráficos** (no computador, também na barra lateral), só os gráficos que dizem se algo vai bem ou mal; o que precisa de atenção fica em vermelho. No alto, os filtros (**Todos**, **Da casa** ou uma pessoa, e **Incluir arquivados**) e quatro números: **Parados** (blocos sem escrita há mais de 60 dias), **Sem escrever** (dias desde a última folha escrita ou mudada), **Itens abertos** (caixas sem marcar há 30 dias ou mais) e **Abrem sem escrita**. Depois, na ordem:
+Em **Mais › Gráficos** (no computador, também na barra lateral), só os gráficos que dizem se algo vai bem ou mal; o que precisa de atenção fica em vermelho. No alto, os filtros (**Todos**, **Da casa** ou uma pessoa, e **Incluir arquivados**) e três números: **Parados** (blocos sem escrita há mais de 60 dias), **Sem escrever** (dias desde a última folha escrita ou mudada) e **Itens abertos** (caixas sem marcar há 30 dias ou mais). Depois, na ordem:
 
 - **Blocos parados**: os blocos sem escrita há 30 dias ou mais, do mais parado ao menos; mais de 60 dias, em vermelho. Em cada um, **Abrir** e **Arquivar** (com **Desfazer**).
 - **Hábito de escrita**: um calendário das últimas 16 semanas, cada quadrado um dia, mais forte quanto mais folhas escritas ou mudadas. Sem escrever há 14 dias, **Diário parado**, em vermelho.
-- **Abrem sozinhos, sem escrita**: os blocos com horário que abriram nas últimas 7 vezes e ninguém escreveu nem marcou uma caixa no Agora. Em cada um, **Mudar o horário** (os ajustes do bloco) e **Tirar o horário** (o bloco e as folhas dele deixam de abrir sozinhos, com **Desfazer**).
 - **Checklists abertos há muito tempo**: os itens com caixa sem marcar há 7 dias ou mais, do mais antigo; 30 dias ou mais, em vermelho. Um toque abre a folha.
 - **Ritmo de escrita**: as folhas novas por mês nos últimos 6 meses; em vermelho quando o mês passado teve menos da metade da média dos 4 de antes.
 - **Quem escreve** (com o **Controle por pessoa**): as folhas escritas ou mudadas por cada pessoa nas últimas 4 semanas e nas 4 de antes. Em vermelho quando a casa escreveu menos da metade das 4 semanas de antes (com uma folha por semana ou mais antes) ou quando só uma pessoa escreveu e a casa tem mais gente (outra pessoa com bloco ou que escreveu nas 8 semanas); a pessoa que caiu para menos da metade fica em vermelho na lista. Igual ou mais que antes, vai bem. Começa a aparecer com 2 semanas de histórico.
@@ -300,7 +299,7 @@ Em **Mais › Relatório de anotações** (no computador, também na barra later
 - no alto, a **categoria** e o **bloco** (só os da categoria escolhida); a escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora de "Todos os blocos", mas aparecem no fim da lista, em **Arquivados (N)**, para escolher um deles;
 - o **Baixar PDF**, ao lado da escolha, num cartão na largura toda. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
 - o cabeçalho, igual ao dos relatórios dos outros apps da família: o ícone, **MemorIA · anotações**, quantos blocos e folhas e quando foi gerado;
-- os quatro números e os gráficos de **Mais › Gráficos** (os mesmos, só dos blocos escolhidos; no PDF, iguais);
+- os três números e os gráficos de **Mais › Gráficos** (os mesmos, só dos blocos escolhidos; no PDF, iguais);
 - cada bloco com a categoria, de quem é, quantas folhas e quando abre sozinho, e cada folha com o número, o dia em que foi escrita, o horário próprio (se tiver) e o texto, com o negrito, o maior e as cores de cada parte;
 - no fim, a marca da **CorrerIA Code**, como no **Sobre** (no PDF, no pé de cada página, com o número da página).
 

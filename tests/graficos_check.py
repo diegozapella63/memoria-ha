@@ -1,8 +1,9 @@
-# MemorIA 1.104.0 (o dono: «gráficos que realmente importam, que tragam coisas boas ou ruins»): Mais › Gráficos. Os 4
+# MemorIA 1.104.0 (o dono: «gráficos que realmente importam, que tragam coisas boas ou ruins»): Mais › Gráficos. Os 3
 # números do alto (o ruim em vermelho), os gráficos na ordem (Blocos parados primeiro, Hábito de escrita com o calendário,
-# Abrem sozinhos sem escrita, Checklists abertos há muito tempo, Ritmo de escrita, Quem escreve), Abrir e Arquivar num bloco
-# parado (com Desfazer), Mudar o horário e Tirar o horário num bloco que abre sozinho (com Desfazer), um item velho que
-# abre a folha, o diário parado em vermelho e o Quem escreve juntando dados. 390 e 320 px, claro e escuro, e 1280 px.
+# Checklists abertos há muito tempo, Ritmo de escrita, Quem escreve; 1.108.2, o dono: "pode tirar essa info dos relatórios e
+# gráficos": sem o Abrem sozinhos, sem escrita), Abrir e Arquivar num bloco parado (com Desfazer), um item velho que abre a
+# folha, o diário parado em vermelho e o Quem escreve juntando dados. 390 e 320 px, claro e escuro, e 1280 px (1.108.2, o
+# dono: "e essas bordas fora do padrão no memoria?", "no resolvia tá lindo": os cartões de uma linha com a altura do maior).
 #
 # Usa a prévia (sem servidor), com blocos velhos inventados postos pela página: cd frontend && npm run build, depois
 #   python3 tests/graficos_check.py [pasta das capturas]
@@ -38,6 +39,9 @@ VELHOS = """(el) => {
 }"""
 Q = "(el, s) => [...el.renderRoot.querySelectorAll(s)].map((x) => x.textContent.replace(/\\s+/g, ' ').trim())"
 IDS = "(el) => [...el.renderRoot.querySelectorAll('.graf-grid > .panel')].map((p) => p.id)"
+# as linhas da grade: [[id, altura], ...] dos cartões com o mesmo alto
+LINHAS = """(el) => { const l = {}; for (const p of el.renderRoot.querySelectorAll('.graf-grid > .panel')) { const r = p.getBoundingClientRect();
+  (l[Math.round(r.top)] ||= []).push([p.id, Math.round(r.height), Math.round(r.width)]); } return Object.values(l); }"""
 BLOCO = "(el, id) => { const b = el._data.blocks.find((x) => x.id === id); return b ? { archived: !!b.archived, periods: b.periods || [], times: b.times || [] } : null; }"
 TOAST = "(el) => { const t = el.renderRoot.querySelector('.toast'); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : ''; }"
 OVER = "(el) => { const p = el.renderRoot.querySelector('.graf-page'); return [document.documentElement.scrollWidth - innerWidth, p.scrollWidth - p.clientWidth]; }"
@@ -67,11 +71,18 @@ with sync_playwright() as p:
 
         # ---- a ordem: os números, depois os gráficos (Blocos parados primeiro)
         ids = a.evaluate(IDS)
-        check(ids == ["mg-resumo", "mg-parados", "mg-habito", "mg-abrem", "mg-checklists", "mg-ritmo", "mg-pessoas"], f"{tag}: os gráficos na ordem ({ids})")
+        check(ids == ["mg-resumo", "mg-parados", "mg-habito", "mg-checklists", "mg-ritmo", "mg-pessoas"], f"{tag}: os gráficos na ordem, sem o Abrem sozinhos ({ids})")
+        check("Abrem" not in a.locator(".graf-page").inner_text(), f"{tag}: nada do Abrem sozinhos, sem escrita")
         nums = a.evaluate(Q, "#mg-resumo .graf-kpi")
-        check(len(nums) == 4 and "Parados" in nums[0] and "Sem escrever" in nums[1], f"{tag}: os 4 números ({nums})")
+        check(len(nums) == 3 and "Parados" in nums[0] and "Sem escrever" in nums[1] and "Itens abertos" in nums[2], f"{tag}: os 3 números ({nums})")
+        kpis = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('#mg-resumo .graf-kpi')].map((k) => Math.round(k.getBoundingClientRect().top))")
+        check(w < 640 or len(set(kpis)) == 1, f"{tag}: os 3 números numa linha, sem buraco ({kpis})")
+        if w >= 1000:
+            linhas = a.evaluate(LINHAS)
+            iguais = all(len({h for _, h, _ in l}) == 1 for l in linhas)
+            check(iguais and [len(l) for l in linhas] == [1, 2, 2, 1], f"{tag}: como no ResolvIA, duas colunas e os cartões de uma linha com a altura do maior ({linhas})")
         check(a.locator("#mg-resumo .graf-kpi.ruim[data-n=parados]").count() == 1, f"{tag}: Parados em vermelho (um bloco há 120 dias)")
-        check(a.locator("#mg-resumo .graf-kpi .graf-kpi-ic svg").count() == 4, f"{tag}: o ícone em cada número")
+        check(a.locator("#mg-resumo .graf-kpi .graf-kpi-ic svg").count() == 3, f"{tag}: o ícone em cada número")
         cor = a.evaluate("(el) => getComputedStyle(el.renderRoot.querySelector('#mg-resumo .graf-kpi.ruim b')).color")
         check(cor in ("rgb(217, 45, 32)", "rgb(255, 107, 94)"), f"{tag}: o vermelho da família ({cor})")
 
@@ -95,9 +106,7 @@ with sync_playwright() as p:
         lead = a.evaluate(Q, "#mg-habito .panel-lead")
         check(len(lead) == 1 and lead[0].startswith(("Escrito hoje", "Última escrita")), f"{tag}: o hábito em dia ({lead})")
 
-        # ---- Abrem sozinhos, sem escrita; Checklists; Quem escreve
-        check(a.evaluate(Q, "#mg-abrem .graf-bar-name")[:1] == ["Alongamento"], f"{tag}: o bloco que abre de manhã e ninguém escreve ({a.evaluate(Q, '#mg-abrem .graf-bar-name')})")
-        check(a.evaluate(Q, "#mg-abrem .graf-acoes .btn")[:2] == ["Mudar o horário", "Tirar o horário"], f"{tag}: Mudar o horário e Tirar o horário")
+        # ---- Checklists; Quem escreve
         itens = a.evaluate(Q, "#mg-checklists .graf-bar-name")
         check(itens[:1] == ["Comprar fubá"], f"{tag}: o item aberto mais velho primeiro ({itens})")
         check(a.evaluate(Q, "#mg-checklists .graf-bar-det")[:1] == ["Receitas antigas"], f"{tag}: o bloco do item embaixo")
@@ -129,24 +138,6 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         check(not a.evaluate(BLOCO, "receitas001")["archived"], "Desfazer: o bloco de volta")
         check(a.evaluate(Q, "#mg-parados .graf-bar-name")[:1] == ["Receitas antigas"], "Desfazer: de volta aos parados")
-
-        a.locator("#mg-abrem .graf-bar-row").first.get_by_role("button", name="Mudar o horário").click()
-        pg.wait_for_timeout(500)
-        check(a.evaluate("(el) => el._sheet") == "block", f"Mudar o horário: os Ajustes do bloco ({a.evaluate('(el) => el._sheet')})")
-        pg.screenshot(path=str(SHOTS / "graficos-mudar-horario.png"))
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(500)
-        if a.evaluate("(el) => el._sheet"):
-            a.evaluate("(el) => el._closeSheet()")
-            pg.wait_for_timeout(400)
-        a.locator("#mg-abrem .graf-bar-row").first.get_by_role("button", name="Tirar o horário").click()
-        pg.wait_for_timeout(600)
-        check(a.evaluate(BLOCO, "alonga00001") == {"archived": False, "periods": [], "times": []}, f"Tirar o horário: não abre mais sozinho ({a.evaluate(BLOCO, 'alonga00001')})")
-        check(a.evaluate(TOAST).startswith("O bloco não abre mais sozinho"), f"Tirar o horário: o aviso ({a.evaluate(TOAST)})")
-        check("Alongamento" not in a.evaluate(Q, "#mg-abrem .graf-bar-name"), "Tirar o horário: sai do gráfico")
-        a.locator(".toast").get_by_role("button", name="Desfazer").click()
-        pg.wait_for_timeout(600)
-        check(a.evaluate(BLOCO, "alonga00001")["periods"] == ["manha"], "Desfazer: a manhã de volta")
 
         a.locator("#mg-checklists .graf-bar-row").first.click()
         pg.wait_for_timeout(700)

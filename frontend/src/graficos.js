@@ -1,7 +1,7 @@
 // 1.97.0: Aba Gráficos do MemorIA (no padrão dos outros apps da família: cartões dobráveis, Abrir/Fechar tudo e mosaico no computador).
 // 1.104.0 (o dono: «gráficos que realmente importam, que tragam coisas boas ou ruins»): os números e os gráficos de
 // lib/graficos.js (os mesmos do Relatório e da ferramenta indicadores), cada um com o sinal e a ação dele: Abrir e Arquivar
-// nos parados, Mudar o horário e Tirar o horário nos que abrem sozinhos sem escrita.
+// nos parados. 1.108.2 (o dono: "pode tirar essa info dos relatórios e gráficos"): sem o Abrem sozinhos, sem escrita.
 import { html, nothing, css } from "../vendor/lit-all.min.js";
 import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia } from "../../memoria/rootfs/app/lib/graficos.js";
 import { colorById, plural } from "./util.js";
@@ -57,9 +57,12 @@ export const graficosStyles = css`
     gap: 18px;
     align-items: stretch;
   }
+  /* 1.108.2 (o dono: "e essas bordas fora do padrão no memoria?", "no resolvia tá lindo"): duas colunas com o vão dos
+     .g-grid do ResolvIA (20 px entre as linhas, 24 px entre as colunas) */
   @media (min-width: 1000px) {
     .graf-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 24px;
     }
     .graf-grid > .graf-full {
       grid-column: 1 / -1;
@@ -79,9 +82,10 @@ export const graficosStyles = css`
     gap: 10px;
     margin-top: 10px;
   }
+  /* 1.108.2: todos os números numa linha, quantos forem (o --k, como os .g-kpis do ResolvIA) */
   @media (min-width: 640px) {
     .graf-kpis {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--k, 4), minmax(0, 1fr));
     }
   }
   /* 1.99.0: o ícone e o nome em cima, o número embaixo (1.104.0: o nome quebra a linha, nunca cortado) */
@@ -345,28 +349,6 @@ export const graficosStyles = css`
   }
 `;
 
-/** «Tirar o horário»: o bloco e as folhas dele deixam de abrir sozinhos; o Desfazer põe de volta. */
-async function tirarHorario(host, id) {
-  const b = ((host._data && host._data.blocks) || []).find((x) => x.id === id);
-  if (!b) return;
-  const antes = { periods: [...(b.periods || [])], times: [...(b.times || [])] };
-  const folhas = ((host._data && host._data.pages) || []).filter((p) => p.block === id && (p.times || []).length).map((p) => ({ id: p.id, times: [...p.times] }));
-  const gravar = async (bloco, paginas) => {
-    host._onEvent({ kind: "block", block: await host.api.saveBlock({ id, ...bloco }) });
-    for (const p of paginas) host._onEvent({ kind: "page", page: await host.api.savePage(p) });
-  };
-  try {
-    await gravar({ periods: [], times: [] }, folhas.map((p) => ({ id: p.id, times: [] })));
-    host._haptic("success");
-    host._showToast("O bloco não abre mais sozinho", {
-      label: "Desfazer",
-      run: () => gravar(antes, folhas).catch((err) => host._showToast(`Não consegui desfazer: ${err.message}`)),
-    });
-  } catch (err) {
-    host._showToast(`Não consegui tirar o horário: ${err.message}`);
-  }
-}
-
 export function renderMemoriaGraficos(host, icon) {
   const ownersOn = host._ownersOn();
   const who = host._grafWho || "*";
@@ -406,8 +388,6 @@ export function renderMemoriaGraficos(host, icon) {
   const acoesDe = {
     parados: (l) => html`<button type="button" class="btn sm" @click=${() => host._openPage(l.id)}>${icon("book-open")}Abrir</button>
       <button type="button" class="btn sm" @click=${() => blocoDe(l.id) && host._setArchived(blocoDe(l.id), true)}>${icon("archive")}Arquivar</button>`,
-    abrem: (l) => html`<button type="button" class="btn sm" @click=${() => blocoDe(l.id) && host._openBlockSheet(blocoDe(l.id))}>${icon("clock")}Mudar o horário</button>
-      <button type="button" class="btn sm" @click=${() => tirarHorario(host, l.id)}>${icon("x")}Tirar o horário</button>`,
   };
   const corpoDe = (c) => {
     if (c.tipo === "calendario")
@@ -453,7 +433,7 @@ export function renderMemoriaGraficos(host, icon) {
       <div class="graf-grid">
         <div class="panel graf-full" id="mg-resumo">
           ${host._secHead("chart-column", "Resumo", `${plural(r.blocos, "bloco", "blocos")} · ${plural(r.folhas, "folha", "folhas")}`)}
-          <div class="graf-kpis">
+          <div class="graf-kpis" style=${`--k:${numerosMemoria(st).length}`}>
             ${numerosMemoria(st).map(
               (n) => html`<div class="graf-kpi ${n.ruim ? "ruim" : ""}" data-n=${n.id}><span class="graf-kpi-ic">${icon(n.ic)}</span><b>${n.valor}</b><span class="graf-kpi-t">${n.titulo}</span><small>${n.nota}</small></div>`,
             )}

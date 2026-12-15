@@ -38,7 +38,7 @@ A primeira instalação leva alguns minutos, porque o app é montado no próprio
 - **Categorias** para agrupar os blocos (Trabalho, Casa, Estudos…), com filtro na estante.
 - **De quem é** (com o **Controle por pessoa** ligado): um bloco de uma pessoa da casa só abre sozinho no Agora dela; os de Todos, para todo mundo.
 - **Arquivar bloco**: sai da estante, do Agora e da busca sem apagar nada e fica em **Arquivados**, no fim de Blocos.
-- **Gráficos** que dizem o que vai bem ou mal: blocos parados (com Abrir e Arquivar), o hábito de escrita num calendário, os blocos que abrem sozinhos e ninguém escreve (com Mudar e Tirar o horário), os checklists esquecidos, o ritmo do mês e quem escreve.
+- **Gráficos** que dizem o que vai bem ou mal: blocos parados (com Abrir e Arquivar), o hábito de escrita num calendário, os checklists esquecidos, o ritmo do mês e quem escreve.
 - **Relatório de anotações**, com os mesmos números e gráficos, os blocos e as folhas e **Baixar PDF** (funciona no app do Home Assistant no celular).
 - **No ⋯ da folha**: horário próprio, mover para outro bloco, adicionar link, copiar o texto ou arrancar a folha, com Desfazer.
 - **Caixas de marcar**: no alto da folha, transforme linhas em itens com caixa para marcar como feito com um toque; escrevendo, **Pronto** sai da escrita num toque.
@@ -47,7 +47,7 @@ A primeira instalação leva alguns minutos, porque o app é montado no próprio
 - **Nova folha de mensagem ou foto**: cole uma mensagem do WhatsApp, escolha fotos ou digitalize uma anotação em papel; a IA configurada no Home Assistant (Claude, OpenAI, Gemini ou Ollama), ou o Claude e o Gemini pelo CorrerIA, transcreve e você revisa. Escolha qual em **Mais → Configurações → Integrações**.
 - **Falar e Conversar com a IA**, no alto das telas: diga uma anotação (a fala para texto do Home Assistant transcreve e a IA organiza) ou converse sobre os blocos; o que a IA propõe escrever só acontece depois do seu toque. A **Memória da IA** é uma só, da casa, compartilhada por todos os apps da família.
 - **Folhas**: procurar em todas as folhas, sem se importar com acentos, com os blocos já na tela: **Selecionar** vários para mudar a categoria e de quem é de uma vez.
-- **Sensores** (se você ligar): `sensor.memoria_agora`, com o bloco e a folha do momento, para painéis e automações, e as chamadas de IA do dia.
+- **Sensores** (se você ligar): `sensor.memoria_agora`, com o bloco e a folha do momento, para painéis e automações, e os pedidos à IA do dia.
 - **No CronologIA**: a folha que vale agora aparece no Agora do CronologIA, no mesmo papel e com a mesma letra. Na Tela cheia de lá, as setas passam para os próximos horários. Ligue lá, em Integrações.
 - **CorrerIA**: com o app CorrerIA, o WhatsApp e qualquer IA com MCP leem e mudam os blocos (buscar, ler, criar e editar folhas, links, blocos e categorias). Eles também guardam num bloco o texto de uma foto ou de um PDF. A **Ronda das anotações** de lá revê os blocos parados, sem horário e sem categoria. Os blocos abertos agora aparecem nos **Gráficos** do CorrerIA, e a Conversa de lá lê os números dos Gráficos daqui para fazer uma análise quando você pede. Com o CorrerIA conectado ao Gemini Notebook, o **Ajustes do bloco** manda as folhas do bloco ao notebook (só o texto), com o status do envio e, se quiser, de novo quando o texto mudar. Ligue em **Mais → Configurações → Integrações**.
 - **Salvo no Home Assistant**: sincroniza na hora entre aparelhos e entra no backup.

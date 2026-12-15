@@ -3045,7 +3045,7 @@ export const styles = css`
   :is(.block-opts, .cat-opts) .opt-rows .row .hint {
     white-space: normal;
   }
-  /* 1.106.0: o Gemini Notebook nas Opções do Ajustes do bloco: o status com o ponto e o botão na largura toda */
+  /* 1.106.0: o Gemini Notebook nas Opções do Ajustes do bloco: o status com o ponto (1.108.2: uma chave, sem o botão) */
   .block-opts .nb-status {
     display: flex;
     align-items: center;
@@ -3069,10 +3069,6 @@ export const styles = css`
   }
   .block-opts .nb-status.bad .dot {
     background: var(--rv-late);
-  }
-  .block-opts .nb-mandar {
-    width: 100%;
-    margin-top: 10px;
   }
   /* the choices of a sheet (Categoria, De quem é, the periods, the blocks): a grid of buttons of the same size, like the
      other apps; a long name goes to a second line inside its button */
@@ -3386,6 +3382,11 @@ export const styles = css`
     color: var(--rv-muted);
     font-size: 14px;
     line-height: 1.45;
+  }
+  /* o dono: "a tela do falar pode ficar bem menor, para todos os apps": a janela do Falar (o _passoFalar) até 440 px,
+     no meio, também quando é um passo da janela larga de adicionar (lá, sem o .larga); no celular, como antes */
+  .sheet.falar {
+    max-width: 440px;
   }
   /* the review after Falar: what was heard */
   .heard {

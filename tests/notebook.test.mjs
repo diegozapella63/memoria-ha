@@ -299,3 +299,40 @@ test("1.106.0: o Store guarda o nb_auto do bloco (desligado de início)", () => 
   r.t = T0 + NB_SEMANA;
   assert.deepEqual(nb.revisar(data), []);
 });
+
+test("1.108.2: a opção Gemini Notebook (o nb do bloco), desligada de início; desligada, sai também o nb_auto", () => {
+  // o dono: "mandar ao gemini deixa como uma opção de ligar ou desligar, que é o padrão das opções"
+  const dir = tmpDir("memoria-nb-opcao-");
+  const store = new Store(dir, log());
+  const b = store.saveBlock({ name: "Mercado" });
+  assert.equal("nb" in b, false);
+  assert.equal(store.saveBlock({ id: b.id, nb: true, nb_auto: true }).nb, true);
+  assert.deepEqual([store.block(b.id).nb, store.block(b.id).nb_auto], [true, true]);
+  assert.equal(store.saveBlock({ id: b.id, name: "Feira" }).nb, true, "outra mudança: fica");
+  const off = store.saveBlock({ id: b.id, nb: false });
+  assert.deepEqual(["nb" in off, "nb_auto" in off, "nb" in store.block(b.id), "nb_auto" in store.block(b.id)], [false, false, false, false], "desligada: nada mais vai");
+  store.saveBlock({ id: b.id, nb: true });
+  store.flush();
+  assert.equal(new Store(dir, log()).block(b.id).nb, true);
+  // importar: só true vale
+  const raw = JSON.parse(fs.readFileSync(path.join(dir, "memoria.json"), "utf8"));
+  raw.blocks.push({ ...raw.blocks[0], id: "outro000001", nb: "sim" });
+  const imp = normalize(raw);
+  assert.equal(imp.blocks.find((x) => x.id === b.id).nb, true);
+  assert.equal("nb" in imp.blocks.find((x) => x.id === "outro000001"), false);
+});
+
+test("1.108.2: a tela: a chave Gemini Notebook ligada com o nb ou, nos de antes, com o nb_auto", async () => {
+  const src = fs.readFileSync(new URL("../frontend/src/memoria-app.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const linha = src.match(/ nb: (!!b && \(b\.nb === true \|\| b\.nb_auto === true\)), \/\/ 1\.108\.2/)[1];
+  const nbLigado = new Function("b", `return ${linha}`);
+  assert.deepEqual([nbLigado(null), nbLigado({}), nbLigado({ nb: true }), nbLigado({ nb_auto: true }), nbLigado({ nb: "sim" })], [false, false, true, true, false]);
+  assert.match(src, /const nbAntes = !!blk && \(blk\.nb === true \|\| blk\.nb_auto === true\);/, "a mesma conta ao salvar");
+  // sem o botão; o «Mandar de novo quando mudar» só com ela ligada; ligada agora, manda depois de salvar
+  assert.doesNotMatch(src, /nb-mandar|Mandar ao Gemini Notebook<\/button>/);
+  assert.match(src, /aria-label="Gemini Notebook"/);
+  assert.match(src, /\$\{f\.nb\n\s+\? html`<div class="row">\n\s+<div class="grow">\n\s+<div class="label">\$\{icon\("rotate-ccw", "lbl-ic"\)\}Mandar de novo quando mudar/);
+  assert.match(src, /const nbLigou = !!f\.id && !!f\.nb && !nbAntes;/);
+  assert.match(src, /if \(nbLigou\) await this\._nbMandar\(saved\.id\);/);
+  assert.match(src, /if \(f\.id && f\.nb && !!f\.nbAuto !== /, "desligada, o nb_auto não vai (o servidor tira)");
+});

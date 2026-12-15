@@ -165,7 +165,9 @@ export function memoriaGraficosStats(data, { now = Date.now(), ownersOn = true, 
     semanas.push(col);
   }
 
-  // 3. Abrem sozinhos, mas ninguém escreve: os blocos com horário sem nada escrito (nem marcado no Agora) nas últimas vezes
+  // 3. Abrem sozinhos, mas ninguém escreve: os blocos com horário sem nada escrito (nem marcado no Agora) nas últimas vezes.
+  // 1.108.2 (o dono: "pode tirar essa info dos relatórios e gráficos"): fora dos Gráficos e do Relatório; fica só o
+  // indicador abrem_sem_escrita da ferramenta indicadores, que o quadro e a ronda do CorrerIA usam
   const usoDoRegistro = new Map();
   const usou = (b, t) => usoDoRegistro.set(b, Math.max(usoDoRegistro.get(b) || 0, t));
   for (const [d, b] of [...H.edicoes, ...H.marcas]) usou(b, meiaNoite(d).getTime() + DIA_MS - 1);
@@ -280,7 +282,6 @@ export function numerosMemoria(st) {
     { id: "parados", titulo: "Parados", ic: "archive", valor: String(r.parados), nota: `há mais de ${PARADO_RUIM} dias`, ruim: r.parados > 0 },
     { id: "sem_escrever", titulo: "Sem escrever", ic: "pen-line", valor: sem == null ? "—" : plural(sem, "dia", "dias"), nota: sem == null ? "nenhuma folha" : sem >= SEM_ESCREVER_RUIM ? "diário parado" : "desde a última folha", ruim: sem != null && sem >= SEM_ESCREVER_RUIM },
     { id: "itens", titulo: "Itens abertos", ic: "list-checks", valor: String(r.itensVelhos), nota: `há ${ITEM_VELHO} dias ou mais`, ruim: r.itensVelhos > 0 },
-    { id: "abrem", titulo: "Abrem sem escrita", ic: "clock", valor: String(r.abremSemEscrita), nota: `nas últimas ${VEZES} vezes`, ruim: r.abremSemEscrita > 0 },
   ];
 }
 
@@ -350,17 +351,6 @@ export function cartoesMemoria(st, { ownersOn = true } = {}) {
             ? `Diário parado: nada escrito há ${h.diasSemEscrever} dias (desde ${diaCurto(h.ultimoDia)})`
             : `${h.diasSemEscrever === 0 ? "Escrito hoje" : `Última escrita há ${plural(h.diasSemEscrever, "dia", "dias")}`} · ${plural(h.diasEscritos, "dia", "dias")} com escrita em ${SEMANAS} semanas`,
       semanas: h.semanas,
-    },
-    {
-      id: "abrem",
-      titulo: "Abrem sozinhos, sem escrita",
-      ic: "clock",
-      pergunta: `Que blocos abrem sozinhos e ninguém escreveu nas últimas ${VEZES} vezes?`,
-      sinal: st.semEscrita.length ? "ruim" : "bom",
-      sub: st.semEscrita.length ? `Sem nada escrito nem marcado nas últimas ${VEZES} vezes que abriram` : "Os blocos com horário estão em uso",
-      linhas: lista(st.semEscrita, (b) => ({ id: b.id, nome: b.nome, cor: b.cor, valor: b.vezes, texto: `${b.vezes} vezes`, detalhe: `${plural(b.dias, "dia", "dias")} sem escrita`, ruim: true })),
-      mais: Math.max(0, st.semEscrita.length - MAX_LINHAS),
-      vazio: `Todo bloco que abre sozinho teve escrita nas últimas ${VEZES} vezes.`,
     },
     {
       id: "checklists",
@@ -516,7 +506,6 @@ export function indicadoresMemoria(data, hist, { now = Date.now(), graficos = fa
     const serie = {
       parados: st.parados.slice(0, 24).map((p) => p.dias),
       habito: h.semanas.map((col) => col.filter((c) => c && c.n).length),
-      abrem: st.semEscrita.slice(0, 24).map((b) => b.vezes),
       checklists: st.abertos.slice(0, 24).map((x) => x.dias),
       ritmo: st.ritmo.map((m) => ({ mes: m.ym, n: m.folhas })),
       pessoas: st.juntando ? [] : st.pessoas.slice(0, 8).map((p) => ({ nome: p.nome, semanas: p.semanas })),

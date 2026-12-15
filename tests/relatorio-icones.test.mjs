@@ -16,7 +16,7 @@ test("1.101.0: os ícones dos gráficos e de cada bloco (1.104.0: e de cada núm
   const c = cores(reportPdf(r, { cor: "#B99BFF" }));
   const nums = r.numeros.length;
   const charts = r.cartoes.length;
-  assert.deepEqual([nums, charts], [4, 6]);
+  assert.deepEqual([nums, charts], [3, 5], "1.108.2: sem o Abrem sozinhos, sem escrita");
   // um bloco que continua na página seguinte ganha o ícone de novo, com «(continuação)»
   assert.ok(c.length >= nums + charts + r.sections.length, `os 4 números, os 6 gráficos e um por bloco (${c.length})`);
   assert.deepEqual(c.slice(0, nums), r.numeros.map((n) => rgb(n.ruim ? "#d92d20" : "#B99BFF")), "os números na cor do app; o ruim, vermelho");

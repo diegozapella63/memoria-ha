@@ -132,6 +132,11 @@ with sync_playwright() as p:
         check(a.locator("#leitura-ia select").count() == 2, f"{tag}: IA para conversar and para ler fotos e PDFs in Integrações")
         uso = a.locator("#uso-ia")
         check(uso.locator(".uso-tile").count() == 3 and uso.locator(".uso-bar").count() == 7, f"{tag}: Uso da IA: today, 7 days, this month and a bar per day")
+        # like the CorrerIA: the last thing in the card, after the notes; the arrow (turned when open) and the clock before the name
+        uso.locator(".uso-ult summary").click(); pg.wait_for_timeout(250)
+        ult = uso.evaluate("(p) => { const d = p.lastElementChild, ic = [...d.querySelectorAll('summary > svg')], n = p.querySelector('.uso-note'); return [d.tagName, d.className, ic.length, !!n && !!(n.compareDocumentPosition(d) & 4), ic.length ? getComputedStyle(ic[0]).transform : ''] }")
+        uso.locator(".uso-ult summary").click(); pg.wait_for_timeout(250)
+        check(ult[:4] == ["DETAILS", "uso-ult", 2, True] and ", 1, -1," in ult[4], f"{tag}: Uso da IA: Últimos pedidos at the end of the card, the arrow turned when open ({ult})")
         check(a.locator("#sensor input[role=switch]").count() == 1 and a.locator("#sensor > .sub-op > .sub-box.sensor-list .sensor-row code").all_inner_texts() == ["sensor.memoria_agora", "sensor.memoria_ia_hoje"], f"{tag}: Sensores: Criar sensores and, in the box under it, each sensor (like the ResolvIA)")
         check(not a.evaluate(OVER), f"{tag}: Integrações: nothing past the edge {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"mais-config-integracoes-{scheme}-{w}.png"))

@@ -207,19 +207,18 @@ test("1.104.0: os filtros (de quem é, os arquivados, a escolha do Relatório) e
 test("1.104.0: o que cada gráfico diz e os números do alto", () => {
   const st = memoriaGraficosStats(casaG(), { now: NOW, hist: histG() });
   const c = cartoesMemoria(st);
-  assert.deepEqual(c.map((x) => x.id), ["parados", "habito", "abrem", "checklists", "ritmo", "pessoas"]);
+  // 1.108.2 (o dono: "pode tirar essa info dos relatórios e gráficos"): sem o Abrem sozinhos, sem escrita
+  assert.deepEqual(c.map((x) => x.id), ["parados", "habito", "checklists", "ritmo", "pessoas"]);
   const by = Object.fromEntries(c.map((x) => [x.id, x]));
   assert.deepEqual([by.parados.sinal, by.parados.sub], ["ruim", "1 bloco parado há mais de 60 dias"]);
   assert.deepEqual(by.parados.linhas.map((l) => [l.nome, l.texto, l.ruim]), [["Pães", "90 dias", true], ["Rotina", "40 dias", false]]);
   assert.deepEqual([by.habito.sinal, by.habito.tipo], ["bom", "calendario"]);
   assert.match(by.habito.sub, /^Escrito hoje · \d+ dias com escrita em 16 semanas$/);
-  assert.equal(by.abrem.sinal, "ruim");
-  assert.equal(by.abrem.linhas[0].detalhe, "17 dias sem escrita");
   assert.deepEqual(by.checklists.linhas.map((l) => [l.nome, l.detalhe, l.ruim, l.folha]), [["Comprar adubo", "Rotina", true, "p1"], ["Trocar filtro", "Rotina", true, "p1"], ["Item", "Marcado", false, "p6"]]);
   assert.equal(by.ritmo.tipo, "colunas");
   assert.deepEqual(by.pessoas.linhas.map((l) => [l.nome, l.texto, l.detalhe]), [["Ana", "5", "antes, 0"], ["Beto", "2", "antes, 0"]]);
   assert.deepEqual([by.pessoas.sinal, by.pessoas.sub], ["bom", "7 folhas nas últimas 4 semanas (antes, 0)"], "1.107.0: mais que antes");
-  assert.deepEqual(cartoesMemoria(st, { ownersOn: false }).map((x) => x.id), ["parados", "habito", "abrem", "checklists", "ritmo"]);
+  assert.deepEqual(cartoesMemoria(st, { ownersOn: false }).map((x) => x.id), ["parados", "habito", "checklists", "ritmo"]);
   // o diário parado: 14 dias sem escrever
   const parado = memoriaGraficosStats(casaG(), { now: NOW + 20 * DIA, hist: histG() });
   const h = cartoesMemoria(parado).find((x) => x.id === "habito");
@@ -227,16 +226,17 @@ test("1.104.0: o que cada gráfico diz e os números do alto", () => {
   const um = cartoesMemoria(memoriaGraficosStats(casaG(), { now: NOW + 5 * DIA, hist: histG() })).find((x) => x.id === "habito");
   assert.match(um.sub, /^Última escrita há 4 dias · /);
   const nada = cartoesMemoria(memoriaGraficosStats({ blocks: [{ id: "x", name: "X" }], pages: [] }, { now: NOW }));
-  assert.deepEqual(nada.map((x) => x.sinal), ["bom", "neutro", "bom", "bom", "neutro", "neutro"]);
+  assert.deepEqual(nada.map((x) => x.sinal), ["bom", "neutro", "bom", "neutro", "neutro"]);
   assert.equal(nada[1].sub, "Nenhuma folha escrita ainda");
-  assert.equal(nada[5].vazio, "Ainda juntando dados: o gráfico aparece com 2 semanas de histórico.");
-  assert.equal(nada[5].sub, "");
+  assert.equal(nada[4].vazio, "Ainda juntando dados: o gráfico aparece com 2 semanas de histórico.");
+  assert.equal(nada[4].sub, "");
   // muitas linhas: as 8 primeiras e «e mais»
   const muitos = { blocks: Array.from({ length: 10 }, (_, i) => ({ id: `m${i}`, name: `Caderno ${i}`, created: NOW - (40 + i) * DIA, updated: NOW - (40 + i) * DIA })), pages: [] };
   const cm = cartoesMemoria(memoriaGraficosStats(muitos, { now: NOW }))[0];
   assert.deepEqual([cm.linhas.length, cm.mais], [8, 2]);
   // os números
-  assert.deepEqual(numerosMemoria(st).map((n) => [n.id, n.valor, n.ruim]), [["parados", "1", true], ["sem_escrever", "0 dias", false], ["itens", "2", true], ["abrem", "1", true]]);
+  assert.deepEqual(numerosMemoria(st).map((n) => [n.id, n.valor, n.ruim]), [["parados", "1", true], ["sem_escrever", "0 dias", false], ["itens", "2", true]]);
+  assert.equal(st.resumo.abremSemEscrita, 1, "a conta fica: o indicador abrem_sem_escrita do CorrerIA");
   assert.deepEqual(numerosMemoria(parado).find((n) => n.id === "sem_escrever"), { id: "sem_escrever", titulo: "Sem escrever", ic: "pen-line", valor: "19 dias", nota: "diário parado", ruim: true });
   assert.deepEqual(numerosMemoria(memoriaGraficosStats({}, { now: NOW })).find((n) => n.id === "sem_escrever").valor, "—");
   assert.equal(nivelDia(0), 0);
@@ -278,7 +278,7 @@ test("1.104.0: os indicadores do CorrerIA: os mesmos números, pequenos e sem o 
   assert.ok(ind.mensal.length <= 12);
   assert.deepEqual(ind.pessoas, { Ana: { edicoes_semana: 1, edicoes_4_semanas: 5 }, Beto: { edicoes_semana: 2, edicoes_4_semanas: 2 } });
   const g = indicadoresMemoria(data, histG(), { now: NOW, graficos: true });
-  assert.deepEqual(g.graficos.map((x) => x.id), ["parados", "habito", "abrem", "checklists", "ritmo", "pessoas"]);
+  assert.deepEqual(g.graficos.map((x) => x.id), ["parados", "habito", "checklists", "ritmo", "pessoas"]);
   for (const x of g.graficos) {
     assert.ok(x.titulo && x.pergunta && x.sinal && x.nota, x.id);
     assert.ok(Array.isArray(x.serie) && x.serie.length <= 24, x.id);
@@ -297,7 +297,7 @@ test("1.104.0: os indicadores do CorrerIA: os mesmos números, pequenos e sem o 
   const sem = indicadoresMemoria({ ...data, app: { owners_off: true } }, h, { now: NOW, graficos: true });
   assert.equal(sem.pessoas, undefined);
   assert.equal(sem.mensal.at(-1).checks_feitos, 1);
-  assert.deepEqual(sem.graficos.map((x) => x.id), ["parados", "habito", "abrem", "checklists", "ritmo"]);
+  assert.deepEqual(sem.graficos.map((x) => x.id), ["parados", "habito", "checklists", "ritmo"]);
   // uma casa vazia
   const vazia = indicadoresMemoria({}, null, { now: NOW, graficos: true });
   assert.deepEqual(vazia.itens.find((i) => i.id === "dias_sem_escrever"), { id: "dias_sem_escrever", titulo: "Dias sem escrever", valor: 0, unidade: "dias", sinal: "neutro", detalhe: "nenhuma folha escrita" });
@@ -369,4 +369,7 @@ test("1.98.0: os Gráficos com o mesmo respiro em cima e embaixo, e os cartões 
   assert.match(regra(".graf-grid > .panel"), /padding-bottom: 22px/, "22 px embaixo: os 6 do cartão e os 16 do título, como em cima");
   assert.match(regra(".graf-grid > .panel.fechada"), /align-self: start;\s*padding-bottom: 6px/, "fechado, só o título");
   assert.match(regra(".graf-grid"), /gap: 18px;\s*align-items: stretch/, "o vão de 18 px e a altura do maior da linha");
+  // 1.108.2 (o dono: "e essas bordas fora do padrão no memoria?", "no resolvia tá lindo"): no computador, como os .g-grid do ResolvIA
+  assert.match(css, /@media \(min-width: 1000px\) \{\s*\.graf-grid \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\s*gap: 20px 24px;\s*\}/);
+  assert.match(css, /\.graf-kpis \{\s*grid-template-columns: repeat\(var\(--k, 4\), minmax\(0, 1fr\)\);/, "os números numa linha, quantos forem");
 });

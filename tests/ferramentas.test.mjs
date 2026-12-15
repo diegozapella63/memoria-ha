@@ -527,7 +527,7 @@ test("1.104.0: indicadores: os sinais, o mensal e, com graficos, as séries dos 
   assert.deepEqual(ind.pessoas, { Ana: { edicoes_semana: 2, edicoes_4_semanas: 2 } });
   assert.equal(ind.graficos, undefined);
   const g = read(s, "indicadores", { graficos: true });
-  assert.equal(g.graficos.length, 6);
+  assert.equal(g.graficos.length, 5, "1.108.2: sem o Abrem sozinhos, sem escrita");
   assert.equal(g.itens[1].valor, 1, "sem o registro: a folha de ontem");
   bad(s, "indicadores", { graficos: "sim" }, /graficos é true ou false/);
 });

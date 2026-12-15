@@ -250,6 +250,13 @@ export class MockApi {
       if (input.nb_auto === true) b.nb_auto = true;
       else delete b.nb_auto;
     }
+    if ("nb" in input) {
+      if (input.nb === true) b.nb = true;
+      else {
+        delete b.nb;
+        delete b.nb_auto;
+      }
+    }
     if ("category" in input) {
       if (input.category && !d.categories.some((c) => c.id === input.category)) throw Object.assign(new Error("categoria não existe"), { code: "invalid_format" });
       if (input.category) b.category = input.category;

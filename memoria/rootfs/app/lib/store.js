@@ -148,6 +148,7 @@ export function normalize(raw, current = {}) {
       ...idsIn("equips", b.equips, MAX_EQUIPS),
       // Arquivar bloco: when (old files: not archived)
       ...(Number.isFinite(b.archived) && b.archived > 0 ? { archived: b.archived } : b.archived === true ? { archived: now } : {}),
+      ...(b.nb === true ? { nb: true } : {}), // 1.108.2: a opção Gemini Notebook ligada
       ...(b.nb_auto === true ? { nb_auto: true } : {}), // 1.106.0: Mandar de novo ao Gemini Notebook quando mudar
       order: Number.isInteger(b.order) ? b.order : blocks.length,
       created: when(b.created, now),
@@ -449,10 +450,19 @@ export class Store {
       if (input.nb_auto === true) b.nb_auto = true;
       else delete b.nb_auto;
     }
+    // 1.108.2 (o dono: "mandar ao gemini deixa como uma opção de ligar ou desligar, que é o padrão das opções"): a opção
+    // Gemini Notebook; desligada, nada mais vai (sai também o Mandar de novo quando mudar)
+    if ("nb" in input) {
+      if (input.nb === true) b.nb = true;
+      else {
+        delete b.nb;
+        delete b.nb_auto;
+      }
+    }
     if ("order" in input && Number.isInteger(input.order)) b.order = input.order;
     b.updated = now;
     if (existing) {
-      for (const k of ["category", "owner", "archived", "dur", "rooms", "equips", "nb_auto"]) if (!(k in b)) delete existing[k];
+      for (const k of ["category", "owner", "archived", "dur", "rooms", "equips", "nb_auto", "nb"]) if (!(k in b)) delete existing[k];
       Object.assign(existing, b);
     } else this.data.blocks.push(b);
     this.save();

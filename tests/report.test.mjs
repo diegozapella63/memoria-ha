@@ -60,11 +60,12 @@ test("sheetParts: the first line with text is the title; blank lines around the 
 
 test("1.104.0: the numbers and the charts of Mais › Gráficos, of the blocks chosen", () => {
   const rep = anotacoes(casa(), { now: NOW });
-  assert.deepEqual(graficos(rep).map((c) => c.id), ["parados", "habito", "abrem", "checklists", "ritmo", "pessoas"]);
-  assert.deepEqual(rep.numeros.map((n) => n.id), ["parados", "sem_escrever", "itens", "abrem"]);
+  // 1.108.2 (o dono: "pode tirar essa info dos relatórios e gráficos"): sem o Abrem sozinhos, sem escrita
+  assert.deepEqual(graficos(rep).map((c) => c.id), ["parados", "habito", "checklists", "ritmo", "pessoas"]);
+  assert.deepEqual(rep.numeros.map((n) => n.id), ["parados", "sem_escrever", "itens"]);
   // one block: the same charts, of it
   const um = anotacoes(casa(), { bloco: "mercado0001", now: NOW });
-  assert.equal(graficos(um).length, 6);
+  assert.equal(graficos(um).length, 5);
   assert.equal(um.cartoes.find((c) => c.id === "ritmo").colunas.reduce((n, m) => n + m.n, 0), 2, "the 2 sheets of Mercado");
   // no block at all: none
   assert.deepEqual(graficos(anotacoes({ ...casa(), blocks: [], pages: [] }, { now: NOW })), []);

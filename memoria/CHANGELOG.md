@@ -1,5 +1,17 @@
 # Mudanças
 
+## 1.108.2
+
+- **Uso da IA**: os **Últimos pedidos** ficam no fim do cartão, depois das notas, com a seta e o relógio antes do nome, como no CorrerIA (a seta gira ao abrir).
+- **Uso da IA** com as palavras novas, como no CorrerIA: «chamada» virou **pedido** (**Últimos pedidos**, «3 pedidos», **Nenhum pedido ainda**) e «cota» virou **limite** («recusada pelo limite»).
+- **Uso da IA**: com a IA de conversar e a de ler fotos pelo CorrerIA (**Claude pelo CorrerIA** ou **Gemini pelo CorrerIA**), embaixo fica só a nota do CorrerIA; as do Google AI Studio e do Claude Console aparecem só para uma IA que o app usa com a chave dele.
+- **Falar** no computador: a janela fica pequena (até 440 px), no meio da tela, também quando é um passo da janela de adicionar; nos outros passos, a janela volta à largura de sempre. No celular, nada muda.
+- **F3**: com a **Conversa** aberta, o F3 de novo fecha a Conversa (como o X dela); fechada, o F3 abre, como antes.
+- **Gráficos** no computador, como no ResolvIA: o mesmo espaço entre os cartões, e os dois de uma linha com a altura do maior, as bordas de baixo alinhadas.
+- Saiu **Abrem sozinhos, sem escrita** dos **Gráficos** e do **Relatório** (a tela e o PDF), e o número **Abrem sem escrita** do alto: ficam três números, numa linha.
+- **Gemini Notebook**: nas **Opções** do **Ajustes do bloco**, virou uma chave de ligar e desligar, como o **Arquivar**, no lugar do botão. Ligada e salva, o bloco vai ao notebook; o **Mandar de novo quando mudar** só aparece com ela ligada. Desligada, nada mais vai (o que já foi fica lá).
+- **Gemini Notebook**: as frases ficaram mais claras («Toda semana, se o bloco mudou, manda o texto de novo…») e saiu a dos servidores do Google.
+
 ## 1.108.1
 
 - Em **Mais › Configurações › Integrações › IA**, a IA escolhida que saiu (do Home Assistant ou do CorrerIA) aparece na caixa só pelo nome, que agora cabe inteiro no celular; o porquê continua no alto do cartão.

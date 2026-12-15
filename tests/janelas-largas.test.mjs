@@ -14,7 +14,7 @@ describe("1.99.0: as janelas largas", () => {
     const largas = new Set(JSON.parse(lista[1]));
     for (const s of ["new", "block", "category", "bulk", "pagemenu"]) assert.ok(largas.has(s), s);  // 1.99.1: a da folha também
     for (const s of ["confirm", "backups", "versions", "link", "chat"]) assert.ok(!largas.has(s), s);
-    assert.match(app, /<div class="sheet \$\{JANELAS_LARGAS\.has\(this\._sheet\) \? "larga" : ""\}/);
+    assert.match(app, /<div class="sheet \$\{JANELAS_LARGAS\.has\(this\._sheet\) && !falar \? "larga" : ""\} \$\{falar \? "falar" : ""\}/);
   });
   it("no computador, até 1280 px com 24 px de folga; no celular, como antes", () => {
     const st = ler("styles.js");
@@ -25,5 +25,18 @@ describe("1.99.0: as janelas largas", () => {
     const st = ler("styles.js");
     assert.match(st, /:host\(:not\(\[full\]\)\) \.sheet\.larga \.sheet-actions\.tri \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
     assert.match(st, /\.sheet\.larga \.sheet-actions\.tri > \.btn\.primary \{ grid-column: auto; \}/);
+  });
+  // o dono: "a tela do falar pode ficar bem menor, para todos os apps"
+  it("o Falar (e o Transcrevendo… depois dele) numa janela pequena, até 440 px, sem o .larga; nos outros passos, a de sempre", () => {
+    const app = readFileSync(new URL("../frontend/src/memoria-app.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+    const i = app.indexOf("  _passoFalar() {\n");
+    const passoFalar = new Function(app.slice(app.indexOf("{", i) + 1, app.indexOf("\n  }\n", i)));
+    const de = (sheet, form) => passoFalar.call({ _sheet: sheet, _form: form });
+    assert.equal(de("new", { step: "voice" }), true);
+    assert.equal(de("new", { step: "loading", prevStep: "voice" }), true, "transcrevendo: ainda pequena");
+    for (const f of [{ step: "pick" }, { step: "text" }, { step: "review" }, { step: "loading", prevStep: "text" }, undefined]) assert.equal(de("new", f), false, JSON.stringify(f));
+    assert.equal(de("chat", { step: "voice" }), false, "outra janela");
+    assert.match(app, /const falar = this\._passoFalar\(\);\n    return html`/);
+    assert.match(ler("styles.js"), /\.sheet\.falar \{ max-width: 440px; \}/);
   });
 });
