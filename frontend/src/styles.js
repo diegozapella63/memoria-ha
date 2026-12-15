@@ -3062,6 +3062,15 @@ export const styles = css`
   :is(.block-opts, .cat-opts) .opt-rows .row .hint {
     white-space: normal;
   }
+  /* 1.109.0 (o dono: «se o mandar de novo quando mudar é filho do gemini notebook, deve estar em sub opção com recuo.»):
+     a opção que depende da de cima fica recuada embaixo dela, até o texto da de cima, sem a linha entre as duas */
+  :is(.block-opts, .cat-opts) .opt-rows .row.sub-row {
+    padding-left: 26px;
+  }
+  :is(.block-opts, .cat-opts) .opt-rows .row + .row.sub-row {
+    padding-top: 0;
+    border-top: 0;
+  }
   /* 1.106.0: o Gemini Notebook nas Opções do Ajustes do bloco: o status com o ponto (1.108.2: uma chave, sem o botão) */
   .block-opts .nb-status {
     display: flex;

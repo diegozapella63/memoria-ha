@@ -110,6 +110,16 @@ with sync_playwright() as p:
         nb.evaluate("(e) => e.click()")
         pg.wait_for_timeout(150)
         check(sw.count() == 1 and not sw.is_checked(), f"{tag}: ligada: o «Mandar de novo quando mudar», desligado de início")
+        # 1.109.0 (o dono: «se o mandar de novo quando mudar é filho do gemini notebook, deve estar em sub opção com recuo.»):
+        # recuado embaixo do Gemini Notebook, sem a linha entre os dois
+        filha = a.locator(".sheet .nb-row + .row.sub-row")
+        x_pai = a.locator(".sheet .nb-row .label").evaluate("(e) => Math.round(e.getBoundingClientRect().left)")
+        x_filha = filha.locator(".label").evaluate("(e) => Math.round(e.getBoundingClientRect().left)")
+        check(filha.count() == 1 and x_filha > x_pai, f"{tag}: o «Mandar de novo quando mudar» recuado embaixo do Gemini Notebook ({x_pai} → {x_filha})")
+        linha = filha.evaluate("(e) => parseFloat(getComputedStyle(e).borderTopWidth)")
+        check(linha == 0, f"{tag}: sem a linha entre o Gemini Notebook e o «Mandar de novo» ({linha})")
+        chaves = [a.locator(f'.sheet input[aria-label="{n}"]').evaluate("(e) => Math.round(e.closest('.switch').getBoundingClientRect().right)") for n in ("Gemini Notebook", "Mandar de novo quando mudar")]
+        check(chaves[0] == chaves[1], f"{tag}: as duas chaves alinhadas à direita ({chaves})")
         dica = " ".join(a.locator(".sheet .block-opts").inner_text().split())
         # o dono: "textos confusos, revisar"
         check("Toda semana, se o bloco mudou, manda o texto de novo. Cada envio entra no notebook como uma cópia nova; as antigas ficam lá até você apagar." in dica and "Quando deixar" not in dica, f"{tag}: a frase revista do Mandar de novo ({dica!r})")
@@ -129,6 +139,11 @@ with sync_playwright() as p:
         pg.wait_for_timeout(100)
         check(status(a) == "Enviado ao Gemini Notebook em 13/12" and "ok" in a.locator(".sheet .nb-status").get_attribute("class"), f"{tag}: «Enviado ao Gemini Notebook em 13/12», verde")
         pg.screenshot(path=str(SHOTS / f"notebook-{scheme}-{w}-enviado.png"))
+        # o status fica com o Gemini Notebook, em cima do «Mandar de novo»
+        check(a.locator(".sheet .nb-row .nb-status").count() == 1 and a.locator(".sheet .row.sub-row .nb-status").count() == 0, f"{tag}: o status na linha do Gemini Notebook")
+        if scheme == "light" and os.environ.get("E2E_PRINTS"):
+            a.locator(".sheet .block-opts").scroll_into_view_if_needed()
+            a.locator(".sheet .block-opts").screenshot(path=str(Path(os.environ["E2E_PRINTS"]) / f"memoria-notebook-sub-{w}.png"))
         a.evaluate(STATUS, {"id": bid, "st": {"estado": "erro", "texto": "Não foi enviado: O notebook chegou ao limite de fontes."}})
         pg.wait_for_timeout(100)
         check(status(a) == "Não foi enviado: O notebook chegou ao limite de fontes." and "bad" in a.locator(".sheet .nb-status").get_attribute("class"), f"{tag}: o motivo do erro em palavras simples, vermelho")

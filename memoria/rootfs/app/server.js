@@ -23,7 +23,7 @@ import { AI, comLembrancas } from "./lib/ai.js";
 import * as memoriaIa from "./lib/memoria-ia.js";
 import { csp } from "./lib/seguranca.js";
 import { Voice, readRaw, MAX_VOICE_BYTES } from "./lib/voice.js";
-import { Sensor } from "./lib/sensor.js";
+import { Sensor, SensoresMais } from "./lib/sensor.js";
 import { AiUsage, resultOf } from "./lib/usage.js";
 import { VERSION } from "./lib/version.js";
 import { Backups, backupZip, toCSV, parseImport, listVersions, readVersion, fileStamp } from "./lib/data.js";
@@ -75,7 +75,8 @@ const catsOff = () => store.data.app.cats_off === true;
 const offError = () => Object.assign(new Error("A IA está desligada em Mais › Configurações › Integrações."), { code: "ai_off" });
 // Criar sensores (1.23.0, like the ResolvIA): one switch for all of them (MemorIA agora and Chamadas de IA hoje)
 const sensorsOn = () => store.data.app.sensor !== false;
-const sensor = new Sensor({ store, log, restUrl: HA_REST, token: TOKEN, enabled: () => store.data.app.sensor !== false });
+// 1.109.0 (sensores.md): o próximo e os dias sem escrever vão e saem com ele (SensoresMais)
+const sensor = new Sensor({ store, log, restUrl: HA_REST, token: TOKEN, enabled: () => store.data.app.sensor !== false, outros: new SensoresMais({ store, log, restUrl: HA_REST, token: TOKEN, enabled: () => store.data.app.sensor !== false, hist: () => historico.estado() }) });
 // Uso da IA (1.17.0, like the other apps): the calls to ai_task counted here; sensor.memoria_ia_hoje only when turned on
 const usage = new AiUsage({ dir: DATA_DIR, sensor: "sensor.memoria_ia_hoje", label: "MemorIA", rest: HA_REST, token: TOKEN, log, enabled: () => sensorsOn() && !aiOff() });
 /** One call to the AI, for Uso da IA: kind (mensagem, fotos, conversa), characters in and out, images, since when. */
@@ -951,6 +952,9 @@ const nbRevisar = () => {
 };
 setInterval(nbOlhar, Number(process.env.MEMORIA_NB_OLHAR_MS) || 15000).unref();
 setInterval(nbRevisar, 3600000).unref();
+// 1.109.0 (sensores.md, SE-VA2): o Home Assistant que reiniciou esquece os sensores; a cada 5 minutos, o sensor.memoria_agora
+// sumido manda todos de novo, também o do Uso da IA
+setInterval(() => sensor.check().then((voltou) => voltou && usage.enabled() && usage.publish()).catch(() => {}), (DEV && Number(process.env.MEMORIA_SENSORES_MS)) || 5 * 60 * 1000).unref();
 setTimeout(nbRevisar, 60000).unref();
 
 const shutdown = () => {

@@ -69,6 +69,7 @@ before(async () => {
       // the Home Assistant user of the screens (the fake Home Assistant has Ana, u-ana, and Beto, u-beto)
       MEMORIA_DEV_USER_ID: "u-ana",
       MEMORIA_NB_OLHAR_MS: "100", // 1.106.0: o estado.json do CorrerIA (o Gemini Notebook), olhado logo
+      MEMORIA_SENSORES_MS: "300", // 1.109.0: o Home Assistant que reiniciou é visto logo (SE-VA2)
     },
     /ouvindo na porta/,
   );
@@ -290,10 +291,21 @@ test("1.17.0: Uso da IA counts the calls to the AI (the conversation and the rea
   };
   assert.ok(await espera("sensor.memoria_agora", 200), "publicado ao ligar");
   assert.ok(await espera("sensor.memoria_ia_hoje", 200));
+  // 1.109.0 (sensores.md, o dono: «pode seguir em todas sim»): o próximo e os dias sem escrever vão junto
+  assert.ok(await espera("sensor.memoria_proximo", 200), "sensor.memoria_proximo");
+  assert.ok(await espera("sensor.memoria_dias_sem_escrever", 200), "sensor.memoria_dias_sem_escrever");
+  // SE-VA2: o Home Assistant reiniciou e esqueceu todos; a volta seguinte manda todos de novo
+  for (const id of ["sensor.memoria_agora", "sensor.memoria_proximo", "sensor.memoria_dias_sem_escrever", "sensor.memoria_ia_hoje"]) {
+    await fetch(`${haBase}/api/states/${id}`, { method: "DELETE", headers: { authorization: "Bearer dev" } });
+  }
+  assert.equal(await estado("sensor.memoria_agora"), 404, "apagados no Home Assistant");
+  for (const id of ["sensor.memoria_agora", "sensor.memoria_proximo", "sensor.memoria_dias_sem_escrever", "sensor.memoria_ia_hoje"]) assert.ok(await espera(id, 200), `${id} de volta sozinho`);
   await a.call("memoria/settings/save", { app: { sensor: false } });
   assert.equal((await a.call("memoria/usage")).sensor_on, false);
   assert.ok(await espera("sensor.memoria_agora", 404), "sensor.memoria_agora saiu");
   assert.ok(await espera("sensor.memoria_ia_hoje", 404), "sensor.memoria_ia_hoje saiu");
+  assert.ok(await espera("sensor.memoria_proximo", 404), "sensor.memoria_proximo saiu");
+  assert.ok(await espera("sensor.memoria_dias_sem_escrever", 404), "sensor.memoria_dias_sem_escrever saiu");
   await a.call("memoria/settings/save", { app: { sensor: true } });
   assert.equal((await a.call("memoria/usage")).sensor_on, true);
   assert.ok(await espera("sensor.memoria_agora", 200), "de volta, sem esperar os 10 minutos");

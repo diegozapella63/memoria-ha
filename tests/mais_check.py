@@ -165,7 +165,7 @@ with sync_playwright() as p:
               f"{tag}: Uso da IA: o dia, Em 7 dias com os tipos, as notas e os Últimos pedidos no fim, cada um com o seu vão ({pos})")
         if w == 390:
             uso.screenshot(path=str(SHOTS / f"uso-organizado-{scheme}-390.png"))
-        check(a.locator("#sensor input[role=switch]").count() == 1 and a.locator("#sensor > .sub-op > .sub-box.sensor-list .sensor-row code").all_inner_texts() == ["sensor.memoria_agora", "sensor.memoria_ia_hoje"], f"{tag}: Sensores: Criar sensores and, in the box under it, each sensor (like the ResolvIA)")
+        check(a.locator("#sensor input[role=switch]").count() == 1 and a.locator("#sensor > .sub-op > .sub-box.sensor-list .sensor-row code").all_inner_texts() == ["sensor.memoria_agora", "sensor.memoria_proximo", "sensor.memoria_dias_sem_escrever", "sensor.memoria_ia_hoje"], f"{tag}: Sensores: Criar sensores and, in the box under it, each sensor (like the ResolvIA)")
         check(not a.evaluate(OVER), f"{tag}: Integrações: nothing past the edge {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"mais-config-integracoes-{scheme}-{w}.png"))
 

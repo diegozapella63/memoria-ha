@@ -183,12 +183,16 @@ Antes de escrever, o **Folhas** já mostra os blocos (os de **De quem**, com a c
 
 Para mudar vários blocos de uma vez, como no ResolvIA: toque em **Selecionar** (ou segure o dedo num bloco, que já vem marcado), marque os blocos (**Todos** marca a lista; de novo, **Nenhum**) e toque em **Alterar**, embaixo. A janela tem **Categoria** e **De quem é** (com o controle por pessoa ligado), cada um começando em **Manter**: mude um ou os dois e toque em **Aplicar**. O aviso tem **Desfazer**. O **X** ou o Voltar do celular saem do Selecionar.
 
-## Sensor para painéis e automações
+## Sensores para painéis e automações
 
-O MemorIA publica `sensor.memoria_agora`:
+Com **Criar sensores** ligado, o MemorIA publica:
 
-- **estado**: o nome do bloco do momento (ou `Nenhum`), entre todos os blocos não arquivados, de qualquer pessoa (como no tablet da sala);
-- **atributos**: `periodo`, `desde`, `bloco_id`, `pagina_id`, `titulo` (primeira linha da folha), `texto` e `proximo` (ex.: `07:00 Treino`).
+- `sensor.memoria_agora` (**MemorIA: agora**): o nome do bloco do momento (ou `Nenhum`), entre todos os blocos não arquivados, de qualquer pessoa (como no tablet da sala). Atributos: `periodo`, `desde`, `bloco_id`, `pagina_id`, `titulo` (primeira linha da folha), `texto` e `proximo` (ex.: `07:00 Treino`);
+- `sensor.memoria_proximo` (**MemorIA: próximo**, 1.109.0): a data e a hora em que abre o próximo bloco ou folha com horário (`device_class: timestamp`, o Home Assistant mostra «em 2 horas»). Atributos: `bloco`, `titulo` (a primeira linha da folha) e `periodo`. Um horário só, já aberto, volta amanhã na mesma hora; sem nada com horário, fica desconhecido;
+- `sensor.memoria_dias_sem_escrever` (**MemorIA: dias sem escrever**, 1.109.0): quantos dias desde a última folha escrita ou mudada (unidade `d`, com o histórico longo do Home Assistant). Atributo: `ultima` (AAAA-MM-DD);
+- `sensor.memoria_ia_hoje`: os pedidos à IA do dia (os erros, os tokens estimados e os tipos nos atributos), só com o **Usar IA** ligado.
+
+Quando o Home Assistant reinicia, ele esquece os sensores; o MemorIA confere a cada 5 minutos e, se sumiram, manda todos de novo (1.109.0).
 
 Exemplo num cartão Markdown:
 
@@ -199,7 +203,25 @@ content: >
   {{ state_attr('sensor.memoria_agora', 'texto') }}
 ```
 
-Junto vem `sensor.memoria_ia_hoje`, com os pedidos à IA do dia (os erros, os tokens estimados e os tipos nos atributos). Numa instalação nova, o **Criar sensores** começa desligado. Os dois saem com **Criar sensores** desligado, em **Mais › Configurações › Integrações › Sensores no Home Assistant** (ligado, a lista dos sensores fica embaixo da chave).
+Um exemplo de automação: às 21:00, se Ana passou 3 dias ou mais sem escrever, o celular dela lembra.
+
+```yaml
+automation:
+  - alias: "Ana sem escrever no MemorIA"
+    triggers:
+      - trigger: time
+        at: "21:00:00"
+    conditions:
+      - condition: numeric_state
+        entity_id: sensor.memoria_dias_sem_escrever
+        above: 2
+    actions:
+      - action: notify.mobile_app_celular_da_ana
+        data:
+          message: "{{ states('sensor.memoria_dias_sem_escrever') }} dias sem escrever no MemorIA."
+```
+
+Numa instalação nova, o **Criar sensores** começa desligado. Todos saem com **Criar sensores** desligado, em **Mais › Configurações › Integrações › Sensores no Home Assistant** (ligado, a lista dos sensores fica embaixo da chave).
 
 ## CorrerIA
 
@@ -247,7 +269,7 @@ As chaves guardadas e o que vem ligado de início: **Usar com o CorrerIA** é `c
 - O que vai: um arquivo Markdown com o nome do bloco, a categoria (só com **Usar categorias**) e cada folha com texto como um título `##` (a primeira linha) e o resto. As caixas de marcar viram `- [ ]` e `- [x]`; o negrito e o **Maior** ficam em negrito; as cores, só o texto; os links, como estão. Sem ids nem campos internos, sem fotos nem anexos. O título no notebook é o nome do bloco com a data, como «Mercado — 13/12/2026».
 - Os arquivos: `share/memoria/notebook/entrada/<id do bloco>-<aaaammdd>.md` e o `.json` ao lado, `{"titulo", "app": "memoria", "pedido_em"}`. Uma fonte de texto vai até 1 MB: maior, em partes (`-parte-2`, com «(parte 2)» no título). O CorrerIA manda cada um e apaga o que mandou; o MemorIA guarda em `/data/notebook.json` (permissão 600) o último envio de cada bloco (os nomes dos arquivos, o sha256 do texto e quando).
 - O status, embaixo da chave (só com ela ligada), vem do `share/correria/notebook/estado.json` do CorrerIA (olhado a cada 15 segundos; todas as telas abertas ouvem): **Na fila do CorrerIA**, **Enviado ao Gemini Notebook em 13/12**, **Já estava igual lá** (o CorrerIA já tinha o mesmo texto com o mesmo título) ou «Não foi enviado:» com o motivo.
-- **Mandar de novo quando mudar** (a chave `nb_auto` do bloco, desligada de início; só aparece com o **Gemini Notebook** ligado e sai com ele; vale ao **Salvar**): uma vez por semana no máximo, e só se o texto mudou desde o último envio (o sha256). Um bloco que nunca foi mandado não vai sozinho. Cada envio entra no notebook como uma cópia nova (uma fonte nova); as antigas ficam lá até você apagar.
+- **Mandar de novo quando mudar** (a chave `nb_auto` do bloco, desligada de início; recuada embaixo do **Gemini Notebook**, só aparece com ele ligado e sai com ele (1.109.0); vale ao **Salvar**): uma vez por semana no máximo, e só se o texto mudou desde o último envio (o sha256). Um bloco que nunca foi mandado não vai sozinho. Cada envio entra no notebook como uma cópia nova (uma fonte nova); as antigas ficam lá até você apagar.
 - A ferramenta `mandar_ao_notebook(bloco)` (no CorrerIA, `memoria_mandar_ao_notebook`: «manda o bloco Mercado para o notebook») só aparece na lista enquanto está conectado; o recurso dela no `recursos` do `correria.json` é `notebook` (o CorrerIA ligado aqui e `conectado: true` no estado.json de lá).
 
 Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 09:41"). Desligado, o acesso deixa de valer na hora. O CorrerIA acha o MemorIA pelo arquivo `share/memoria/correria.json`, com uma chave de acesso própria, que só existe enquanto a chave está ligada.

@@ -15,7 +15,7 @@ test("às 09:30: o Mercado, com a folha do horário das 09:00, desde 09:00; o pr
   assert.deepEqual(s.state(local(2026, 11, 8, 9, 30)), {
     state: "Mercado",
     attributes: {
-      friendly_name: "MemorIA agora",
+      friendly_name: "MemorIA: agora",
       icon: "mdi:notebook-heart-outline",
       periodo: "Manhã",
       desde: "09:00",
@@ -146,4 +146,84 @@ test("revisão: Criar sensores desligado tira o sensor.memoria_agora do Home Ass
   assert.equal(pedidos.length, 4);
   await new Sensor({ store: loja(), log: fakeLog(), restUrl: "http://ha", token: "", enabled: () => true }).remove();
   assert.equal(pedidos.length, 4, "sem o token, nada");
+});
+
+// 1.109.0 (_revisao/sensores.md; o dono: «pode seguir em todas sim»): o próximo (SE-ME1), os dias sem escrever (SE-ME2), o
+// nome «MemorIA: …» (SE-VA3) e a volta depois do reinício do Home Assistant (SE-VA2)
+import { SensoresMais } from "../memoria/rootfs/app/lib/sensor.js";
+
+test("1.109.0: às 09:30, o próximo é o Inglês às 19:30 de hoje, com a hora certa para a automação", () => {
+  const st = new SensoresMais({ store: loja(), log: fakeLog() }).states(local(2026, 11, 8, 9, 30));
+  const p = st["sensor.memoria_proximo"];
+  assert.equal(p.state, local(2026, 11, 8, 19, 30).toISOString());
+  assert.deepEqual([p.attributes.friendly_name, p.attributes.device_class, p.attributes.bloco], ["MemorIA: próximo", "timestamp", "Inglês"]);
+  assert.equal(typeof p.attributes.periodo, "string");
+});
+
+test("1.109.0: um horário só, aberto agora: o próximo é o mesmo, amanhã; sem nada com horário: desconhecido", () => {
+  const data = casa();
+  data.blocks = [{ id: "diario00001", name: "Diário", color: "azul", periods: [], times: ["21:00"], order: 0, created: 1, updated: 1 }];
+  data.pages = [{ id: "pg000000099", block: "diario00001", text: "Hoje foi bom\nmais", created: 1, updated: local(2026, 11, 1, 22, 0).getTime() }];
+  const st = new SensoresMais({ store: loja(data), log: fakeLog() }).states(local(2026, 11, 8, 21, 30));
+  assert.equal(st["sensor.memoria_proximo"].state, local(2026, 11, 9, 21, 0).toISOString());
+  assert.deepEqual([st["sensor.memoria_proximo"].attributes.bloco, st["sensor.memoria_proximo"].attributes.titulo], ["Diário", "Hoje foi bom"]);
+  // a última folha em 01/11; dia 08: 7 dias sem escrever
+  const d = st["sensor.memoria_dias_sem_escrever"];
+  assert.deepEqual([d.state, d.attributes.ultima, d.attributes.unit_of_measurement, d.attributes.device_class, d.attributes.state_class], [7, "2026-11-01", "d", "duration", "measurement"]);
+  assert.equal(d.attributes.friendly_name, "MemorIA: dias sem escrever");
+  data.blocks = [];
+  data.pages = [];
+  const vazio = new SensoresMais({ store: loja(data), log: fakeLog() }).states(local(2026, 11, 8, 21, 30));
+  assert.deepEqual([vazio["sensor.memoria_proximo"].state, vazio["sensor.memoria_proximo"].attributes.bloco, vazio["sensor.memoria_dias_sem_escrever"].state], ["unknown", null, "unknown"]);
+});
+
+test("1.109.0: os dois vão com o sensor.memoria_agora e saem com ele; o mesmo estado não vai de novo antes de 10 minutos", async () => {
+  const pedidos = fetchDeMentira([]);
+  const base = { store: loja(), log: fakeLog(), restUrl: "http://ha", token: "t", enabled: () => true };
+  const s = new Sensor({ ...base, outros: new SensoresMais(base) });
+  await s.publish();
+  assert.deepEqual(pedidos.map((p) => p.url.split("/states/")[1]), ["sensor.memoria_proximo", "sensor.memoria_dias_sem_escrever", "sensor.memoria_agora"]);
+  await s.publish();
+  assert.equal(pedidos.length, 3, "nada mudou");
+  await s.remove();
+  assert.deepEqual(pedidos.slice(3).map((p) => [p.op.method, p.url.split("/states/")[1]]), [["DELETE", "sensor.memoria_proximo"], ["DELETE", "sensor.memoria_dias_sem_escrever"], ["DELETE", "sensor.memoria_agora"]]);
+  const off = new SensoresMais({ ...base, enabled: () => false });
+  await off.publish();
+  assert.equal(pedidos.length, 6, "Criar sensores desligado: nada");
+});
+
+test("1.109.0: fora do ar, avisa uma vez e tenta de novo; sem o token, nada", async () => {
+  const log = fakeLog();
+  fetchDeMentira([500, 500, 200, 200]);
+  const m = new SensoresMais({ store: loja(), log, restUrl: "http://ha", token: "t", enabled: () => true });
+  await m.publish();
+  assert.deepEqual(log.of("warn"), ["Não consegui publicar sensor.memoria_proximo: HTTP 500"]);
+  assert.deepEqual(m.last, {});
+  await m.publish();
+  assert.equal(Object.keys(m.last).length, 2);
+  fetchDeMentira([new Error("ECONNREFUSED"), 200]);
+  await m.remove(); // fora do ar: o de proximo falha, o outro sai; nada derruba
+  assert.deepEqual(m.last, {});
+  const pedidos = fetchDeMentira([]);
+  await new SensoresMais({ store: loja(), log, restUrl: "http://ha", token: "", enabled: () => true }).publish();
+  await new SensoresMais({ store: loja(), log, restUrl: "http://ha", token: "", enabled: () => true }).remove();
+  assert.equal(pedidos.length, 0);
+});
+
+test("1.109.0: check: o sensor.memoria_agora sumido (o Home Assistant reiniciou) manda todos de novo; lá, fora do ar ou nada mandado: nada", async () => {
+  const base = { store: loja(), log: fakeLog(), restUrl: "http://ha", token: "t", enabled: () => true };
+  const s = new Sensor({ ...base, outros: new SensoresMais(base) });
+  let pedidos = fetchDeMentira([]);
+  assert.equal(await s.check(), false, "nada mandado ainda");
+  assert.equal(pedidos.length, 0);
+  await s.publish();
+  pedidos = fetchDeMentira([200]);
+  assert.equal(await s.check(), false);
+  assert.deepEqual([pedidos.length, pedidos[0].url, pedidos[0].op.method], [1, "http://ha/states/sensor.memoria_agora", undefined]);
+  pedidos = fetchDeMentira([new Error("ECONNREFUSED")]);
+  assert.equal(await s.check(), false, "fora do ar: a volta seguinte vê");
+  pedidos = fetchDeMentira([404]);
+  assert.equal(await s.check(), true);
+  assert.deepEqual(pedidos.map((p) => p.url.split("/states/")[1]), ["sensor.memoria_agora", "sensor.memoria_proximo", "sensor.memoria_dias_sem_escrever", "sensor.memoria_agora"]);
+  assert.equal(await new Sensor({ ...base, enabled: () => false }).check(), false);
 });

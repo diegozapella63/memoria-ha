@@ -3596,6 +3596,15 @@ ${e}`:String(e)}var zi=(i,e,t="")=>co(i,Pi(e,t)),Ri=/^([ \t]*)(☐|☑|\[ \]|\[[
   :is(.block-opts, .cat-opts) .opt-rows .row .hint {
     white-space: normal;
   }
+  /* 1.109.0 (o dono: «se o mandar de novo quando mudar é filho do gemini notebook, deve estar em sub opção com recuo.»):
+     a opção que depende da de cima fica recuada embaixo dela, até o texto da de cima, sem a linha entre as duas */
+  :is(.block-opts, .cat-opts) .opt-rows .row.sub-row {
+    padding-left: 26px;
+  }
+  :is(.block-opts, .cat-opts) .opt-rows .row + .row.sub-row {
+    padding-top: 0;
+    border-top: 0;
+  }
   /* 1.106.0: o Gemini Notebook nas Opções do Ajustes do bloco: o status com o ponto (1.108.2: uma chave, sem o botão) */
   .block-opts .nb-status {
     display: flex;
@@ -7428,11 +7437,11 @@ ${s.indent}${Ht} `;this._inkSet(t,a.slice(0,o)+l+a.slice(o),o+l.length)}_inkDone
     </div>`}_renderSensorPanel(){let e=this._app("sensor",!0);return d`<div class="panel" id="sensor">
       ${this._secHead("activity","Sensores no Home Assistant")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${m("activity","lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">Os blocos de agora aparecem no Home Assistant, para usar em painéis e automações.</div></div>
+        <div class="grow"><div class="label">${m("activity","lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">O bloco de agora, o próximo e os dias sem escrever aparecem no Home Assistant, para usar em painéis e automações.</div></div>
         ${this._switch(e,"Criar sensores",t=>this._saveSettings({app:{sensor:t.target.checked}}))}
       </div>
       ${e?d`<div class="sub-op"><div class="sub-box sensor-list">
-            ${[["sensor.memoria_agora","o bloco e a folha do momento"],...this._aiOn()?[["sensor.memoria_ia_hoje","pedidos \xE0 IA hoje, com erros, limite e tokens estimados"]]:[]].map(([t,a])=>d`<div class="sensor-row"><code>${t}</code><span>${a}</span></div>`)}
+            ${[["sensor.memoria_agora","o bloco e a folha do momento"],["sensor.memoria_proximo","a hora em que abre o pr\xF3ximo bloco ou folha com hor\xE1rio"],["sensor.memoria_dias_sem_escrever","os dias desde a \xFAltima folha escrita"],...this._aiOn()?[["sensor.memoria_ia_hoje","pedidos \xE0 IA hoje, com erros, limite e tokens estimados"]]:[]].map(([t,a])=>d`<div class="sensor-row"><code>${t}</code><span>${a}</span></div>`)}
           </div></div>`:f}
     </div>`}_renderCategories(){let e=this._cats(),t=this._blocks(),a=e.filter(c=>!c.inactive&&this._casa("cats",c.name)),o=e.filter(c=>c.inactive&&this._casa("cats",c.name)),r=this._buscando("cats"),s=(c,p,h)=>d`<div class="mais-head"><span class="mais-ic" aria-hidden="true">${m(c)}</span><h2>${p}</h2><small class="mh-count">${h}</small></div>`,n=d`<button type="button" class="dobrar-tudo" data-cabecas=".cats-panel > .mais-head" data-escopo=".page" data-min="1" hidden></button>`,l=c=>{let p=t.filter(b=>b.category===c.id),h=this._data.blocks.filter(b=>b.archived&&b.category===c.id).length,u=[p.length?`${se(p.length,"bloco","blocos")}: ${p.map(b=>b.name).join(", ")}`:h?"":"Nenhum bloco",h?se(h,"arquivado","arquivados"):""].filter(Boolean).join(" \xB7 ");return d`<button class="row cat-row" style=${Ze(ge(c.color)||ge("grafite"),this._dark)} @click=${()=>this._openCategorySheet(c)}>
         <span class="tile">${m("tag")}</span>
@@ -7551,7 +7560,7 @@ ${s.indent}${Ht} `;this._inkSet(t,a.slice(0,o)+l+a.slice(o),o+l.length)}_inkDone
         </div>
         <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!e.nb} @change=${o=>this._setForm({nb:o.target.checked})} aria-label="Gemini Notebook" /><span class="track"></span></label>
       </div>
-      ${e.nb?d`<div class="row">
+      ${e.nb?d`<div class="row sub-row">
             <div class="grow">
               <div class="label">${m("rotate-ccw","lbl-ic")}Mandar de novo quando mudar</div>
               <div class="hint" style="white-space:normal">Toda semana, se o bloco mudou, manda o texto de novo. Cada envio entra no notebook como uma cópia nova; as antigas ficam lá até você apagar.</div>

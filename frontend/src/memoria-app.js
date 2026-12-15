@@ -5295,13 +5295,15 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`<div class="panel" id="sensor">
       ${this._secHead("activity", "Sensores no Home Assistant")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("activity", "lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">Os blocos de agora aparecem no Home Assistant, para usar em painéis e automações.</div></div>
+        <div class="grow"><div class="label">${icon("activity", "lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">O bloco de agora, o próximo e os dias sem escrever aparecem no Home Assistant, para usar em painéis e automações.</div></div>
         ${this._switch(on, "Criar sensores", (e) => this._saveSettings({ app: { sensor: e.target.checked } }))}
       </div>
       ${on
         ? html`<div class="sub-op"><div class="sub-box sensor-list">
             ${[
               ["sensor.memoria_agora", "o bloco e a folha do momento"],
+              ["sensor.memoria_proximo", "a hora em que abre o próximo bloco ou folha com horário"],
+              ["sensor.memoria_dias_sem_escrever", "os dias desde a última folha escrita"],
               ...(this._aiOn() ? [["sensor.memoria_ia_hoje", "pedidos à IA hoje, com erros, limite e tokens estimados"]] : []),
             ].map(([id, what]) => html`<div class="sensor-row"><code>${id}</code><span>${what}</span></div>`)}
           </div></div>`
@@ -5604,7 +5606,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
    * 1.106.0: nas Opções do Ajustes do bloco, o Gemini Notebook. 1.108.2 (o dono: "mandar ao gemini deixa como uma opção de
    * ligar ou desligar, que é o padrão das opções"): uma chave como a do Arquivar, sem botão; ligada (vale ao Salvar), o
    * bloco vai ao notebook e aparecem o status e o «Mandar de novo quando mudar» (desligado de início); desligada, somem e
-   * nada mais vai (o que já foi fica lá).
+   * nada mais vai (o que já foi fica lá). 1.109.0 (o dono: «se o mandar de novo quando mudar é filho do gemini notebook, deve
+   * estar em sub opção com recuo.»): o Mandar de novo quando mudar recuado embaixo dele, sem a linha entre os dois.
    */
   _renderNotebookRows(f) {
     const st = (this._notebook.blocos || {})[f.id];
@@ -5618,7 +5621,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.nb} @change=${(e) => this._setForm({ nb: e.target.checked })} aria-label="Gemini Notebook" /><span class="track"></span></label>
       </div>
       ${f.nb
-        ? html`<div class="row">
+        ? html`<div class="row sub-row">
             <div class="grow">
               <div class="label">${icon("rotate-ccw", "lbl-ic")}Mandar de novo quando mudar</div>
               <div class="hint" style="white-space:normal">Toda semana, se o bloco mudou, manda o texto de novo. Cada envio entra no notebook como uma cópia nova; as antigas ficam lá até você apagar.</div>

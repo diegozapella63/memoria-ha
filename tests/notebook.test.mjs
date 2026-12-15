@@ -331,7 +331,7 @@ test("1.108.2: a tela: a chave Gemini Notebook ligada com o nb ou, nos de antes,
   // sem o botão; o «Mandar de novo quando mudar» só com ela ligada; ligada agora, manda depois de salvar
   assert.doesNotMatch(src, /nb-mandar|Mandar ao Gemini Notebook<\/button>/);
   assert.match(src, /aria-label="Gemini Notebook"/);
-  assert.match(src, /\$\{f\.nb\n\s+\? html`<div class="row">\n\s+<div class="grow">\n\s+<div class="label">\$\{icon\("rotate-ccw", "lbl-ic"\)\}Mandar de novo quando mudar/);
+  assert.match(src, /\$\{f\.nb\n\s+\? html`<div class="row sub-row">\n\s+<div class="grow">\n\s+<div class="label">\$\{icon\("rotate-ccw", "lbl-ic"\)\}Mandar de novo quando mudar/);
   assert.match(src, /const nbLigou = !!f\.id && !!f\.nb && !nbAntes;/);
   assert.match(src, /if \(nbLigou\) await this\._nbMandar\(saved\.id\);/);
   assert.match(src, /if \(f\.id && f\.nb && !!f\.nbAuto !== /, "desligada, o nb_auto não vai (o servidor tira)");

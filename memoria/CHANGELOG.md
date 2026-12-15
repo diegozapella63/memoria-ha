@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.109.0
+
+- **Sensores no Home Assistant**: dois sensores novos. **MemorIA: próximo** diz quando abre o próximo bloco ou folha com horário. **MemorIA: dias sem escrever** conta os dias desde a última folha.
+- O sensor do bloco de agora se chama **MemorIA: agora**, como os nomes dos outros apps.
+- Depois que o Home Assistant reinicia, os sensores voltam em até 5 minutos.
+- A Documentação lista todos os sensores, com um exemplo de automação (o dono: «pode seguir em todas sim»).
+- **Ajustes do bloco › Opções**: o **Mandar de novo quando mudar** fica recuado embaixo do **Gemini Notebook**, porque só vale com ele ligado.
+
 ## 1.108.4
 
 - O botão **Adicionar** do alto se chama sempre **Adicionar**, em todas as telas. O leitor de tela diz o que ele cria em cada uma, como «Adicionar: novo bloco» (o dono: «na verdade em todos os apps o botão de adicionar lá do topo não pode ficar sendo renomeado, deve sempre se chamar Adicionar»).
