@@ -142,6 +142,16 @@ export function currentAt(entries, min) {
   return { min: start, entries: group, main: group[0], end: dur ? (start + dur) % 1440 : null };
 }
 
+/**
+ * 1.108.3 (o dono: «colocar no agora, no lado direito em vermelho com a quantidade, igual o resolvia, a quantidade de
+ * anotações que estão neste momento em execução (pelo tempo em que elas rodam)»; «no caso agora deveria estar mostrando 1
+ * nela»): quantas anotações (blocos e folhas) estão abertas agora, as do currentAt; 0 quando nada vale agora.
+ */
+export function abertasAgora(entries, min) {
+  const cur = currentAt(entries, min);
+  return cur ? cur.entries.length : 0;
+}
+
 /** The next start after minute `min` (wrapping to tomorrow). */
 export function nextAfter(entries, min) {
   if (!entries.length) return null;

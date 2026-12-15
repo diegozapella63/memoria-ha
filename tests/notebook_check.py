@@ -105,7 +105,7 @@ with sync_playwright() as p:
         check(g_arq == g_nb, f"{tag}: a chave no lugar e no tamanho da do Arquivar ({g_arq}, {g_nb})")
         dica = " ".join(a.locator(".sheet .block-opts").inner_text().split())
         # o dono: "info inutil, tirar": sem a frase dos servidores do Google
-        check("servidores do Google" not in dica and "ao notebook conectado no CorrerIA." in dica, f"{tag}: sem a frase dos servidores do Google ({dica!r})")
+        check("servidores do Google" not in dica and "Guarda o texto das folhas deste bloco no seu notebook do Google." in dica, f"{tag}: sem a frase dos servidores do Google ({dica!r})")
         # ligada: aparece o «Mandar de novo quando mudar», desligado, com a frase revista; ainda não vai (vale ao Salvar)
         nb.evaluate("(e) => e.click()")
         pg.wait_for_timeout(150)

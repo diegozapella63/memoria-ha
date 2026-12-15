@@ -29,7 +29,8 @@ def check(c, label):
 
 SEEN = "(el, s) => { const x = el.renderRoot.querySelector(s); return !!x && x.getClientRects().length > 0 && getComputedStyle(x).display !== 'none'; }"
 BOX = "(el, s) => { const r = el.renderRoot.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.bottom)]; }"
-CUR = "(el) => [...el.renderRoot.querySelectorAll('.side [aria-current=\"page\"]')].map((x) => x.textContent.replace(/\\s+/g, ' ').trim())"
+# 1.108.3: sem o número vermelho do Agora (as anotações abertas agora)
+CUR = "(el) => [...el.renderRoot.querySelectorAll('.side [aria-current=\"page\"]')].map((x) => { const c = x.cloneNode(true); c.querySelectorAll('.side-badge').forEach((b) => b.remove()); return c.textContent.replace(/\\s+/g, ' ').trim(); })"
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -81,7 +82,7 @@ with sync_playwright() as p:
         check(not a.evaluate(SEEN, "nav .tabs"), f"{tag}: sem a barra de baixo")
         check(a.evaluate(BOX, "main")[0] == 272, f"{tag}: a tela no resto")
         check(a.locator(".side-brand").inner_text().strip() == "MemorIA" and a.locator(".side-brand svg.app-ic").count() == 1, f"{tag}: o nome com o ícone")
-        links = [x.strip() for x in a.locator(".side-link").all_inner_texts()]
+        links = [x.strip().split("\n")[0] for x in a.locator(".side-link").all_inner_texts()]
         # 1.60.0: o Relatório também, antes do Mais
         check(links == ["Agora", "Folhas", "Blocos", "Gráficos", "Relatório", "Mais"], f"{tag}: Agora, Buscar, Blocos, Gráficos, Relatório e Mais ({links})")
         check(a.evaluate(CUR) == ["Agora"], f"{tag}: o Agora marcado ({a.evaluate(CUR)})")

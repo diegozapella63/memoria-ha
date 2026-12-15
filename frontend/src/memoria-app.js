@@ -29,7 +29,7 @@ import { parentHass, detectDark } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { hasFormat, parseFormat, formatText, formatAt, markRuns, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
 import { appendLink, freeColor, checkOf, hasChecks, toggleCheck, CHECK_TODO } from "../../memoria/rootfs/app/lib/writing.js";
-import { PERIODS, PAPERS, DURATIONS, fmtDur, buildSchedule, currentAt, nextAfter, timeline, ahead, occurrence, minutesOf, fmtMin, periodAt, periodTimes, normTime, opensFor, sameName, ownerName, toMin } from "../../memoria/rootfs/app/lib/schedule.js";
+import { PERIODS, PAPERS, DURATIONS, fmtDur, buildSchedule, currentAt, abertasAgora, nextAfter, timeline, ahead, occurrence, minutesOf, fmtMin, periodAt, periodTimes, normTime, opensFor, sameName, ownerName, toMin } from "../../memoria/rootfs/app/lib/schedule.js";
 
 const THEME_KEY = "memoria.theme";
 const SAVE_DELAY = 600;
@@ -1086,6 +1086,16 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return { entries, min, cur: currentAt(entries, min), next: nextAfter(entries, min) };
   }
 
+  /** The red number beside Agora (1.108.3): the notes open now by their own time, the same rule as the Agora. */
+  _openNow() {
+    return abertasAgora(this._schedule(), minutesOf(new Date(this._now)));
+  }
+
+  /** «Agora: 2 anotações abertas» for the reader of the screen; only «Agora» with nothing open. */
+  _nowLabel(n) {
+    return n ? `Agora: ${n} ${n === 1 ? "anotação aberta" : "anotações abertas"}` : "Agora";
+  }
+
   _keyOf(e) {
     return e ? `${e.min}|${e.block}|${e.page || ""}` : "";
   }
@@ -1950,7 +1960,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       this.requestUpdate();
     };
     return html`<div class="panel" id="falar">
-      ${this._secHead("mic", "Falar", "Quem transforma a fala em texto. Não muda o assistente de voz do Home Assistant.")}
+      ${this._secHead("mic", "Falar", "Quem transforma a sua fala em texto, na Conversa.")}
       <div class="ai-state ${tone}"><span class="dot"></span><div><b>${title}</b>${detail ? html`<span>${detail}</span>` : nothing}</div></div>
       ${opts.length || sel
         ? html`<label class="field" style="margin:14px 0 0">
@@ -1968,7 +1978,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             <b>Como configurar</b>
             <ol class="steps">
               <li>Com o <a class="site" href="https://www.nabucasa.com/" target="_blank" rel="noopener noreferrer">Home Assistant Cloud</a>, a fala para texto já vem pronta.</li>
-              <li>Sem ele, instale um motor de fala: o app Whisper (local, de graça) com a integração Wyoming, ou a fala para texto de uma IA como Google Gemini ou OpenAI.</li>
+              <li>Sem ele, instale o app Whisper, que é de graça e roda em casa, e aceite a integração que o Home Assistant oferecer.</li>
               <li>Volte aqui, toque em Verificar de novo e escolha o motor na lista.</li>
             </ol>
           </div>`
@@ -1993,7 +2003,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       u: this._usage,
       day: this._usageDay,
       onDay: (d) => ((this._usageDay = d), this.requestUpdate()),
-      head: this._secHead("chart-column", "Uso da IA", "Os pedidos do app à IA. Os tokens são estimados."),
+      head: this._secHead("chart-column", "Uso da IA", "Quantas vezes o app usou a IA, dia a dia."),
       app: "MemorIA",
       using: [ai.using && ai.using.id, ai.photos && ai.photos.id], // a de conversar e a de ler fotos: o consumo de cada uma
       names: Object.fromEntries((ai.entities || []).map((e) => [e.id, e.name])),
@@ -2047,7 +2057,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this.requestUpdate();
     try {
       const out = await this.api.createBackup();
-      this._showToast(`Backup salvo em ${out.folder}/${out.name}`);
+      this._showToast("Backup criado");
       this._haptic("success");
       await this._loadBackups();
     } catch (err) {
@@ -3027,12 +3037,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const listed = view.name === "block" && blocks.some((b) => b.id === view.id);
     const cur = view.name === "block" ? (listed ? "" : "shelf") : view.name === "graficos" ? "graficos" : view.name === "relatorio" ? "relatorio" : IN_MORE.includes(view.name) ? "more" : view.name;
     // 1.64.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
-    const item = (name, path, label, ic) => html`<button class="side-link" data-caminho=${path || "/"} aria-current=${cur === name ? "page" : "false"} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span></button>`;
+    const item = (name, path, label, ic, badge = 0) => html`<button class="side-link" data-caminho=${path || "/"} aria-current=${cur === name ? "page" : "false"} aria-label=${badge ? this._nowLabel(badge) : nothing} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span>${badge ? html`<span class="side-badge">${badge > 99 ? "99+" : badge}</span>` : nothing}</button>`;
     // 1.66.0: a tela do Mais que tem uma linha aqui (Gráficos e Relatório) sai do Mais com a lateral à vista (NA_LATERAL, _moreRows)
     return html`<aside class="side" aria-label="Navegação">
       ${this._marca("side-brand")}
       <div class="side-nav">
-        ${item("now", "", "Agora", "clock-3")} ${item("search", "/buscar", "Folhas", "file-text")}
+        ${item("now", "", "Agora", "clock-3", this._openNow())} ${item("search", "/buscar", "Folhas", "file-text")}
         ${item("shelf", "/blocos", "Blocos", "library")}
         ${item("graficos", "/graficos", "Gráficos", "chart-column")}
         ${item("relatorio", "/relatorio", "Relatório", "clipboard-list")}
@@ -3233,13 +3243,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   _renderNav(view) {
-    const tab = (names, path, label, ic) => html`
-      <button class="tab ${names.includes(view.name) ? "on" : ""}" @click=${() => this._goTab(path)} aria-label=${label}>${icon(ic)}<span>${label}</span></button>
+    const tab = (names, path, label, ic, badge = 0) => html`
+      <button class="tab ${names.includes(view.name) ? "on" : ""}" @click=${() => this._goTab(path)} aria-label=${badge ? this._nowLabel(badge) : label}>${icon(ic)}<span>${label}</span>${badge ? html`<span class="badge">${badge > 99 ? "99+" : badge}</span>` : nothing}</button>
     `;
     return html`
       <nav>
         <div class="tabs">
-          ${tab(["now"], "", "Agora", "clock-3")} ${tab(["search"], "/buscar", "Folhas", "file-text")}
+          ${tab(["now"], "", "Agora", "clock-3", this._openNow())} ${tab(["search"], "/buscar", "Folhas", "file-text")}
           <button class="tab fab" @click=${() => this._addHere(view)} aria-label=${this._addLabel(view)}>
             <span class="pill">${icon("plus")}</span>
           </button>
@@ -5118,23 +5128,23 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ${'' /* 1.67.0 (o dono: "o recurso de tela cheia do memoria deve ser ativável na tela de configurações"): numa
          instalação nova começa desligada (o PADROES.md, «De início, o básico»); desligada, sem o botão e sem a Tela cheia */}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("maximize", "lbl-ic")}Tela cheia</div><div class="hint" style="white-space:normal">O botão no alto do caderno: só a folha, na tela toda, como numa TV.</div></div>
+        <div class="grow"><div class="label">${icon("maximize", "lbl-ic")}Tela cheia</div><div class="hint" style="white-space:normal">Um botão no alto mostra só a folha, na tela toda, como numa TV.</div></div>
         ${this._switch(this._fullAllowed(), "Tela cheia", (e) => this._saveSettings({ app: { full_off: e.target.checked ? null : true } }))}
       </div>
     </div>
     <div class="panel" id="organizar">
       ${this._secHead("library", "Blocos")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("tag", "lbl-ic")}Usar categorias</div><div class="hint" style="white-space:normal">A categoria de cada bloco e o filtro em Blocos.</div></div>
+        <div class="grow"><div class="label">${icon("tag", "lbl-ic")}Usar categorias</div><div class="hint" style="white-space:normal">Separe os blocos por assunto, cada um com a sua cor.</div></div>
         ${this._switch(cats, "Usar categorias", (e) => this._saveSettings({ app: { cats_off: e.target.checked ? null : true } }))}
       </div>
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("users", "lbl-ic")}Controle por pessoa</div><div class="hint" style="white-space:normal">De quem é cada bloco, o Agora de cada pessoa e o filtro De quem.</div></div>
+        <div class="grow"><div class="label">${icon("users", "lbl-ic")}Controle por pessoa</div><div class="hint" style="white-space:normal">Cada bloco tem dono, e cada pessoa vê os seus no Agora.</div></div>
         ${this._switch(owners, "Controle por pessoa", (e) => this._saveSettings({ app: { owners_off: e.target.checked ? null : true } }))}
       </div>
     </div>
     <div class="panel" id="periodos">
-      ${this._secHead("sun-moon", "Períodos do dia", "Blocos ligados a um período abrem sozinhos a partir desse horário. Horários exatos ficam em cada bloco ou folha.")}
+      ${this._secHead("sun-moon", "Períodos do dia", "Os blocos de um período abrem sozinhos a partir desse horário.")}
       ${PERIODS.map(
         (p) => html`<div class="row">
           <span class="tile" style=${colorVars(this._accent(), this._dark)}>${icon(p.icon)}</span>
@@ -5216,7 +5226,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`<div class="panel" id="inventario">
       ${this._secHead("house", "InventarIA", "Para ligar um bloco a um cômodo ou a um equipamento da casa.")}
       ${sw("Cômodos do InventarIA", "door-open", on, "Cada bloco pode ter cômodos, e Blocos agrupa por cômodo.", "rooms_on")}
-      ${sw("Equipamentos do InventarIA", "package", eon, "Cada bloco pode ser de um equipamento. O InventarIA mostra as anotações na ficha dele.", "equips_on")}
+      ${sw("Equipamentos do InventarIA", "package", eon, "Cada bloco pode ser de um equipamento. O InventarIA mostra as anotações na ficha do equipamento.", "equips_on")}
       ${(on || eon) && (!r.encontrado || r.bens) ? sw("Bens do InventarIA", "car", this._app("bens_on", false) === true, "Um bloco pode ser de um bem, como a casa ou o carro.", "bens_on") : nothing}
       ${(on || eon) && r.encontrado && !r.erro && !r.bens
         ? html`<div class="row" id="inv-bens-motivo">
@@ -5259,9 +5269,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       }
     }
     return html`<div class="panel" id="correria">
-      ${this._secHead("zap", "CorrerIA", "O CorrerIA junta os apps da casa no WhatsApp e em qualquer IA com MCP.")}
+      ${this._secHead("zap", "CorrerIA")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("zap", "lbl-ic")}Usar com o CorrerIA</div><div class="hint" style="white-space:normal">Pelo WhatsApp ou por uma IA com MCP, a IA lê e muda os seus blocos.</div></div>
+        <div class="grow"><div class="label">${icon("zap", "lbl-ic")}Usar com o CorrerIA</div><div class="hint" style="white-space:normal">Você pergunta e mexe nos seus blocos pelo WhatsApp ou por qualquer IA com MCP.</div></div>
         ${this._switch(on, "Usar com o CorrerIA", (e) => this._saveSettings({ app: { correria: e.target.checked ? true : null } }))}
       </div>
       ${on
@@ -5274,9 +5284,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   _renderSensorPanel() {
     const on = this._app("sensor", true);
     return html`<div class="panel" id="sensor">
-      ${this._secHead("activity", "Sensores no Home Assistant", "Para usar em painéis e automações do Home Assistant.")}
+      ${this._secHead("activity", "Sensores no Home Assistant")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("activity", "lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">Os blocos de agora viram sensores no Home Assistant.</div></div>
+        <div class="grow"><div class="label">${icon("activity", "lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">Os blocos de agora aparecem no Home Assistant, para usar em painéis e automações.</div></div>
         ${this._switch(on, "Criar sensores", (e) => this._saveSettings({ app: { sensor: e.target.checked } }))}
       </div>
       ${on
@@ -5360,7 +5370,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         </ul>
       </div>
       <div class="panel">
-        ${this._secHead("archive", "Backup na pasta share", html`Cópia completa em <code>share/memoria</code>. Os backups do Home Assistant também incluem o MemorIA.`)}
+        ${this._secHead("archive", "Backup na pasta share", "Uma cópia completa do app, para restaurar quando precisar.")}
         <div class="btn-row sec-actions two">
           <button class="btn primary sm" ?disabled=${this._busy === "backup" || (b && b.available === false)} @click=${() => this._createBackup()}>${icon("archive")}${this._busy === "backup" ? "Criando…" : "Criar backup"}</button>
           <button class="btn outline sm" @click=${() => this._openBackups()}>${icon("archive-restore")}Ver backups</button>
@@ -5372,14 +5382,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         <div class="btn-row sec-actions"><button class="btn outline sm" @click=${() => this._pickImport()}>${icon("upload")}Escolher arquivo</button></div>
       </div>
       <div class="panel">
-        ${this._secHead("archive-restore", "Versões anteriores", "Uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero. Ficam as 3 automáticas e as 3 de antes mais recentes.")}
+        ${this._secHead("archive-restore", "Versões anteriores", "O app guarda uma cópia sozinho enquanto você usa e antes de importar, restaurar ou começar do zero.")}
         <div class="btn-row sec-actions"><button class="btn outline sm" @click=${() => this._openVersions()}>${icon("archive-restore")}Ver versões</button></div>
       </div>
       <div class="panel" id="onde">
-        ${this._secHead("database", "Onde ficam os dados", html`Os blocos, as folhas e os ajustes em <code>/data/memoria.json</code>, no backup do Home Assistant; as versões anteriores em <code>/data/versoes</code>.`)}
+        ${this._secHead("database", "Onde ficam os dados", "Os backups do Home Assistant guardam os blocos, as folhas, os ajustes e as versões anteriores.")}
       </div>
       <div class="panel">
-        ${this._secHead("trash", "Começar do zero", "Apaga tudo, menos as configurações: os blocos e as folhas. Ficam as categorias, os horários e os ajustes. Uma cópia fica em Versões anteriores.")}
+        ${this._secHead("trash", "Começar do zero", "Apaga os blocos e as folhas. As categorias, os horários e os ajustes ficam. Antes, o app guarda uma cópia em Versões anteriores.")}
         <div class="btn-row sec-actions"><button class="btn danger sm" @click=${() => this._confirmErase()}>${icon("trash")}Apagar tudo</button></div>
       </div>
     </div>`;
@@ -5394,14 +5404,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const title = this._aiChecking ? "Verificando…" : ai.ready && ai.images ? "Pronta para ler fotos" : ai.ready ? "Só lê mensagens" : "Não configurada";
     let detail = "";
     if (ai.ready) {
-      detail = `Usando ${ai.using.name}${sel ? "" : " (a IA padrão do Home Assistant)"}.`;
+      detail = `Usando ${ai.using.name}${sel ? "" : ", a IA padrão do Home Assistant"}.`;
       if (ai.photos) detail += ` Para fotos, ${ai.photos.name}.`;
     }
     if (ai.reason) detail = `${detail} ${ai.reason}`.trim();
     const on = this._aiOn();
     const head = html`${this._secHead("sparkles", "IA", "Usa a IA configurada no Home Assistant.")}
       <div class="row switch-row ai-switch">
-        <div class="grow"><div class="label">${icon("sparkles", "lbl-ic")}Usar IA</div><div class="hint" style="white-space:normal">Leitura por IA, Conversar e Falar.</div></div>
+        <div class="grow"><div class="label">${icon("sparkles", "lbl-ic")}Usar IA</div><div class="hint" style="white-space:normal">A IA organiza o que você fala, lê fotos e mensagens e conversa com você.</div></div>
         ${this._switch(on, "Usar IA", (e) => this._setAiOn(e.target.checked))}
       </div>`;
     if (!on) return html`<div class="panel" id="leitura-ia">${head}</div>`;
@@ -5593,7 +5603,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`<div class="row nb-row">
         <div class="grow">
           <div class="label">${icon("send", "lbl-ic")}Gemini Notebook</div>
-          <div class="hint" style="white-space:normal">Manda as folhas deste bloco, só o texto, ao notebook conectado no CorrerIA.</div>
+          <div class="hint" style="white-space:normal">Guarda o texto das folhas deste bloco no seu notebook do Google.</div>
           ${f.nb && st ? html`<div class="nb-status ${tom}" role="status"><span class="dot"></span>${st.texto}</div>` : nothing}
         </div>
         <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.nb} @change=${(e) => this._setForm({ nb: e.target.checked })} aria-label="Gemini Notebook" /><span class="track"></span></label>

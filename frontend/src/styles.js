@@ -1667,6 +1667,23 @@ export const styles = css`
     flex: none;
     color: var(--rv-muted);
   }
+  /* 1.108.3: the notes open now, beside Agora, like the ResolvIA (the same red pill) */
+  .side-badge {
+    margin-left: auto;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 11px;
+    background: var(--rv-late);
+    color: #fff;
+    font-family: var(--rv-display);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+  }
   .side-link:hover,
   .side-list:hover {
     background: var(--rv-surface-2);

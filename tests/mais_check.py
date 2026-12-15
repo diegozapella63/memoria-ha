@@ -88,6 +88,24 @@ with sync_playwright() as p:
         a.locator(".page-title").first.wait_for()
         pg.wait_for_timeout(500)
 
+        # 1.108.3 (o dono: «colocar no agora, no lado direito em vermelho com a quantidade, igual o resolvia, a quantidade
+        # de anotações que estão neste momento em execução»): a hora de um começo do dia, e o número ao lado do Agora
+        a.evaluate("""(el) => { const e = el._schedule(); if (!e.length) return; const d = new Date(); d.setHours(0, e[0].min + 1, 0, 0); el._now = d.getTime(); el.requestUpdate(); }""")
+        pg.wait_for_timeout(400)
+        n = a.evaluate("(el) => el._openNow()")
+        side = w >= 1000
+        link = a.locator(".side-link" if side else TAB, has_text="Agora").first
+        badge = link.locator(".side-badge" if side else ".badge")
+        geo = link.evaluate("""(l, s) => { const b = l.querySelector(s); if (!b) return null; const r = l.getBoundingClientRect(), x = b.getBoundingClientRect(), cs = getComputedStyle(b);
+            return { text: b.textContent.trim(), label: l.getAttribute('aria-label'), right: Math.round(r.right - parseFloat(getComputedStyle(l).paddingRight) - x.right),
+              mid: Math.round((x.top + x.bottom) / 2 - (r.top + r.bottom) / 2), h: Math.round(x.height), bg: cs.backgroundColor, color: cs.color }; }""", ".side-badge" if side else ".badge")
+        want = f"Agora: {n} {'anotação aberta' if n == 1 else 'anotações abertas'}"
+        check(n > 0 and geo and geo["text"] == str(n) and geo["label"] == want and geo["h"] == 20 and geo["color"] == "rgb(255, 255, 255)"
+              and (not side or (abs(geo["right"]) <= 1 and abs(geo["mid"]) <= 1)),
+              f"{tag}: Agora with the red number of the notes open now, {'at the right end of the line, centered' if side else 'on the tab'} ({n}, {geo})")
+        if side:
+            link.screenshot(path=str(SHOTS / f"agora-abertas-{scheme}-{w}.png"))
+
         # ---- the menu
         a.locator(TAB, has_text="Mais").click()
         pg.wait_for_timeout(500)
@@ -110,7 +128,8 @@ with sync_playwright() as p:
         check(a.locator(TAB_ON).inner_text().strip() == "Mais", f"{tag}: Mais lit in the bar")
         # 1.17.0: the bar of the family: Agora, Buscar, Adicionar in the middle, Blocos and, last, Mais with three dots
         if w < 1000:
-            labels = [t.strip() for t in a.locator("nav .tab").all_inner_texts()]
+            # 1.108.3: o número vermelho do Agora (as anotações abertas agora) fica fora do nome
+            labels = [t.strip().split("\n")[0] for t in a.locator("nav .tab").all_inner_texts()]
             check(labels == ["Agora", "Folhas", "", "Blocos", "Mais"] and "fab" in a.locator("nav .tab").nth(2).get_attribute("class"), f"{tag}: the bar ({labels})")
             # 1.21.0: Adicionar only with the + (its name in the aria-label), in every app of the family
             fab = a.locator("nav .tab.fab")
@@ -120,7 +139,7 @@ with sync_playwright() as p:
         else:
             # 1.35.0: on the computer, the sidebar of the family: Adicionar, then Agora, Buscar, Blocos and Mais (three dots);
             # 1.73.0: the Relatório, a screen of the app, in the sidebar before Mais
-            labels = [t.strip() for t in a.locator(".side-link").all_inner_texts()]
+            labels = [t.strip().split("\n")[0] for t in a.locator(".side-link").all_inner_texts()]
             check(labels == ["Agora", "Folhas", "Blocos", "Gráficos", "Relatório", "Mais"] and a.locator(".add-top").inner_text().strip() == "Adicionar", f"{tag}: the sidebar ({labels})")
             check(a.locator(".side-link").last.locator("svg circle").count() == 3, f"{tag}: Mais with three dots")
         tabs = [t.strip() for t in a.locator(".more-tabs button").all_inner_texts()]
@@ -137,6 +156,15 @@ with sync_playwright() as p:
         ult = uso.evaluate("(p) => { const d = p.lastElementChild, ic = [...d.querySelectorAll('summary > svg')], n = p.querySelector('.uso-note'); return [d.tagName, d.className, ic.length, !!n && !!(n.compareDocumentPosition(d) & 4), ic.length ? getComputedStyle(ic[0]).transform : ''] }")
         uso.locator(".uso-ult summary").click(); pg.wait_for_timeout(250)
         check(ult[:4] == ["DETAILS", "uso-ult", 2, True] and ", 1, -1," in ult[4], f"{tag}: Uso da IA: Últimos pedidos at the end of the card, the arrow turned when open ({ult})")
+        # o dono: "organizar isso aqui, olha a zona" e "gostei, pode seguir assim no uso da ia para todos os apps": como no CorrerIA
+        pos = uso.evaluate("""(p) => { const y = (s) => { const e = p.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; };
+            const k = p.querySelector('.uso-kinds'), n = k && k.nextElementSibling;
+            return { ordem: ['.uso-cap', '.uso-sub', '.uso-kinds', '.uso-note', '.uso-ult'].map(y).filter((v) => v >= 0), kinds: !!k,
+              sub: (p.querySelector('.uso-sub') || {}).textContent || '', vao: k && n ? Math.round(n.getBoundingClientRect().top - k.getBoundingClientRect().bottom) : 99 }; }""")
+        check(all(x < y for x, y in zip(pos["ordem"], pos["ordem"][1:])) and (not pos["kinds"] or (pos["sub"].strip() == "Em 7 dias" and pos["vao"] >= 8)),
+              f"{tag}: Uso da IA: o dia, Em 7 dias com os tipos, as notas e os Últimos pedidos no fim, cada um com o seu vão ({pos})")
+        if w == 390:
+            uso.screenshot(path=str(SHOTS / f"uso-organizado-{scheme}-390.png"))
         check(a.locator("#sensor input[role=switch]").count() == 1 and a.locator("#sensor > .sub-op > .sub-box.sensor-list .sensor-row code").all_inner_texts() == ["sensor.memoria_agora", "sensor.memoria_ia_hoje"], f"{tag}: Sensores: Criar sensores and, in the box under it, each sensor (like the ResolvIA)")
         check(not a.evaluate(OVER), f"{tag}: Integrações: nothing past the edge {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"mais-config-integracoes-{scheme}-{w}.png"))
@@ -156,9 +184,11 @@ with sync_playwright() as p:
             check(heads == want, f"{tag}: {t}: {heads}")
             if t == "Dados":  # 1.40.2: as frases comuns como nos outros apps
                 leads = " | ".join(" ".join(x.split()) for x in a.locator("[role=tabpanel] .panel-lead").all_inner_texts())
-                check("Uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero. Ficam as 3 automáticas e as 3 de antes mais recentes." in leads
-                      and "Apaga tudo, menos as configurações: os blocos e as folhas. Ficam as categorias, os horários e os ajustes. Uma cópia fica em Versões anteriores." in leads
-                      and "Os backups do Home Assistant também incluem o MemorIA." in leads, f"{tag}: Dados: the common sentences of the family ({leads[:200]})")
+                check("O app guarda uma cópia sozinho enquanto você usa e antes de importar, restaurar ou começar do zero." in leads
+                      and "Apaga os blocos e as folhas. As categorias, os horários e os ajustes ficam. Antes, o app guarda uma cópia em Versões anteriores." in leads
+                      and "Uma cópia completa do app, para restaurar quando precisar." in leads
+                      and "Os backups do Home Assistant guardam os blocos, as folhas, os ajustes e as versões anteriores." in leads
+                      and "/data/" not in leads and "share/memoria" not in leads, f"{tag}: Dados: the common sentences of the family, no paths ({leads[:200]})")
                 # 1.55.0 (PADROES.md): Criar backup and Ver backups side by side; the list in the window Backups; Apagar tudo red
                 two = [x.bounding_box() for x in a.locator("#dados .sec-actions.two .btn").all()]
                 check(len(two) == 2 and round(two[0]["y"]) == round(two[1]["y"]) and abs(two[0]["width"] - two[1]["width"]) <= 1, f"{tag}: Criar backup and Ver backups side by side ({two})")

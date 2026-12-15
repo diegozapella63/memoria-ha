@@ -68,7 +68,7 @@ with sync_playwright() as p:
         sw = card.locator("input[role=switch]")
         check(sw.get_attribute("aria-label") == "Usar com o CorrerIA", f"{tag}: the switch Usar com o CorrerIA")
         check(not sw.is_checked(), f"{tag}: off by default")
-        check(card.locator(".hint").inner_text().strip() == "Pelo WhatsApp ou por uma IA com MCP, a IA lê e muda os seus blocos.", f"{tag}: off: what it does, without Desligado")
+        check(card.locator(".hint").inner_text().strip() == "Você pergunta e mexe nos seus blocos pelo WhatsApp ou por qualquer IA com MCP.", f"{tag}: off: what it does, without Desligado")
         check(card.locator(".correria-uso").count() == 0, f"{tag}: off: no line about the use")
 
         # on: the setting goes to the server; no use yet
@@ -77,7 +77,7 @@ with sync_playwright() as p:
         check(sw.is_checked(), f"{tag}: on")
         check(a.evaluate("(el) => el.api.data.app.correria") is True, f"{tag}: the setting correria went to the server")
         hint = card.locator(".hint").inner_text().strip()
-        check(hint == "Pelo WhatsApp ou por uma IA com MCP, a IA lê e muda os seus blocos.", f"{tag}: on: what it does ({hint})")
+        check(hint == "Você pergunta e mexe nos seus blocos pelo WhatsApp ou por qualquer IA com MCP.", f"{tag}: on: what it does ({hint})")
         uso = card.locator(".correria-uso")
         check(uso.count() == 1 and "Ainda não usado" in uso.inner_text() and "No app CorrerIA, conecte o WhatsApp ou uma IA com MCP." in uso.inner_text(), f"{tag}: on: not used yet, and where to connect")
         check("off" in (uso.get_attribute("class") or ""), f"{tag}: the gray dot before the first use")

@@ -1,5 +1,16 @@
 # Mudanças
 
+## 1.108.3
+
+- **Textos mais curtos** nas Configurações: **Falar**, **Memória da IA**, **Uso da IA**, **Sensores no Home Assistant**, **CorrerIA**, **Versões anteriores** e **Começar do zero** dizem só o que serve, e uma vez só.
+- **Uso da IA**: «1 recusado pelo limite», «2 recusados pelo limite», como no CorrerIA. A nota do Gemini ficou mais curta, e a que não dizia onde ver o consumo saiu.
+- **Opções**: a frase embaixo de **Tela cheia**, **Usar categorias** e **Controle por pessoa** diz o que você ganha; **Períodos do dia** ficou mais curto.
+- **Usar IA** diz o que a IA faz: organiza o que você fala, lê fotos e mensagens e conversa com você.
+- No bloco, a chave do **Gemini Notebook**: «Guarda o texto das folhas deste bloco no seu notebook do Google.»
+- No **Agora** da barra lateral e da barra de baixo, um número vermelho diz quantas anotações estão abertas agora pelo horário delas (o dono: «colocar no agora, no lado direito em vermelho com a quantidade, igual o resolvia»).
+- **Uso da IA** mais organizado, como no CorrerIA (o dono: «organizar isso aqui, olha a zona»; depois: «gostei, pode seguir assim no uso da ia para todos os apps»): os quadros, as barras e o dia; depois **Em 7 dias**, com os tipos; o **Custo do Claude e do Gemini pelo CorrerIA**, quando há custo; as notas de onde ver o consumo; e os **Últimos pedidos** no fim.
+- Textos revistos com as regras novas: o **Falar** explica o Whisper sem nome técnico; o **Backup na pasta share**, o aviso do **Criar backup** e o **Onde ficam os dados** sem caminho de pasta; o estado da IA sem parêntese; **Equipamentos do InventarIA** diz «na ficha do equipamento».
+
 ## 1.108.2
 
 - **Uso da IA**: os **Últimos pedidos** ficam no fim do cartão, depois das notas, com a seta e o relógio antes do nome, como no CorrerIA (a seta gira ao abrir).

@@ -44,7 +44,7 @@ describe("usage panel", () => {
   });
   it("today, 7 days and the month: tokens, errors or the quota", () => {
     const t = text(usagePanel({ u: U(), head: "", app: "MemorIA" }));
-    assert.match(t, /^Hoje 8 ≈ 950 tokens 7 dias 15 1 com erro Este mês 40 2 vezes recusada pelo limite/);
+    assert.match(t, /^Hoje 8 ≈ 950 tokens 7 dias 15 1 com erro Este mês 40 2 recusados pelo limite/);
   });
   it("a bar per day, today chosen; tapping another says that day", () => {
     let picked = null;
@@ -59,7 +59,7 @@ describe("usage panel", () => {
     click(v, "qua: 4 pedidos");
     assert.equal(picked, "2026-10-28");
     assert.match(text(usagePanel({ u: U(), day: "2026-10-28", head: "" })), /qua, 28\/10: 4 pedidos, 1 com erro\./);
-    assert.match(text(usagePanel({ u: U(), day: "2026-10-29", head: "" })), /qui, 29\/10: 2 pedidos, 2 vezes recusada pelo limite\./);
+    assert.match(text(usagePanel({ u: U(), day: "2026-10-29", head: "" })), /qui, 29\/10: 2 pedidos, 2 recusados pelo limite\./);
   });
   it("the kinds, most used first (unknown kinds by their key)", () => {
     assert.match(text(usagePanel({ u: U(), head: "" })), /Mensagens 10 Fotos 3 outra 2/);
@@ -68,19 +68,29 @@ describe("usage panel", () => {
   it("the last calls: kind, AI (friendly name or from the id), result, seconds, tokens, images, when", () => {
     const t = text(usagePanel({ u: U(), head: "", names: { "ai_task.google_ai_task": "Google AI Task" } }));
     assert.match(t, /Fotos Google AI Task 3,3 s · ≈ 1,5 mil tokens · 2 imagens · hoje 14:05/);
-    assert.match(t, /Mensagens meu ollama recusada pelo limite 0,4 s · ≈ 0 tokens · 30\/10 09:07/);
+    assert.match(t, /Mensagens meu ollama recusado pelo limite 0,4 s · ≈ 0 tokens · 30\/10 09:07/);
     assert.match(t, /Sugestões padrão do Home Assistant resposta fora do formato 1 s · ≈ 800 tokens · 1 imagem ·/);
     assert.match(text(usagePanel({ u: U({ ultimas: [] }), head: "" })), /Nenhum pedido ainda\./);
+  });
+  it("organized like the CorrerIA (o dono: \"organizar isso aqui, olha a zona\"): the day, Em 7 dias with the kinds, the cost, the notes and Últimos pedidos at the end", () => {
+    const u = U({ hoje: { chamadas: 8, tokens: 950, custo_usd: 0.004 }, semana: { ...U().semana, custo_usd: 0.09 }, mes: { ...U().mes, custo_usd: 1.234 } });
+    const h = render(usagePanel({ u, head: "", using: "ai_task.google_ai_task" })).html;
+    const at = ['class="uso-tiles"', 'class="uso-chart"', 'class="uso-days"', 'class="uso-cap"', "Em 7 dias", 'class="uso-kinds"', "Custo do Claude e do Gemini pelo CorrerIA", 'class="uso-tile din"', 'class="uso-note"', 'class="uso-ult"'].map((s) => h.indexOf(s));
+    assert.ok(at.every((x, i) => x >= 0 && (i === 0 || x > at[i - 1])), `in order (${at})`);
+    assert.match(text(usagePanel({ u, head: "", using: "ai_task.google_ai_task" })), /Custo do Claude e do Gemini pelo CorrerIA Hoje US\$ 0 menos de 1 centavo 7 dias US\$ 0,09 Este mês US\$ 1,23 Gemini: /);
+    const sem = render(usagePanel({ u: U(), head: "" })).html;
+    assert.ok(!sem.includes("Custo") && sem.indexOf("Em 7 dias") < sem.indexOf('class="uso-ult"'), "no cost: no Custo");
+    assert.ok(!render(usagePanel({ u: U({ semana: { chamadas: 0 } }), head: "" })).html.includes("Em 7 dias"), "no kinds: no Em 7 dias");
   });
   it("where to see the exact use and the balance: a line for each provider of the AIs in use", () => {
     const panel = (using, ias = {}, names = {}) => usagePanel({ u: U({ semana: { chamadas: 0, ias }, mes: { chamadas: 0 } }), head: "", using, names });
     // the notes come before the Últimos pedidos, the last thing in the card
     const note = (...a) => text(panel(...a)).split("Últimos pedidos")[0];
-    assert.match(note("ai_task.google_generative_ai"), /Gemini: consumo e limite no Google AI Studio, em Dashboard › Usage \(o site é em inglês\); o saldo dos créditos, em Billing\./);
+    assert.match(note("ai_task.google_generative_ai"), /Gemini: o consumo e o limite ficam no Google AI Studio, em Dashboard › Usage; o saldo, em Billing\./);
     assert.doesNotMatch(note("ai_task.google_generative_ai"), /Cloud Console/, "the Gemini API is in AI Studio, not in the Cloud Console");
-    assert.match(note("", { "ai_task.openai_ai_task": 1 }), /OpenAI: consumo e custo em platform\.openai\.com\/usage\./);
-    assert.match(note("ai_task.claude"), /Claude: consumo e custo no Claude Console; o saldo dos créditos, em Billing\./);
-    assert.match(note("ai_task.ollama"), /O consumo exato fica no painel do provedor da IA\./);
+    assert.match(note("", { "ai_task.openai_ai_task": 1 }), /OpenAI: o consumo e o custo ficam em platform\.openai\.com\/usage\./);
+    assert.match(note("ai_task.claude"), /Claude: o consumo e o custo ficam no Claude Console; o saldo, em Billing\./);
+    assert.doesNotMatch(render(panel("ai_task.ollama")).html, /class="uso-note"/, "T5: no note that does not say where");
     // one to chat and another to read photos: both, each with its link
     const dois = render(panel(["ai_task.google_conversa", "ai_task.claude_leitura"])).html;
     assert.equal((dois.match(/class="uso-note"/g) || []).length, 2);
@@ -103,8 +113,8 @@ describe("usage panel", () => {
     const v = usagePanel({ u: U(), day: "2026-10-29", head: "" });
     const t = text(v);
     assert.doesNotMatch(t, /chamada|\bcota\b/i, "nenhuma «chamada» nem «cota» na tela");
-    assert.match(t, /Este mês 40 2 vezes recusada pelo limite/);
-    assert.match(t, /qui, 29\/10: 2 pedidos, 2 vezes recusada pelo limite\./);
+    assert.match(t, /Este mês 40 2 recusados pelo limite/);
+    assert.match(t, /qui, 29\/10: 2 pedidos, 2 recusados pelo limite\./);
     assert.match(t, /Últimos pedidos \(\d+\)/);
     assert.match(render(v).html, /aria-label="Pedidos à IA nos últimos 7 dias"/);
     assert.match(text(usagePanel({ u: U({ ultimas: [] }), head: "" })), /Nenhum pedido ainda\./);
