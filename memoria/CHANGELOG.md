@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.108.4
+
+- O botão **Adicionar** do alto se chama sempre **Adicionar**, em todas as telas. O leitor de tela diz o que ele cria em cada uma, como «Adicionar: novo bloco» (o dono: «na verdade em todos os apps o botão de adicionar lá do topo não pode ficar sendo renomeado, deve sempre se chamar Adicionar»).
+
 ## 1.108.3
 
 - **Textos mais curtos** nas Configurações: **Falar**, **Memória da IA**, **Uso da IA**, **Sensores no Home Assistant**, **CorrerIA**, **Versões anteriores** e **Começar do zero** dizem só o que serve, e uma vez só.

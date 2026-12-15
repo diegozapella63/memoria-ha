@@ -177,6 +177,18 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         check(a.evaluate(CUR) == ["Mais"], f"{tag}: nas Configurações, Mais marcado")
 
+        # 1.108.4 (o dono: «na verdade em todos os apps o botão de adicionar lá do topo não pode ficar sendo renomeado, deve
+        # sempre se chamar Adicionar»): em toda tela com o botão do alto, o texto é só Adicionar; o nome começa por ele
+        nomes = {}
+        for path in ("/", "/blocos", "/bloco/ideias00001", "/buscar", "/categorias", "/mais", "/graficos", "/relatorio", "/sobre", "/config/aparencia"):
+            a.evaluate(f"(el) => el._go({path!r})")
+            pg.wait_for_timeout(400)
+            bt = a.locator(".add-top")
+            if bt.count() == 1: nomes[path] = [bt.inner_text().strip(), bt.get_attribute("aria-label")]
+        check(len(nomes) >= 8 and all(n[0] == "Adicionar" and n[1].startswith("Adicionar") for n in nomes.values()) and nomes.get("/blocos", [0, 0])[1] == "Adicionar: novo bloco",
+              f"{tag}: o botão do alto sempre Adicionar, em toda tela ({nomes})")
+        a.evaluate("(el) => el._go('/config/aparencia')")
+        pg.wait_for_timeout(400)
         # ---- Adicionar: a janela no meio do resto da tela
         a.locator(".add-top").click()
         pg.wait_for_timeout(600)

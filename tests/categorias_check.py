@@ -105,7 +105,7 @@ with sync_playwright() as p:
 
         # 1.56.0 (PADROES.md: "o Adicionar do meio sabe onde está"): here, the + makes a category
         fab = a.locator("nav .tab.fab")
-        check(fab.get_attribute("aria-label") == "Nova categoria", f"{tag}: the + says Nova categoria")
+        check(fab.get_attribute("aria-label") == "Adicionar: nova categoria" and fab.get_attribute("title") == "Nova categoria", f"{tag}: the + says Adicionar: nova categoria (1.108.4)")
         fab.click()
         pg.wait_for_timeout(500)
         check(a.locator(".sheet h3").inner_text().strip() == "Nova categoria", f"{tag}: the + opens Nova categoria")

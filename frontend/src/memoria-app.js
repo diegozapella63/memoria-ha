@@ -2664,8 +2664,17 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return this._openNew();
   }
 
+  /** O que o _addHere cria na tela (o title do Adicionar do alto e do + da barra); no resto, o Adicionar (a janela com o jeito de escrever). */
   _addLabel(view) {
     return view.name === "shelf" ? "Novo bloco" : view.name === "categorias" ? "Nova categoria" : "Adicionar";
+  }
+
+  /** 1.108.4 (o dono: «na verdade em todos os apps o botão de adicionar lá do topo não pode ficar sendo renomeado, deve
+   *  sempre se chamar Adicionar»): na tela, sempre Adicionar; o nome do botão (o aria-label) começa por ele, como o
+   *  botaoAdicionar do CorrerIA: «Adicionar: novo bloco» quando cria uma coisa só, e só «Adicionar» no resto. */
+  _addRotulo(view) {
+    const n = this._addLabel(view);
+    return n === "Adicionar" ? n : `Adicionar: ${n.toLowerCase()}`;
   }
 
   async _openNew(start = "pick", alvo = null) {
@@ -3250,7 +3259,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       <nav>
         <div class="tabs">
           ${tab(["now"], "", "Agora", "clock-3", this._openNow())} ${tab(["search"], "/buscar", "Folhas", "file-text")}
-          <button class="tab fab" @click=${() => this._addHere(view)} aria-label=${this._addLabel(view)}>
+          <button class="tab fab" @click=${() => this._addHere(view)} aria-label=${this._addRotulo(view)} title=${this._addLabel(view)}>
             <span class="pill">${icon("plus")}</span>
           </button>
           ${tab(["shelf", "block"], "/blocos", "Blocos", "library")} ${tab(["more", ...IN_MORE], "/mais", "Mais", "ellipsis")}
@@ -3265,7 +3274,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
    * fica só com as telas e os blocos); no celular, é o + da barra de baixo. */
   _renderAddTop() {
     const v = this._view();
-    return html`<button class="btn nova add-top" aria-label=${this._addLabel(v)} @click=${() => this._addHere(v)}>${icon("plus")}Adicionar</button>`;
+    return html`<button class="btn nova add-top" aria-label=${this._addRotulo(v)} title=${this._addLabel(v)} @click=${() => this._addHere(v)}>${icon("plus")}Adicionar</button>`;
   }
 
   /** The top of a screen; up: a screen of Mais, with "‹ Mais" above the title; fit: a name (it shrinks to fit, never broken). */
