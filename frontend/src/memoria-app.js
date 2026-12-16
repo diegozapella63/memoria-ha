@@ -4,7 +4,7 @@ import "./abanova.js"; // a tela numa aba nova pelo botão do meio (o mesmo arqu
 import "./dobrartudo.js"; // Abrir tudo e Fechar tudo (o mesmo arquivo em todos os apps)
 import "./semcorte.js"; // 1.95.0: o texto dos botões nunca é cortado (o mesmo arquivo em todos os apps)
 import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 1.73.0: o relatório numa tela do app (o <rel-corpo>)
-import { renderMemoriaGraficos, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
+import { renderMemoriaGraficos, renderGraficosOrdem, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
 import { BuscaMixin, buscaStyles } from "./busca.js";
@@ -5162,6 +5162,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         </div>`,
       )}
     </div>
+    ${renderGraficosOrdem(this, icon)}
     ${this._renderShortcut()}`;
   }
 

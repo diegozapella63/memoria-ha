@@ -6,7 +6,147 @@ import { html, nothing, css } from "../vendor/lit-all.min.js";
 import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia } from "../../memoria/rootfs/app/lib/graficos.js";
 import { colorById, plural } from "./util.js";
 
+/**
+ * 1.110.0 (o dono: «em todos os apps na parte de gráficos ter a opção de ordem dos cards»; «no mesmo padrão do agora do
+ * correria»): os cartões dos Gráficos, na ordem de sempre, com o ícone e o nome da linha de Configurações › Opções ›
+ * Gráficos. A ordem e os escondidos ficam nos ajustes do app (charts_order, charts_hidden): os mesmos em todo aparelho.
+ */
+export const CARTOES_GRAFICOS = [
+  { id: "resumo", ic: "chart-column", titulo: "Resumo" },
+  { id: "parados", ic: "archive", titulo: "Blocos parados" },
+  { id: "habito", ic: "calendar-days", titulo: "Hábito de escrita" },
+  { id: "checklists", ic: "list-checks", titulo: "Listas por marcar há muito tempo" },
+  { id: "ritmo", ic: "calendar-clock", titulo: "Ritmo de escrita" },
+  { id: "pessoas", ic: "users", titulo: "Quem escreve" },
+];
+
+/** A ordem guardada primeiro (sem repetir e sem os que não existem mais); um cartão que ela não tem, um novo, no fim. */
+export function ordemGraficos(guardada, todos = CARTOES_GRAFICOS.map((c) => c.id)) {
+  const fica = (Array.isArray(guardada) ? guardada : []).filter((id, i, a) => todos.includes(id) && a.indexOf(id) === i);
+  return [...fica, ...todos.filter((id) => !fica.includes(id))];
+}
+
+/** O cartão solto no lugar de outro, na ordem inteira (o Quem escreve, fora da lista sem o Controle por pessoa, fica no lugar). */
+export function moverGrafico(ordem, id, para) {
+  const ids = [...ordem];
+  const i = ids.indexOf(id);
+  const j = ids.indexOf(para);
+  if (i < 0 || j < 0 || i === j) return ids;
+  ids.splice(i, 1);
+  ids.splice(j, 0, id);
+  return ids;
+}
+
+/**
+ * Arrastar pela alça (como a Ordem dos cartões do Agora do ResolvIA e do CronologIA): a linha segue o dedo, as outras abrem
+ * espaço; ao soltar noutro lugar, soltar(id, noLugarDe).
+ */
+export function arrastarCartao(ev, soltar) {
+  if (ev.button > 0) return;
+  ev.preventDefault();
+  const alca = ev.currentTarget;
+  const row = alca.closest(".nc-row");
+  const rows = [...row.parentElement.querySelectorAll(":scope > .nc-row")];
+  const index = rows.indexOf(row);
+  if (index < 0 || rows.length < 2) return;
+  const rects = rows.map((r) => r.getBoundingClientRect());
+  const mids = rects.map((r) => r.top + r.height / 2);
+  const st = { y: ev.clientY, target: index };
+  try {
+    alca.setPointerCapture(ev.pointerId);
+  } catch (e) {
+    /* sem captura */
+  }
+  row.classList.add("dragging");
+  rows.forEach((r, i) => i !== index && r.classList.add("shifting"));
+  const move = (e) => {
+    const d = e.clientY - st.y;
+    row.style.transform = `translateY(${d}px)`;
+    let t = 0;
+    for (let i = 0; i < rows.length; i++) if (i !== index && mids[i] < mids[index] + d) t++;
+    st.target = t;
+    rows.forEach((r, i) => {
+      if (i === index) return;
+      const vai = index < t && i > index && i <= t ? -1 : t < index && i >= t && i < index ? 1 : 0;
+      r.style.transform = vai ? `translateY(${rects[i + vai].top - rects[i].top}px)` : "";
+    });
+  };
+  const end = () => {
+    alca.removeEventListener("pointermove", move);
+    alca.removeEventListener("pointerup", end);
+    alca.removeEventListener("pointercancel", end);
+    rows.forEach((r) => {
+      r.style.transform = "";
+      r.classList.remove("dragging", "shifting");
+    });
+    if (st.target !== index) soltar(row.dataset.card, rows[st.target].dataset.card);
+  };
+  alca.addEventListener("pointermove", move);
+  alca.addEventListener("pointerup", end);
+  alca.addEventListener("pointercancel", end);
+}
+
+/**
+ * Configurações › Opções › Gráficos (como o Nos Gráficos do CorrerIA): uma linha por cartão, com o ícone, o nome, a alça
+ * para arrastar e a chave Mostrar. Sem o Controle por pessoa, sem o Quem escreve (que nem aparece nos Gráficos).
+ */
+export function renderGraficosOrdem(host, icon) {
+  const ocultos = new Set(host._app("charts_hidden", null) || []);
+  const ordem = ordemGraficos(host._app("charts_order", null));
+  const vis = ordem.filter((id) => id !== "pessoas" || host._ownersOn());
+  const mostrar = (id, on) => {
+    const h = [...ocultos].filter((x) => x !== id);
+    if (!on) h.push(id);
+    host._saveSettings({ app: { charts_hidden: h.length ? h : null } });
+  };
+  const soltar = (id, para) => host._saveSettings({ app: { charts_order: moverGrafico(ordemGraficos(host._app("charts_order", null)), id, para) } });
+  return html`<div class="panel" id="graficos-ordem">
+    ${host._secHead("chart-column", "Gráficos", "A ordem e quais cartões aparecem nos Gráficos.")}
+    <ol class="g-ordem">
+      ${vis.map((id) => {
+        const c = CARTOES_GRAFICOS.find((x) => x.id === id);
+        return html`<li class="row nc-row ${ocultos.has(id) ? "off" : ""}" data-card=${id}>
+          <span class="tile">${icon(c.ic)}</span>
+          <div class="grow"><div class="label">${c.titulo}</div></div>
+          <button type="button" class="icon-btn grip" tabindex="-1" aria-label="Arrastar ${c.titulo}" title="Arrastar para mudar a ordem" @pointerdown=${(e) => arrastarCartao(e, soltar)} @click=${(e) => e.preventDefault()}>${icon("grip-vertical")}</button>
+          ${host._switch(!ocultos.has(id), `Mostrar ${c.titulo}`, (e) => mostrar(id, e.target.checked))}
+        </li>`;
+      })}
+    </ol>
+  </div>`;
+}
+
 export const graficosStyles = css`
+  /* 1.110.0: Configurações › Opções › Gráficos, a lista com a alça e a chave (como a Ordem dos cartões do Agora do ResolvIA) */
+  .g-ordem {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .g-ordem .row {
+    gap: 12px;
+  }
+  .g-ordem .row.off .label {
+    color: var(--rv-muted);
+  }
+  .g-ordem .grip {
+    touch-action: none;
+    cursor: grab;
+    flex: none;
+  }
+  .g-ordem .grip:active {
+    cursor: grabbing;
+  }
+  .g-ordem .nc-row.dragging {
+    position: relative;
+    z-index: 5;
+    background: var(--rv-surface);
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  }
+  .g-ordem .nc-row.shifting {
+    transition: transform 0.16s ease;
+  }
   .graf-page .graf-filtros {
     display: flex;
     flex-wrap: wrap;
@@ -411,6 +551,15 @@ export function renderMemoriaGraficos(host, icon) {
     return barras(c, acoesDe[c.id] || null);
   };
 
+  // 1.110.0: na ordem e sem os escondidos de Configurações › Opções › Gráficos
+  const ocultos = new Set(host._app("charts_hidden", null) || []);
+  const cartoes = new Map(cartoesMemoria(st, { ownersOn }).map((c) => [c.id, c]));
+  const resumo = () => resumoMemoria(host, icon, st, r);
+  const cartao = (c) => html`<div class="panel" id=${`mg-${c.id}`}>
+    ${host._secHead(c.ic, c.titulo)}
+    ${lead(c)}
+    ${corpoDe(c)}
+  </div>`;
   return html`
     <section class="page graf-page">
       ${host._renderHead("Gráficos", null, !host._sideOn())}
@@ -430,23 +579,21 @@ export function renderMemoriaGraficos(host, icon) {
           </div>`
         : nothing}
 
-      <div class="graf-grid">
-        <div class="panel graf-full" id="mg-resumo">
+      <div class="graf-grid">${ordemGraficos(host._app("charts_order", null))
+        .filter((id) => !ocultos.has(id))
+        .map((id) => (id === "resumo" ? resumo() : cartoes.has(id) ? cartao(cartoes.get(id)) : nothing))}</div>
+    </section>
+  `;
+}
+
+/** Os cartões dos Gráficos, cada um no seu painel; o Resumo à parte (a linha toda). */
+function resumoMemoria(host, icon, st, r) {
+  return html`<div class="panel graf-full" id="mg-resumo">
           ${host._secHead("chart-column", "Resumo", `${plural(r.blocos, "bloco", "blocos")} · ${plural(r.folhas, "folha", "folhas")}`)}
           <div class="graf-kpis" style=${`--k:${numerosMemoria(st).length}`}>
             ${numerosMemoria(st).map(
               (n) => html`<div class="graf-kpi ${n.ruim ? "ruim" : ""}" data-n=${n.id}><span class="graf-kpi-ic">${icon(n.ic)}</span><b>${n.valor}</b><span class="graf-kpi-t">${n.titulo}</span><small>${n.nota}</small></div>`,
             )}
           </div>
-        </div>
-        ${cartoesMemoria(st, { ownersOn }).map(
-          (c) => html`<div class="panel" id=${`mg-${c.id}`}>
-            ${host._secHead(c.ic, c.titulo)}
-            ${lead(c)}
-            ${corpoDe(c)}
-          </div>`,
-        )}
-      </div>
-    </section>
-  `;
+        </div>`;
 }

@@ -117,6 +117,13 @@ function normCategories(list, now) {
   return out;
 }
 
+/** 1.110.0: uma lista de ids curtos (a ordem dos Gráficos e os escondidos), sem repetir; vazia ou inválida, nada. */
+export function listaIds(v) {
+  if (!Array.isArray(v)) return undefined;
+  const ids = [...new Set(v.filter((x) => typeof x === "string" && /^[a-z][a-z0-9-]{0,29}$/.test(x)))].slice(0, 30);
+  return ids.length ? ids : undefined;
+}
+
 /** Validates a whole data file (an import, a backup or an old version). */
 export function normalize(raw, current = {}) {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.blocks) || !Array.isArray(raw.pages)) {
@@ -193,6 +200,8 @@ export function normalize(raw, current = {}) {
   if (a.rooms_on === true) app.rooms_on = true; // 1.86.0
   if (a.equips_on === true) app.equips_on = true;
   if (a.bens_on === true) app.bens_on = true; // 1.87.0
+  if (listaIds(a.charts_order)) app.charts_order = listaIds(a.charts_order); // 1.110.0
+  if (listaIds(a.charts_hidden)) app.charts_hidden = listaIds(a.charts_hidden);
   // The AI and the speech-to-text belong to this Home Assistant, not to the file.
   if (current.ai_entity) app.ai_entity = current.ai_entity;
   if (current.ai_photos) app.ai_photos = current.ai_photos;
@@ -693,6 +702,9 @@ export class Store {
       if ("voice_engine" in app) next.voice_engine = /^stt\.[a-z0-9_]+$/.test(app.voice_engine || "") ? app.voice_engine : undefined;
       // Integrações › CorrerIA (off unless turned on): the WhatsApp, the Claude and the Gemini read and change the blocks
       if ("correria" in app) next.correria = app.correria === true ? true : undefined;
+      // 1.110.0: Opções › Gráficos: a ordem dos cartões e os escondidos (os ids de frontend/src/graficos.js)
+      if ("charts_order" in app) next.charts_order = listaIds(app.charts_order);
+      if ("charts_hidden" in app) next.charts_hidden = listaIds(app.charts_hidden);
       this.data.app = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined));
     }
     this.save();

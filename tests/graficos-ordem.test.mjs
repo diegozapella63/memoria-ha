@@ -1,0 +1,186 @@
+// MemorIA 1.110.0 (o dono: «em todos os apps na parte de gráficos ter a opção de ordem dos cards»; «no mesmo padrão do
+// agora do correria»): Configurações › Opções › Gráficos, a ordem dos cartões dos Gráficos e quais aparecem, nos ajustes
+// do app (charts_order, charts_hidden). Uma casa inventada (Ana e Beto).
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { render, fire } from "./_lit.mjs"; // antes do lit: o _lit.mjs põe o HTMLElement de mentira
+import { html } from "../frontend/vendor/lit-all.min.js";
+import { CARTOES_GRAFICOS, ordemGraficos, moverGrafico, renderGraficosOrdem, renderMemoriaGraficos, arrastarCartao, graficosStyles } from "../frontend/src/graficos.js";
+import { Store, normalize, listaIds } from "../memoria/rootfs/app/lib/store.js";
+
+const TODOS = CARTOES_GRAFICOS.map((c) => c.id);
+const icon = (n) => html`<i data-ic=${n}></i>`;
+const host = (app = {}, extra = {}) => {
+  const h = {
+    saved: [],
+    _data: { blocks: [{ id: "b1", name: "Receitas", color: "rosa", periods: [], times: [], created: 1, updated: 1 }], pages: [], app: { ...app } },
+    _now: new Date(2026, 11, 15, 10, 0).getTime(),
+    _app(k, d) {
+      const v = this._data.app[k];
+      return v === undefined ? d : v;
+    },
+    _ownersOn() {
+      return this._data.app.owners_off !== true;
+    },
+    _saveSettings(c) {
+      this.saved.push(c);
+      Object.assign(this._data.app, c.app);
+    },
+    _secHead: (ic, t, lead) => html`<h2>${t}</h2>${lead ? html`<p>${lead}</p>` : ""}`,
+    _switch: (on, label, ev) => html`<input type="checkbox" aria-label=${label} .checked=${on} @change=${ev} />`,
+    _renderHead: (t) => html`<h1>${t}</h1>`,
+    _sideOn: () => false,
+    _openPage() {},
+    _setArchived() {},
+    requestUpdate() {},
+    ...extra,
+  };
+  return h;
+};
+const linhas = (h) => [...render(renderGraficosOrdem(h, icon)).html.matchAll(/data-card="([^"]+)"/g)].map((m) => m[1]);
+const paineis = (h) => [...render(renderMemoriaGraficos(h, icon)).html.matchAll(/class="panel(?: graf-full)?" id="mg-([a-z]+)"/g)].map((m) => m[1]);
+
+describe("1.110.0 Gráficos: a ordem dos cartões", () => {
+  it("sem nada guardado: a ordem de sempre (o Resumo, depois os gráficos)", () => {
+    assert.deepEqual(ordemGraficos(null), TODOS);
+    assert.deepEqual(TODOS, ["resumo", "parados", "habito", "checklists", "ritmo", "pessoas"]);
+  });
+  it("a guardada primeiro; um id que não existe mais sai; repetido, só a primeira vez; um novo, no fim", () => {
+    assert.deepEqual(ordemGraficos(["ritmo", "sumiu", "ritmo", "resumo"]), ["ritmo", "resumo", "parados", "habito", "checklists", "pessoas"]);
+    assert.deepEqual(ordemGraficos("ritmo"), TODOS);
+    assert.deepEqual(ordemGraficos(["b", "a"], ["a", "b", "novo"]), ["b", "a", "novo"]);
+  });
+  it("moverGrafico: o solto vai para o lugar do outro", () => {
+    assert.deepEqual(moverGrafico(["a", "b", "c"], "c", "a"), ["c", "a", "b"]);
+    assert.deepEqual(moverGrafico(["a", "b", "c"], "a", "b"), ["b", "a", "c"]);
+    assert.deepEqual(moverGrafico(["a", "b"], "a", "a"), ["a", "b"]);
+    assert.deepEqual(moverGrafico(["a", "b"], "x", "a"), ["a", "b"]);
+  });
+});
+
+describe("1.110.0 os Gráficos seguem a ordem e os escondidos", () => {
+  it("sem ajuste: a ordem de sempre", () => {
+    assert.deepEqual(paineis(host()), TODOS);
+  });
+  it("na ordem guardada, sem os escondidos", () => {
+    assert.deepEqual(paineis(host({ charts_order: ["ritmo", "parados"], charts_hidden: ["resumo", "habito"] })), ["ritmo", "parados", "checklists", "pessoas"]);
+  });
+  it("sem o Controle por pessoa, o Quem escreve não aparece (nem na ordem guardada)", () => {
+    assert.deepEqual(paineis(host({ owners_off: true, charts_order: ["pessoas", "resumo"] })), ["resumo", "parados", "habito", "checklists", "ritmo"]);
+  });
+  it("todos escondidos: a grade vazia, sem erro", () => {
+    assert.deepEqual(paineis(host({ charts_hidden: TODOS })), []);
+  });
+});
+
+describe("1.110.0 Configurações › Opções › Gráficos", () => {
+  it("uma linha por cartão, com a alça e a chave Mostrar, sem Subir e Descer", () => {
+    const h = render(renderGraficosOrdem(host(), icon)).html;
+    assert.match(h, /<h2>Gráficos<\/h2><p>A ordem e quais cartões aparecem nos Gráficos\.<\/p>/);
+    assert.deepEqual(linhas(host()), TODOS);
+    assert.match(h, /aria-label="Arrastar Blocos parados" title="Arrastar para mudar a ordem"/);
+    assert.match(h, /aria-label="Mostrar Ritmo de escrita"/);
+    assert.ok(!/Subir|Descer/.test(h));
+  });
+  it("sem o Controle por pessoa, sem a linha do Quem escreve", () => {
+    assert.deepEqual(linhas(host({ owners_off: true })), ["resumo", "parados", "habito", "checklists", "ritmo"]);
+  });
+  it("o escondido aparece apagado (.off)", () => {
+    assert.match(render(renderGraficosOrdem(host({ charts_hidden: ["habito"] }), icon)).html, /class="row nc-row off" data-card="habito"/);
+  });
+  it("a chave Mostrar: desligar guarda o escondido; ligar de novo tira (sem nenhum, apaga o ajuste)", () => {
+    const h = host();
+    fire(renderGraficosOrdem(h, icon), "Mostrar Hábito de escrita", "change", { target: { checked: false } });
+    assert.deepEqual(h.saved.at(-1), { app: { charts_hidden: ["habito"] } });
+    fire(renderGraficosOrdem(h, icon), "Mostrar Ritmo de escrita", "change", { target: { checked: false } });
+    assert.deepEqual(h.saved.at(-1), { app: { charts_hidden: ["habito", "ritmo"] } });
+    fire(renderGraficosOrdem(h, icon), "Mostrar Hábito de escrita", "change", { target: { checked: true } });
+    fire(renderGraficosOrdem(h, icon), "Mostrar Ritmo de escrita", "change", { target: { checked: true } });
+    assert.deepEqual(h.saved.at(-1), { app: { charts_hidden: null } });
+  });
+  it("o estilo da lista e do arrastar", () => {
+    const css = graficosStyles.cssText.replace(/\s+/g, " ");
+    assert.match(css, /\.g-ordem \{ list-style: none;/);
+    assert.match(css, /\.g-ordem \.nc-row\.dragging \{/);
+  });
+});
+
+describe("1.110.0 arrastar pela alça", () => {
+  // uma lista de mentira: 4 linhas de 50 px, uma embaixo da outra
+  const lista = () => {
+    const ids = ["resumo", "parados", "habito", "ritmo"];
+    const rows = ids.map((id, i) => {
+      const cls = new Set();
+      return {
+        dataset: { card: id },
+        style: {},
+        classList: { add: (...c) => c.forEach((x) => cls.add(x)), remove: (...c) => c.forEach((x) => cls.delete(x)), has: (c) => cls.has(c) },
+        getBoundingClientRect: () => ({ top: i * 50, height: 50 }),
+      };
+    });
+    const parent = { querySelectorAll: () => rows };
+    rows.forEach((r) => (r.parentElement = parent));
+    const on = {};
+    const alca = (r) => ({
+      closest: () => r,
+      setPointerCapture() {},
+      addEventListener: (t, f) => (on[t] = f),
+      removeEventListener: (t) => delete on[t],
+    });
+    return { rows, on, alca };
+  };
+  it("a linha do Ritmo levada ao alto: solta no lugar do Resumo", () => {
+    const { rows, on, alca } = lista();
+    const got = [];
+    arrastarCartao({ button: 0, preventDefault() {}, currentTarget: alca(rows[3]), clientY: 175, pointerId: 1 }, (id, to) => got.push([id, to]));
+    assert.ok(rows[3].classList.has("dragging") && rows[0].classList.has("shifting"));
+    on.pointermove({ clientY: 10 });
+    assert.equal(rows[3].style.transform, "translateY(-165px)");
+    assert.equal(rows[0].style.transform, "translateY(50px)", "as de cima descem para abrir espaço");
+    on.pointerup();
+    assert.deepEqual(got, [["ritmo", "resumo"]]);
+    assert.equal(rows[3].style.transform, "");
+    assert.ok(!rows[3].classList.has("dragging"));
+  });
+  it("para baixo, e solta no mesmo lugar: nada", () => {
+    const { rows, on, alca } = lista();
+    const got = [];
+    arrastarCartao({ button: 0, preventDefault() {}, currentTarget: alca(rows[0]), clientY: 25, pointerId: 1 }, (id, to) => got.push([id, to]));
+    on.pointermove({ clientY: 130 });
+    assert.equal(rows[1].style.transform, "translateY(-50px)", "as de baixo sobem");
+    on.pointermove({ clientY: 30 });
+    on.pointercancel();
+    assert.deepEqual(got, []);
+  });
+  it("o botão do meio ou o da direita não arrastam", () => {
+    const { rows, alca } = lista();
+    arrastarCartao({ button: 2, preventDefault() {}, currentTarget: alca(rows[0]) }, () => assert.fail("arrastou"));
+    assert.ok(!rows[0].classList.has("dragging"));
+  });
+});
+
+describe("1.110.0 o servidor guarda a ordem e os escondidos", () => {
+  it("listaIds: só ids curtos, sem repetir; vazia ou inválida, nada", () => {
+    assert.deepEqual(listaIds(["ritmo", "ritmo", "Resumo", 3, "x-1"]), ["ritmo", "x-1"]);
+    assert.equal(listaIds([]), undefined);
+    assert.equal(listaIds("ritmo"), undefined);
+  });
+  it("salvar, apagar com null, e um backup importado leva a ordem junto", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "me-graf-"));
+    const store = new Store(dir, { info() {}, warn() {}, error() {} });
+    store.saveSettings({ app: { charts_order: ["ritmo", "resumo"], charts_hidden: ["habito"] } });
+    assert.deepEqual(store.data.app.charts_order, ["ritmo", "resumo"]);
+    assert.deepEqual(store.data.app.charts_hidden, ["habito"]);
+    const volta = normalize(JSON.parse(JSON.stringify(store.data)));
+    assert.deepEqual(volta.app.charts_order, ["ritmo", "resumo"]);
+    assert.deepEqual(volta.app.charts_hidden, ["habito"]);
+    store.saveSettings({ app: { charts_order: null, charts_hidden: [] } });
+    assert.equal(store.data.app.charts_order, undefined);
+    assert.equal(store.data.app.charts_hidden, undefined);
+    if (store.timer) clearTimeout(store.timer);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});

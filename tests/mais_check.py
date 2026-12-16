@@ -172,7 +172,7 @@ with sync_playwright() as p:
         expect = {
             "Dados": ("config:dados", ["Exportar", "Backup na pasta share", "Importar", "Versões anteriores", "Onde ficam os dados", "Começar do zero"]),
             "Aparência": ("config:aparencia", ["Tema", "Cor do app", "Letra de mão"]),
-            "Opções": ("config:opcoes", ["Modo de ver", "Blocos", "Períodos do dia"]),
+            "Opções": ("config:opcoes", ["Modo de ver", "Blocos", "Períodos do dia", "Gráficos"]),
         }
         for t, (v, want) in expect.items():
             a.locator(".more-tabs button", has_text=t).click()
