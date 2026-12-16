@@ -5012,7 +5012,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
 
   _renderFoot() {
     // 1.62.2 (o dono: "Coloca a versão e objetivo e não coisas técnicas"): o nome, a versão e o que o app é (a linha do Sobre), só embaixo do Mais
-    return html`<p class="foot"><b>MemorIA</b><br />v${this._version} · Cadernos de anotação que abrem na hora certa.</p>`;
+    return html`<p class="foot"><b>Memor<span class="ia">IA</span></b><br />v${this._version} · Cadernos de anotação que abrem na hora certa.</p>`;
   }
 
   // ---------- Mais: a menu; each row opens its own screen (Configurações, then Sobre)
@@ -5162,7 +5162,6 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         </div>`,
       )}
     </div>
-    ${renderGraficosOrdem(this, icon)}
     ${this._renderShortcut()}`;
   }
 
@@ -5490,6 +5489,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     else if (this._sheet === "versions") body = this._renderVersions();
     else if (this._sheet === "backups") body = this._renderBackups();
     else if (this._sheet === "bulk") body = this._renderBulkSheet();
+    else if (this._sheet === "graficos") body = renderGraficosOrdem(this, icon); // 1.110.2: Gráficos › Ordem dos cartões
     const f = this._form || {};
     const b = this._sheet === "block" || this._sheet === "category" ? { color: f.color } : this._block(f.target || (f.page && this._page(f.page) && this._page(f.page).block));
     const c = b ? colorById(b.color) : null;

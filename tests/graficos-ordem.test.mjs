@@ -1,6 +1,8 @@
 // MemorIA 1.110.0 (o dono: «em todos os apps na parte de gráficos ter a opção de ordem dos cards»; «no mesmo padrão do
-// agora do correria»): Configurações › Opções › Gráficos, a ordem dos cartões dos Gráficos e quais aparecem, nos ajustes
-// do app (charts_order, charts_hidden). Uma casa inventada (Ana e Beto).
+// agora do correria»): a ordem dos cartões dos Gráficos e quais aparecem, nos ajustes do app (charts_order, charts_hidden).
+// 1.110.2 (o dono: «Tem que ficar na aba no botão lá debaixo»; «Igual o que falei do resolvia»): saiu de Configurações ›
+// Opções e foi para o botão Ordem dos cartões no fim dos Gráficos, numa janela como a do Agora do ResolvIA. Uma casa
+// inventada (Ana e Beto).
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,6 +12,7 @@ import { render, fire } from "./_lit.mjs"; // antes do lit: o _lit.mjs põe o HT
 import { html } from "../frontend/vendor/lit-all.min.js";
 import { CARTOES_GRAFICOS, ordemGraficos, moverGrafico, renderGraficosOrdem, renderMemoriaGraficos, arrastarCartao, graficosStyles } from "../frontend/src/graficos.js";
 import { Store, normalize, listaIds } from "../memoria/rootfs/app/lib/store.js";
+import { ICONS } from "../frontend/src/icons.js";
 
 const TODOS = CARTOES_GRAFICOS.map((c) => c.id);
 const icon = (n) => html`<i data-ic=${n}></i>`;
@@ -30,6 +33,10 @@ const host = (app = {}, extra = {}) => {
       Object.assign(this._data.app, c.app);
     },
     _secHead: (ic, t, lead) => html`<h2>${t}</h2>${lead ? html`<p>${lead}</p>` : ""}`,
+    _sheetHead: (t, back, ic) => html`<h3 data-ic=${ic}>${t}</h3>`,
+    _openSheet(name) {
+      this.opened = name;
+    },
     _switch: (on, label, ev) => html`<input type="checkbox" aria-label=${label} .checked=${on} @change=${ev} />`,
     _renderHead: (t) => html`<h1>${t}</h1>`,
     _sideOn: () => false,
@@ -76,20 +83,37 @@ describe("1.110.0 os Gráficos seguem a ordem e os escondidos", () => {
   });
 });
 
-describe("1.110.0 Configurações › Opções › Gráficos", () => {
-  it("uma linha por cartão, com a alça e a chave Mostrar, sem Subir e Descer", () => {
+describe("1.110.2 Gráficos › Ordem dos cartões (o botão no fim da aba, a janela do Agora do ResolvIA)", () => {
+  it("o botão Ordem dos cartões no fim dos Gráficos; ele abre a janela", () => {
+    const h = host();
+    const t = render(renderMemoriaGraficos(h, icon)).html;
+    assert.match(t, /<button type="button" class="now-order"[^>]*>.*Ordem dos cartões<\/button>\s*<\/section>/s);
+    assert.ok(t.lastIndexOf("graf-grid") < t.indexOf("now-order"), "depois dos cartões");
+    fire(renderMemoriaGraficos(h, icon), "Ordem dos cartões");
+    assert.equal(h.opened, "graficos");
+    assert.match(render(renderMemoriaGraficos(host({ charts_hidden: TODOS }), icon)).html, /Ordem dos cartões/, "todos escondidos: o botão fica");
+  });
+  it("a janela: o título, a frase, uma linha por cartão com a alça e a chave Mostrar, sem Subir e Descer", () => {
     const h = render(renderGraficosOrdem(host(), icon)).html;
-    assert.match(h, /<h2>Gráficos<\/h2><p>A ordem e quais cartões aparecem nos Gráficos\.<\/p>/);
+    assert.match(h, /<h3 data-ic="sliders-horizontal">Ordem dos cartões<\/h3>/);
+    assert.match(h, /<p class="sheet-note top">A ordem dos Gráficos e quais cartões aparecem, para todos da casa\.<\/p>/);
+    assert.match(h, /<ol class="now-cards">/);
     assert.deepEqual(linhas(host()), TODOS);
     assert.match(h, /aria-label="Arrastar Blocos parados" title="Arrastar para mudar a ordem"/);
     assert.match(h, /aria-label="Mostrar Ritmo de escrita"/);
     assert.ok(!/Subir|Descer/.test(h));
+    assert.match(h, /<i data-ic="grip-vertical"><\/i>/);
+    for (const n of new Set([...fs.readFileSync(new URL("../frontend/src/graficos.js", import.meta.url), "utf8").matchAll(/icon\("([a-z0-9-]+)"/g)].map((m) => m[1])))
+      assert.ok(ICONS[n], `o ícone ${n} existe (a alça ficava sem o desenho em 1.110.0)`);
+    assert.doesNotMatch(h, /Voltar à ordem de sempre/, "na ordem de sempre, sem o Voltar");
   });
   it("sem o Controle por pessoa, sem a linha do Quem escreve", () => {
     assert.deepEqual(linhas(host({ owners_off: true })), ["resumo", "parados", "habito", "checklists", "ritmo"]);
   });
-  it("o escondido aparece apagado (.off)", () => {
-    assert.match(render(renderGraficosOrdem(host({ charts_hidden: ["habito"] }), icon)).html, /class="row nc-row off" data-card="habito"/);
+  it("o escondido aparece apagado (.off), com a chave desligada", () => {
+    const h = render(renderGraficosOrdem(host({ charts_hidden: ["habito"] }), icon)).html;
+    assert.match(h, /class="row nc-row off" data-card="habito"/);
+    assert.match(h, /aria-label="Mostrar Hábito de escrita" checked="false"/);
   });
   it("a chave Mostrar: desligar guarda o escondido; ligar de novo tira (sem nenhum, apaga o ajuste)", () => {
     const h = host();
@@ -101,10 +125,21 @@ describe("1.110.0 Configurações › Opções › Gráficos", () => {
     fire(renderGraficosOrdem(h, icon), "Mostrar Ritmo de escrita", "change", { target: { checked: true } });
     assert.deepEqual(h.saved.at(-1), { app: { charts_hidden: null } });
   });
-  it("o estilo da lista e do arrastar", () => {
+  it("com uma ordem própria (a guardada em Opções vale igual): o Voltar à ordem de sempre apaga a ordem", () => {
+    const h = host({ charts_order: ["ritmo"] });
+    assert.deepEqual(linhas(h).slice(0, 2), ["ritmo", "resumo"]);
+    fire(renderGraficosOrdem(h, icon), "Voltar à ordem de sempre");
+    assert.deepEqual(h.saved.at(-1), { app: { charts_order: null } });
+  });
+  it("o estilo do botão, da lista e do arrastar (os nomes do ResolvIA e do CronologIA); saiu de Configurações › Opções", () => {
     const css = graficosStyles.cssText.replace(/\s+/g, " ");
-    assert.match(css, /\.g-ordem \{ list-style: none;/);
-    assert.match(css, /\.g-ordem \.nc-row\.dragging \{/);
+    assert.match(css, /\.now-order \{ min-height: 50px;/);
+    assert.match(css, /\.now-cards \{ list-style: none;/);
+    assert.match(css, /\.now-cards \.nc-row\.dragging \{/);
+    assert.doesNotMatch(css, /g-ordem/);
+    const app = fs.readFileSync(new URL("../frontend/src/memoria-app.js", import.meta.url), "utf8");
+    assert.doesNotMatch(app, /\$\{renderGraficosOrdem\(this, icon\)\}/);
+    assert.match(app, /this\._sheet === "graficos"\) body = renderGraficosOrdem\(this, icon\)/);
   });
 });
 

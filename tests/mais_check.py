@@ -117,6 +117,10 @@ with sync_playwright() as p:
         check(a.locator(".overline", has_text="Aparência").count() == 0 and a.locator(".swatches, .tag-swatches").count() == 0, f"{tag}: no settings on the menu")
         foot = " ".join(a.locator(".foot").inner_text().split())
         check(foot == f"MemorIA v{VERSION} · Cadernos de anotação que abrem na hora certa.", f"{tag}: 1.62.2: the foot, the version and what the app is ({foot})")
+        # 1.110.2 (o dono: «O nome resolvia lá embaixo deve ficar com ia colorido igual o correria, vale para todos os apps»)
+        cor = a.evaluate("""(el) => { const r = el.shadowRoot || el.renderRoot; const b = r.querySelector('.foot b'), ia = b && b.querySelector('.ia'), m = r.querySelector('.marca span');
+  return ia ? { ia: getComputedStyle(ia).color, nome: getComputedStyle(b).color, marca: m ? getComputedStyle(m).color : '', texto: ia.textContent, todo: b.textContent } : null; }""")
+        check(cor and cor["todo"] == "MemorIA" and cor["texto"] == "IA" and cor["ia"] == cor["marca"] and cor["nome"] != cor["ia"], f"{tag}: the «IA» of the name at the bottom in the color of the brand, the rest not ({cor})")
         check(not a.evaluate(OVER), f"{tag}: menu: nothing past the edge")
         pg.screenshot(path=str(SHOTS / f"mais-menu-{scheme}-{w}.png"))
 
@@ -172,7 +176,7 @@ with sync_playwright() as p:
         expect = {
             "Dados": ("config:dados", ["Exportar", "Backup na pasta share", "Importar", "Versões anteriores", "Onde ficam os dados", "Começar do zero"]),
             "Aparência": ("config:aparencia", ["Tema", "Cor do app", "Letra de mão"]),
-            "Opções": ("config:opcoes", ["Modo de ver", "Blocos", "Períodos do dia", "Gráficos"]),
+            "Opções": ("config:opcoes", ["Modo de ver", "Blocos", "Períodos do dia"]),
         }
         for t, (v, want) in expect.items():
             a.locator(".more-tabs button", has_text=t).click()

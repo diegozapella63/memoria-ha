@@ -87,8 +87,11 @@ export function arrastarCartao(ev, soltar) {
 }
 
 /**
- * Configurações › Opções › Gráficos (como o Nos Gráficos do CorrerIA): uma linha por cartão, com o ícone, o nome, a alça
- * para arrastar e a chave Mostrar. Sem o Controle por pessoa, sem o Quem escreve (que nem aparece nos Gráficos).
+ * Gráficos › Ordem dos cartões (1.110.2; o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto
+ * na aba lá embaixo num botão ordem dos cards»; «E você tá jogando isso para dentro das configs?»): a janela da Ordem dos
+ * cartões do Agora do ResolvIA e da Agora do CronologIA: o título, a frase, uma linha por cartão com o ícone, o nome, a
+ * alça e a chave Mostrar e, com uma ordem própria, o Voltar à ordem de sempre. Sem o Controle por pessoa, sem o Quem
+ * escreve (que nem aparece nos Gráficos).
  */
 export function renderGraficosOrdem(host, icon) {
   const ocultos = new Set(host._app("charts_hidden", null) || []);
@@ -99,10 +102,11 @@ export function renderGraficosOrdem(host, icon) {
     if (!on) h.push(id);
     host._saveSettings({ app: { charts_hidden: h.length ? h : null } });
   };
-  const soltar = (id, para) => host._saveSettings({ app: { charts_order: moverGrafico(ordemGraficos(host._app("charts_order", null)), id, para) } });
-  return html`<div class="panel" id="graficos-ordem">
-    ${host._secHead("chart-column", "Gráficos", "A ordem e quais cartões aparecem nos Gráficos.")}
-    <ol class="g-ordem">
+  const soltar = (id, para) => host._saveSettings({ app: { charts_order: moverGrafico(ordem, id, para) } });
+  const propria = ordem.join() !== CARTOES_GRAFICOS.map((c) => c.id).join();
+  return html`${host._sheetHead("Ordem dos cartões", null, "sliders-horizontal")}
+    <p class="sheet-note top">A ordem dos Gráficos e quais cartões aparecem, para todos da casa.</p>
+    <ol class="now-cards">
       ${vis.map((id) => {
         const c = CARTOES_GRAFICOS.find((x) => x.id === id);
         return html`<li class="row nc-row ${ocultos.has(id) ? "off" : ""}" data-card=${id}>
@@ -113,38 +117,68 @@ export function renderGraficosOrdem(host, icon) {
         </li>`;
       })}
     </ol>
-  </div>`;
+    ${propria ? html`<button type="button" class="now-reset" @click=${() => host._saveSettings({ app: { charts_order: null } })}>${icon("rotate-ccw")}Voltar à ordem de sempre</button>` : nothing}`;
 }
 
 export const graficosStyles = css`
-  /* 1.110.0: Configurações › Opções › Gráficos, a lista com a alça e a chave (como a Ordem dos cartões do Agora do ResolvIA) */
-  .g-ordem {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  /* 1.110.2: Gráficos › Ordem dos cartões, o botão no fim da aba e a lista da janela (os do Agora do ResolvIA e da Agora do
+     CronologIA: o .now-order, o .now-cards e o .now-reset) */
+  .now-order,
+  .now-reset {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    font-weight: 600;
+    font-size: 14px;
   }
-  .g-ordem .row {
-    gap: 12px;
-  }
-  .g-ordem .row.off .label {
+  .now-order {
+    min-height: 50px;
+    padding: 14px 4px 18px;
     color: var(--rv-muted);
   }
-  .g-ordem .grip {
+  .now-reset {
+    padding: 14px 4px 6px;
+    color: var(--rv-accent-ink);
+  }
+  .now-order .i,
+  .now-reset .i {
+    width: 18px;
+    height: 18px;
+  }
+  .now-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0 4px;
+  }
+  .now-cards .row {
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .now-cards .tile {
+    background: var(--rv-accent-soft);
+    color: var(--rv-accent-ink);
+  }
+  .now-cards .row.off .label {
+    color: var(--rv-muted);
+  }
+  .now-cards .grip {
     touch-action: none;
     cursor: grab;
     flex: none;
   }
-  .g-ordem .grip:active {
+  .now-cards .grip:active {
     cursor: grabbing;
   }
-  .g-ordem .nc-row.dragging {
+  .now-cards .nc-row.dragging {
     position: relative;
     z-index: 5;
     background: var(--rv-surface);
     border-radius: 12px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
   }
-  .g-ordem .nc-row.shifting {
+  .now-cards .nc-row.shifting {
     transition: transform 0.16s ease;
   }
   .graf-page .graf-filtros {
@@ -551,7 +585,7 @@ export function renderMemoriaGraficos(host, icon) {
     return barras(c, acoesDe[c.id] || null);
   };
 
-  // 1.110.0: na ordem e sem os escondidos de Configurações › Opções › Gráficos
+  // 1.110.0: na ordem e sem os escondidos da Ordem dos cartões (1.110.2: o botão no fim dos Gráficos)
   const ocultos = new Set(host._app("charts_hidden", null) || []);
   const cartoes = new Map(cartoesMemoria(st, { ownersOn }).map((c) => [c.id, c]));
   const resumo = () => resumoMemoria(host, icon, st, r);
@@ -582,6 +616,8 @@ export function renderMemoriaGraficos(host, icon) {
       <div class="graf-grid">${ordemGraficos(host._app("charts_order", null))
         .filter((id) => !ocultos.has(id))
         .map((id) => (id === "resumo" ? resumo() : cartoes.has(id) ? cartao(cartoes.get(id)) : nothing))}</div>
+      ${/* 1.110.2: no fim da aba, como no Agora do ResolvIA */ ""}
+      <button type="button" class="now-order" @click=${() => host._openSheet("graficos")}>${icon("sliders-horizontal")}Ordem dos cartões</button>
     </section>
   `;
 }

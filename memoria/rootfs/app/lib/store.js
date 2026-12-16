@@ -702,7 +702,7 @@ export class Store {
       if ("voice_engine" in app) next.voice_engine = /^stt\.[a-z0-9_]+$/.test(app.voice_engine || "") ? app.voice_engine : undefined;
       // Integrações › CorrerIA (off unless turned on): the WhatsApp, the Claude and the Gemini read and change the blocks
       if ("correria" in app) next.correria = app.correria === true ? true : undefined;
-      // 1.110.0: Opções › Gráficos: a ordem dos cartões e os escondidos (os ids de frontend/src/graficos.js)
+      // 1.110.0: a ordem dos cartões dos Gráficos e os escondidos (1.110.2: Gráficos › Ordem dos cartões) (os ids de frontend/src/graficos.js)
       if ("charts_order" in app) next.charts_order = listaIds(app.charts_order);
       if ("charts_hidden" in app) next.charts_hidden = listaIds(app.charts_hidden);
       this.data.app = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined));

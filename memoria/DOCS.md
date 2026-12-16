@@ -312,7 +312,7 @@ Em **Mais › Gráficos** (no computador, também na barra lateral), só os grá
 - **Ritmo de escrita**: as folhas novas por mês nos últimos 6 meses; em vermelho quando o mês passado teve menos da metade da média dos 4 de antes.
 - **Quem escreve** (com o **Controle por pessoa**): as folhas escritas ou mudadas por cada pessoa nas últimas 4 semanas e nas 4 de antes. Em vermelho quando a casa escreveu menos da metade das 4 semanas de antes (com uma folha por semana ou mais antes) ou quando só uma pessoa escreveu e a casa tem mais gente (outra pessoa com bloco ou que escreveu nas 8 semanas); a pessoa que caiu para menos da metade fica em vermelho na lista. Igual ou mais que antes, vai bem. Começa a aparecer com 2 semanas de histórico.
 
-A ordem dos cartões e quais aparecem ficam em **Mais › Configurações › Opções › Gráficos** (1.110.0): arraste um cartão pela alça para mudar a ordem e desligue o **Mostrar** dele para escondê-lo; vale para a casa toda, no celular e no computador.
+No fim dos Gráficos, **Ordem dos cartões** abre a lista dos cartões: arraste um cartão pela alça para mudar a ordem e desligue o **Mostrar** dele para escondê-lo; vale para a casa toda, no celular e no computador.
 
 Para saber quem escreveu e quando, o app guarda um histórico pequeno em `/data`: `historico_edicoes.json` (por dia, o bloco, a pessoa e quantas folhas mudaram, e os blocos usados no Agora) e `historico_checks.json` (desde quando cada item com caixa está aberto e o dia em que foi marcado, sem o texto do item). Ficam os últimos 400 dias, entram no backup do Home Assistant e o **Começar do zero** apaga os dois. Os itens que já estavam abertos antes da 1.104.0 contam desde a última mudança da folha.
 

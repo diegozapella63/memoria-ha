@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.110.2
+
+- A ordem dos **Gráficos** saiu de Configurações › Opções: agora fica no botão **Ordem dos cartões**, no fim dos Gráficos, como no ResolvIA. Nele, arraste um cartão pela alça para mudar a ordem e desligue o **Mostrar** para escondê-lo. A ordem que você já tinha escolhido continua.
+- No fim do Mais, o «IA» do nome **MemorIA** fica na cor do app, como no alto da tela e no CorrerIA.
+
 ## 1.110.1
 
 - O **Relatório de anotações** se chama só **Relatório**, no Mais, na tela e no PDF (o dono: «Chama só de relatório aqui no resolvia e no memória»).
