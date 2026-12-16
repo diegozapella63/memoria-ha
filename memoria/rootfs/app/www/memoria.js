@@ -73,7 +73,7 @@ ${e}`:String(e)}var Ri=(i,e,t="")=>co(i,zi(e,t)),Ii=/^([ \t]*)(☐|☑|\[ \]|\[[
           ${i._switch(!t.has(l),`Mostrar ${c.titulo}`,p=>r(l,p.target.checked))}
         </li>`})}
     </ol>
-    ${n?d`<button type="button" class="now-reset" @click=${()=>i._saveSettings({app:{charts_order:null}})}>${e("rotate-ccw")}Voltar à ordem de sempre</button>`:f}`}var Ji=rt`
+    <button type="button" class="now-reset" ?disabled=${!n} @click=${()=>n&&i._saveSettings({app:{charts_order:null}})}>${e("rotate-ccw")}Voltar à ordem de sempre</button>`}var Ji=rt`
   /* 1.110.2: Gráficos › Ordem dos cartões, o botão no fim da aba e a lista da janela (os do Agora do ResolvIA e da Agora do
      CronologIA: o .now-order, o .now-cards e o .now-reset) */
   .now-order,
@@ -94,6 +94,11 @@ ${e}`:String(e)}var Ri=(i,e,t="")=>co(i,zi(e,t)),Ii=/^([ \t]*)(☐|☑|\[ \]|\[[
   .now-reset {
     padding: 14px 4px 6px;
     color: var(--rv-accent-ink);
+  }
+  /* 1.110.3: na ordem de sempre, o Voltar à ordem de sempre fica apagado e sem toque */
+  .now-reset:disabled {
+    opacity: 0.45;
+    pointer-events: none;
   }
   .now-order .i,
   .now-reset .i {

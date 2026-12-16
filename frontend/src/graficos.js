@@ -90,7 +90,8 @@ export function arrastarCartao(ev, soltar) {
  * Gráficos › Ordem dos cartões (1.110.2; o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto
  * na aba lá embaixo num botão ordem dos cards»; «E você tá jogando isso para dentro das configs?»): a janela da Ordem dos
  * cartões do Agora do ResolvIA e da Agora do CronologIA: o título, a frase, uma linha por cartão com o ícone, o nome, a
- * alça e a chave Mostrar e, com uma ordem própria, o Voltar à ordem de sempre. Sem o Controle por pessoa, sem o Quem
+ * alça e a chave Mostrar e o Voltar à ordem de sempre (1.110.3, o dono: «também deve ter o botão voltar ao original, o
+ * mesmo do resolvia»: sempre no fim; na ordem de sempre, desativado). Sem o Controle por pessoa, sem o Quem
  * escreve (que nem aparece nos Gráficos).
  */
 export function renderGraficosOrdem(host, icon) {
@@ -117,7 +118,7 @@ export function renderGraficosOrdem(host, icon) {
         </li>`;
       })}
     </ol>
-    ${propria ? html`<button type="button" class="now-reset" @click=${() => host._saveSettings({ app: { charts_order: null } })}>${icon("rotate-ccw")}Voltar à ordem de sempre</button>` : nothing}`;
+    <button type="button" class="now-reset" ?disabled=${!propria} @click=${() => propria && host._saveSettings({ app: { charts_order: null } })}>${icon("rotate-ccw")}Voltar à ordem de sempre</button>`;
 }
 
 export const graficosStyles = css`
@@ -141,6 +142,11 @@ export const graficosStyles = css`
   .now-reset {
     padding: 14px 4px 6px;
     color: var(--rv-accent-ink);
+  }
+  /* 1.110.3: na ordem de sempre, o Voltar à ordem de sempre fica apagado e sem toque */
+  .now-reset:disabled {
+    opacity: 0.45;
+    pointer-events: none;
   }
   .now-order .i,
   .now-reset .i {

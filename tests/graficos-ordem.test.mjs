@@ -105,7 +105,8 @@ describe("1.110.2 Gráficos › Ordem dos cartões (o botão no fim da aba, a ja
     assert.match(h, /<i data-ic="grip-vertical"><\/i>/);
     for (const n of new Set([...fs.readFileSync(new URL("../frontend/src/graficos.js", import.meta.url), "utf8").matchAll(/icon\("([a-z0-9-]+)"/g)].map((m) => m[1])))
       assert.ok(ICONS[n], `o ícone ${n} existe (a alça ficava sem o desenho em 1.110.0)`);
-    assert.doesNotMatch(h, /Voltar à ordem de sempre/, "na ordem de sempre, sem o Voltar");
+    // 1.110.3 (o dono: «também deve ter o botão voltar ao original, o mesmo do resolvia»): sempre; na ordem de sempre, desativado
+    assert.match(h, /<button type="button" class="now-reset" disabled/, "na ordem de sempre, o Voltar desativado");
   });
   it("sem o Controle por pessoa, sem a linha do Quem escreve", () => {
     assert.deepEqual(linhas(host({ owners_off: true })), ["resumo", "parados", "habito", "checklists", "ritmo"]);
@@ -128,12 +129,14 @@ describe("1.110.2 Gráficos › Ordem dos cartões (o botão no fim da aba, a ja
   it("com uma ordem própria (a guardada em Opções vale igual): o Voltar à ordem de sempre apaga a ordem", () => {
     const h = host({ charts_order: ["ritmo"] });
     assert.deepEqual(linhas(h).slice(0, 2), ["ritmo", "resumo"]);
+    assert.match(render(renderGraficosOrdem(h, icon)).html, /<button type="button" class="now-reset"\s+data-on-click/, "com uma ordem própria, ativo");
     fire(renderGraficosOrdem(h, icon), "Voltar à ordem de sempre");
     assert.deepEqual(h.saved.at(-1), { app: { charts_order: null } });
   });
   it("o estilo do botão, da lista e do arrastar (os nomes do ResolvIA e do CronologIA); saiu de Configurações › Opções", () => {
     const css = graficosStyles.cssText.replace(/\s+/g, " ");
     assert.match(css, /\.now-order \{ min-height: 50px;/);
+    assert.match(css, /\.now-reset:disabled \{ opacity: 0\.45; pointer-events: none; \}/);
     assert.match(css, /\.now-cards \{ list-style: none;/);
     assert.match(css, /\.now-cards \.nc-row\.dragging \{/);
     assert.doesNotMatch(css, /g-ordem/);

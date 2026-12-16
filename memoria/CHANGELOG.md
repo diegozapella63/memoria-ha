@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.110.3
+
+- **Voltar à ordem de sempre** fica sempre no fim da **Ordem dos cartões** dos Gráficos. Na ordem de sempre, ele fica apagado.
+
 ## 1.110.2
 
 - A ordem dos **Gráficos** saiu de Configurações › Opções: agora fica no botão **Ordem dos cartões**, no fim dos Gráficos, como no ResolvIA. Nele, arraste um cartão pela alça para mudar a ordem e desligue o **Mostrar** para escondê-lo. A ordem que você já tinha escolhido continua.
