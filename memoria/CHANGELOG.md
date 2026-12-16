@@ -1,5 +1,15 @@
 # Mudanças
 
+## 1.109.1
+
+- Textos revistos para serem mais curtos e diretos:
+  - Nos Sensores, a lista diz só o que cada sensor mostra.
+  - A folha é sempre «folha», também nos erros.
+  - Apagar um bloco ou uma folha usa sempre «apagar».
+  - Os textos das categorias dizem de quem falam.
+  - O erro sem IA diz onde configurar.
+  - No Sobre, o CorrerIA fala da Conversa.
+
 ## 1.109.0
 
 - **Sensores no Home Assistant**: dois sensores novos. **MemorIA: próximo** diz quando abre o próximo bloco ou folha com horário. **MemorIA: dias sem escrever** conta os dias desde a última folha.

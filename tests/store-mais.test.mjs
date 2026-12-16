@@ -59,7 +59,7 @@ test("categorias: inválida, sem nome, a ordem", () => {
 
 test("folhas: inválida, de um bloco que não existe, o id e a hora que o aparelho manda, e a mudança mais velha recusada", () => {
   const { store } = house();
-  recusa(() => store.savePage(null), "página inválida");
+  recusa(() => store.savePage(null), "folha inválida");
   recusa(() => store.savePage({ block: "naoexiste01", text: "x" }), "bloco não existe");
   recusa(() => store.savePage({ id: "pg000000001", block: "naoexiste01" }), "bloco não existe");
   const antes = Date.now() - 3600000;
@@ -116,7 +116,7 @@ test("revisão: Marcar no Agora, uma linha sobre as marcas daqui (a da ferrament
   store.markLine("pg000000002", at, "Carvão");
   assert.deepEqual(store.markLine("pg000000002", "2026-11-09T09:00", "Pão"), { at: "2026-11-09T09:00", lines: ["Pão"] });
   recusa(() => store.markLine("pg000000002", at, 3), "linha inválida");
-  recusa(() => store.markLine("naoexiste01", at, "Pão"), "página não existe");
+  recusa(() => store.markLine("naoexiste01", at, "Pão"), "a folha não existe mais");
   clearTimeout(store.timer);
 });
 
@@ -124,12 +124,12 @@ test("folhas demais: a de número 20001 é recusada", () => {
   const { store } = house();
   const extra = Array.from({ length: 20000 - store.data.pages.length }, (_, i) => ({ id: `p${i}`, block: "mercado0001", text: "", times: [] }));
   store.data.pages.push(...extra);
-  recusa(() => store.savePage({ block: "mercado0001", text: "Mais uma" }), "páginas demais");
+  recusa(() => store.savePage({ block: "mercado0001", text: "Mais uma" }), "folhas demais");
 });
 
 test("marcas do Agora: o horário e as linhas que não servem", () => {
   const { store } = house();
-  recusa(() => store.saveMarks("naoexiste01", "2026-11-08T09:00", []), "página não existe");
+  recusa(() => store.saveMarks("naoexiste01", "2026-11-08T09:00", []), "a folha não existe mais");
   recusa(() => store.saveMarks("pg000000002", "amanhã", ["Carvão"]), "horário inválido");
   recusa(() => store.saveMarks("pg000000002", null, ["Carvão"]), "horário inválido");
   recusa(() => store.saveMarks("pg000000002", "2026-11-08T09:00", "Carvão"), "linhas inválidas");

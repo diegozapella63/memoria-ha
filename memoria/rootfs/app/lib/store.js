@@ -566,10 +566,10 @@ export class Store {
   }
 
   savePage(input) {
-    if (!input || typeof input !== "object") fail("página inválida");
+    if (!input || typeof input !== "object") fail("folha inválida");
     const now = Date.now();
     const existing = input.id ? this.page(input.id) : null;
-    if (!existing && this.data.pages.length >= MAX_PAGES) fail("páginas demais");
+    if (!existing && this.data.pages.length >= MAX_PAGES) fail("folhas demais");
     const blockId = "block" in input ? input.block : existing && existing.block;
     if (!this.block(blockId)) fail("bloco não existe");
     // Keep the client's id for new pages, so the device that created it can follow it.
@@ -615,7 +615,7 @@ export class Store {
    * Another time replaces it; no lines: none. The text of the sheet doesn't change.
    */
   saveMarks(pageId, at, lines) {
-    if (!this.page(pageId)) fail("página não existe");
+    if (!this.page(pageId)) fail("a folha não existe mais");
     if (!OCC_RE.test(String(at || ""))) fail("horário inválido");
     if (!Array.isArray(lines)) fail("linhas inválidas");
     const clean = [...new Set(lines.filter((l) => typeof l === "string").map((l) => l.replace(/\s+/g, " ").trim().slice(0, 200)).filter(Boolean))].slice(0, MAX_MARKS);

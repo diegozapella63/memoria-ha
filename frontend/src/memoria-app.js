@@ -2334,7 +2334,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         try {
           await this.api.deleteBlock(b.id);
           this._onEvent({ kind: "block_deleted", id: b.id });
-          this._showToast("Bloco excluído");
+          this._showToast("Bloco apagado");
         } catch (err) {
           this._showToast(`Não consegui apagar: ${err.message}`);
         }
@@ -2400,7 +2400,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this._openConfirm({
       title: n ? `Inativar “${clip(c.name, 24)}”?` : `Apagar “${clip(c.name, 24)}”?`,
       ...(n ? { icon: "eye-off" } : {}),
-      text: n ? `Está em ${n === 1 ? "1 bloco" : `${n} blocos`}: vai para Inativas e sai da escolha dos blocos novos. Os blocos continuam com ela.` : "Nenhum bloco usa esta categoria.",
+      text: n ? `Está em ${n === 1 ? "1 bloco" : `${n} blocos`}: vai para Inativas e sai da escolha dos blocos novos. Os blocos continuam na categoria.` : "Nenhum bloco usa esta categoria.",
       label: n ? "Inativar" : "Apagar categoria",
       danger: !n,
       run: async () => {
@@ -2560,7 +2560,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const page = this._page(id);
     if (!page) return;
     this._openConfirm({
-      title: "Arrancar esta folha?",
+      title: "Apagar esta folha?",
       text: page.text.trim() ? `“${clip(firstLine(linksToText(page.text)), 60)}” será apagada.` : "A folha em branco será removida.",
       label: "Apagar folha",
       danger: true,
@@ -4479,7 +4479,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const b = this._block(id);
     if (!b) {
       return html`<section class="page">
-        <div class="panel"><div class="empty"><div class="em-icon">${icon("circle-alert")}</div><h3>Bloco não encontrado</h3><p>Ele pode ter sido excluído em outro aparelho.</p></div></div>
+        <div class="panel"><div class="empty"><div class="em-icon">${icon("circle-alert")}</div><h3>Bloco não encontrado</h3><p>O bloco pode ter sido apagado em outro aparelho.</p></div></div>
         <button class="btn outline" style="width:100%" @click=${() => this._go("/blocos", true)}>${icon("library")}Ver blocos</button>
       </section>`;
     }
@@ -5302,9 +5302,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ? html`<div class="sub-op"><div class="sub-box sensor-list">
             ${[
               ["sensor.memoria_agora", "o bloco e a folha do momento"],
-              ["sensor.memoria_proximo", "a hora em que abre o próximo bloco ou folha com horário"],
-              ["sensor.memoria_dias_sem_escrever", "os dias desde a última folha escrita"],
-              ...(this._aiOn() ? [["sensor.memoria_ia_hoje", "pedidos à IA hoje, com erros, limite e tokens estimados"]] : []),
+              ["sensor.memoria_proximo", "a hora do próximo bloco ou folha com horário"],
+              ["sensor.memoria_dias_sem_escrever", "os dias sem escrever"],
+              ...(this._aiOn() ? [["sensor.memoria_ia_hoje", "pedidos à IA hoje"]] : []),
             ].map(([id, what]) => html`<div class="sensor-row"><code>${id}</code><span>${what}</span></div>`)}
           </div></div>`
         : nothing}
@@ -5635,7 +5635,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   async _nbMandar(id) {
     try {
       this._notebook = await this.api.notebookMandar(id);
-      this._showToast("Na fila do CorrerIA: ele manda ao Gemini Notebook");
+      this._showToast("Na fila do CorrerIA para o Gemini Notebook");
     } catch (err) {
       this._showToast(`Não consegui mandar: ${err.message}`);
     }
@@ -5842,7 +5842,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
               <div class="row">
                 <div class="grow">
                   <div class="label">${icon("eye-off", "lbl-ic")}Inativa</div>
-                  <div class="hint">Fica em Inativas e sai da escolha dos blocos novos. Os blocos dela continuam com ela.</div>
+                  <div class="hint">Fica em Inativas e sai da escolha dos blocos novos. Os blocos continuam na categoria.</div>
                 </div>
                 <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.inactive} @change=${(e) => this._setForm({ inactive: e.target.checked })} aria-label="Inativa" /><span class="track"></span></label>
               </div>

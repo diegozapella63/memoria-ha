@@ -190,7 +190,7 @@ test("the store: Fica no Agora on blocks and sheets, and the marks apart from th
   assert.equal(s.data.marks[p.id], undefined);
   s.saveMarks(p.id, at1, ["Feijão"]);
   assert.throws(() => s.saveMarks(p.id, "ontem", ["Arroz"]), /horário inválido/);
-  assert.throws(() => s.saveMarks("nao-existe", at1, ["Arroz"]), /página não existe/);
+  assert.throws(() => s.saveMarks("nao-existe", at1, ["Arroz"]), /a folha não existe mais/);
   // a restore keeps them while they are fresh; old ones (over 3 days) and those of sheets gone are dropped
   const raw = JSON.parse(JSON.stringify(s.data));
   raw.marks.velha00001 = { at: at1, lines: ["X"] };
