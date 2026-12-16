@@ -388,7 +388,7 @@ h2 small{color:var(--mut);font-size:13px;font-weight:400}
 .folha .fb{font-weight:700}.folha .fg{font-size:1.25em;line-height:1.2}`;
 const CSS_B = `.folha a{color:inherit;text-decoration-color:var(--a);text-decoration-thickness:2px;text-underline-offset:2px}
 .vazio{color:var(--mut);margin:10px 0}
-.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:18px;align-items:start}
+.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:18px;align-items:stretch}
 .graficos section{margin:0;padding:12px 16px}
 .g h3{display:flex;align-items:center;gap:10px;font:700 20px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:2px 0 10px}
 .hic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--b,var(--a)) 22%,transparent);color:var(--fg)}

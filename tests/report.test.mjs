@@ -88,6 +88,8 @@ test("the page: the header of the apps, the choices, Voltar and Baixar PDF, the 
   assert.match(h, /--a:#62B5FF/);
   assert.match(h, /<span class="wm">Memor<b>IA<\/b><\/span> · anotações/);
   assert.match(h, /<h1>Relatório<\/h1><p>Casa · 2 blocos · 3 folhas · 08\/11\/2026 às 10:30<\/p>/);
+  // 1.110.6 (o dono: "deveria ter a borda sempre do mesmo tamanho, no resolvia está lindo"): os cartões de uma linha com a altura do maior
+  assert.match(h, /\.graficos\{[^}]*align-items:stretch\}/);
   assert.match(h, /<select name="categoria"[^>]*>.*<option value="catcasa0001" selected>Casa<\/option>.*<option value="sem">Sem categoria<\/option><\/select>/s);
   assert.match(h, /<select name="bloco"[^>]*><option value="" selected>Todos os blocos dela<\/option><option value="mercado0001">Mercado<\/option><option value="reforma0001">Reforma da cozinha<\/option><\/select>/);
   assert.match(h, /href="relatorio\.pdf\?categoria=catcasa0001&amp;cor=%2362B5FF" download="anotacoes-casa-2026-11-08\.pdf"/);

@@ -6884,7 +6884,7 @@ ${e}`:String(e)}var Ri=(i,e,t="")=>co(i,zi(e,t)),Ii=/^([ \t]*)(☐|☑|\[ \]|\[[
     <div class="uso-days" aria-hidden="true">${h.map(E=>d`<span>${_(E)}</span>`)}</div>
     <p class="uso-cap" aria-live="polite">${b.dia===l?"Hoje":`${Rs[Ta(b.dia).getDay()]}, ${Qe(Ta(b.dia).getDate())}/${Qe(Ta(b.dia).getMonth()+1)}`}: <b>${js(b.chamadas)}</b>${b.erros?`, ${b.erros} com erro`:""}${b.cota?`, ${b.cota} ${b.cota>1?"recusados":"recusado"} pelo limite`:""}.</p>
     ${Object.keys(x).length?d`${Fs("layers","Em 7 dias")}<ul class="uso-kinds" aria-label="Nos últimos 7 dias">${Object.keys(x).sort((E,M)=>x[M]-x[E]).map(E=>d`<li>${Is[E]||E} <b>${x[E]}</b></li>`)}</ul>`:f}
-    ${i.mes&&i.mes.custo_usd>0?d`${Fs("wallet","Custo do Claude e do Gemini pelo CorrerIA")}
+    ${i.mes&&i.mes.custo_usd>0?d`${Fs("wallet","Custo pelo CorrerIA")}
           <div class="uso-tiles">${Eo("Hoje",i.hoje.custo_usd)}${Eo("7 dias",i.semana&&i.semana.custo_usd)}${Eo("Este m\xEAs",i.mes.custo_usd)}</div>
           <p class="uso-note">O CorrerIA estima o custo${Zn(i.mes.precos_de)}.</p>`:f}
     ${tl(C,s)}
@@ -6899,15 +6899,17 @@ ${e}`:String(e)}var Ri=(i,e,t="")=>co(i,zi(e,t)),Ii=/^([ \t]*)(☐|☑|\[ \]|\[[
   .uso-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 0 12px; }
   .uso-sub + .uso-tiles { padding: 0; }
   .uso-tile.din .v { font-size: 20px; white-space: nowrap; }
-  .uso-tile { background: var(--rv-bg); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  /* the owner, with the prints of the CronologIA and the ResolvIA: \xABo inventaria est\xE1 certo\xBB: the tiles with a border on the
+     card, the bars in gray and the chosen day in the color of the app, like the InventarIA and the GerencIA */
+  .uso-tile { background: var(--rv-surface); border: 1px solid var(--rv-line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .uso-tile .k { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rv-muted); }
   .uso-tile .v { font-family: var(--rv-display); font-weight: 700; font-size: 30px; line-height: 1.05; color: var(--rv-text); font-variant-numeric: tabular-nums; }
   .uso-tile .s { font-size: 12.5px; color: var(--rv-muted); line-height: 1.3; }
   .uso-tile .s.alert { color: var(--rv-late); font-weight: 600; }
   .uso-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; align-items: end; height: 118px; padding-top: 6px; border-bottom: 1px solid var(--rv-line); }
   .uso-bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; background: none; border: 0; padding: 0 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .uso-bar i { display: block; width: 100%; max-width: 26px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--rv-accent); opacity: 0.45; }
-  .uso-bar.today i, .uso-bar[aria-pressed="true"] i { opacity: 1; }
+  .uso-bar i { display: block; width: 100%; max-width: 24px; min-height: 2px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--rv-muted) 50%, transparent); transition: background 0.15s; }
+  .uso-bar[aria-pressed="true"] i { background: var(--rv-accent); }
   .uso-bar:focus-visible { outline: 2px solid var(--rv-accent); outline-offset: 2px; border-radius: 4px; }
   .uso-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; font-size: 12px; color: var(--rv-muted); text-align: center; padding-top: 4px; }
   .uso-cap { font-size: 13.5px; color: var(--rv-muted); margin: 0; padding: 8px 0 10px; }
@@ -6929,7 +6931,7 @@ ${e}`:String(e)}var Ri=(i,e,t="")=>co(i,zi(e,t)),Ii=/^([ \t]*)(☐|☑|\[ \]|\[[
   .uso-ult li b { color: var(--rv-text); font-weight: 600; }
   .uso-ult li .r-err { color: var(--rv-late); font-weight: 600; }
   .uso-ult li .t { flex-basis: 100%; font-size: 13px; }
-  @media (prefers-reduced-motion: reduce) { .uso-ult summary .ic-s { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .uso-ult summary .ic-s, .uso-bar i { transition: none; } }
   .uso-note { font-size: 13px; line-height: 1.5; color: var(--rv-muted); margin: 10px 0 0; }
   .uso-note + .uso-note { margin-top: 4px; }
   .uso-note a { color: var(--rv-accent-ink); }

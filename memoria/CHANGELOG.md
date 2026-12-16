@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.110.6
+
+- **Relatório**: os cartões dos gráficos de uma mesma linha têm a mesma altura, com a borda sempre do mesmo tamanho, como no ResolvIA.
+- **Uso da IA**: os quadros de Hoje, 7 dias e Este mês ganharam a borda, as barras dos dias ficam cinza e o dia escolhido na cor do app, como no InventarIA e no GerencIA. O título do custo ficou só **Custo pelo CorrerIA**.
+
 ## 1.110.5
 
 - **Gráficos**: o filtro de pessoa (**Todos**, **Da casa** e cada nome) ganhou o ícone, como os outros botões.
