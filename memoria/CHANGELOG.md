@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.110.4
+
+- **Uso da IA**: embaixo do custo do Claude e do Gemini pelo CorrerIA, a nota diz de que mês são os preços usados na conta: «O CorrerIA estima o custo com os preços de novembro de 2026.»
+
 ## 1.110.3
 
 - **Voltar à ordem de sempre** fica sempre no fim da **Ordem dos cartões** dos Gráficos. Na ordem de sempre, ele fica apagado.
