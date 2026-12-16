@@ -1978,7 +1978,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             <b>Como configurar</b>
             <ol class="steps">
               <li>Com o <a class="site" href="https://www.nabucasa.com/" target="_blank" rel="noopener noreferrer">Home Assistant Cloud</a>, a fala para texto já vem pronta.</li>
-              <li>Sem ele, instale o app Whisper, que é de graça e roda em casa, e aceite a integração que o Home Assistant oferecer.</li>
+              <li>Sem ele, instale o app Whisper e aceite a integração que o Home Assistant oferecer. Ele é de graça e roda em casa.</li>
               <li>Volte aqui, toque em Verificar de novo e escolha o motor na lista.</li>
             </ol>
           </div>`
@@ -2150,7 +2150,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const d = this._data;
     this._openConfirm({
       title: "Apagar tudo?",
-      text: `Saem ${plural(d.blocks.length, "bloco", "blocos")} e ${plural(d.pages.length, "folha", "folhas")}. As categorias, os horários e os ajustes ficam, e uma cópia vai para Versões anteriores.`,
+      text: `Saem ${plural(d.blocks.length, "bloco", "blocos")} e ${plural(d.pages.length, "folha", "folhas")}.`,
       label: "Apagar tudo",
       danger: true,
       run: async () => {
@@ -4993,7 +4993,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       // 1.83.1 (o dono: "Categorias não está explicando o que é, igual os outros"): a linha diz o que é a tela, não os nomes
       ...(this._catsOn() ? [["/categorias", "tag", "Categorias", "Para agrupar os blocos, cada uma com a sua cor."]] : []),
       // 1.104.0: os gráficos que trazem o bom ou o ruim
-      ["/graficos", "chart-column", "Gráficos", "Blocos parados, hábito de escrita e checklists esquecidos."],
+      ["/graficos", "chart-column", "Gráficos", "Blocos parados, hábito de escrita e listas por marcar."],
       ["/relatorio", "clipboard-list", "Relatório de anotações", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
       ["/config", "sliders-horizontal", "Configurações", cfg[0].toUpperCase() + cfg.slice(1)],
       ["/sobre", "info", "Sobre", "CorrerIA Code, os apps e o GitHub."],
@@ -5280,11 +5280,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`<div class="panel" id="correria">
       ${this._secHead("zap", "CorrerIA")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("zap", "lbl-ic")}Usar com o CorrerIA</div><div class="hint" style="white-space:normal">Você pergunta e mexe nos seus blocos pelo WhatsApp ou por qualquer IA com MCP.</div></div>
+        <div class="grow"><div class="label">${icon("zap", "lbl-ic")}Usar com o CorrerIA</div><div class="hint" style="white-space:normal">Veja e mude os seus blocos pela Conversa do CorrerIA, pelo WhatsApp ou por outra IA.</div></div>
         ${this._switch(on, "Usar com o CorrerIA", (e) => this._saveSettings({ app: { correria: e.target.checked ? true : null } }))}
       </div>
       ${on
-        ? html`<div class="sub-op"><div class="sub-box"><div class="ai-state ${used ? "ok" : "off"} correria-uso"><span class="dot"></span><div>${used ? html`<b>${used}</b>` : html`<b>Ainda não usado</b><span>No app CorrerIA, conecte o WhatsApp ou uma IA com MCP.</span>`}</div></div></div></div>`
+        ? html`<div class="sub-op"><div class="sub-box"><div class="ai-state ${used ? "ok" : "off"} correria-uso"><span class="dot"></span><div>${used ? html`<b>${used}</b>` : html`<b>Nenhum pedido ainda</b><span>Faça um pedido na Conversa do CorrerIA.</span>`}</div></div></div></div>`
         : nothing}
     </div>`;
   }
@@ -5386,7 +5386,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           <button class="btn primary sm" ?disabled=${this._busy === "backup" || (b && b.available === false)} @click=${() => this._createBackup()}>${icon("archive")}${this._busy === "backup" ? "Criando…" : "Criar backup"}</button>
           <button class="btn outline sm" @click=${() => this._openBackups()}>${icon("archive-restore")}Ver backups</button>
         </div>
-        ${b && b.available === false ? html`<p class="data-note">A pasta share não está disponível para o app.</p>` : nothing}
+        ${b && b.available === false ? html`<p class="data-note">O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</p>` : nothing}
       </div>
       <div class="panel">
         ${this._secHead("upload", "Importar", "Um .zip ou .json exportado pelo MemorIA. Antes, o app guarda uma cópia do que existe hoje.")}
@@ -6055,7 +6055,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ${!b
         ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
         : b.available === false
-          ? html`<div class="imp-error">${icon("circle-alert")}<span>A pasta share não está disponível para o app.</span></div>`
+          ? html`<div class="imp-error">${icon("circle-alert")}<span>O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</span></div>`
           : !b.backups || !b.backups.length
             ? html`<p class="sheet-note top">Ainda não há backups.</p>`
             : html`<div class="data-list">

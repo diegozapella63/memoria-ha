@@ -155,7 +155,7 @@ describe("Ler com IA: fotos e PDF", () => {
     const arquivo = path.join(raiz, "media");
     fs.writeFileSync(arquivo, "um arquivo no lugar da pasta");
     const ha = casaHA({ response: { data: "x" } }, { mediaDir: arquivo });
-    await assert.rejects(nova(ha, arquivo).extract({ images: [{ data: png, mime: "image/png" }] }), { code: "no_media", message: /pasta media/ });
+    await assert.rejects(nova(ha, arquivo).extract({ images: [{ data: png, mime: "image/png" }] }), { code: "no_media", message: /pasta de mídia do Home Assistant/ });
     assert.equal(ha.pedidos.filter((m) => m.type === "call_service").length, 0);
   });
 

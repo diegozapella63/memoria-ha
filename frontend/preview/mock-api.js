@@ -131,7 +131,7 @@ export class MockApi {
     if (sel && !entities.some((e) => e.id === sel)) {
       const central = { "correria.claude": "Claude pelo CorrerIA", "correria.gemini": "Gemini pelo CorrerIA" }[sel];
       const reason = central
-        ? `O ${central} não está mais disponível: confira a opção CorrerIA em Integrações e Chaves para os apps no CorrerIA.`
+        ? `O ${central} não está mais disponível. Ligue em Mais › Configurações › Integrações › CorrerIA e confira as Chaves para os apps no CorrerIA.`
         : "A IA escolhida não está mais no Home Assistant. Escolha outra em Mais › Configurações › Integrações.";
       return { ready: false, images: false, selected: sel, selected_photos: this.data.app.ai_photos || "", using: null, entities, reason };
     }

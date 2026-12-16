@@ -354,9 +354,9 @@ export function cartoesMemoria(st, { ownersOn = true } = {}) {
     },
     {
       id: "checklists",
-      titulo: "Checklists abertos há muito tempo",
+      titulo: "Listas por marcar há muito tempo",
       ic: "list-checks",
-      pergunta: "Que itens de checklist estão abertos há mais tempo?",
+      pergunta: "Que itens das listas por marcar estão abertos há mais tempo?",
       sinal: r.itensVelhos ? "ruim" : "bom",
       sub: r.itensVelhos ? `${plural(r.itensVelhos, "item aberto", "itens abertos")} há ${ITEM_VELHO} dias ou mais` : `Nenhum item aberto há ${ITEM_VELHO} dias`,
       linhas: lista(
@@ -444,7 +444,7 @@ export function indicadoresMemoria(data, hist, { now = Date.now(), graficos = fa
     },
     {
       id: "checklists_abertos_30d",
-      titulo: `Itens de checklist abertos há ${ITEM_VELHO} dias ou mais`,
+      titulo: `Itens das listas por marcar abertos há ${ITEM_VELHO} dias ou mais`,
       valor: r.itensVelhos,
       unidade: "itens",
       sinal: r.itensVelhos ? "ruim" : "bom",

@@ -1,5 +1,16 @@
 # Mudanças
 
+## 1.109.2
+
+- Textos iguais em todos os apps da família:
+  - O cartão do CorrerIA diz que dá para ver e mudar os blocos pela Conversa do CorrerIA, pelo WhatsApp ou por outra IA.
+  - O Falar e o microfone dizem o que fazer em frases curtas.
+  - Quando a IA pelo CorrerIA não responde, o erro termina com «Tente de novo.».
+  - Os erros ao importar um backup dizem o que houve e o que fazer.
+  - Quando o app não consegue gravar na pasta de mídia ou na de backups, ele diz o que conferir.
+- «Checklists» agora é «listas por marcar», no Mais e nos Gráficos.
+- Ao apagar tudo, a confirmação diz só quantos blocos e folhas saem.
+
 ## 1.109.1
 
 - Textos revistos para serem mais curtos e diretos:

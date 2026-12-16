@@ -57,6 +57,6 @@ describe("AI: what the screen is told when something is missing", () => {
     const ai = withHa(states(STATES), { mediaDir: file });
     assert.equal(ai.mediaWritable(), false);
     const st = await ai.status();
-    assert.deepEqual([st.ready, st.images, st.reason], [true, false, "A pasta media do Home Assistant não está disponível para o app."]);
+    assert.deepEqual([st.ready, st.images, st.reason], [true, false, "O app não consegue gravar na pasta de mídia do Home Assistant, por onde os arquivos vão à IA. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant."]);
   });
 });

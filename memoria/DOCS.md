@@ -308,7 +308,7 @@ Em **Mais › Gráficos** (no computador, também na barra lateral), só os grá
 
 - **Blocos parados**: os blocos sem escrita há 30 dias ou mais, do mais parado ao menos; mais de 60 dias, em vermelho. Em cada um, **Abrir** e **Arquivar** (com **Desfazer**).
 - **Hábito de escrita**: um calendário das últimas 16 semanas, cada quadrado um dia, mais forte quanto mais folhas escritas ou mudadas. Sem escrever há 14 dias, **Diário parado**, em vermelho.
-- **Checklists abertos há muito tempo**: os itens com caixa sem marcar há 7 dias ou mais, do mais antigo; 30 dias ou mais, em vermelho. Um toque abre a folha.
+- **Listas por marcar há muito tempo**: os itens com caixa sem marcar há 7 dias ou mais, do mais antigo; 30 dias ou mais, em vermelho. Um toque abre a folha.
 - **Ritmo de escrita**: as folhas novas por mês nos últimos 6 meses; em vermelho quando o mês passado teve menos da metade da média dos 4 de antes.
 - **Quem escreve** (com o **Controle por pessoa**): as folhas escritas ou mudadas por cada pessoa nas últimas 4 semanas e nas 4 de antes. Em vermelho quando a casa escreveu menos da metade das 4 semanas de antes (com uma folha por semana ou mais antes) ou quando só uma pessoa escreveu e a casa tem mais gente (outra pessoa com bloco ou que escreveu nas 8 semanas); a pessoa que caiu para menos da metade fica em vermelho na lista. Igual ou mais que antes, vai bem. Começa a aparecer com 2 semanas de histórico.
 

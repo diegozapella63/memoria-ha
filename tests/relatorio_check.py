@@ -118,7 +118,7 @@ try:
             heads = [h.strip() for h in pg.locator("rel-corpo .g h3").all_inner_texts()]
             # 1.104.0: the charts of Mais › Gráficos (o dono: «gráficos que realmente importam»), the numbers above them
             # 1.108.2 (o dono: "pode tirar essa info dos relatórios e gráficos"): without Abrem sozinhos, sem escrita
-            check(heads == ["Blocos parados", "Hábito de escrita", "Checklists abertos há muito tempo", "Ritmo de escrita", "Quem escreve"], f"{tag}: 1.104.0: the charts of Gráficos ({heads})")
+            check(heads == ["Blocos parados", "Hábito de escrita", "Listas por marcar há muito tempo", "Ritmo de escrita", "Quem escreve"], f"{tag}: 1.104.0: the charts of Gráficos ({heads})")
             nums = [" ".join(t.split()) for t in pg.locator("rel-corpo .resumo > div").all_inner_texts()]
             check(len(nums) == 3 and nums[0].startswith("Parados") and not any("Abrem" in n for n in nums), f"{tag}: 1.104.0: the 3 numbers ({nums})")
             check(pg.locator("rel-corpo .g[data-g=habito] .cal").count() == 1, f"{tag}: 1.104.0: the calendar of the habit")

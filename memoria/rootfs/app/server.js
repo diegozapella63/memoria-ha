@@ -738,7 +738,7 @@ function handleImport(req, res) {
     if (aborted) { if (size > 4 * MAX_UPLOAD) req.destroy(); return; }
     if (size > MAX_UPLOAD) {
       aborted = true;
-      sendJson(res, 413, { error: "Arquivo grande demais" });
+      sendJson(res, 413, { error: "O arquivo passa de 30 MB, o máximo para importar." });
       return;
     }
     chunks.push(c);

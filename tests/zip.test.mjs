@@ -45,8 +45,8 @@ test("pastas ficam de fora; um nome sem a marca de UTF-8 é lido como latin1 (o 
 });
 
 test("um .zip que o app não lê: não é zip, danificado, com senha, grande demais, outra compressão", () => {
-  assert.throws(() => readZip(Buffer.from("isto não é um zip, só um texto qualquer")), /incompleto ou não é um \.zip/);
-  assert.throws(() => readZip(Buffer.alloc(5)), /incompleto ou não é um \.zip/);
+  assert.throws(() => readZip(Buffer.from("isto não é um zip, só um texto qualquer")), /incompleto ou não é um backup\. Baixe de novo/);
+  assert.throws(() => readZip(Buffer.alloc(5)), /incompleto ou não é um backup\. Baixe de novo/);
 
   const base = () => makeZip([{ name: "memoria.json", data: JSON.stringify({ a: "Ana ".repeat(50) }) }]);
   const danificado = base();
@@ -57,11 +57,11 @@ test("um .zip que o app não lê: não é zip, danificado, com senha, grande dem
   senha.writeUInt16LE(0x0801, central(senha) + 8);
   assert.throws(() => readZip(senha), /tem senha/);
 
-  assert.throws(() => readZip(base(), { maxTotal: 10 }), /grande demais/);
+  assert.throws(() => readZip(base(), { maxTotal: 10 }), /o máximo para importar/);
 
   const outra = base();
   outra.writeUInt16LE(12, central(outra) + 10); // bzip2
-  assert.throws(() => readZip(outra), /compressão que o app não lê \(12\)/);
+  assert.throws(() => readZip(outra), /compactado de um jeito que o app não lê\. Use o arquivo do Exportar/);
 });
 
 test("revisão: zip bomb: o que diz um tamanho pequeno e abre muito mais é recusado, sem abrir tudo na memória", () => {
@@ -70,15 +70,15 @@ test("revisão: zip bomb: o que diz um tamanho pequeno e abre muito mais é recu
   assert.ok(bomba.length < 200 * 1024);
   const p = central(bomba);
   bomba.writeUInt32LE(100, p + 24);
-  assert.throws(() => readZip(bomba), /^Error: O \.zip é grande demais\.$/);
+  assert.throws(() => readZip(bomba), /^Error: O arquivo passa de 200 MB, o máximo para importar\.$/);
   // e o total: muitas entradas pequenas que, somadas, passam do limite
   const varias = makeZip(Array.from({ length: 5 }, (_, i) => ({ name: `f${i}.txt`, data: "Ana ".repeat(100) })));
   assert.equal(readZip(varias, { maxTotal: 2000 }).length, 5);
-  assert.throws(() => readZip(varias, { maxTotal: 1999 }), /grande demais/);
+  assert.throws(() => readZip(varias, { maxTotal: 1999 }), /o máximo para importar/);
   // o comprimido estragado: danificado (e não a mensagem do zlib, em inglês)
   const estragado = makeZip([{ name: "memoria.json", data: JSON.stringify({ a: "Beto ".repeat(200) }) }]);
   estragado.fill(0xff, 30 + "memoria.json".length, 30 + "memoria.json".length + 8);
-  assert.throws(() => readZip(estragado), /^Error: O arquivo \.zip está danificado\.$/);
+  assert.throws(() => readZip(estragado), /^Error: O arquivo está danificado\. Exporte de novo e tente outra vez\.$/);
   // o guardado (sem comprimir) com o tamanho diferente do que diz: danificado (várias entradas no mesmo pedaço)
   const guardado = makeZip([{ name: "a.bin", data: Buffer.from([1, 2, 3]) }]);
   guardado.writeUInt32LE(2, central(guardado) + 24);

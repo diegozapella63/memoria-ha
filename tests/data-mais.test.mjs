@@ -77,9 +77,9 @@ test("importar: um .zip de fora (sem o memoria.json, com o lixo do macOS), um .j
   ]);
   assert.deepEqual(parseImport(zip, "meu-backup.zip"), { blocks: [{ id: "a", name: "Ana" }] });
   // o nome diz .zip, mas não há .json dentro
-  assert.throws(() => parseImport(makeZip([{ name: "leia.txt", data: "oi" }]), "x.ZIP"), (e) => e.code === "invalid_format" && /memoria\.json/.test(e.message));
+  assert.throws(() => parseImport(makeZip([{ name: "leia.txt", data: "oi" }]), "x.ZIP"), (e) => e.code === "invalid_format" && /^Este arquivo não é um backup do MemorIA\. Escolha o arquivo de um Exportar ou de um backup\.$/.test(e.message));
   assert.deepEqual(parseImport(Buffer.from("\uFEFF{\"a\":1}", "utf8"), "casa.json"), { a: 1 });
-  assert.throws(() => parseImport(Buffer.from("isto não é json"), "notas.txt"), (e) => e.code === "invalid_format" && /nem um \.json válido/.test(e.message));
+  assert.throws(() => parseImport(Buffer.from("isto não é json"), "notas.txt"), (e) => e.code === "invalid_format" && /não é um backup do MemorIA/.test(e.message));
   // sem nome, um .zip é reconhecido pelos primeiros bytes
   assert.deepEqual(parseImport(zip), { blocks: [{ id: "a", name: "Ana" }] });
 });
@@ -136,7 +136,7 @@ test("backups: sem a pasta share (um arquivo no lugar dela), a lista diz que nã
   const b = new Backups({ dir: path.join(arquivo, "memoria") });
   assert.equal(b.available(), false);
   assert.deepEqual(b.list(), { available: false, folder: "share/memoria", backups: [] });
-  assert.throws(() => b.create(casa(), "1.0.0"), (e) => e.code === "no_share" && /não está disponível/.test(e.message));
+  assert.throws(() => b.create(casa(), "1.0.0"), (e) => e.code === "no_share" && /não consegue gravar na pasta do Home Assistant onde ficam os backups/.test(e.message));
 });
 
 test("versões anteriores: as válidas da mais nova à mais velha, com o porquê; as quebradas e os outros arquivos ficam de fora", () => {

@@ -85,7 +85,7 @@ export function backupZip(data, version) {
       `Backup do MemorIA ${version} criado em ${dateTime(Date.now())}.\n` +
       "memoria.json tem tudo (blocos, categorias, folhas, horários e ajustes); memoria.csv abre no Excel;\n" +
       "a pasta blocos tem um arquivo de texto por bloco.\n" +
-      "Para restaurar: Mais > Configurações > Dados > Importar, e escolha este .zip.\n",
+      "Para restaurar: Mais › Configurações › Dados › Importar, e escolha este .zip.\n",
   });
   return makeZip(files);
 }
@@ -97,7 +97,7 @@ export function parseImport(buf, fileName = "") {
   if (isZip || /\.zip$/i.test(fileName)) {
     const entries = readZip(buf).filter((e) => !e.name.startsWith("__MACOSX/") && !path.basename(e.name).startsWith("._"));
     const entry = entries.find((e) => path.basename(e.name) === "memoria.json") || entries.find((e) => /\.json$/i.test(e.name));
-    if (!entry) throw Object.assign(new Error("O .zip não tem o arquivo memoria.json."), { code: "invalid_format" });
+    if (!entry) throw Object.assign(new Error("Este arquivo não é um backup do MemorIA. Escolha o arquivo de um Exportar ou de um backup."), { code: "invalid_format" });
     text = entry.data.toString("utf8");
   } else {
     text = buf.toString("utf8");
@@ -105,7 +105,7 @@ export function parseImport(buf, fileName = "") {
   try {
     return JSON.parse(text.replace(/^﻿/, ""));
   } catch (e) {
-    throw Object.assign(new Error("O arquivo não é um backup do MemorIA (.zip) nem um .json válido."), { code: "invalid_format" });
+    throw Object.assign(new Error("Este arquivo não é um backup do MemorIA. Escolha o arquivo de um Exportar ou de um backup."), { code: "invalid_format" });
   }
 }
 
@@ -141,7 +141,7 @@ export class Backups {
   }
 
   create(data, version) {
-    if (!this.available()) throw Object.assign(new Error("A pasta share não está disponível para o app."), { code: "no_share" });
+    if (!this.available()) throw Object.assign(new Error("O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant."), { code: "no_share" });
     let name = `memoria-${fileStamp()}.zip`;
     for (let n = 2; fs.existsSync(path.join(this.dir, name)); n++) name = `memoria-${fileStamp()}-${n}.zip`;
     fs.writeFileSync(path.join(this.dir, name), backupZip(data, version));
