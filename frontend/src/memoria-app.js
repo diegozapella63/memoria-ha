@@ -1228,7 +1228,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     else if (dir > 0) {
       if (isNew) return this._haptic("light");
       if (cur >= list.length - 1) {
-        if (!list[cur].text.trim()) return this._showToast("Esta folha ainda está em branco");
+        if (!list[cur].text.trim()) return this._showToast("Escreva nesta folha antes de abrir outra.");
         target = "new";
       } else target = list[cur + 1].id;
     } else {
@@ -1357,7 +1357,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   }
 
   /**
-   * Mais › Relatório de anotações (1.73.0; o dono: "pq o relatório do inventaria trás e deixa o menu lateral e quando eu faço
+   * Mais › Relatório (1.73.0; o dono: "pq o relatório do inventaria trás e deixa o menu lateral e quando eu faço
    * isso no do memoria e no do resolvia ele faz totalmente diferente?"; "Igual ao InventarIA"): uma tela do app
    * (/relatorio), com a barra lateral e o ‹ Mais; o relatório é a parte que o servidor faz (relatorio?parte=1), no
    * <rel-corpo> (relatorio.js); a categoria e o bloco escolhidos ficam para a próxima vez (memoria.relatorio).
@@ -4994,7 +4994,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ...(this._catsOn() ? [["/categorias", "tag", "Categorias", "Para agrupar os blocos, cada uma com a sua cor."]] : []),
       // 1.104.0: os gráficos que trazem o bom ou o ruim
       ["/graficos", "chart-column", "Gráficos", "Blocos parados, hábito de escrita e listas por marcar."],
-      ["/relatorio", "clipboard-list", "Relatório de anotações", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
+      ["/relatorio", "clipboard-list", "Relatório", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
       ["/config", "sliders-horizontal", "Configurações", cfg[0].toUpperCase() + cfg.slice(1)],
       ["/sobre", "info", "Sobre", "CorrerIA Code, os apps e o GitHub."],
     ].filter(([path]) => !(side && NA_LATERAL.includes(path)));
@@ -5285,7 +5285,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ${this._switch(on, "Usar com o CorrerIA", (e) => this._saveSettings({ app: { correria: e.target.checked ? true : null } }))}
       </div>
       ${on
-        ? html`<div class="sub-op"><div class="sub-box"><div class="ai-state ${used ? "ok" : "off"} correria-uso"><span class="dot"></span><div>${used ? html`<b>${used}</b>` : html`<b>Nenhum pedido ainda</b><span>Faça um pedido na Conversa do CorrerIA.</span>`}</div></div></div></div>`
+        ? html`<div class="sub-op"><div class="sub-box"><div class="ai-state ${used ? "ok" : "off"} correria-uso"><span class="dot"></span><div>${used ? html`<b>${used}</b>` : html`<b>Nenhum pedido</b><span>Faça um pedido na Conversa do CorrerIA.</span>`}</div></div></div></div>`
         : nothing}
     </div>`;
   }
@@ -5296,7 +5296,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`<div class="panel" id="sensor">
       ${this._secHead("activity", "Sensores no Home Assistant")}
       <div class="row switch-row">
-        <div class="grow"><div class="label">${icon("activity", "lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">O bloco de agora, o próximo e os dias sem escrever aparecem no Home Assistant, para usar em painéis e automações.</div></div>
+        <div class="grow"><div class="label">${icon("activity", "lbl-ic")}Criar sensores</div><div class="hint" style="white-space:normal">O que o MemorIA acompanha aparece no Home Assistant, para usar em painéis e automações.</div></div>
         ${this._switch(on, "Criar sensores", (e) => this._saveSettings({ app: { sensor: e.target.checked } }))}
       </div>
       ${on
@@ -5421,7 +5421,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     }
     if (ai.reason) detail = `${detail} ${ai.reason}`.trim();
     const on = this._aiOn();
-    const head = html`${this._secHead("sparkles", "IA", "Usa a IA configurada no Home Assistant.")}
+    const head = html`${this._secHead("sparkles", "IA", "Usa a IA do Home Assistant ou o Claude e o Gemini pelo CorrerIA.")}
       <div class="row switch-row ai-switch">
         <div class="grow"><div class="label">${icon("sparkles", "lbl-ic")}Usar IA</div><div class="hint" style="white-space:normal">A IA organiza o que você fala, lê fotos e mensagens e conversa com você.</div></div>
         ${this._switch(on, "Usar IA", (e) => this._setAiOn(e.target.checked))}
@@ -5456,8 +5456,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             <b>Como configurar</b>
             <ol class="steps">
               <li>No Home Assistant, abra Configurações › Dispositivos e serviços › Adicionar integração.</li>
-              <li>Escolha a IA: Anthropic (Claude), OpenAI, Google Gemini ou Ollama (modelo local, de graça). Cole a chave de API quando pedir.</li>
-              <li>Na integração, adicione uma tarefa de IA (AI Task). Para ler fotos, use um modelo que entenda imagens.</li>
+              <li>Escolha a IA: Anthropic para o Claude, OpenAI, Google Gemini ou Ollama, que roda em casa e é de graça. Cole a chave quando o Home Assistant pedir.</li>
+              <li>Na integração, adicione uma tarefa de IA. Para ler fotos, escolha um modelo que entenda imagens.</li>
               <li>Volte aqui e escolha essa IA na lista.</li>
             </ol>
           </div>`}
@@ -6058,7 +6058,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         : b.available === false
           ? html`<div class="imp-error">${icon("circle-alert")}<span>O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</span></div>`
           : !b.backups || !b.backups.length
-            ? html`<p class="sheet-note top">Ainda não há backups.</p>`
+            ? html`<p class="sheet-note top">Nenhum backup. Toque em Criar backup.</p>`
             : html`<div class="data-list">
                 ${b.backups.slice(0, 10).map(
                   (x) => html`<div class="data-item"><div><b>${this._dateTime(x.date)}</b><span title=${x.name}>${size(x.size)} · ${x.name}</span></div>
@@ -6078,7 +6078,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         : f.list == null
           ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
           : !f.list.length
-            ? html`<p class="sheet-note top">Ainda não há versões anteriores. Elas aparecem depois das primeiras alterações.</p>`
+            ? html`<p class="sheet-note top">Nenhuma versão anterior. A primeira aparece depois que você mudar alguma coisa.</p>`
             : html`<div class="data-list">
                 ${f.list.map(
                   (v) => html`<div class="data-item"><div><b>${this._dateTime(v.when)}</b><span>${plural(v.blocks, "bloco", "blocos")} · ${plural(v.pages, "folha", "folhas")} · ${why[v.reason] || "automática"}</span></div>

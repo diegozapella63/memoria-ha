@@ -83,7 +83,7 @@ test("1.73.0: a parte do relatório, sem a página em volta, com as escolhas e o
   const parte = reportHtml(rep, { tema: "escuro", cor: "#3b82f6", parte: true, faltam: ["🌱"] });
   assert.ok(parte.startsWith("<style>:host{display:block;--a:#3b82f6;--bg:var(--ha-bg-dark"));
   assert.ok(!/<html|<body|class="barra"|Voltar|@font-face|<script/.test(parte), "só a parte: o app desenha o alto, as escolhas e o Baixar PDF");
-  for (const pedaco of ['<header class="cab">', "Relatório de anotações", "Regar as plantas", '<footer class="marca">']) assert.ok(parte.includes(pedaco), pedaco);
+  for (const pedaco of ['<header class="cab">', "Relatório", "Regar as plantas", '<footer class="marca">']) assert.ok(parte.includes(pedaco), pedaco);
   const d = dadosDaParte(parte);
   assert.deepEqual(d.faltam, ["🌱"]);
   assert.deepEqual(d.escolhas.categorias, [{ id: "c1", nome: "Casa" }]);

@@ -63,7 +63,7 @@ Ao mudar um, mude nos outros: `frontend/src/selectsheet.js` (as caixas de seleç
 - Tudo em português do Brasil, sem palavras em inglês na tela.
 - **Menos é mais**: textos curtos, sem explicar o óbvio, sem avisos repetidos.
 - Botões lado a lado com o mesmo tamanho e alinhados; nada torto nem cortado.
-- **Mais** é um menu, não uma tela de ajustes: **Categorias**, **Gráficos**, **Relatório de anotações**, **Configurações** (no computador, com a barra lateral à vista, Gráficos e Relatório ficam só nela; abas Integrações, Dados, Aparência, Opções) e, por último, **Sobre** (o mesmo dos outros apps). O Voltar do celular, o **‹ Mais** e arrastar para a direita voltam ao menu.
+- **Mais** é um menu, não uma tela de ajustes: **Categorias**, **Gráficos**, **Relatório**, **Configurações** (no computador, com a barra lateral à vista, Gráficos e Relatório ficam só nela; abas Integrações, Dados, Aparência, Opções) e, por último, **Sobre** (o mesmo dos outros apps). O Voltar do celular, o **‹ Mais** e arrastar para a direita voltam ao menu.
 - O que depende da IA respeita o interruptor **Usar IA**; o que depende de uma integração só aparece com ela ligada.
 - Em http (sem https) não há câmera nem microfone: explicar e oferecer escolher a foto.
 - Celular primeiro (390 px; nada passa da largura em 320 px); com 1000 px ou mais (fora da Tela cheia), a barra lateral da família no lugar da barra de baixo (`_renderSide`: o `appicon.js`, as telas, a busca `.side-busca`, os blocos do De quem é de Blocos e a versão; o Adicionar fica no alto, à direita, `.add-top`, desde a 1.63.0; as janelas no meio; o `tests/lateral_check.py` confere); tema claro e escuro.

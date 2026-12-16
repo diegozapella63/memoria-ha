@@ -219,7 +219,7 @@ export function anotacoes(data, { categoria = "", bloco = "", now = Date.now(), 
 }
 
 /** Nothing to show: no block at all, or only archived ones (each can still be chosen at the top). */
-const emptyText = (rep) => (rep.blocks.length ? "Só blocos arquivados: escolha um no alto." : "Nenhum bloco ainda.");
+const emptyText = (rep) => (rep.blocks.length ? "Só blocos arquivados: escolha um no alto." : "Nenhum bloco.");
 
 /** "Casa · de Ana · 2 folhas · abre de manhã (05:00)" (under the name of a block; "arquivado" when it is). */
 export const sectionMeta = (s) => [s.category, s.owner ? `de ${s.owner}` : "", plural(s.pages.length, "folha", "folhas"), s.opens, s.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
@@ -466,7 +466,7 @@ export function reportHtml(rep, { tema = null, cor = DEFAULT_COLOR, faltam = [],
   const charts = graficos(rep);
   const claro = "--bg:var(--ha-bg-light,#fafafa);--card:var(--ha-card-light,#fff);--fg:#141a22;--mut:#5b6573;--linha:#e3e7ec;--linha2:#eef1f4;--borda:#d6dbe2;--g2:#aab3bd;--late:#d92d20";
   const escuro = "--bg:var(--ha-bg-dark,#111111);--card:var(--ha-card-dark,#1c1c1c);--fg:#e8edf3;--mut:#9aa6b4;--linha:#2a3340;--linha2:#1f2732;--borda:#334051;--g2:#66727f;--late:#ff6b5e";
-  const conteudo = `<header class="cab">${ICON(accent)}<div><div class="app"><span class="wm">Memor<b>IA</b></span> · anotações</div><h1>Relatório de anotações</h1><p>${esc(countText(rep))} · ${whenGenerated(rep.at)}</p></div></header>
+  const conteudo = `<header class="cab">${ICON(accent)}<div><div class="app"><span class="wm">Memor<b>IA</b></span> · anotações</div><h1>Relatório</h1><p>${esc(countText(rep))} · ${whenGenerated(rep.at)}</p></div></header>
 ${numerosHtml(rep)}
 ${charts.length ? `<div class="graficos">${charts.map(chartHtml).join("")}</div>` : ""}
 ${rep.sections.length ? rep.sections.map(section).join("") : `<p class="vazio">${emptyText(rep)}</p>`}
@@ -495,7 +495,7 @@ ${CSS_B}</style><main class="relatorio" data-escolhas="${esc(JSON.stringify(esco
   return `<!doctype html><html lang="pt-BR"${attr}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Relatório de anotações · MemorIA</title>
+<title>Relatório · MemorIA</title>
 <style>
 @font-face{font-family:Barlow;font-weight:400;src:url(fonts/barlow-400.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:600;src:url(fonts/barlow-600.woff2) format("woff2")}
@@ -553,7 +553,7 @@ const circle = (cx, cy, r, k = 20) => Array.from({ length: k }, (_, i) => [cx + 
 export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
   const A = okColor(cor);
   const C = { fg: "#141a22", mut: "#5b6573", line: "#e3e7ec", line2: "#eef1f4", card: "#f6f7f9", late: "#d92d20" };
-  const pdf = new Pdf({ title: "Relatório de anotações · MemorIA", producer: "MemorIA" });
+  const pdf = new Pdf({ title: "Relatório · MemorIA", producer: "MemorIA" });
   // 1.41.0: emojis: Map(emoji -> {w, h, rgba}), the pictures the screen sent; each one used gets a character of its own
   const chars = new Map();
   const emo = (e) => {
@@ -594,14 +594,14 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
   const w1 = textWidth("Memor", 15, true);
   pdf.text(tx + w1, y + 24, "IA", { size: 15, bold: true, color: A });
   pdf.text(tx + w1 + textWidth("IA", 15, true) + 6, y + 24, "· anotações", { size: 10, color: C.mut });
-  pdf.text(tx, y + 52, "Relatório de anotações", { size: 22, bold: true, color: C.fg });
+  pdf.text(tx, y + 52, "Relatório", { size: 22, bold: true, color: C.fg });
   pdf.text(tx, y + 72, `${countText(rep)} · ${whenGenerated(rep.at)}`, { size: 10, color: C.mut });
   y += h + 14;
 
   const newPage = () => {
     pdf.addPage();
     y = M;
-    pdf.text(M, y + 10, "Relatório de anotações · MemorIA", { size: 9, color: C.mut });
+    pdf.text(M, y + 10, "Relatório · MemorIA", { size: 9, color: C.mut });
     y += 26;
   };
 

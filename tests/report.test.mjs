@@ -87,7 +87,7 @@ test("the page: the header of the apps, the choices, Voltar and Baixar PDF, the 
   assert.match(h, /<html lang="pt-BR" data-theme="dark">/);
   assert.match(h, /--a:#62B5FF/);
   assert.match(h, /<span class="wm">Memor<b>IA<\/b><\/span> · anotações/);
-  assert.match(h, /<h1>Relatório de anotações<\/h1><p>Casa · 2 blocos · 3 folhas · 08\/11\/2026 às 10:30<\/p>/);
+  assert.match(h, /<h1>Relatório<\/h1><p>Casa · 2 blocos · 3 folhas · 08\/11\/2026 às 10:30<\/p>/);
   assert.match(h, /<select name="categoria"[^>]*>.*<option value="catcasa0001" selected>Casa<\/option>.*<option value="sem">Sem categoria<\/option><\/select>/s);
   assert.match(h, /<select name="bloco"[^>]*><option value="" selected>Todos os blocos dela<\/option><option value="mercado0001">Mercado<\/option><option value="reforma0001">Reforma da cozinha<\/option><\/select>/);
   assert.match(h, /href="relatorio\.pdf\?categoria=catcasa0001&amp;cor=%2362B5FF" download="anotacoes-casa-2026-11-08\.pdf"/);
@@ -124,7 +124,7 @@ test("the PDF: a file with the header, the sheets and the page at the foot", () 
   assert.ok(s.startsWith("%PDF-1.4"));
   assert.ok(s.trimEnd().endsWith("%%EOF"));
   assert.match(s, /\/Producer \(MemorIA\)/);
-  assert.match(s, /\(Relat\\363rio de anota\\347\\365es\)/);
+  assert.match(s, /\(Relat\\363rio\)/);
   assert.match(s, /\(Memor\)/);
   assert.match(s, /\(Lista da semana\)/);
   assert.match(s, /\(Palavra 120: /);
@@ -135,7 +135,7 @@ test("the PDF: a file with the header, the sheets and the page at the foot", () 
   assert.match(s, /\(Ingl\\352s \\\(continua\\347\\343o\\\)\)/);
   // empty
   const empty = reportPdf(anotacoes({ ...data, blocks: [], pages: [] }, { now: NOW })).toString("latin1");
-  assert.match(empty, /\(Nenhum bloco ainda\.\)/);
+  assert.match(empty, /\(Nenhum bloco\.\)/);
   assert.doesNotMatch(empty, /p\\341gina 1 de/);
 });
 

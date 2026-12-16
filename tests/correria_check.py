@@ -79,7 +79,7 @@ with sync_playwright() as p:
         hint = card.locator(".hint").inner_text().strip()
         check(hint == "Veja e mude os seus blocos pela Conversa do CorrerIA, pelo WhatsApp ou por outra IA.", f"{tag}: on: what it does ({hint})")
         uso = card.locator(".correria-uso")
-        check(uso.count() == 1 and "Nenhum pedido ainda" in uso.inner_text() and "Faça um pedido na Conversa do CorrerIA." in uso.inner_text(), f"{tag}: on: not used yet, and where to connect")
+        check(uso.count() == 1 and "Nenhum pedido" in uso.inner_text() and "Faça um pedido na Conversa do CorrerIA." in uso.inner_text(), f"{tag}: on: not used yet, and where to connect")
         check("off" in (uso.get_attribute("class") or ""), f"{tag}: the gray dot before the first use")
         check(not a.evaluate(OVER), f"{tag}: nothing past the edge {a.evaluate(OVER)}")
 

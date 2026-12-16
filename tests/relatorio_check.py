@@ -108,7 +108,7 @@ try:
             check(ia[0] == "IA" and ia[1] != ia[2], f"{tag}: the IA in the color of the app")
             stripe = a.evaluate(f"(el) => {{ const c = ({corpo})(el).shadowRoot.querySelector('.cab'); return [getComputedStyle(c).borderLeftWidth, getComputedStyle(c).borderLeftColor]; }}")
             check(stripe[0] == "6px", f"{tag}: the stripe ({stripe})")
-            check(cab.locator("h1").inner_text().strip() == "Relatório de anotações", f"{tag}: the title")
+            check(cab.locator("h1").inner_text().strip() == "Relatório", f"{tag}: the title")
             sub = cab.locator("p").inner_text().strip()
             check(sub.startswith("4 blocos · 5 folhas · ") and " às " in sub, f"{tag}: the count and when ({sub})")
             check(cab.locator("svg.ic").count() == 1, f"{tag}: the icon")

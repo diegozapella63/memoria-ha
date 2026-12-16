@@ -346,7 +346,7 @@ export function cartoesMemoria(st, { ownersOn = true } = {}) {
       sinal: h.diasSemEscrever == null ? "neutro" : h.diasSemEscrever >= SEM_ESCREVER_RUIM ? "ruim" : "bom",
       sub:
         h.diasSemEscrever == null
-          ? "Nenhuma folha escrita ainda"
+          ? "Nenhuma folha escrita"
           : h.diasSemEscrever >= SEM_ESCREVER_RUIM
             ? `Diário parado: nada escrito há ${h.diasSemEscrever} dias (desde ${diaCurto(h.ultimoDia)})`
             : `${h.diasSemEscrever === 0 ? "Escrito hoje" : `Última escrita há ${plural(h.diasSemEscrever, "dia", "dias")}`} · ${plural(h.diasEscritos, "dia", "dias")} com escrita em ${SEMANAS} semanas`,

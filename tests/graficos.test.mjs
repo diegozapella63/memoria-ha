@@ -227,7 +227,7 @@ test("1.104.0: o que cada gráfico diz e os números do alto", () => {
   assert.match(um.sub, /^Última escrita há 4 dias · /);
   const nada = cartoesMemoria(memoriaGraficosStats({ blocks: [{ id: "x", name: "X" }], pages: [] }, { now: NOW }));
   assert.deepEqual(nada.map((x) => x.sinal), ["bom", "neutro", "bom", "neutro", "neutro"]);
-  assert.equal(nada[1].sub, "Nenhuma folha escrita ainda");
+  assert.equal(nada[1].sub, "Nenhuma folha escrita");
   assert.equal(nada[4].vazio, "Ainda juntando dados: o gráfico aparece com 2 semanas de histórico.");
   assert.equal(nada[4].sub, "");
   // muitas linhas: as 8 primeiras e «e mais»

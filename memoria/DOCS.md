@@ -318,7 +318,7 @@ Para saber quem escreveu e quando, o app guarda um histórico pequeno em `/data`
 
 ## Relatório
 
-Em **Mais › Relatório de anotações** (no computador, também na barra lateral), os blocos e as folhas escritas numa tela do app, como as outras: a barra lateral continua à vista no computador, o **‹ Mais** fica no alto e o Voltar volta para a tela de onde você veio:
+Em **Mais › Relatório** (no computador, também na barra lateral), os blocos e as folhas escritas numa tela do app, como as outras: a barra lateral continua à vista no computador, o **‹ Mais** fica no alto e o Voltar volta para a tela de onde você veio:
 
 - no alto, a **categoria** e o **bloco** (só os da categoria escolhida); a escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora de "Todos os blocos", mas aparecem no fim da lista, em **Arquivados (N)**, para escolher um deles;
 - o **Baixar PDF**, ao lado da escolha, num cartão na largura toda. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
@@ -365,7 +365,7 @@ Em **Mais › Configurações › Aparência**:
 
 ## Mais
 
-O **Mais** é um menu, como nos outros apps da família: **Categorias**, **Relatório de anotações**, **Configurações** e, por último, **Sobre**. Cada linha abre a sua tela. **Configurações** tem as abas **Integrações** (CorrerIA, IA do Home Assistant, Falar, Uso da IA e Sensores), **Dados**, **Aparência** e **Opções** (os períodos do dia); a aba escolhida fica guardada. O Voltar do celular, o **‹ Mais** no alto e arrastar o dedo para a direita voltam ao menu.
+O **Mais** é um menu, como nos outros apps da família: **Categorias**, **Relatório**, **Configurações** e, por último, **Sobre**. Cada linha abre a sua tela. **Configurações** tem as abas **Integrações** (CorrerIA, IA do Home Assistant, Falar, Uso da IA e Sensores), **Dados**, **Aparência** e **Opções** (os períodos do dia); a aba escolhida fica guardada. O Voltar do celular, o **‹ Mais** no alto e arrastar o dedo para a direita voltam ao menu.
 
 Embaixo ficam **Agora**, **Folhas**, **Adicionar** (o do meio), **Blocos** e **Mais** (os três pontos), na ordem dos outros apps. Arrastar o dedo para os lados (fora da folha) troca de aba, nessa ordem. Na folha, arrastar continua virando a página; dentro de um bloco, arrastar para a direita volta.
 
