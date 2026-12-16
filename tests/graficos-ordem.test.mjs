@@ -222,3 +222,18 @@ describe("1.110.0 o servidor guarda a ordem e os escondidos", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe("1.110.5 o filtro de pessoa com o ícone", () => {
+  // o dono: «nao temos algum padrão que todos os botões tem que ter icones?»; «revisar todos os apps»
+  it("o Todos, o Da casa e cada pessoa têm o ícone antes do nome", () => {
+    const h = host();
+    h._data.blocks = [
+      { id: "b1", name: "Receitas", color: "rosa", owner: "Ana", periods: [], times: [], created: 1, updated: 1 },
+      { id: "b2", name: "Treino", color: "azul", owner: "Beto", periods: [], times: [], created: 1, updated: 1 },
+    ];
+    const t = render(renderMemoriaGraficos(h, icon)).html;
+    const chips = [...t.matchAll(/<button type="button" class="graf-chip[^"]*"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<!--[^>]*-->/g, "").trim());
+    assert.deepEqual(chips, ['<i data-ic="users"></i>Todos', '<i data-ic="house"></i>Da casa', '<i data-ic="user-round"></i>Ana', '<i data-ic="user-round"></i>Beto']);
+    for (const n of ["users", "house", "user-round"]) assert.ok(ICONS[n], n);
+  });
+});

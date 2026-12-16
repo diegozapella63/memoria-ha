@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.110.5
+
+- **Gráficos**: o filtro de pessoa (**Todos**, **Da casa** e cada nome) ganhou o ícone, como os outros botões.
+
 ## 1.110.4
 
 - **Uso da IA**: embaixo do custo do Claude e do Gemini pelo CorrerIA, a nota diz de que mês são os preços usados na conta: «O CorrerIA estima o custo com os preços de novembro de 2026.»

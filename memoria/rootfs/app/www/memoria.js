@@ -507,9 +507,9 @@ ${e}`:String(e)}var Ri=(i,e,t="")=>co(i,zi(e,t)),Ii=/^([ \t]*)(☐|☑|\[ \]|\[[
       <div class="dobrar-linha"><button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".graf-page" hidden></button></div>
       ${p?d`<div class="panel graf-filtros">
             ${t&&c.length?d`<div class="chips" role="group" aria-label="Filtrar por pessoa">
-                  <button type="button" class="graf-chip ${a==="*"?"on":""}" @click=${()=>{i._grafWho="*",i.requestUpdate()}}>Todos</button>
-                  <button type="button" class="graf-chip ${a==="__casa__"?"on":""}" @click=${()=>{i._grafWho="__casa__",i.requestUpdate()}}>Da casa</button>
-                  ${c.map(M=>d`<button type="button" class="graf-chip ${a===M?"on":""}" @click=${()=>{i._grafWho=M,i.requestUpdate()}}>${M}</button>`)}
+                  <button type="button" class="graf-chip ${a==="*"?"on":""}" @click=${()=>{i._grafWho="*",i.requestUpdate()}}>${e("users")}Todos</button>
+                  <button type="button" class="graf-chip ${a==="__casa__"?"on":""}" @click=${()=>{i._grafWho="__casa__",i.requestUpdate()}}>${e("house")}Da casa</button>
+                  ${c.map(M=>d`<button type="button" class="graf-chip ${a===M?"on":""}" @click=${()=>{i._grafWho=M,i.requestUpdate()}}>${e("user-round")}${M}</button>`)}
                 </div>`:f}
             ${s.arquivados>0?d`<label class="graf-arq-lbl"><span>Incluir arquivados (${s.arquivados})</span>${i._switch(o,"Incluir arquivados",M=>{i._grafArq=M.target.checked,i.requestUpdate()})}</label>`:f}
           </div>`:f}

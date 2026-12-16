@@ -608,9 +608,9 @@ export function renderMemoriaGraficos(host, icon) {
         ? html`<div class="panel graf-filtros">
             ${ownersOn && donos.length
               ? html`<div class="chips" role="group" aria-label="Filtrar por pessoa">
-                  <button type="button" class="graf-chip ${who === "*" ? "on" : ""}" @click=${() => { host._grafWho = "*"; host.requestUpdate(); }}>Todos</button>
-                  <button type="button" class="graf-chip ${who === "__casa__" ? "on" : ""}" @click=${() => { host._grafWho = "__casa__"; host.requestUpdate(); }}>Da casa</button>
-                  ${donos.map((d) => html`<button type="button" class="graf-chip ${who === d ? "on" : ""}" @click=${() => { host._grafWho = d; host.requestUpdate(); }}>${d}</button>`)}
+                  <button type="button" class="graf-chip ${who === "*" ? "on" : ""}" @click=${() => { host._grafWho = "*"; host.requestUpdate(); }}>${icon("users")}Todos</button>
+                  <button type="button" class="graf-chip ${who === "__casa__" ? "on" : ""}" @click=${() => { host._grafWho = "__casa__"; host.requestUpdate(); }}>${icon("house")}Da casa</button>
+                  ${donos.map((d) => html`<button type="button" class="graf-chip ${who === d ? "on" : ""}" @click=${() => { host._grafWho = d; host.requestUpdate(); }}>${icon("user-round")}${d}</button>`)}
                 </div>`
               : nothing}
             ${r.arquivados > 0
