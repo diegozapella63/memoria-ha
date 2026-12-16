@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.110.7
+
+- **Caixas de seleção**: a mesma dos outros apps da família, que mostra a foto de cada opção quando ela tem uma.
+
 ## 1.110.6
 
 - **Relatório**: os cartões dos gráficos de uma mesma linha têm a mesma altura, com a borda sempre do mesmo tamanho, como no ResolvIA.
