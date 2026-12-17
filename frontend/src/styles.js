@@ -5054,21 +5054,70 @@ export const notebookStyles = css`
   .status .now-btn {
     padding: 0 2px;
   }
+  /* 1.110.8 (PADROES.md: Faixa de alerta e alerta retrátil) */
   .hint-card {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: 10px;
+    padding: 11px 13px;
     margin: -2px 0 16px;
-    border-radius: 16px;
-    background: var(--rv-accent-soft);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--rv-warn, #b45309) 12%, var(--rv-surface));
+    border: 1px solid color-mix(in srgb, var(--rv-warn, #b45309) 32%, transparent);
     color: var(--rv-text-2);
     font-size: 14px;
     line-height: 1.4;
   }
-  .hint-card > .i {
-    color: var(--rv-accent-ink);
+  .hint-card.arch-card {
+    border-color: var(--rv-line);
   }
+  .hint-card > .i {
+    color: var(--rv-warn, #b45309);
+  }
+  .aviso-det {
+    background: color-mix(in srgb, var(--rv-warn, #b45309) 12%, var(--rv-surface));
+    border: 1px solid color-mix(in srgb, var(--rv-warn, #b45309) 32%, transparent);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .aviso-det > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 13px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--rv-warn, #b45309);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .aviso-det > summary::-webkit-details-marker { display: none; }
+  .aviso-det > summary .av-t { flex: 1 1 auto; min-width: 0; }
+  .aviso-det > summary .av-n {
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rv-warn, #b45309) 14%, transparent);
+    color: var(--rv-warn, #b45309);
+    white-space: nowrap;
+  }
+  .aviso-det > summary .av-ch { width: 16px; height: 16px; flex: none; transition: transform .15s; }
+  .aviso-det[open] > summary .av-ch { transform: rotate(180deg); }
+  .aviso-det .av-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0 13px 10px;
+    border-top: 1px solid color-mix(in srgb, var(--rv-warn, #b45309) 18%, transparent);
+  }
+  .aviso-det .av-lista li {
+    padding: 7px 0;
+    font-size: 13.5px;
+    color: var(--rv-text);
+    border-top: 1px solid color-mix(in srgb, var(--rv-warn, #b45309) 14%, transparent);
+  }
+  .aviso-det .av-lista li:first-child { border-top: 0; padding-top: 9px; }
   .hint-card .text-btn {
     flex: none;
   }

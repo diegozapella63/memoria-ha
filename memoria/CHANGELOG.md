@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.110.8
+
+- **Padrão de faixa de alerta e alerta retrátil (`PADROES.md`)**: avisos informativos (`.hint-card`) atualizados para a faixa de alerta arredondada da família (mantendo o estilo neutro nos blocos arquivados), além da classe retrátil `.aviso-det`.
+
 ## 1.110.7
 
 - **Caixas de seleção**: a mesma dos outros apps da família, que mostra a foto de cada opção quando ela tem uma.
