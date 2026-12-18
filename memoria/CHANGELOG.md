@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.110.10
+
+- **Uso da IA**: o custo da tela **Conversa** agora se chama **Conversa por chat**, nos Últimos pedidos e no Uso da IA do CorrerIA («MemorIA: Conversa por chat»).
+
 ## 1.110.9
 
 - **Uso da IA**: saiu a frase «O CorrerIA estima o custo…» embaixo do custo. Cada tipo de pedido diz o que é: **Ler mensagem colada**, **Ler fotos e PDF** e **Conversa**.

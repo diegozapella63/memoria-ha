@@ -877,7 +877,7 @@ test("1.108.0: com o CorrerIA ligado, o Claude de lá na caixa da IA, a Conversa
     const out = await a.call("memoria/ai/chat", { messages: [{ role: "user", text: "Oi" }], context: { blocos: [] } });
     assert.equal(out.reply, "Oi, pelo CorrerIA.");
     const chave = JSON.parse(fs.readFileSync(path.join(dir, "share", "correria.json"), "utf8")).chave;
-    assert.deepEqual([pedidos.length, pedidos[0].url, pedidos[0].headers.authorization, pedidos[0].headers["x-app"], pedidos[0].corpo.task_name], [1, "/api/central/gerar", `Bearer ${chave}`, "memoria", "MemorIA: Conversa"]);
+    assert.deepEqual([pedidos.length, pedidos[0].url, pedidos[0].headers.authorization, pedidos[0].headers["x-app"], pedidos[0].corpo.task_name], [1, "/api/central/gerar", `Bearer ${chave}`, "memoria", "MemorIA: Conversa por chat"]);
     const uso = await a.call("memoria/usage");
     assert.deepEqual([uso.ultimas[0].ia, uso.ultimas[0].tokens, uso.ultimas[0].custo_usd], ["correria.claude", 1000, 0.003]);
     // desligada de novo: a escolhida sai, o cartão diz, e nada vai para outra IA

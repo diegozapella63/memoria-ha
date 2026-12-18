@@ -224,7 +224,7 @@ describe("a Conversa: o que a tela ouve", () => {
     assert.equal(out.reply, "É a lista do Beto.");
     assert.equal(out.entity, "ai_task.sem_nome");
     const call = ha.pedidos.find((m) => m.type === "call_service");
-    assert.equal(call.service_data.task_name, "MemorIA: Conversa");
+    assert.equal(call.service_data.task_name, "MemorIA: Conversa por chat");
     assert.equal(call.service_data.attachments.length, 1);
     assert.deepEqual(ha.naHora, [true]);
     assert.match(call.service_data.instructions, /lista\.jpg/);
