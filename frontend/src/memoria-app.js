@@ -18,6 +18,7 @@ import { themePicker, colorPicker, lookStyles, colorOfDay } from "./look.js";
 import { swipeStart, swipeEnd, slideIn } from "./swipe.js";
 import { chatStyles, chatFiles, chatAberto, chatFresh } from "./chat.js";
 import { usagePanel, usageStyles, aiLabel } from "./usage-panel.js";
+import { USO_NOMES } from "./uso-nomes.js"; // o nome de cada tipo no Uso da IA
 import { ChatMixin } from "./chat-panel.js";
 import { appIcon } from "./appicon.js";
 import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.86.0: o mesmo do ResolvIA e da CronologIA
@@ -2007,6 +2008,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       app: "MemorIA",
       using: [ai.using && ai.using.id, ai.photos && ai.photos.id], // a de conversar e a de ler fotos: o consumo de cada uma
       names: Object.fromEntries((ai.entities || []).map((e) => [e.id, e.name])),
+      kinds: USO_NOMES,
     });
   }
 
@@ -5490,14 +5492,13 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     else if (this._sheet === "backups") body = this._renderBackups();
     else if (this._sheet === "bulk") body = this._renderBulkSheet();
     else if (this._sheet === "graficos") body = renderGraficosOrdem(this, icon); // 1.110.2: Gráficos › Ordem dos cartões
-    const f = this._form || {};
-    const b = this._sheet === "block" || this._sheet === "category" ? { color: f.color } : this._block(f.target || (f.page && this._page(f.page) && this._page(f.page).block));
-    const c = b ? colorById(b.color) : null;
-    const style = c ? `--rv-accent:${c.fill};--rv-accent-ink:${this._dark ? c.fill : c.ink};--rv-accent-soft:${hexToRgba(c.fill, this._dark ? 0.18 : 0.14)};` : "";
+    // 1.110.9 (o dono: "as cores devem mudar somente do botão... o tema é o que prevalece, as cores das categorias, listas,
+    // etc.. serve somente para o botão e em lugares onde essa lista é visualizada como informação"): a janela fica com a cor
+    // do app; a cor do bloco ou da categoria só nos botões .pick.list e nas amostras, cada um com o seu style
     const falar = this._passoFalar();
     return html`
       <div class="scrim ${this._sheet === "chat" ? "chat-scrim" : ""}" @click=${() => this._sheetBack()}></div>
-      <div class="sheet ${JANELAS_LARGAS.has(this._sheet) && !falar ? "larga" : ""} ${falar ? "falar" : ""} ${this._sheet === "chat" ? "sheet-chat" : ""}" tabindex="-1" role="dialog" aria-modal="true" style=${style} @keydown=${(e) => e.key === "Escape" && this._sheetBack()}>
+      <div class="sheet ${JANELAS_LARGAS.has(this._sheet) && !falar ? "larga" : ""} ${falar ? "falar" : ""} ${this._sheet === "chat" ? "sheet-chat" : ""}" tabindex="-1" role="dialog" aria-modal="true" @keydown=${(e) => e.key === "Escape" && this._sheetBack()}>
         <div class="grab"></div>
         ${body}
       </div>

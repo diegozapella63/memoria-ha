@@ -84,7 +84,7 @@ describe("Ler com IA: uma mensagem colada", () => {
     assert.deepEqual(out, { text: "Feira\n\n- banana\n- maçã", provider: "Alfa", entity: "ai_task.alfa" });
     const call = ha.pedidos.find((m) => m.type === "call_service");
     assert.equal(call.service_data.entity_id, "ai_task.alfa");
-    assert.equal(call.service_data.task_name, "MemorIA: transcrever anotação");
+    assert.equal(call.service_data.task_name, "MemorIA: Ler mensagem colada"); // 1.110.9: o nome do Uso da IA
     assert.ok(call.service_data.instructions.startsWith(SO_MATERIAL));
     assert.match(call.service_data.instructions, /Transforme a mensagem abaixo/);
     assert.match(call.service_data.instructions, /Mensagem:\n"""\n\[10:02\] Ana: compra banana e maçã na feira\n"""/);
@@ -224,7 +224,7 @@ describe("a Conversa: o que a tela ouve", () => {
     assert.equal(out.reply, "É a lista do Beto.");
     assert.equal(out.entity, "ai_task.sem_nome");
     const call = ha.pedidos.find((m) => m.type === "call_service");
-    assert.equal(call.service_data.task_name, "MemorIA: conversa");
+    assert.equal(call.service_data.task_name, "MemorIA: Conversa");
     assert.equal(call.service_data.attachments.length, 1);
     assert.deepEqual(ha.naHora, [true]);
     assert.match(call.service_data.instructions, /lista\.jpg/);

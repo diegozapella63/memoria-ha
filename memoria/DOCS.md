@@ -171,7 +171,7 @@ Em **Mais › Configurações › Integrações**:
 
 - **Usar IA**: desligada, somem a leitura por IA (Organizar, fotos e Digitalizar), **Falar** e **Conversar**, em todos os aparelhos. Colar mensagem continua, criando a folha do jeito que está.
 - **Falar**: mostra se a fala para texto está pronta e deixa escolher qual o app usa (**Automático** usa a do assistente de voz preferido). Não muda o assistente de voz do Home Assistant.
-- **Uso da IA**: quantas vezes o app chamou a IA hoje, nos últimos 7 dias e no mês, uma barra por dia (toque para ver o dia), os tipos de pedido (mensagens, fotos, conversa) e os últimos pedidos, com o tempo e os tokens estimados. O Home Assistant não informa o consumo exato: o rodapé leva ao painel de cada IA em uso (a de conversar e a de ler fotos): o Gemini no Google AI Studio, o Claude no Claude Console (o saldo dos créditos, em Billing) e a OpenAI no painel dela.
+- **Uso da IA**: quantas vezes o app chamou a IA hoje, nos últimos 7 dias e no mês, uma barra por dia (toque para ver o dia) e os últimos pedidos, cada um com o nome do tipo (Ler mensagem colada, Ler fotos e PDF e Conversa; os mesmos nomes vão para o Uso da IA do CorrerIA, como «MemorIA: Conversa»), o tempo e os tokens estimados. O Home Assistant não informa o consumo exato: a dobra **Onde ver o consumo e o saldo** (fechada de início) leva ao painel de cada IA em uso (a de conversar e a de ler fotos): o Gemini no Google AI Studio, o Claude no Claude Console (o saldo dos créditos, em Billing) e a OpenAI no painel dela.
 
 ## Folhas
 

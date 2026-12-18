@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.110.9
+
+- **Uso da IA**: saiu a frase «O CorrerIA estima o custo…» embaixo do custo. Cada tipo de pedido diz o que é: **Ler mensagem colada**, **Ler fotos e PDF** e **Conversa**.
+- **Uso da IA**: saiu a parte **Em 7 dias**, com os tipos de pedido.
+- **Uso da IA**: Os pedidos à IA chegam ao Uso da IA do CorrerIA com o mesmo nome daqui, como **MemorIA: Conversa**.
+- **Uso da IA**: as notas de onde ver o consumo e o saldo ficam numa dobra fechada, **Onde ver o consumo e o saldo**.
+- **Janelas**: a cor do bloco ou da categoria fica só no botão; a janela fica com a cor do app.
+
 ## 1.110.8
 
 - **Padrão de faixa de alerta e alerta retrátil (`PADROES.md`)**: avisos informativos (`.hint-card`) atualizados para a faixa de alerta arredondada da família (mantendo o estilo neutro nos blocos arquivados), além da classe retrátil `.aviso-det`.

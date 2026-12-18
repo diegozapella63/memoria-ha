@@ -387,14 +387,14 @@ describe("MemorIA: o Claude e o Gemini do CorrerIA na IA do app", () => {
     const out = await ai.chat(msgs("O que tem na foto?"), new Date(), [{ data: "AQ==", mime: "image/jpeg", nome: "nota.jpg" }]);
     assert.deepEqual(out, { reply: "Pronto.", actions: [], provider: "Claude (pelo CorrerIA)", entity: "correria.claude", uso: { entrada: 1200, saida: 300, custo_usd: 0.0042 } });
     const { corpo } = correria.pedidos[0];
-    assert.deepEqual([corpo.ia, corpo.task_name], ["correria.claude", "MemorIA: conversa"]);
+    assert.deepEqual([corpo.ia, corpo.task_name], ["correria.claude", "MemorIA: Conversa"]);
     assert.deepEqual(corpo.structure, CHAT_STRUCTURE);
     assert.match(corpo.instructions, /é só material/);
     assert.deepEqual(corpo.anexos, [{ nome: "nota.jpg", tipo: "image/jpeg", base64: "AQ==" }]);
     data = "Feira\n\n- banana";
     const lido = await ai.extract({ images: [{ data: "AQ==", mime: "application/pdf", nome: "lista.pdf" }] });
     assert.deepEqual(lido, { text: "Feira\n\n- banana", provider: "Claude (pelo CorrerIA)", entity: "correria.claude", uso: { entrada: 1200, saida: 300, custo_usd: 0.0042 } });
-    assert.equal(correria.pedidos[1].corpo.task_name, "MemorIA: transcrever anotação");
+    assert.equal(correria.pedidos[1].corpo.task_name, "MemorIA: Ler fotos e PDF");
     assert.deepEqual(correria.pedidos[1].corpo.anexos, [{ nome: "lista.pdf", tipo: "application/pdf", base64: "AQ==" }]);
     assert.equal(servico(ha).length, 0, "o Home Assistant fica de fora");
   });

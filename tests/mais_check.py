@@ -156,17 +156,20 @@ with sync_playwright() as p:
         uso = a.locator("#uso-ia")
         check(uso.locator(".uso-tile").count() == 3 and uso.locator(".uso-bar").count() == 7, f"{tag}: Uso da IA: today, 7 days, this month and a bar per day")
         # like the CorrerIA: the last thing in the card, after the notes; the arrow (turned when open) and the clock before the name
-        uso.locator(".uso-ult summary").click(); pg.wait_for_timeout(250)
+        uso.locator(".uso-ult:not(.uso-onde) summary").click(); pg.wait_for_timeout(250)
         ult = uso.evaluate("(p) => { const d = p.lastElementChild, ic = [...d.querySelectorAll('summary > svg')], n = p.querySelector('.uso-note'); return [d.tagName, d.className, ic.length, !!n && !!(n.compareDocumentPosition(d) & 4), ic.length ? getComputedStyle(ic[0]).transform : ''] }")
-        uso.locator(".uso-ult summary").click(); pg.wait_for_timeout(250)
+        uso.locator(".uso-ult:not(.uso-onde) summary").click(); pg.wait_for_timeout(250)
         check(ult[:4] == ["DETAILS", "uso-ult", 2, True] and ", 1, -1," in ult[4], f"{tag}: Uso da IA: Últimos pedidos at the end of the card, the arrow turned when open ({ult})")
         # o dono: "organizar isso aqui, olha a zona" e "gostei, pode seguir assim no uso da ia para todos os apps": como no CorrerIA
+        # o dono: "tirar fora esse em 7 dias de todos os apps" e "coloca isso dentro de uma sessão de informação retrátil": as
+        # notas de onde ver numa dobra fechada de início, antes dos Últimos pedidos
         pos = uso.evaluate("""(p) => { const y = (s) => { const e = p.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; };
-            const k = p.querySelector('.uso-kinds'), n = k && k.nextElementSibling;
-            return { ordem: ['.uso-cap', '.uso-sub', '.uso-kinds', '.uso-note', '.uso-ult'].map(y).filter((v) => v >= 0), kinds: !!k,
-              sub: (p.querySelector('.uso-sub') || {}).textContent || '', vao: k && n ? Math.round(n.getBoundingClientRect().top - k.getBoundingClientRect().bottom) : 99 }; }""")
-        check(all(x < y for x, y in zip(pos["ordem"], pos["ordem"][1:])) and (not pos["kinds"] or (pos["sub"].strip() == "Em 7 dias" and pos["vao"] >= 8)),
-              f"{tag}: Uso da IA: o dia, Em 7 dias com os tipos, as notas e os Últimos pedidos no fim, cada um com o seu vão ({pos})")
+            const o = p.querySelector('.uso-onde');
+            return { ordem: ['.uso-cap', '.uso-onde', '.uso-ult:not(.uso-onde)'].map(y).filter((v) => v >= 0), kinds: !!p.querySelector('.uso-kinds'),
+              em7: p.innerText.includes('Em 7 dias'), onde: o ? [o.open, o.querySelector('summary').textContent.trim(), o.querySelectorAll('.uso-note').length] : null }; }""")
+        check(all(x < y for x, y in zip(pos["ordem"], pos["ordem"][1:])) and not pos["kinds"] and not pos["em7"]
+              and (pos["onde"] is None or (pos["onde"][0] is False and pos["onde"][1] == "Onde ver o consumo e o saldo" and pos["onde"][2] >= 1)),
+              f"{tag}: Uso da IA: o dia, sem o Em 7 dias, a dobra Onde ver o consumo e o saldo fechada e os Últimos pedidos no fim ({pos})")
         if w == 390:
             uso.screenshot(path=str(SHOTS / f"uso-organizado-{scheme}-390.png"))
         check(a.locator("#sensor input[role=switch]").count() == 1 and a.locator("#sensor > .sub-op > .sub-box.sensor-list .sensor-row code").all_inner_texts() == ["sensor.memoria_agora", "sensor.memoria_proximo", "sensor.memoria_dias_sem_escrever", "sensor.memoria_ia_hoje"], f"{tag}: Sensores: Criar sensores and, in the box under it, each sensor (like the ResolvIA)")
