@@ -2,6 +2,7 @@ import { LitElement, html, nothing, repeat, live, unsafeSVG, unsafeCSS } from ".
 import "./teclas.js"; // 1.61.0: o Tab e as setas no computador (o mesmo arquivo em todos os apps)
 import "./abanova.js"; // a tela numa aba nova pelo botão do meio (o mesmo arquivo em todos os apps)
 import "./dobrartudo.js"; // Abrir tudo e Fechar tudo (o mesmo arquivo em todos os apps)
+import "./sempular.js"; // 1.112.0: o título do cartão que fecha fica no lugar (o mesmo arquivo no ResolvIA e no EconomIA)
 import "./semcorte.js"; // 1.95.0: o texto dos botões nunca é cortado (o mesmo arquivo em todos os apps)
 import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 1.73.0: o relatório numa tela do app (o <rel-corpo>)
 import { renderMemoriaGraficos, renderGraficosOrdem, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
@@ -445,7 +446,11 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       /* private window: only for now */
     }
     this._haptic("light");
+    // 1.112.0 (o dono: "se eu clico em expandir, o scroll sobe e some o uso da ia, tendo que ir no scroll de novo, pq? parece um bug
+    // geral nos apps"): o título tocado fica no mesmo lugar da tela, também no fim da página (o sempular.js)
+    window.semPular.segurar(head);
     this._applyFolds();
+    window.semPular.acertar();
   }
 
   firstUpdated() {
