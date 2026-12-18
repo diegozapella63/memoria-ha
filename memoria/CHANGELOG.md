@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.111.1
+
+- Por dentro, a ligação com o CorrerIA ficou igual à dos outros apps. Nada muda na tela.
+
 ## 1.111.0
 
 - **Bloco aberto**: a tela fica na cor do app; a cor do bloco aparece só no botão dele e na capa.
