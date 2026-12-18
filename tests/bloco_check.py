@@ -49,6 +49,17 @@ with sync_playwright() as p:
             m = a.evaluate(ROLA)
             check(m["main"][0] <= m["main"][1] + 1, f"{tag}: a tela do bloco não rola{' (nome comprido)' if nome else ''} ({m})")
             check(0 <= m["fim"] <= 70 and m["alto"] >= 170, f"{tag}: a folha vai até o fim da tela, sem passar ({m})")
+            if not nome:
+                # 1.111.0 (o dono: "o tema é o que prevalece, as cores das categorias, listas, etc.. serve somente para o botão"):
+                # o bloco aberto não troca a cor da tela; a tela fica na cor do app
+                cor = a.evaluate("(el) => [getComputedStyle(el.renderRoot.querySelector('.root')).getPropertyValue('--rv-accent').trim().toUpperCase(), el._accent().fill.toUpperCase()]")
+                check(cor[0] == cor[1], f"{tag}: o bloco aberto com a cor do app ({cor})")
+                # a skill padroes-tela: o título de uma tela de detalhe tem 34 px
+                fs = a.evaluate("(el) => getComputedStyle(el.renderRoot.querySelector('.detail-head h1')).fontSize")
+                check(fs == "34px" if h > 640 else fs != "", f"{tag}: o nome do bloco em 34 px ({fs})")
+                # «Proibido» 1: o título pequeno sobre o nome (a categoria) sem maiúsculas, com a medida do título de campo
+                ov = a.evaluate("(el) => { const o = el.renderRoot.querySelector('.detail-head .overline'); if (!o) return null; const c = getComputedStyle(o); return [c.textTransform, c.fontSize, c.fontWeight]; }")
+                check(ov in (None, ["none", "14px", "500"]), f"{tag}: o título pequeno sem maiúsculas, 500 14px ({ov})")
             a.evaluate(LONGO)
             pg.wait_for_timeout(500)
             m2 = a.evaluate(ROLA)

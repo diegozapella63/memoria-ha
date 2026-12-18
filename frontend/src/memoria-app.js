@@ -1394,7 +1394,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       this._repKey = null;
       return;
     }
-    const aviso = (t) => `<p style="color:var(--rv-text-2,#888);margin:16px 0">${t}</p>`;
+    // 1.111.0: o <rel-corpo> tem o Shadow DOM só dele, sem o CSS do app: o estilo do aviso vai junto, como no relatório
+    const aviso = (t) => `<style>p{margin:16px 0;color:var(--rv-text-2,#888)}</style><p>${t}</p>`;
     if (!this.api.reportUrl) {
       if (this._repKey !== "previa") {
         this._repKey = "previa";
@@ -1964,7 +1965,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ${this._secHead("mic", "Falar", "Quem transforma a sua fala em texto, na Conversa.")}
       <div class="ai-state ${tone}"><span class="dot"></span><div><b>${title}</b>${detail ? html`<span>${detail}</span>` : nothing}</div></div>
       ${opts.length || sel
-        ? html`<label class="field" style="margin:14px 0 0">
+        ? html`<label class="field">
             <span class="flabel">${icon("mic", "lbl-ic")}Fala para texto</span>
             <select class="select" aria-label="Fala para texto" @change=${(e) => this._chooseVoice(e.target.value)}>
               <option value="" ?selected=${!sel}>Automático${v && v.auto ? `: ${v.auto.name}` : ""}</option>
@@ -2976,8 +2977,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       return html`<div class="root"><div class="app"><main><div class="boot-msg">${this._bootError ? html`${icon("circle-alert")}<span>Não consegui abrir o MemorIA: ${this._bootError}. Tentando de novo…</span>` : html`<span class="spin">${icon("loader-circle")}</span><span>Abrindo o caderno…</span>`}</div></main></div></div>`;
     }
     const view = this._view();
-    const padBlock = (view.name === "now" || view.name === "block") && this._pad ? this._block(this._pad.block) : null;
-    const accent = padBlock ? this._colorOf(padBlock) : this._accent();
+    // 1.111.0 (o dono: "o tema é o que prevalece, as cores das categorias, listas, etc.. serve somente para o botão"): o
+    // bloco aberto não troca mais a cor da tela
+    const accent = this._accent();
     const dark = this._dark;
     // --mm-cor-app: a cor do app, também onde uma linha pinta o --rv-accent com a cor do bloco (a caixinha do Selecionar)
     const app = this._accent();
@@ -4639,7 +4641,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           <label class="search-box">
             ${icon("search")}
             <input type="search" placeholder="Procurar" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Procurar nas folhas" />
-            ${this._query ? html`<button class="icon-btn" style="width:40px;height:40px" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
+            ${this._query ? html`<button class="icon-btn" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
           </label>
           ${/* 1.80.2 (o dono: "Em todos os buscar e selecionar que tem padroniza o fechar e abrir ao lado do campo procurar"):
              o Abrir tudo e o Fechar tudo dos grupos à direita do Procurar (saíram da linha da contagem) */ ""}
@@ -5133,8 +5135,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       ${this._secHead("book-open", "Modo de ver")}
       <div class="row" style="display:block">
         <div class="label">${icon("book-open", "lbl-ic")}As folhas</div>
-        <div class="seg view-seg" role="radiogroup" aria-label="Modo de ver" style="margin-top:8px">${modo("caderno", "Caderno", "notebook")}${modo("rolar", "Rolar", "file-text")}</div>
-        <div class="hint" style="white-space:normal;margin-top:8px">${view === "rolar" ? "As folhas uma embaixo da outra: a tela rola." : "Uma folha de cada vez, como num caderno."}</div>
+        <div class="seg view-seg" role="radiogroup" aria-label="Modo de ver">${modo("caderno", "Caderno", "notebook")}${modo("rolar", "Rolar", "file-text")}</div>
+        <div class="hint view-hint">${view === "rolar" ? "As folhas uma embaixo da outra: a tela rola." : "Uma folha de cada vez, como num caderno."}</div>
       </div>
       ${'' /* 1.67.0 (o dono: "o recurso de tela cheia do memoria deve ser ativável na tela de configurações"): numa
          instalação nova começa desligada (o PADROES.md, «De início, o básico»); desligada, sem o botão e sem a Tela cheia */}
@@ -5433,7 +5435,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       <div class="sub-op"><div class="sub-box">
       <div class="ai-state ${tone}"><span class="dot"></span><div><b>${title}</b>${detail ? html`<span>${detail}</span>` : nothing}</div></div>
       ${ents.length || sel || selPhotos
-        ? html`<label class="field" style="margin:14px 0 0">
+        ? html`<label class="field">
               <span class="flabel">${icon("message-circle", "lbl-ic")}Para conversar</span>
               <select class="select" aria-label="IA para conversar" @change=${(e) => this._chooseAi(e.target.value)}>
                 <option value="" ?selected=${!sel}>Padrão do Home Assistant</option>
@@ -5442,7 +5444,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                 ${sel && !ents.some((e) => e.id === sel) ? html`<option value=${sel} selected>${aiLabel(sel)}</option>` : nothing}
               </select>
             </label>
-            <label class="field" style="margin:14px 0 0">
+            <label class="field">
               <span class="flabel">${icon("scan-text", "lbl-ic")}Para ler fotos e PDFs</span>
               <select class="select" aria-label="IA para ler fotos e PDFs" @change=${(e) => this._chooseAi(e.target.value, "ai_photos")}>
                 <option value="" ?selected=${!selPhotos}>Igual à de conversar</option>
@@ -5693,7 +5695,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
             (p) => html`<button class="pick ${f.periods.includes(p.id) ? "on" : ""}" aria-pressed=${f.periods.includes(p.id) ? "true" : "false"} @click=${() => toggle(p.id)}>${icon(p.icon)}<span>${p.label}</span><small class="pick-sub">${periods[p.id]}</small></button>`,
           )}
         </div>
-        <div class="time-list" style="margin-top:10px">
+        <div class="time-list">
           ${f.times.map(
             (t) => html`<span class="time-chip">${t}<button aria-label="Tirar ${t}" @click=${() => this._setForm({ times: f.times.filter((x) => x !== t) })}>${icon("x")}</button></span>`,
           )}

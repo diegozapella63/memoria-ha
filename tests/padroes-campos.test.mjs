@@ -92,10 +92,8 @@ test("1.72.0: o título do Seu dia com a fonte e o tamanho dos grupos de Blocos 
   assert.match(grupo, /font-family: var\(--rv-display\)/);
   assert.match(grupo, /font-size: 20px/);
   assert.match(grupo, /font-weight: 600/);
-  const dia = regra(css, ".panel.seu-dia > .mais-head h2");
-  assert.match(dia, /font-size: 20px/);
-  assert.match(dia, /font-weight: 600/);
-  assert.match(css, /^\s*\.mais-head h2 \{[^}]*font-family: var\(--rv-display\)/m, "a mesma fonte condensada");
+  // 1.111.0: a regra .panel.seu-dia > .mais-head h2 saiu: desde a 1.81.0 o Seu dia é um grupo e o título é o .grp-h b
+  assert.doesNotMatch(css, /\.panel\.seu-dia/);
   // 1.81.0: o Seu dia é um grupo como os de Blocos (o .grp-h com o ícone, o nome e quantos horários)
   assert.match(app, /<section class="shelf-grp seu-dia [\s\S]{0,60}data-grupo="seu-dia">\s*<button type="button" class="grp-h"[\s\S]{0,500}<span class="tile">\$\{icon\("calendar-clock"\)\}<\/span><b>Seu dia<\/b>/);
 });

@@ -352,7 +352,7 @@ export const graficosStyles = css`
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
-    font-size: 14.5px;
+    font-size: 15px;
   }
   .graf-bar-name {
     display: inline-flex;
@@ -433,10 +433,10 @@ export const graficosStyles = css`
     background: var(--rv-accent-ink);
     transition: height 0.2s;
   }
+  /* 1.111.0 (a skill padroes-tela, «Proibido» 1): o mês embaixo da coluna sem maiúsculas, como o .g-col small do ResolvIA */
   .graf-col span {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--rv-text-2);
-    text-transform: uppercase;
   }
   .graf-empty {
     margin: 10px 0 0;
@@ -458,7 +458,7 @@ export const graficosStyles = css`
     font-weight: 600;
   }
   .graf-bar-det {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--rv-text-2);
     overflow: hidden;
     text-overflow: ellipsis;

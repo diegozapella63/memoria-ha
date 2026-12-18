@@ -238,12 +238,37 @@ export const styles = css`
     line-height: 1.5;
     margin: -8px 2px 20px;
   }
+  /* 1.111.0 (a skill padroes-tela, «Proibido» 1): o título pequeno, sem maiúsculas, com a medida do título de campo */
+  /* 1.111.0 (a skill padroes-tela, «Proibido» 4: o vão vem da classe, não do style="…px") */
+  /* o campo logo depois do estado da IA (Falar e IA): 14 px abaixo do estado, 18 px entre um campo e outro */
+  .ai-state ~ .field {
+    margin: 18px 0 0;
+  }
+  .ai-state + .field {
+    margin: 14px 0 0;
+  }
+  /* o X que limpa o Procurar, 40 px */
+  .search-box > .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  /* Modo de ver: os botões 8 px abaixo do título, e a frase 8 px abaixo deles */
+  .seg.view-seg,
+  .hint.view-hint {
+    margin-top: 8px;
+  }
+  .hint.view-hint {
+    white-space: normal;
+  }
+  /* os horários embaixo dos períodos do Quando abrir sozinho */
+  .periods-pick + .time-list {
+    margin-top: 10px;
+  }
   .overline {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--rv-muted);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--rv-text-2);
   }
 
   /* ---------- hero (spiral notebook page) ---------- */
@@ -622,7 +647,7 @@ export const styles = css`
     height: 23px;
   }
   .detail-head h1 {
-    font-size: clamp(34px, 9vw, 46px);
+    font-size: 34px;
     overflow-wrap: normal;
     word-break: normal;
     font-weight: 700;
@@ -1355,13 +1380,6 @@ export const styles = css`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  /* 1.72.0 (o dono: "seu dia deixa na mesma fonte e tamanho do de cima"): o título do Seu dia como o dos grupos de Blocos
-     (Manhã, Tarde, Noite): a fonte condensada em 20 px, peso 600 */
-  .panel.seu-dia > .mais-head h2 {
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: normal;
   }
   .shelf-grp > .grp-h .grp-n {
     flex: none;
@@ -3428,7 +3446,7 @@ export const styles = css`
     padding: 10px 12px;
     border-radius: 12px;
     background: var(--rv-surface-2);
-    font-size: 14.5px;
+    font-size: 15px;
     line-height: 1.4;
   }
   .heard .i {
@@ -5095,7 +5113,7 @@ export const notebookStyles = css`
   .aviso-det > summary::-webkit-details-marker { display: none; }
   .aviso-det > summary .av-t { flex: 1 1 auto; min-width: 0; }
   .aviso-det > summary .av-n {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 999px;
@@ -5615,7 +5633,7 @@ export const notebookStyles = css`
   @media (max-width: 400px) {
     .tabs-wrap > .seg.compact.more-tabs > button {
       padding: 0 6px;
-      font-size: 14.5px;
+      font-size: 14px;
     }
   }
   @media (max-width: 360px) {

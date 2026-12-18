@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.111.0
+
+- **Bloco aberto**: a tela fica na cor do app; a cor do bloco aparece só no botão dele e na capa.
+- O nome do bloco aberto tem sempre o mesmo tamanho.
+- **Gráficos**: os meses embaixo das colunas aparecem sem letras maiúsculas, e os textos pequenos seguem a escala do app.
+- **Uso da IA**: o nome de cada quadro aparece sem letras maiúsculas.
+- **Conversa**, **Equipamentos** e **Sobre**: os textos com tamanhos fora da escala do app agora usam a escala.
+
 ## 1.110.10
 
 - **Uso da IA**: o custo da tela **Conversa** agora se chama **Conversa por chat**, nos Últimos pedidos e no Uso da IA do CorrerIA («MemorIA: Conversa por chat»).
