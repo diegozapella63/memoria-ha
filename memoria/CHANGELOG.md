@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.113.0
+
+- **Cômodos com cor**: no **Cômodo** do bloco, cada cômodo mostra um pontinho na cor escolhida no InventarIA e, quando marcado, fica com o fundo e a borda nessa cor. Em **Agrupar por › Cômodo**, o ícone de cada grupo também fica na cor do cômodo.
+- **Pessoas e pets com cor**: cada pessoa aparece na cor escolhida em CronologIA › Mais › Família, nos botões de **De quem** (Blocos e Buscar), no **De quem é** do bloco e do **Alterar blocos**, e no ícone dos grupos de **Agrupar por › De quem é**.
+- O resto da tela continua na cor do app. Um cômodo sem cor (com um InventarIA mais antigo) ou uma pessoa que não está no CronologIA aparece como antes.
+
 ## 1.112.1
 
 - **Caixas de seleção**: o nome de cada grupo de opções (por exemplo, os grupos de contas e cartões) aparece sem letras maiúsculas, no mesmo tamanho dos títulos dos campos dos outros apps.

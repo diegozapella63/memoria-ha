@@ -51,6 +51,9 @@ before(async () => {
   dir = tmpDir("memoria-srv-");
   fs.mkdirSync(path.join(dir, "media"));
   fs.writeFileSync(path.join(dir, "memoria.json"), JSON.stringify(casa(Date.now())));
+  // 1.113.0: a CronologIA ao lado (a pasta da casa é a de cima do SHARE_DIR), com as pessoas e os pets e a cor de cada um
+  fs.mkdirSync(path.join(dir, "cronologia"));
+  fs.writeFileSync(path.join(dir, "cronologia", "integracao.json"), JSON.stringify({ app: "cronologia", versao: "1.213.0", pessoas: [{ nome: "Ana", pet: false, cor: "rosa" }, { nome: "Rex", pet: true, cor: "ouro" }] }));
   const haPort = await freePort();
   haBase = `http://127.0.0.1:${haPort}`;
   const port = await freePort();
@@ -477,12 +480,15 @@ test("De quem é: the people of the house and the person of each login; a block'
   const other = await screen({ "x-remote-user-id": "u-tablet" });
   let boot = await a.call("memoria/bootstrap");
   assert.deepEqual(boot.people, ["Ana", "Beto"]);
+  // 1.113.0: as pessoas e os pets da CronologIA com a cor de cada um, para os botões de pessoa
+  const pessoas = [{ nome: "Ana", pet: false, cor: "rosa" }, { nome: "Rex", pet: true, cor: "ouro" }];
+  assert.deepEqual(boot.pessoas, pessoas);
   assert.equal(boot.user.person, "Ana");
   boot = await b.call("memoria/bootstrap");
   assert.equal(boot.user.person, "Beto");
   assert.equal(boot.user.name, "Beto");
   // a login that is not a person of the house (a shared tablet): no person, it sees every block
-  assert.deepEqual(await other.call("memoria/people"), { people: ["Ana", "Beto"], person: "" });
+  assert.deepEqual(await other.call("memoria/people"), { people: ["Ana", "Beto"], person: "", pessoas });
   await b.call("memoria/subscribe");
   let block = await a.call("memoria/block/save", { block: { id: "ingles00001", owner: "Beto" } });
   assert.equal(block.owner, "Beto");

@@ -32,6 +32,7 @@ import { Emojis } from "./lib/emojis.js";
 import { Correria, ROTA as TOOLS_ROUTE, lembrarTela, telaGuardada } from "./lib/correria.js";
 import { Integracao, ROUTE as NOW_ROUTE, NOTES_ROUTE, trechos, blocosDaCasa, anotacoesDoItem, clockOf, panelOf } from "./lib/integracao.js";
 import { Inventario } from "./lib/inventario.js";
+import { PessoasCronologia } from "./lib/pessoas-cronologia.js";
 import { listTools, callTool, lerArquivo, recursosDe, ToolError, UnknownTool } from "./lib/ferramentas.js";
 import { Notebook } from "./lib/notebook.js";
 import { sameName } from "./lib/schedule.js";
@@ -151,6 +152,9 @@ const inventario = new Inventario({ shareDir: path.dirname(SHARE_DIR), log, enab
 const invCtx = () => ({ rooms: roomsOn(), equips: equipsOn(), comodos: inventario.state.comodos || [], itens: inventario.state.itens || [] });
 const watchers = new Set(); // {session, id}
 
+// 1.113.0: the people and pets of the CronologIA with their colors (the buttons of a person here)
+const pessoasCronologia = new PessoasCronologia({ shareRoot: path.dirname(SHARE_DIR) });
+
 // De quem é: the people of the house (person.* in Home Assistant), [{id, name, user_id}] by name, kept for a minute
 let peopleCache = { at: 0, list: null };
 async function people(fresh = false) {
@@ -173,11 +177,14 @@ function quemEscreve(user) {
   return me ? me.name : user.name || "";
 }
 
-/** The people for the screen: the names, and the person of this login ("": a login that is not a person of the house). */
+/**
+ * The people for the screen: the names, and the person of this login ("": a login that is not a person of the house);
+ * pessoas (1.113.0): the people and pets of the CronologIA with their colors ([{nome, pet, cor}]; without it, []).
+ */
 async function peopleFor(user, fresh = false) {
   const list = (await peopleSafe(fresh)) || [];
   const me = user.id ? list.find((p) => p.user_id === user.id) : null;
-  return { people: list.map((p) => p.name), person: me ? me.name : "" };
+  return { people: list.map((p) => p.name), person: me ? me.name : "", pessoas: pessoasCronologia.lista() };
 }
 
 function broadcast(event) {
@@ -252,7 +259,7 @@ class Session {
       case "memoria/bootstrap": {
         const [aiStatus, who] = await Promise.all([ai.status().catch((err) => ({ ready: false, images: false, entities: [], reason: err.message })), peopleFor(this.user)]);
         // atalho: Opções › Atalho no celular, the path of the panel (null outside Home Assistant)
-        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, ai: aiStatus, data: store.data, correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela() });
+        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: store.data, correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela() });
       }
 
       // 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (refresh: lê de novo agora)

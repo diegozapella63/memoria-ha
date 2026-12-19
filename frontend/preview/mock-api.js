@@ -39,11 +39,14 @@ function sample() {
   return { version: 1, periods: { ...DEFAULT_PERIODS }, app: {}, categories, blocks, pages };
 }
 
+// 1.113.0: as pessoas e os pets da CronologIA com a cor de cada um (o pessoas do integracao.json de lá)
+const PESSOAS = [{ nome: "Ana", pet: false, cor: "rosa" }, { nome: "Beto", pet: false, cor: "menta" }, { nome: "Rex", pet: true, cor: "ouro" }];
+
 // 1.86.0: um InventarIA inventado para a prévia (Integrações › InventarIA), lido só com as opções ligadas
 const INV = {
   comodos: [
-    { id: "cozinha", nome: "Cozinha", itens: 2 },
-    { id: "sala", nome: "Sala", itens: 2 },
+    { id: "cozinha", nome: "Cozinha", itens: 2, cor: "laranja" }, // 1.113.0: a cor do cômodo no InventarIA
+    { id: "sala", nome: "Sala", itens: 2, cor: "azul" },
     { id: "lavanderia", nome: "Lavanderia", itens: 1 },
     { id: "bens", nome: "Bens", itens: 1, tipo: "bens" }, // 1.87.0: a área Bens (sem o Usar bens, fica de fora)
   ],
@@ -111,13 +114,13 @@ export class MockApi {
     await wait(60);
     // atalho: no path in the preview (outside Home Assistant); ?atalho=/app/... shows the card (the visual checks)
     const atalho = (typeof location !== "undefined" && new URLSearchParams(location.search).get("atalho")) || null;
-    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana" }, people: ["Ana", "Beto"], ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null }, rooms: this.roomsState(), notebook: this.notebookState() };
+    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana" }, people: ["Ana", "Beto"], pessoas: PESSOAS, ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null }, rooms: this.roomsState(), notebook: this.notebookState() };
   }
 
   // De quem é: the people of the house (Ana uses the preview)
   async people() {
     await wait(40);
-    return { people: ["Ana", "Beto"], person: "Ana" };
+    return { people: ["Ana", "Beto"], person: "Ana", pessoas: PESSOAS };
   }
 
   async aiStatus() {

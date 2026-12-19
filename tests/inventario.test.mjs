@@ -48,6 +48,13 @@ describe("lib/inventario.js", () => {
     assert.deepEqual(st2.itens.map((x) => x.id), ["i2"]);
   });
 
+  it("1.113.0: a cor de cada cômodo (um id da paleta de 12); outra coisa fica fora", async () => {
+    const dir = mkShare({ url: "http://inv.local:8099", chave: "tok" });
+    globalThis.fetch = async (u) => ({ ok: true, status: 200, async json() { return u.endsWith("/comodos") ? { comodos: [{ id: "cozinha", nome: "Cozinha", cor: "laranja" }, { id: "quarto", nome: "Quarto", cor: "#FF0000" }, { id: "escritorio", nome: "Escritório" }] } : { itens: [] }; } });
+    const st = await new Inventario({ shareDir: dir, log, enabled: () => true, items: () => false }).refresh();
+    assert.deepEqual(st.comodos, [{ id: "cozinha", nome: "Cozinha", itens: 0, cor: "laranja" }, { id: "quarto", nome: "Quarto", itens: 0 }, { id: "escritorio", nome: "Escritório", itens: 0 }]);
+  });
+
   it("trata ausência de arquivo, fallback ip_url, erro 404 nos itens e erro geral", async () => {
     const dirEmpty = mkShare(null);
     const inv0 = new Inventario({ shareDir: dirEmpty, log, enabled: () => true });

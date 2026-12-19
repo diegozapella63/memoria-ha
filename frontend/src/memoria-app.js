@@ -29,6 +29,7 @@ import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
 import { PALETTE, colorById, colorVars, hexToRgba, fold, foldKeepLength, plural, clip, writtenAt, hm, newId, firstLine, prepareImage, enterKey } from "./util.js";
 import { parentHass, detectDark } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
+import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
 import { hasFormat, parseFormat, formatText, formatAt, markRuns, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
 import { appendLink, freeColor, checkOf, hasChecks, toggleCheck, CHECK_TODO } from "../../memoria/rootfs/app/lib/writing.js";
 import { PERIODS, PAPERS, DURATIONS, fmtDur, buildSchedule, currentAt, abertasAgora, nextAfter, timeline, ahead, occurrence, minutesOf, fmtMin, periodAt, periodTimes, normTime, opensFor, sameName, ownerName, toMin } from "../../memoria/rootfs/app/lib/schedule.js";
@@ -230,6 +231,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this._editing = null; // the sheet being written (the editor shows the real text, links included)
     this._user = { name: "" }; // {name, person}: person, the person of the house using this screen ("": none)
     this._people = []; // De quem é: the people of the house (names, from Home Assistant)
+    this._pessoas = []; // 1.113.0: as pessoas e os pets da CronologIA com a cor de cada um ([{nome, pet, cor}])
     this._archOpen = false; // Blocos › Arquivados, folded until tapped
     this._ai = { ready: false, images: false, entities: [] };
     this._aiAt = 0;
@@ -599,6 +601,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       this._atalho = res.atalho || null;
       this._user = res.user || { name: "" };
       this._people = Array.isArray(res.people) ? res.people : [];
+      this._pessoas = Array.isArray(res.pessoas) ? res.pessoas : [];
       // Home Assistant still starting: the people (and who uses this screen) a little later
       if (!this._people.length && !this._peopleRetry) this._peopleRetry = setTimeout(() => this._loadPeople(), 5000);
       this._ai = res.ai || { ready: false, images: false, entities: [] };
@@ -709,6 +712,27 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   /** The rooms read from the InventarIA, in its order ([{id, nome}]). */
   _invRooms() {
     return (this._rooms && this._rooms.comodos) || [];
+  }
+
+  /**
+   * 1.113.0 (o dono: "no cadastro de comodos também temos que ter o recurso de informar uma cor, igual as categorias, e essa
+   * cor deve refletir nos botões dos comodos em todos os apps"): a cor do cômodo, a do InventarIA, como as variáveis de uma
+   * categoria (--c, --ci, --cs); sem ela (um InventarIA antigo), "" (o botão neutro, com a porta).
+   */
+  _comodoCor(id) {
+    const c = this._invRooms().find((x) => x.id === id);
+    const cor = c && colorById(c.cor);
+    return cor ? colorVars(cor, this._dark) : "";
+  }
+
+  /**
+   * 1.113.0 (o dono: "também termos cores para as pessoas e pets e os botões se entenderem nessas cores em todos os apps"): a
+   * cor de uma pessoa, a da CronologIA (Mais › Família de lá), pelo nome inteiro sem acento ou pelo primeiro nome de uma
+   * pessoa só; sem a CronologIA ou sem a pessoa lá, "" (o botão neutro).
+   */
+  _pessoaCor(nome) {
+    const cor = colorById(corDaPessoa(this._pessoas || [], nome));
+    return cor ? colorVars(cor, this._dark) : "";
   }
 
   /** The items read (the equipment), with the room for the picker and the groups, by the room and then the name. */
@@ -2221,6 +2245,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     try {
       const r = await this.api.people();
       if (Array.isArray(r.people)) this._people = r.people;
+      if (Array.isArray(r.pessoas)) this._pessoas = r.pessoas;
       if ((r.person || "") !== this._me()) {
         // now the app knows who uses this screen: Agora becomes theirs
         this._user = { ...this._user, person: r.person || "" };
@@ -4167,7 +4192,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`<div class="chip-row who-filter" role="radiogroup" aria-label="De quem"><div class="chip-track" style=${colunas(this._whoNames().length + 1)}>
       ${[...this._whoNames(), "*"].map((n) => {
         const on = n === "*" ? who === "*" : who !== "*" && sameName(who, n);
-        return html`<button class="pick ${on ? "on" : ""}" role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setShelfWho(n, key)}>${icon(n === "*" ? "users" : "user-round")}<span>${n === "*" ? "Todos" : clip(n, 18)}</span></button>`;
+        const cor = n === "*" ? "" : this._pessoaCor(n); // 1.113.0: a pessoa na cor dela (a da CronologIA), com o pontinho
+        return html`<button class="pick ${cor ? "list" : ""} ${on ? "on" : ""}" style=${cor} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setShelfWho(n, key)}>${cor ? html`<span class="dot"></span>` : icon(n === "*" ? "users" : "user-round")}<span>${n === "*" ? "Todos" : clip(n, 18)}</span></button>`;
       })}
     </div></div>`;
   }
@@ -4334,12 +4360,12 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     } else if (como === "quem") {
       const names = this._whoNames();
       for (const b of blocks) put(b.owner ? names.find((n) => sameName(n, b.owner)) || ownerName(b.owner) : "", b);
-      ordem = [...names.map((n) => ({ k: n, nome: n, ic: "user-round" })), { k: "", nome: "De todos", ic: "users" }];
+      ordem = [...names.map((n) => ({ k: n, nome: n, ic: "user-round", cor: corDaPessoa(this._pessoas || [], n) })), { k: "", nome: "De todos", ic: "users" }];
     } else if (como === "comodo") {
       // 1.86.0: o primeiro cômodo do bloco (sem cômodo, o dos equipamentos dele), como no Buscar do ResolvIA
       const rooms = this._invRooms();
       for (const b of blocks) put(this._roomsOfBlock(b).find((id) => rooms.some((c) => c.id === id)) || "", b);
-      ordem = [...rooms.map((c) => ({ k: c.id, nome: c.nome, ic: "door-open" })), { k: "", nome: "Sem cômodo", ic: "door-open" }];
+      ordem = [...rooms.map((c) => ({ k: c.id, nome: c.nome, ic: "door-open", cor: c.cor })), { k: "", nome: "Sem cômodo", ic: "door-open" }];
     } else if (como === "equip") {
       const items = this._invItems();
       for (const b of blocks) put((b.equips || []).find((id) => items.some((i) => i.id === id)) || "", b);
@@ -4898,7 +4924,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ? html`<div class="field">
             <span class="flabel" id="bk-owner">${icon("user-round", "lbl-ic")}De quem é</span>
             <div class="chip-row grid bulk-pick" role="radiogroup" aria-labelledby="bk-owner">
-              ${pick("owner", null, "Manter")}${pick("owner", "", "Todos", "users")}${people.map((p) => pick("owner", p, clip(p, 18), "user-round"))}
+              ${pick("owner", null, "Manter")}${pick("owner", "", "Todos", "users")}${people.map((p) => pick("owner", p, clip(p, 18), this._pessoaCor(p) ? null : "user-round", this._pessoaCor(p) || null))}
             </div>
           </div>`
         : nothing}
@@ -5771,7 +5797,10 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
           ${rooms.length > 1
             ? html`<button class="pick all-rooms ${todos ? "on" : ""}" aria-pressed=${todos ? "true" : "false"} @click=${() => this._setForm({ rooms: todos ? [] : rooms.map((c) => c.id) })}>${icon("house")}<span>Todos</span></button>`
             : nothing}
-          ${rooms.map((c) => html`<button class="pick ${sel.includes(c.id) ? "on" : ""}" aria-pressed=${sel.includes(c.id) ? "true" : "false"} @click=${() => toggle(c.id)}>${icon("door-open")}<span>${clip(c.nome, 22)}</span></button>`)}
+          ${rooms.map((c) => {
+            const cor = this._comodoCor(c.id); // 1.113.0: o cômodo na cor dele (a do InventarIA), com o pontinho
+            return html`<button class="pick ${cor ? "list" : ""} ${sel.includes(c.id) ? "on" : ""}" style=${cor} aria-pressed=${sel.includes(c.id) ? "true" : "false"} @click=${() => toggle(c.id)}>${cor ? html`<span class="dot"></span>` : icon("door-open")}<span>${clip(c.nome, 22)}</span></button>`;
+          })}
         </div>
       </div>`;
     }
@@ -5822,7 +5851,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       <div class="chip-row grid owner-pick" role="radiogroup" aria-label="De quem é">
         ${["", ...names].map((n) => {
           const on = n ? sameName(owner, n) : !owner;
-          return html`<button class="pick ${on ? "on" : ""}" role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setForm({ owner: n })}>${icon(n ? "user-round" : "users")}<span>${n || "Todos"}</span></button>`;
+          const cor = n ? this._pessoaCor(n) : ""; // 1.113.0: a pessoa na cor dela (a da CronologIA), com o pontinho
+          return html`<button class="pick ${cor ? "list" : ""} ${on ? "on" : ""}" style=${cor} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setForm({ owner: n })}>${cor ? html`<span class="dot"></span>` : icon(n ? "user-round" : "users")}<span>${n || "Todos"}</span></button>`;
         })}
       </div>
     </div>`;

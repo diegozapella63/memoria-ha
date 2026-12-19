@@ -80,7 +80,7 @@ Nos mesmos ajustes ficam o nome, a **categoria**, **de quem é**, a **cor da cap
 
 ## De quem é
 
-Nos ajustes do bloco, **De quem é**: **Todos** (o padrão; os blocos de antes ficam assim) ou uma das pessoas da casa, as mesmas de **Configurações › Pessoas** do Home Assistant. Um bloco de uma pessoa só abre sozinho no **Agora** dela, e só aparece no **Seu dia** dela; os de **Todos** aparecem para todo mundo.
+Nos ajustes do bloco, **De quem é**: **Todos** (o padrão; os blocos de antes ficam assim) ou uma das pessoas da casa, as mesmas de **Configurações › Pessoas** do Home Assistant. Um bloco de uma pessoa só abre sozinho no **Agora** dela, e só aparece no **Seu dia** dela; os de **Todos** aparecem para todo mundo. Com a CronologIA (1.213.0 ou mais nova), cada pessoa aparece na cor escolhida lá, em **Mais › Família** (1.113.0): o pontinho no botão e, marcado, o fundo e a borda nessa cor, também no **De quem** de Blocos e do Buscar e no **Agrupar por › De quem é**.
 
 O app sabe quem está usando pelo login do Home Assistant: a pessoa ligada àquele usuário. Um login que não é de nenhuma pessoa da casa (um tablet na parede, por exemplo) vê todos os blocos no **Agora**.
 
@@ -283,7 +283,7 @@ Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 0
 Em **Mais › Configurações › Integrações › InventarIA**, duas chaves, desligadas de início:
 
 - **Cômodos do InventarIA** (antes **Usar cômodos**): no Ajustes do bloco aparece o **Cômodo** (Nenhum, Todos ou um ou mais cômodos da casa). Em Blocos e em
-  Folhas, o **Agrupar por** ganha **Cômodo**.
+  Folhas, o **Agrupar por** ganha **Cômodo**. Cada cômodo aparece na cor escolhida no InventarIA (1.113.0): o pontinho no botão (marcado, o fundo e a borda nessa cor) e o ícone do grupo; sem cor (um InventarIA mais antigo), com a porta, como antes.
 - **Equipamentos do InventarIA** (antes **Usar equipamentos**): no Ajustes do bloco aparece o **Equipamento**, com a busca dos itens do InventarIA (até 10). A lista mostra os 10 primeiros, e o **Ver mais** traz o resto (1.90.0). O
   **Agrupar por** ganha **Equipamento**, e o InventarIA pode mostrar as anotações do bloco na ficha do item (ligue lá, em
   Integrações › MemorIA): a última folha de cada bloco aparece lá inteira, como uma folha de caderno, com o papel do bloco
