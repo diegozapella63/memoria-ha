@@ -2636,7 +2636,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ${f.error ? html`<span class="field-error">${f.error}</span>` : nothing}
       </label>
       <label class="field">
-        <span class="flabel">${icon("pencil", "lbl-ic")}Nome (opcional)</span>
+        <span class="flabel">${icon("pencil", "lbl-ic")}Nome</span>
         <textarea class="grow" rows="1" maxlength="120" .value=${f.name} placeholder="Ex.: Receita do bolo" aria-label="Nome do link" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => enterKey(e) && (e.preventDefault(), this._addLink())}></textarea>
       </label>
       <div class="sheet-actions">

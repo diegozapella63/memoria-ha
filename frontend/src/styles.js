@@ -5783,6 +5783,23 @@ export const notebookStyles = css`
   .panel.dobra.fechada > .mais-head {
     padding-bottom: 16px;
   }
+  /* 1.114.0 (o dono, com os prints da CronologIA: "Cards fora do tamanho padrão, revisar todos os apps, os cards devem ter
+     uma altura padrão em TODOS os APPS"): fechado, todo cartão com título tem a mesma altura nos 8 apps, 78 px por dentro,
+     com o título no meio */
+  .panel.dobra.fechada {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .panel.dobra.fechada > .mais-head {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-height: 78px;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
   .panel.dobra > .mais-head:focus-visible {
     outline: 2px solid var(--rv-accent);
     outline-offset: 2px;

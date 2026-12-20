@@ -167,7 +167,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         check(a.evaluate("(el) => el.renderRoot.activeElement && el.renderRoot.activeElement.matches('.sheet textarea[aria-label=Link]')"), f"{tag}: the cursor in Link")
         labels = [t.strip() for t in sheet.locator(".flabel").all_inner_texts()]
-        check(labels == ["Link", "Nome (opcional)"], f"{tag}: Link and Nome ({labels})")
+        check(labels == ["Link", "Nome"], f"{tag}: Link and Nome ({labels})")
         add = sheet.locator(".btn.primary", has_text="Adicionar")
         check(add.is_disabled(), f"{tag}: no link, no adding")
         bw = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.sheet .sheet-actions .btn')].map((x) => Math.round(x.getBoundingClientRect().width))")

@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.114.0
+
+- **Cartões fechados**: todos com a mesma altura, a mesma dos outros apps, com o título no meio.
+- **Botões de escolha no celular**: quando quatro ou mais opções não cabem numa linha, elas vão para duas colunas, com o ícone e a letra de sempre. Antes, a letra diminuía e o ícone sumia.
+- No link, o campo **Nome** sem o «(opcional)».
+
 ## 1.113.0
 
 - **Cômodos com cor**: no **Cômodo** do bloco, cada cômodo mostra um pontinho na cor escolhida no InventarIA e, quando marcado, fica com o fundo e a borda nessa cor. Em **Agrupar por › Cômodo**, o ícone de cada grupo também fica na cor do cômodo.
