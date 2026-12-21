@@ -156,8 +156,15 @@ with sync_playwright() as p:
         uso = a.locator("#uso-ia")
         check(uso.locator(".uso-tile").count() == 3 and uso.locator(".uso-bar").count() == 7, f"{tag}: Uso da IA: today, 7 days, this month and a bar per day")
         # like the CorrerIA: the last thing in the card, after the notes; the arrow (turned when open) and the clock before the name
-        uso.locator(".uso-ult:not(.uso-onde) summary").click(); pg.wait_for_timeout(250)
-        ult = uso.evaluate("(p) => { const d = p.lastElementChild, ic = [...d.querySelectorAll('summary > svg')], n = p.querySelector('.uso-note'); return [d.tagName, d.className, ic.length, !!n && !!(n.compareDocumentPosition(d) & 4), ic.length ? getComputedStyle(ic[0]).transform : ''] }")
+        # o dono: "separando histórico e consultas em 2 colunas": no computador, os Últimos pedidos já abertos, à direita
+        lay = uso.evaluate("""(p) => { const g = p.parentElement.closest('.cfg-pares') || p.parentElement, h = p.querySelector('.uso-hist').getBoundingClientRect(), u = p.querySelector('.uso-cons').getBoundingClientRect();
+  return [innerWidth >= 1000, Math.round(g.getBoundingClientRect().width - p.getBoundingClientRect().width), Math.round(u.left - h.right), Math.round(h.top - u.top), u.top > h.bottom - 1]; }""")
+        check((lay[1:4] == [0, 18, 0]) if lay[0] else lay[4], f"{tag}: no computador, o Uso da IA na largura toda e o histórico e os Últimos pedidos lado a lado; no celular, um embaixo do outro ({lay})")
+        aberto = uso.locator(".uso-ult:not(.uso-onde)").evaluate("(d) => d.open")
+        check(aberto == (w >= 1000), f"{tag}: os Últimos pedidos abertos de início só no computador ({aberto})")
+        if not aberto:
+            uso.locator(".uso-ult:not(.uso-onde) summary").click(); pg.wait_for_timeout(250)
+        ult = uso.evaluate("(p) => { const d = p.querySelector('.uso-cons').lastElementChild, ic = [...d.querySelectorAll('summary > svg')], n = p.querySelector('.uso-note'); return [d.tagName, d.className, ic.length, !!n && !!(n.compareDocumentPosition(d) & 4), ic.length ? getComputedStyle(ic[0]).transform : ''] }")
         uso.locator(".uso-ult:not(.uso-onde) summary").click(); pg.wait_for_timeout(250)
         check(ult[:4] == ["DETAILS", "uso-ult", 2, True] and ", 1, -1," in ult[4], f"{tag}: Uso da IA: Últimos pedidos at the end of the card, the arrow turned when open ({ult})")
         # o dono: "organizar isso aqui, olha a zona" e "gostei, pode seguir assim no uso da ia para todos os apps": como no CorrerIA
@@ -167,7 +174,10 @@ with sync_playwright() as p:
             const o = p.querySelector('.uso-onde');
             return { ordem: ['.uso-cap', '.uso-onde', '.uso-ult:not(.uso-onde)'].map(y).filter((v) => v >= 0), kinds: !!p.querySelector('.uso-kinds'),
               em7: p.innerText.includes('Em 7 dias'), onde: o ? [o.open, o.querySelector('summary').textContent.trim(), o.querySelectorAll('.uso-note').length] : null }; }""")
-        check(all(x < y for x, y in zip(pos["ordem"], pos["ordem"][1:])) and not pos["kinds"] and not pos["em7"]
+        # no computador, os Últimos pedidos no alto da coluna da direita: a ordem do histórico, e eles acima do dia
+        ordem = pos["ordem"] if w < 1000 or len(pos["ordem"]) < 3 else pos["ordem"][:2]
+        alto = w < 1000 or len(pos["ordem"]) < 3 or pos["ordem"][2] < pos["ordem"][0]
+        check(all(x < y for x, y in zip(ordem, ordem[1:])) and alto and not pos["kinds"] and not pos["em7"]
               and (pos["onde"] is None or (pos["onde"][0] is False and pos["onde"][1] == "Onde ver o consumo e o saldo" and pos["onde"][2] >= 1)),
               f"{tag}: Uso da IA: o dia, sem o Em 7 dias, a dobra Onde ver o consumo e o saldo fechada e os Últimos pedidos no fim ({pos})")
         if w == 390:
