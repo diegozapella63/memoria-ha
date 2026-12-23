@@ -1,5 +1,15 @@
 # Mudanças
 
+## 1.116.1
+
+- **InventarIA**: quando os apps abrem juntos, depois de uma queda de luz, os cômodos aparecem em segundos. Antes, podia levar 10 minutos.
+- **Relatório**: a letra e as cores são as do app. Antes, pareciam de outro lugar.
+- **IA**: sem nenhuma IA no Home Assistant, o cartão manda aos passos logo abaixo. Antes, mandava para a própria tela.
+- **Barra lateral**: um nome de bloco comprido termina em «…», e a contagem continua à vista.
+- **Apagar**: na pergunta antes de apagar, os dois botões têm a mesma largura.
+- **Tema escuro**: o número vermelho do **Agora** e o microfone ligado ficam mais fáceis de ler.
+- **CorrerIA**: quando a IA pede algo que o app não tem, o app responde o que vale, e ela tenta de novo. Antes, essa parte do pedido sumia sem aviso.
+
 ## 1.116.0
 
 - **Dados**: se o arquivo dos dados estragar, um cartão no **Agora** diz de quando é a versão que voltou, com o **Ver versões**. Antes, o app voltava a uma versão antiga sem avisar. Se nenhuma abrir, nada é apagado, e o cartão leva ao **Ver backups**.

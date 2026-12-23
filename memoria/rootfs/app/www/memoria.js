@@ -667,6 +667,7 @@ ${e}`:String(e)}var ji=(i,e,t="")=>ho(i,Li(e,t)),Bi=/^([ \t]*)(☐|☑|\[ \]|\[[
     --rv-shadow: 0 18px 50px rgba(45, 30, 80, 0.18);
     --rv-on-accent: #17111f;
     --rv-late: #d92d20;
+    --rv-on-late: #fff;
     --rv-late-soft: rgba(217, 45, 32, 0.1);
     --rv-today: #b45309;
     --rv-today-soft: rgba(245, 158, 11, 0.14);
@@ -695,6 +696,7 @@ ${e}`:String(e)}var ji=(i,e,t="")=>ho(i,Li(e,t)),Bi=/^([ \t]*)(☐|☑|\[ \]|\[[
     --rv-scrim: rgba(0, 0, 0, 0.6);
     --rv-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
     --rv-late: #ff6b5e;
+    --rv-on-late: #1a0806; /* branco sobre o coral claro dá 2,8:1 */
     --rv-late-soft: rgba(255, 107, 94, 0.14);
     --rv-today: #ffb547;
     --rv-today-soft: rgba(255, 181, 71, 0.14);
@@ -2217,7 +2219,7 @@ ${e}`:String(e)}var ji=(i,e,t="")=>ho(i,Li(e,t)),Bi=/^([ \t]*)(☐|☑|\[ \]|\[[
     padding: 0 6px;
     border-radius: 11px;
     background: var(--rv-late);
-    color: #fff;
+    color: var(--rv-on-late);
     font-family: var(--rv-display);
     font-size: 13px;
     font-weight: 600;
@@ -2304,6 +2306,7 @@ ${e}`:String(e)}var ji=(i,e,t="")=>ho(i,Li(e,t)),Bi=/^([ \t]*)(☐|☑|\[ \]|\[[
   .side-nav,
   .side-lists {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* um nome comprido termina em «…» e o número fica na barra */
     gap: 2px;
   }
   .side-link,
@@ -2333,7 +2336,7 @@ ${e}`:String(e)}var ji=(i,e,t="")=>ho(i,Li(e,t)),Bi=/^([ \t]*)(☐|☑|\[ \]|\[[
     padding: 0 6px;
     border-radius: 11px;
     background: var(--rv-late);
-    color: #fff;
+    color: var(--rv-on-late);
     font-family: var(--rv-display);
     font-size: 13px;
     font-weight: 600;
@@ -2815,6 +2818,12 @@ ${e}`:String(e)}var ji=(i,e,t="")=>ho(i,Li(e,t)),Bi=/^([ \t]*)(☐|☑|\[ \]|\[[
     color: var(--rv-late);
     border: 1.5px solid color-mix(in srgb, var(--rv-late) 55%, transparent);
   }
+  /* PADROES.md: botões lado a lado têm o mesmo tamanho; na confirmação, metade para cada um */
+  .confirm-text + .sheet-actions > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 10px; /* em 320 px, mais lugar para o nome */
+  }
   .menu-row {
     display: flex;
     align-items: center;
@@ -2971,6 +2980,11 @@ ${e}`:String(e)}var ji=(i,e,t="")=>ho(i,Li(e,t)),Bi=/^([ \t]*)(☐|☑|\[ \]|\[[
   .imp-error.soft {
     background: var(--rv-surface-2);
     color: var(--rv-text-2);
+  }
+  /* o Ver IA numa linha só dele, embaixo do aviso */
+  .imp-error.soft .text-btn.inline {
+    display: flex;
+    padding: 6px 0 0;
   }
   .imp-error .i {
     width: 17px;
@@ -6944,7 +6958,7 @@ ${e}`:String(e)}var ji=(i,e,t="")=>ho(i,Li(e,t)),Bi=/^([ \t]*)(☐|☑|\[ \]|\[[
   }
   .chat-send { background: var(--rv-accent); color: var(--rv-on-accent, #fff); }
   .chat-send:disabled { opacity: 0.4; }
-  .chat-mic.on { background: var(--rv-late, #e5484d); color: #fff; }
+  .chat-mic.on { background: var(--rv-late, #e5484d); color: var(--rv-on-late, #fff); }
   .chat-qbtn.on, .chat-clip.on { background: var(--rv-accent-soft); color: var(--rv-accent-ink, var(--rv-accent)); }
   .chat-input textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chat-menu { display: grid; gap: 2px; margin-top: 8px; padding: 6px; border-radius: 16px; border: 1.5px solid var(--rv-line); }
@@ -7175,7 +7189,7 @@ ${e}`:String(e)}var ji=(i,e,t="")=>ho(i,Li(e,t)),Bi=/^([ \t]*)(☐|☑|\[ \]|\[[
         <select class="tp-box" tabindex="-1" aria-label="Horas" @change=${n=>{this._dpHour=n.target.value,this.requestUpdate();let l=o(n.target)[1];this.updateComplete.then(()=>window.__selectSheet&&window.__selectSheet.open(l))}}><option value="" hidden selected></option>${Array.from({length:25},(n,l)=>d`<option value=${l}>${l} h</option>`)}</select>
         <select class="tp-box" tabindex="-1" aria-label="Minutos" @change=${n=>{let l=Number(this._dpHour||0)*60+Number(n.target.value||0),[c,p]=o(n.target);c.value="",p.value="",l>=5&&l<=1440&&t(l)}}><option value="" hidden selected></option>${(s===24?[0]:Array.from({length:12},(n,l)=>l*5)).filter(n=>s||n).map(n=>d`<option value=${n}>${ma(s*60+n)}</option>`)}</select>
       </div>
-    </div>`}async _setPageTimes(e,t){let a=[...new Set(t.map(Ue).filter(Boolean))].sort();await this._savePageMeta(e,{times:a}),this._tick()}async _movePage(e,t){let a=this._page(e),o=this._block(t);if(!a||!o||a.block===t)return;let r=a.block,s=this._pagesOf(r),n=s.indexOf(a),l=s[n-1]||s[n+1];this._closeSheet();let c=this._pad&&this._pad.page===e;if(c&&(this._pad={block:r,page:l?l.id:"new"}),!await this._savePageMeta(e,{block:t})){c&&(this._pad={block:r,page:e});return}this._showToast(`Folha movida para ${he(o.name,22)}`,{label:"Ver",run:()=>this._openPage(t,e)})}_confirmDeletePage(e){let t=this._page(e);t&&this._openConfirm({title:"Apagar esta folha?",text:t.text.trim()?`\u201C${he(ze(Pe(t.text)),60)}\u201D ser\xE1 apagada.`:"A folha em branco ser\xE1 removida.",label:"Apagar folha",danger:!0,run:()=>{this._closeSheet();let a={...t};this._deletePage(e),this._haptic("medium"),this._showToast("Folha apagada",{label:"Desfazer",run:()=>{this._dropped.delete(a.id),this._putPage(a),this._base.delete(a.id),this._queueSave(a.id,0),this._setPad({block:a.block,page:a.id})}})}})}_openLinkSheet(e){this._openSubSheet("link",{page:e,url:"",name:"",error:""}),this.updateComplete.then(()=>{let t=this.renderRoot.querySelector('.sheet textarea[aria-label="Link"]');t&&t.focus()})}_renderLinkSheet(){let e=this._form;return d`
+    </div>`}async _setPageTimes(e,t){let a=[...new Set(t.map(Ue).filter(Boolean))].sort();await this._savePageMeta(e,{times:a}),this._tick()}async _movePage(e,t){let a=this._page(e),o=this._block(t);if(!a||!o||a.block===t)return;let r=a.block,s=this._pagesOf(r),n=s.indexOf(a),l=s[n-1]||s[n+1];this._closeSheet();let c=this._pad&&this._pad.page===e;if(c&&(this._pad={block:r,page:l?l.id:"new"}),!await this._savePageMeta(e,{block:t})){c&&(this._pad={block:r,page:e});return}this._showToast(`Folha movida para ${he(o.name,22)}`,{label:"Ver",run:()=>this._openPage(t,e)})}_confirmDeletePage(e){let t=this._page(e);t&&this._openConfirm({title:"Apagar esta folha?",text:t.text.trim()?`\u201C${he(ze(Pe(t.text)),60)}\u201D ser\xE1 apagada.`:"A folha em branco ser\xE1 apagada.",label:"Apagar folha",danger:!0,run:()=>{this._closeSheet();let a={...t};this._deletePage(e),this._haptic("medium"),this._showToast("Folha apagada",{label:"Desfazer",run:()=>{this._dropped.delete(a.id),this._putPage(a),this._base.delete(a.id),this._queueSave(a.id,0),this._setPad({block:a.block,page:a.id})}})}})}_openLinkSheet(e){this._openSubSheet("link",{page:e,url:"",name:"",error:""}),this.updateComplete.then(()=>{let t=this.renderRoot.querySelector('.sheet textarea[aria-label="Link"]');t&&t.focus()})}_renderLinkSheet(){let e=this._form;return d`
       ${this._sheetHead("Adicionar link")}
       <label class="field">
         <span class="flabel">${m("link","lbl-ic")}Link</span>
@@ -7705,7 +7719,7 @@ ${s.indent}${Vt} `;this._inkSet(t,a.slice(0,o)+l+a.slice(o),o+l.length)}_inkDone
         ${this._secHead("trash","Come\xE7ar do zero","Apaga os blocos e as folhas. As categorias, os hor\xE1rios e os ajustes ficam. Antes, o app guarda uma c\xF3pia em Vers\xF5es anteriores.")}
         <div class="btn-row sec-actions"><button class="btn danger sm" @click=${()=>this._confirmErase()}>${m("trash")}Apagar tudo</button></div>
       </div>
-    </div>`}_renderAiPanel(){let e=this._ai||{},t=e.entities||[],a=this._app("ai_entity",""),o=this._app("ai_photos",""),r=this._aiChecking?"off":e.ready&&e.images?"ok":e.ready?"warn":"bad",s=this._aiChecking?"Verificando\u2026":e.ready&&e.images?"Pronta para ler fotos":e.ready?"S\xF3 l\xEA mensagens":"N\xE3o configurada",n="";e.ready&&(n=`Usando ${e.using.name}${a?"":", a IA padr\xE3o do Home Assistant"}.`,e.photos&&(n+=` Para fotos, ${e.photos.name}.`)),e.reason&&(n=`${n} ${e.reason}`.trim());let l=this._aiOn(),c=d`${this._secHead("sparkles","IA","Usa a IA do Home Assistant ou o Claude e o Gemini pelo CorrerIA.")}
+    </div>`}_renderAiPanel(){let e=this._ai||{},t=e.entities||[],a=this._app("ai_entity",""),o=this._app("ai_photos",""),r=this._aiChecking?"off":e.ready&&e.images?"ok":e.ready?"warn":"bad",s=this._aiChecking?"Verificando\u2026":e.ready&&e.images?"Pronta para ler fotos":e.ready?"S\xF3 l\xEA mensagens":"N\xE3o configurada",n="";e.ready&&(n=`Usando ${e.using.name}${a?"":", a IA padr\xE3o do Home Assistant"}.`,e.photos&&(n+=` Para fotos, ${e.photos.name}.`)),e.sem_ia?n=`Nenhuma IA no Home Assistant. ${t.length?"Escolha uma na lista abaixo.":"Siga os passos abaixo."}`:e.reason&&(n=`${n} ${e.reason}`.trim());let l=this._aiOn(),c=d`${this._secHead("sparkles","IA","Usa a IA do Home Assistant ou o Claude e o Gemini pelo CorrerIA.")}
       <div class="row switch-row ai-switch">
         <div class="grow"><div class="label">${m("sparkles","lbl-ic")}Usar IA</div><div class="hint" style="white-space:normal">A IA organiza o que você fala, lê fotos e mensagens e conversa com você.</div></div>
         ${this._switch(l,"Usar IA",p=>this._setAiOn(p.target.checked))}

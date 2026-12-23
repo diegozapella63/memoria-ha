@@ -469,7 +469,7 @@ test("1.53.0: opcoes, mudar_opcoes (pelo caminho da tela) e fazer_backup", () =>
   assert.match(run(s, "mudar_opcoes", { modo_de_ver: "caderno", controle_por_pessoa: false, sensor: false, usar_categorias: true }).texto, /; sensores desligados;/);
   assert.equal("sensor_ia" in read(s, "opcoes"), false);
   assert.equal(FERRAMENTAS.find((t) => t.nome === "mudar_opcoes").entrada.properties.sensor_ia, undefined);
-  bad(s, "mudar_opcoes", { sensor_ia: true }, /Nada a mudar/);
+  bad(s, "mudar_opcoes", { sensor_ia: true }, /^Argumento desconhecido: sensor_ia\. Valem: manha, /);
   o = read(s, "opcoes");
   assert.deepEqual([o.modo_de_ver, o.controle_por_pessoa, o.sensor, o.usar_categorias], ["caderno", false, false, true]);
   bad(s, "mudar_opcoes", {}, /Nada a mudar/);

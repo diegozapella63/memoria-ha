@@ -32,6 +32,7 @@ export const styles = css`
     --rv-shadow: 0 18px 50px rgba(45, 30, 80, 0.18);
     --rv-on-accent: #17111f;
     --rv-late: #d92d20;
+    --rv-on-late: #fff;
     --rv-late-soft: rgba(217, 45, 32, 0.1);
     --rv-today: #b45309;
     --rv-today-soft: rgba(245, 158, 11, 0.14);
@@ -60,6 +61,7 @@ export const styles = css`
     --rv-scrim: rgba(0, 0, 0, 0.6);
     --rv-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
     --rv-late: #ff6b5e;
+    --rv-on-late: #1a0806; /* branco sobre o coral claro dá 2,8:1 */
     --rv-late-soft: rgba(255, 107, 94, 0.14);
     --rv-today: #ffb547;
     --rv-today-soft: rgba(255, 181, 71, 0.14);
@@ -1582,7 +1584,7 @@ export const styles = css`
     padding: 0 6px;
     border-radius: 11px;
     background: var(--rv-late);
-    color: #fff;
+    color: var(--rv-on-late);
     font-family: var(--rv-display);
     font-size: 13px;
     font-weight: 600;
@@ -1669,6 +1671,7 @@ export const styles = css`
   .side-nav,
   .side-lists {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* um nome comprido termina em «…» e o número fica na barra */
     gap: 2px;
   }
   .side-link,
@@ -1698,7 +1701,7 @@ export const styles = css`
     padding: 0 6px;
     border-radius: 11px;
     background: var(--rv-late);
-    color: #fff;
+    color: var(--rv-on-late);
     font-family: var(--rv-display);
     font-size: 13px;
     font-weight: 600;
@@ -2180,6 +2183,12 @@ export const styles = css`
     color: var(--rv-late);
     border: 1.5px solid color-mix(in srgb, var(--rv-late) 55%, transparent);
   }
+  /* PADROES.md: botões lado a lado têm o mesmo tamanho; na confirmação, metade para cada um */
+  .confirm-text + .sheet-actions > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 10px; /* em 320 px, mais lugar para o nome */
+  }
   .menu-row {
     display: flex;
     align-items: center;
@@ -2336,6 +2345,11 @@ export const styles = css`
   .imp-error.soft {
     background: var(--rv-surface-2);
     color: var(--rv-text-2);
+  }
+  /* o Ver IA numa linha só dele, embaixo do aviso */
+  .imp-error.soft .text-btn.inline {
+    display: flex;
+    padding: 6px 0 0;
   }
   .imp-error .i {
     width: 17px;

@@ -367,6 +367,13 @@ const query = (rep, extra = {}) => {
   return q.toString();
 };
 
+/**
+ * 1.116.1: dentro do app, o Relatório tem a letra do app, pelo nome com que ele a carrega (o frontend/src/fonts.js: com o
+ * nome da página, os títulos e os números saíam na letra larga do sistema), e o texto e os cinzas dele.
+ */
+const letraDoApp = (css) => css.replaceAll('"Barlow Condensed",Barlow', '"MM Barlow Condensed","MM Barlow"').replaceAll(" Barlow,sans-serif", ' "MM Barlow",sans-serif');
+const DO_APP = "--bg:var(--rv-bg);--card:var(--rv-surface);--fg:var(--rv-text);--mut:var(--rv-muted);--linha:var(--rv-line);--linha2:var(--rv-surface-2);--borda:var(--rv-line-strong);--late:var(--rv-late)";
+
 /** The look of the report (the header, the charts, the blocks and the mark), the same on the page and on the screen of
  * the app (1.73.0: the report is a screen of the app, the part of the page inside it); the colors of the text between. */
 const CSS_A = `.cab{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--linha);border-left:6px solid var(--a);border-radius:16px;padding:16px 18px;margin-bottom:18px}
@@ -485,12 +492,12 @@ ${MARCA}`;
       bloco: rep.block || "",
       pdf: pdfName(rep),
     };
-    return `<style>:host{display:block;--a:${accent};${tema === "escuro" ? escuro : claro};color:var(--fg);font:15px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    return `<style>:host{display:block;--a:${accent};${tema === "escuro" ? escuro : claro};${DO_APP};color:var(--fg);font:15px/1.45 "MM Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
 main{display:block}
-${CSS_A}
+${letraDoApp(CSS_A)}
 ${Object.keys(ink).map((c) => `.fc-${c}{color:${ink[c]}}`).join("")}
-${CSS_B}</style><main class="relatorio" data-escolhas="${esc(JSON.stringify(escolhas))}" data-faltam="${esc(JSON.stringify((faltam || []).slice(0, 150)))}">${conteudo}</main>`;
+${letraDoApp(CSS_B)}</style><main class="relatorio" data-escolhas="${esc(JSON.stringify(escolhas))}" data-faltam="${esc(JSON.stringify((faltam || []).slice(0, 150)))}">${conteudo}</main>`;
   }
   return `<!doctype html><html lang="pt-BR"${attr}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

@@ -100,7 +100,7 @@ with sync_playwright() as p:
             return { text: b.textContent.trim(), label: l.getAttribute('aria-label'), right: Math.round(r.right - parseFloat(getComputedStyle(l).paddingRight) - x.right),
               mid: Math.round((x.top + x.bottom) / 2 - (r.top + r.bottom) / 2), h: Math.round(x.height), bg: cs.backgroundColor, color: cs.color }; }""", ".side-badge" if side else ".badge")
         want = f"Agora: {n} {'anotação aberta' if n == 1 else 'anotações abertas'}"
-        check(n > 0 and geo and geo["text"] == str(n) and geo["label"] == want and geo["h"] == 20 and geo["color"] == "rgb(255, 255, 255)"
+        check(n > 0 and geo and geo["text"] == str(n) and geo["label"] == want and geo["h"] == 20 and geo["color"] == ("rgb(255, 255, 255)" if scheme == "light" else "rgb(26, 8, 6)")
               and (not side or (abs(geo["right"]) <= 1 and abs(geo["mid"]) <= 1)),
               f"{tag}: Agora with the red number of the notes open now, {'at the right end of the line, centered' if side else 'on the tab'} ({n}, {geo})")
         if side:

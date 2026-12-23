@@ -107,6 +107,17 @@ test("the page: the header of the apps, the choices, Voltar and Baixar PDF, the 
   assert.doesNotMatch(reportHtml(anotacoes({ ...casa(), categories: [] }, { now: NOW })), /name="categoria"/);
 });
 
+test("1.116.1: inside the app, the letters and the colors of the app, in the light and in the dark; a page of its own keeps its own", () => {
+  const rep = anotacoes(casa(), { now: NOW });
+  for (const tema of [null, "claro", "escuro"]) {
+    const css = reportHtml(rep, { parte: true, tema }).match(/<style>([\s\S]*?)<\/style>/)[1];
+    assert.match(css, /--card:var\(--rv-surface\);--fg:var\(--rv-text\)/, String(tema));
+    assert.doesNotMatch(css.replaceAll('"MM Barlow Condensed"', "").replaceAll('"MM Barlow"', ""), /Barlow/, "the page that shows it has only these letters");
+    assert.ok(css.indexOf("--card:var(--rv-surface)") > css.lastIndexOf("--card:#"), "the colors of the app come last");
+  }
+  assert.doesNotMatch(reportHtml(rep, {}), /MM Barlow|--rv-/, "the page of the server has no app around it");
+});
+
 test("the page escapes what was written", () => {
   const data = casa();
   data.blocks[0].name = "<b>Mercado</b>";

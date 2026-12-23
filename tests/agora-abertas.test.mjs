@@ -41,6 +41,6 @@ describe("as anotações abertas agora", () => {
     assert.match(app, /<span class="side-badge">\$\{badge > 99 \? "99\+" : badge\}<\/span>/);
     assert.match(app, /<span class="badge">\$\{badge > 99 \? "99\+" : badge\}<\/span>/);
     assert.match(app, /n \? `Agora: \$\{n\} \$\{n === 1 \? "anotação aberta" : "anotações abertas"\}` : "Agora"/);
-    assert.match(css, /\.side-badge \{ margin-left: auto; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 11px; background: var\(--rv-late\); color: #fff;[^}]*font-size: 13px; font-weight: 600;[^}]*font-variant-numeric: tabular-nums;/);
+    assert.match(css, /\.side-badge \{ margin-left: auto; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 11px; background: var\(--rv-late\); color: var\(--rv-on-late\);[^}]*font-size: 13px; font-weight: 600;[^}]*font-variant-numeric: tabular-nums;/);
   });
 });

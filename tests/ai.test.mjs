@@ -37,7 +37,7 @@ describe("AI: what the screen is told when something is missing", () => {
     const broken = await withHa({ ready: true, send: async () => { throw new Error("tempo esgotado"); } }).status();
     assert.deepEqual([broken.ready, broken.reason], [false, "Não deu para consultar o Home Assistant: tempo esgotado"]);
     const none = await withHa(states([])).status();
-    assert.deepEqual([none.ready, none.entities, none.reason], [false, [], "Nenhuma IA configurada no Home Assistant. Siga os passos em Mais › Configurações › Integrações › IA."]);
+    assert.deepEqual([none.ready, none.entities, none.sem_ia, none.reason], [false, [], true, "Sem IA configurada."], "os passos ficam no cartão IA; as outras telas têm o Ver IA");
   });
 
   it("every AI unavailable; none reads photos; an older Home Assistant (no preferred AI): the first that can", async () => {

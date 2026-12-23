@@ -2614,7 +2614,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     if (!page) return;
     this._openConfirm({
       title: "Apagar esta folha?",
-      text: page.text.trim() ? `“${clip(firstLine(linksToText(page.text)), 60)}” será apagada.` : "A folha em branco será removida.",
+      text: page.text.trim() ? `“${clip(firstLine(linksToText(page.text)), 60)}” será apagada.` : "A folha em branco será apagada.",
       label: "Apagar folha",
       danger: true,
       run: () => {
@@ -5477,7 +5477,8 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       detail = `Usando ${ai.using.name}${sel ? "" : ", a IA padrão do Home Assistant"}.`;
       if (ai.photos) detail += ` Para fotos, ${ai.photos.name}.`;
     }
-    if (ai.reason) detail = `${detail} ${ai.reason}`.trim();
+    if (ai.sem_ia) detail = `Nenhuma IA no Home Assistant. ${ents.length ? "Escolha uma na lista abaixo." : "Siga os passos abaixo."}`;
+    else if (ai.reason) detail = `${detail} ${ai.reason}`.trim();
     const on = this._aiOn();
     const head = html`${this._secHead("sparkles", "IA", "Usa a IA do Home Assistant ou o Claude e o Gemini pelo CorrerIA.")}
       <div class="row switch-row ai-switch">

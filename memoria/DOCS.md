@@ -80,7 +80,7 @@ Nos mesmos ajustes ficam o nome, a **categoria**, **de quem é**, a **cor da cap
 
 ## De quem é
 
-Nos ajustes do bloco, **De quem é**: **Todos** (o padrão; os blocos de antes ficam assim) ou uma das pessoas da casa, as mesmas de **Configurações › Pessoas** do Home Assistant. Um bloco de uma pessoa só abre sozinho no **Agora** dela, e só aparece no **Seu dia** dela; os de **Todos** aparecem para todo mundo. Com a CronologIA (1.213.0 ou mais nova), cada pessoa aparece na cor escolhida lá, em **Mais › Família** (1.113.0): o pontinho no botão e, marcado, o fundo e a borda nessa cor, também no **De quem** de Blocos e do Buscar e no **Agrupar por › De quem é**.
+Nos ajustes do bloco, **De quem é**: **Todos** (o padrão; os blocos de antes ficam assim) ou uma das pessoas da casa, as mesmas de **Configurações › Pessoas** do Home Assistant. Um bloco de uma pessoa só abre sozinho no **Agora** dela, e só aparece no **Seu dia** dela; os de **Todos** aparecem para todo mundo. Com o CronologIA (1.213.0 ou mais novo), cada pessoa aparece na cor escolhida lá, em **Mais › Família** (1.113.0): o pontinho no botão e, marcado, o fundo e a borda nessa cor, também no **De quem** de Blocos e do Buscar e no **Agrupar por › De quem é**.
 
 O app sabe quem está usando pelo login do Home Assistant: a pessoa ligada àquele usuário. Um login que não é de nenhuma pessoa da casa (um tablet na parede, por exemplo) vê todos os blocos no **Agora**.
 

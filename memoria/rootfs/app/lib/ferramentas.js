@@ -17,6 +17,7 @@ import { opensText } from "./report.js";
 import { COLORS, MAX_TEXT } from "./store.js";
 import { MIMES, correriaFiles } from "./anexos.js";
 import { trechos } from "./integracao.js";
+import { argumentoDesconhecido } from "./correria.js";
 import { indicadoresMemoria, ultimoDiaEscrito, diaDe, diasEntre, SEM_ESCREVER_RUIM } from "./graficos.js";
 
 const MAX_LIST = 200; // sheets in one answer
@@ -1152,6 +1153,8 @@ const WRITE = { nova_folha: novaFolha, acrescentar, editar_folha: editarFolha, a
  */
 export async function lerArquivo(args, anexo, ler, anexos = null) {
   const a = args && typeof args === "object" && !Array.isArray(args) ? args : {};
+  const sobra = argumentoDesconhecido(a, Object.keys(BY_NAME.get("ler_arquivo").entrada.properties));
+  if (sobra) throw new ToolError(sobra);
   // 1.92.0: all the photos and PDFs of the message (anexos), read together
   const { files, total } = correriaFiles(anexo, anexos);
   if (!total) throw new ToolError("Falta o arquivo: peça para a pessoa mandar a foto ou o PDF na conversa e tente de novo.");
@@ -1172,6 +1175,9 @@ export function callTool(name, args, { store, now = new Date(), pessoa = "", peo
   const n = String(name || "");
   if (!BY_NAME.has(n)) throw new UnknownTool(`Ferramenta desconhecida: ${oneLine(name, 60) || "(sem nome)"}.`);
   const a = args && typeof args === "object" && !Array.isArray(args) ? args : {};
+  const campos = (l) => Object.keys((l.find((f) => f.nome === n) || BY_NAME.get(n)).entrada.properties);
+  const sobra = argumentoDesconhecido(a, campos(FERRAMENTAS), campos(listTools(recursosDe(store.data.app, { notebook: true })).ferramentas));
+  if (sobra) throw new ToolError(sobra);
   if (n === "ler_arquivo") throw new ToolError("Falta o arquivo: peça para a pessoa mandar a foto ou o PDF na conversa e tente de novo."); // it runs by lerArquivo, with the file
   // 1.105.0: fora da lista com Usar categorias desligado; chamada assim mesmo, diz o que está desligado
   if (!catsOn(store) && (SO_COM[n] === "categorias" || (has(a, "categoria") && oneLine(a.categoria, 200)))) throw new ToolError(CATS_OFF);

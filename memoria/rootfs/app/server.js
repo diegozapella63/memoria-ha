@@ -260,6 +260,8 @@ class Session {
         return this.send({ id, type: "pong" });
 
       case "memoria/bootstrap": {
+        // 1.116.1: a última leitura do InventarIA falhou: pergunta de novo agora (o que chegar vai para as telas abertas)
+        if (inventario.state.erro) inventario.refresh().catch(() => {});
         const [aiStatus, who] = await Promise.all([ai.status().catch((err) => ({ ready: false, images: false, entities: [], reason: err.message })), peopleFor(this.user)]);
         // atalho: Opções › Atalho no celular, the path of the panel (null outside Home Assistant)
         return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: store.data, correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela() });

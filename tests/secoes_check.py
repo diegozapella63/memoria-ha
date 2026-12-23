@@ -95,6 +95,13 @@ with sync_playwright() as p:
         check(a.locator("#leitura-ia > .sub-op > .sub-box .ai-state").count() == 1 and a.locator("#leitura-ia .sub-box select").count() == 2 and a.locator("#leitura-ia .sub-box .ai-actions .btn").count() == 0
               and a.locator("#leitura-ia .ai-actions .btn").count() == 1, f"{tag}: the state and the choice of the AI in the box under Usar IA; Verificar de novo at the end of the card")
         check(a.locator("#leitura-ia .field-hint").count() == 0, f"{tag}: without the note about Padrão do Home Assistant")
+        # 1.116.1: sem IA nenhuma, o cartão manda aos passos de baixo (antes, mandava para a própria tela)
+        a.evaluate("(el) => { el._iaDeAntes = el._ai; el._ai = { ready: false, images: false, sem_ia: true, reason: 'Sem IA configurada.', entities: [] }; el.requestUpdate(); }")
+        pg.wait_for_timeout(200)
+        estado = " ".join(a.locator("#leitura-ia .ai-state").inner_text().split())
+        check(estado == "Não configurada Nenhuma IA no Home Assistant. Siga os passos abaixo." and a.locator("#leitura-ia .steps li").count() == 4, f"{tag}: no AI: the card points to the steps below ({estado})")
+        a.evaluate("(el) => { el._ai = el._iaDeAntes; delete el._iaDeAntes; el.requestUpdate(); }")
+        pg.wait_for_timeout(200)
         sw = a.locator("#correria input[role=switch]")
         if not sw.is_checked():
             sw.click()
