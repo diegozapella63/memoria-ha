@@ -8,9 +8,10 @@ import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 
 import { renderMemoriaGraficos, renderGraficosOrdem, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
-import { BuscaMixin, buscaStyles } from "./busca.js";
+import { BUSCA_NADA, BuscaMixin, buscaStyles } from "./busca.js";
 import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório recusado (o foco só no computador)
 import { GuardaMixin, guardaStyles } from "./guarda.js";
+import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
 import { paintFieldVals } from "./campovalor.js";
 import { ensureFonts } from "./fonts.js";
 import { styles, notebookStyles } from "./styles.js";
@@ -124,7 +125,7 @@ const local = {
    1.99.1 (o dono, com o print da janela de uma folha: "nao deveria ficar com a largura aumentada nos nossos padroes?"): a
    da folha (pagemenu: o horário, o Fica no Agora, o bloco e as opções) também */
 export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk", "pagemenu"]);
-const PAGE_IC = { Agora: "clock-3", Blocos: "library", Folhas: "file-text", Mais: "ellipsis", Categorias: "tag", "Gráficos": "chart-column", "Configurações": "sliders-horizontal", Sobre: "info", "Relatório": "clipboard-list" };
+const PAGE_IC = { Agora: "clock-3", Blocos: "library", Folhas: "file-text", Mais: "ellipsis", Categorias: "tag", "Gráficos": "chart-column", "Configurações": "settings-2", Sobre: "info", "Relatório": "clipboard-list" };
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>
   /^Novo|^Nova/.test(title) ? "plus" : /^Folha/.test(title) ? "notebook-text" : /^Alterar/.test(title) ? "pencil" : /^Ajustes/.test(title) ? "sliders-horizontal" :
@@ -167,7 +168,7 @@ const SPREAD_SIDE_MIN = 1200;
 const SIDE_MIN = 1000;
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement)))) {
+class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement))))) {
   static properties = {
     janela: { attribute: false }, // 1.74.0: {tipo} no modo janela (o main.js lê o ?novo=<tipo>&janela=1), ou null
     _busca: { state: true }, // 1.58.0: a busca rápida ({chave: texto})
@@ -178,6 +179,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     _ready: { state: true },
     _bootError: { state: true },
     _online: { state: true },
+    _haFora: { state: true },
     _path: { state: true },
     _sel: { state: true },
     _sheet: { state: true },
@@ -203,7 +205,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     _notebook: { state: true }, // 1.106.0: o Gemini Notebook (pelo CorrerIA): conectado e o status de cada bloco
   };
 
-  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles), unsafeCSS(equipPickerStyles)];
+  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles), unsafeCSS(dadosAvisoStyles), unsafeCSS(equipPickerStyles)];
 
   constructor() {
     super();
@@ -215,6 +217,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this._ready = false;
     this._bootError = null;
     this._online = true;
+    this._haFora = false; // o app sem o Home Assistant: os blocos seguem salvos aqui; a IA, o Falar e as pessoas esperam
     this._path = (history.state && history.state.rvPath) || "";
     this._sheet = null;
     this._form = null;
@@ -589,9 +592,26 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     this.api.onStatus((up) => {
       this._online = up;
     });
+    if (this.api.onHa) this.api.onHa((up) => this._onHa(up));
+    if (this.api.onDados) this.api.onDados((d) => this._dadosMudou(d));
     this.api.onReconnect(() => this._boot(true));
     await this._boot(false);
     this.api.subscribe((ev) => this._onEvent(ev)).catch(() => {});
+  }
+
+  /** O app perdeu o Home Assistant (a faixa do alto diz) ou voltou a ter: o que foi lido sem ele, de novo. */
+  _onHa(up) {
+    this._haFora = !up;
+    if (!up || !this._ready) return;
+    this._loadPeople();
+    if (!this._aiOn()) return;
+    this._refreshAi();
+    this._loadVoice(true);
+  }
+
+  /** Com quem a tela está sem conexão ("": com ninguém). */
+  _semConexao() {
+    return !this._online ? "o MemorIA" : this._haFora ? "o Home Assistant" : "";
   }
 
   async _boot(again) {
@@ -3034,14 +3054,14 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     else if (view.name === "graficos") page = renderMemoriaGraficos(this, icon);
     else if (view.name === "relatorio") page = this._renderReport();
     else if (view.name === "sobre") page = this._renderAbout();
-    else page = this._renderNow();
+    else page = this._dadosNaoAbriu() ? html`<section class="page">${this._renderHead("Agora", null)}</section>` : this._renderNow();
     return html`
       <div class="root" style=${style}>
         <div class="app">
           ${!this.env || this.env.topbar
             ? html`<header class="topbar"><div class="title">Memor<b>IA</b></div></header>`
             : nothing}
-          ${!this._online ? html`<div class="offline">${icon("wifi-off")}<span>Sem conexão com o MemorIA. Reconectando…</span></div>` : nothing}
+          ${this._semConexao() ? html`<div class="offline" role="status">${icon("wifi-off")}<span>Sem conexão com ${this._semConexao()}. Reconectando…</span></div>` : this._dadosFaixa()}
           ${this._renderSide(view)}
           <main @touchstart=${(e) => this._onSwipeStart(e)} @touchend=${(e) => this._onSwipeEnd(e)}>${page}</main>
           ${/* 1.74.2 (o dono: "ao entrar na tela cheia, ter botão lá no topo direito de sair da tela cheia, igual o correria"):
@@ -3097,7 +3117,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                conteudo de dentro dos blocos"): o Procurar à vista com qualquer número de blocos */ nothing}
             <label class="side-busca">${icon("search")}<input type="search" placeholder="Procurar" aria-label="Procurar nos blocos" .value=${this._sideQ || ""} @input=${(e) => (this._sideQ = e.target.value)} /></label>
             <div class="side-lists">
-              ${sideShown.length ? nothing : html`<p class="side-vazio">Nenhum bloco com isso.</p>`}
+              ${sideShown.length ? nothing : html`<p class="side-vazio">${BUSCA_NADA}</p>`}
               ${repeat(
                 sideShown,
                 (b) => b.id,
@@ -3315,8 +3335,8 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   _renderHead(title, status, up = false, fit = false, ic = "", full = false, side = nothing) {
     const name = this._userName();
     // 1.61.0 (o dono: "pode eliminar para sempre essa linha… ocupa espaço desnecessário, em todos os apps"): embaixo do
-    // título, só o aviso de que a conexão caiu e o Espiando, que tem o Voltar para agora
-    const st = !this._online ? { text: "Reconectando ao MemorIA…", tone: "off" } : status && status.extra ? status : null;
+    // título, só o Espiando, que tem o Voltar para agora; sem conexão, quem diz é a faixa do alto (a .offline)
+    const st = status && status.extra ? status : null;
     return html`<header class="brand-head">
       <div class="head-row"><p class="eyebrow">${this._marca("brand")}${name ? html`<span class="sep"> · </span>Olá, ${name}` : ""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${full ? this._renderFullBtn() : nothing}${this._renderAddTop()}</div></div>
       ${up ? html`<button class="uplink" @click=${() => this._toMenu()}>${icon("chevron-left")}Mais</button>` : nothing}
@@ -3324,7 +3344,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
         ? html`<div class="title-row"><h1 class="page-title ${fit ? "fit-title" : ""}"><span class="mais-ic page-ic" aria-hidden="true">${icon(PAGE_IC[ic || title] || "notebook")}</span>${title}</h1>${side}</div>`
         : html`<h1 class="page-title ${fit ? "fit-title" : ""}"><span class="mais-ic page-ic" aria-hidden="true">${icon(PAGE_IC[ic || title] || "notebook")}</span>${title}</h1>`}
       ${st ? html`<p class="status"><span class="dot ${st.tone || ""}" aria-hidden="true"></span><span>${st.text}</span>${st.extra || nothing}</p>` : nothing}
-    </header>`;
+    </header>${(ic || title) === "Agora" ? this._dadosCard() : nothing}`;
   }
 
   // ---------- Agora
@@ -4237,7 +4257,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`
       <section class="page">
         ${this._renderHead("Blocos", null)}
-        ${all.length ? this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, "Nenhum bloco com isso.", dobrar) : nothing}
+        ${all.length ? this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, dobrar) : nothing}
         ${all.length
           ? html`<div class="panel alto-lista">
               ${this._whoOn() || (this._catsOn() && this._cats().length)
@@ -4706,7 +4726,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
                 </div>`
             : blocks.length
               ? nothing
-              : html`<div class="panel"><div class="empty"><div class="em-icon">${icon("search")}</div><h3>Nada encontrado</h3><p>Nenhuma folha com “${clip(q, 30)}”.</p></div></div>`}
+              : this._buscaNada("", "", () => (this._query = ""))}
         ${this._sel ? this._renderSelBar(blocks) : nothing}
       </section>
     `;
@@ -5030,7 +5050,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       // 1.104.0: os gráficos que trazem o bom ou o ruim
       ["/graficos", "chart-column", "Gráficos", "Blocos parados, hábito de escrita e listas por marcar."],
       ["/relatorio", "clipboard-list", "Relatório", "Os blocos e as folhas, para imprimir ou salvar em PDF."],
-      ["/config", "sliders-horizontal", "Configurações", cfg[0].toUpperCase() + cfg.slice(1)],
+      ["/config", "settings-2", "Configurações", cfg[0].toUpperCase() + cfg.slice(1)],
       ["/sobre", "info", "Sobre", "CorrerIA Code, os apps e o GitHub."],
     ].filter(([path]) => !(side && NA_LATERAL.includes(path)));
   }
@@ -5103,7 +5123,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`
       <section class="page config-page">
         ${this._renderHead("Configurações", null, true)}
-        ${this._buscaCampo("config", "Procurar", false, "", html`<button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".page" data-todas hidden></button>`)}<p class="busca-nada" id="config-nada" hidden>Nenhuma configuração com isso.</p>
+        ${this._buscaCampo("config", "Procurar", false, html`<button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".page" data-todas hidden></button>`)}${this._buscaNada("config", "config-nada")}
         ${busca
           ? html`<div class="config-tudo cfg-pares">${body}</div>`
           : html`<div class="tabs-wrap"><div class="seg compact more-tabs" role="tablist" aria-label="Seções de Configurações" @scroll=${() => this._markTabs()}>
@@ -5117,9 +5137,9 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
   /** 1.58.0: a busca nas Configurações esconde os cartões que não casam (e diz quando nenhum casou). */
   _buscaConfig() {
     const raiz = this.renderRoot && this.renderRoot.querySelector(".config-page .config-tudo");
-    if (!raiz) return;
-    const algum = this._buscaCartoes(raiz, "config");
-    const nada = this.renderRoot.querySelector("#config-nada");
+    const nada = this.renderRoot && this.renderRoot.querySelector("#config-nada");
+    // sem nada escrito não há a caixa dos resultados: a frase do que não achou sai junto
+    const algum = !raiz || this._buscaCartoes(raiz, "config");
     if (nada) nada.hidden = algum || !this._buscando("config");
   }
 
@@ -5372,7 +5392,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     };
     return html`<section class="page">
       ${this._renderHead("Categorias", null, true)}
-      ${cats.length > 1 ? this._buscaCampo("cats", "Procurar categoria", !ativas.length && !inativas.length, "Nenhuma categoria com esse nome.", dobrar) : cats.length ? html`<div class="dobrar-linha">${dobrar}</div>` : nothing}
+      ${cats.length > 1 ? this._buscaCampo("cats", "Procurar categoria", !ativas.length && !inativas.length, dobrar) : cats.length ? html`<div class="dobrar-linha">${dobrar}</div>` : nothing}
       ${ativas.length || !buscando
         ? html`<section class="panel cats-panel" id="cats-ativas">
             ${cats.length ? cab("tag", "Ativas", ativas.length) : nothing}
@@ -5402,11 +5422,15 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     const b = this._backups;
     // 1.53.1 (o PADROES.md, A aba Dados): cada formato com o ícone pequeno antes do nome
     const EXP_IC = { csv: "sheet", json: "braces", zip: "archive" };
+    const naoAbriu = this._dadosNaoAbriu();
     const exp = (fmt, title, text, label) => html`<li>
       <div class="ot"><b>${icon(EXP_IC[fmt], "lbl-ic")}${title}</b><span>${text}</span></div>
-      <a class="btn outline sm" href=${this.api.exportUrl(fmt) || "#"} download @click=${(e) => this._export(fmt, e)}>${icon("download")}${label}</a>
+      ${naoAbriu
+        ? html`<button class="btn outline sm" disabled>${icon("download")}${label}</button>`
+        : html`<a class="btn outline sm" href=${this.api.exportUrl(fmt) || "#"} download @click=${(e) => this._export(fmt, e)}>${icon("download")}${label}</a>`}
     </li>`;
     return html`<div id="dados" class="cfg-junto">
+      ${this._dadosCard(true)}
       <div class="panel">
         ${this._secHead("download", "Exportar")}
         <ul class="opts">
@@ -5418,7 +5442,7 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
       <div class="panel">
         ${this._secHead("archive", "Backup na pasta share", "Uma cópia completa do app, para restaurar quando precisar.")}
         <div class="btn-row sec-actions two">
-          <button class="btn primary sm" ?disabled=${this._busy === "backup" || (b && b.available === false)} @click=${() => this._createBackup()}>${icon("archive")}${this._busy === "backup" ? "Criando…" : "Criar backup"}</button>
+          <button class="btn primary sm" ?disabled=${naoAbriu || this._busy === "backup" || (b && b.available === false)} @click=${() => this._createBackup()}>${icon("archive")}${this._busy === "backup" ? "Criando…" : "Criar backup"}</button>
           <button class="btn outline sm" @click=${() => this._openBackups()}>${icon("archive-restore")}Ver backups</button>
         </div>
         ${b && b.available === false ? html`<p class="data-note">O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</p>` : nothing}
@@ -5532,7 +5556,6 @@ class MemoriaApp extends GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElem
     return html`
       <div class="scrim ${this._sheet === "chat" ? "chat-scrim" : ""}" @click=${() => this._sheetBack()}></div>
       <div class="sheet ${JANELAS_LARGAS.has(this._sheet) && !falar ? "larga" : ""} ${falar ? "falar" : ""} ${this._sheet === "chat" ? "sheet-chat" : ""}" tabindex="-1" role="dialog" aria-modal="true" @keydown=${(e) => e.key === "Escape" && this._sheetBack()}>
-        <div class="grab"></div>
         ${body}
       </div>
       ${this._renderSair()}

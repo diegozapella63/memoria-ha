@@ -164,7 +164,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         a.locator(".search-box input").fill("trilha")
         pg.wait_for_timeout(300)
-        check(a.locator(".result").count() == 0 and "Nada encontrado" in a.locator(".page").inner_text(), f"{tag}: Buscar leaves it out")
+        check(a.locator(".result").count() == 0 and "Nada com esse nome. Tente outra palavra." in a.locator(".page").inner_text(), f"{tag}: Buscar leaves it out")
         chip = a.locator(".search-opts .pick")
         check(chip.count() == 1 and chip.inner_text().strip() == "Incluir arquivados" and chip.get_attribute("aria-pressed") == "false", f"{tag}: Incluir arquivados, off")
         chip.click()

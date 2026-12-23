@@ -123,6 +123,57 @@ describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
     assert.deepEqual([status.at(-1), voltas], [true, 1], "voltou: a tela lê de novo");
   });
 
+  it("o app sem o Home Assistant: a tela ouve depois de 3 s (uma queda curta não se nota) e na hora quando ele volta", (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    WsDeMentira.todas.length = 0;
+    const api = new A.Api();
+    const ha = [];
+    api.onHa((up) => ha.push(up));
+    const diz = (ws, up) => ws.onmessage({ data: JSON.stringify({ type: "ha", up }) });
+    const ws1 = WsDeMentira.todas[0];
+    ws1.onopen();
+    diz(ws1, false);
+    t.mock.timers.tick(2999);
+    diz(ws1, true);
+    t.mock.timers.tick(10000);
+    assert.deepEqual(ha, []);
+    diz(ws1, false);
+    t.mock.timers.tick(3000);
+    assert.deepEqual(ha, [false]);
+    // o app caiu junto: voltou sem ele, nada novo; voltou com ele, a tela ouve um segundo depois
+    ws1.onclose();
+    t.mock.timers.tick(1000);
+    const ws2 = WsDeMentira.todas[1];
+    ws2.onopen();
+    diz(ws2, false);
+    t.mock.timers.tick(5000);
+    assert.deepEqual(ha, [false]);
+    ws2.onclose();
+    t.mock.timers.tick(1000);
+    WsDeMentira.todas[2].onopen();
+    t.mock.timers.tick(1000);
+    assert.deepEqual(ha, [false, true]);
+  });
+
+  it("o que houve com o arquivo dos dados (não abriu, o disco cheio): a tela ouve, e cada conexão começa sem recado", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    WsDeMentira.todas.length = 0;
+    const api = new A.Api();
+    const ouviu = [];
+    api.onDados((d) => ouviu.push(d));
+    const ws1 = WsDeMentira.todas[0];
+    ws1.onopen();
+    const recado = { voltou: "2026-12-23T01:10:00.000Z", nao_abriu: false, falha: "" };
+    ws1.onmessage({ data: JSON.stringify({ type: "dados", ...recado }) });
+    const semResposta = assert.rejects(api.dadosEntendi()); // a conexão cai antes da resposta
+    assert.equal(ws1.enviadas.at(-1).type, "memoria/dados/entendi");
+    ws1.onclose();
+    t.mock.timers.tick(1000);
+    WsDeMentira.todas[1].onopen();
+    assert.deepEqual(ouviu, [null, recado, null]);
+    await semResposta;
+  });
+
   it("as inscrições: começam ao abrir, recebem os eventos, voltam depois de cair e saem", async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     WsDeMentira.todas.length = 0;

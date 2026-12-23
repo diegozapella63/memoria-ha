@@ -4,10 +4,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Pdf, winAnsi, textWidth, wrap, rgb, glyphChar, isGlyph } from "../memoria/rootfs/app/lib/pdf.js";
 
-test("WinAnsi: os acentos do português, as aspas curvas e o travessão; o que não tem vira «?»; nada vira vazio", () => {
+test("WinAnsi: os acentos do português, as aspas curvas e o travessão; o que não tem sai; nada vira vazio", () => {
   assert.deepEqual([...winAnsi("Ação")], [0x41, 0xe7, 0xe3, 0x6f]);
   assert.deepEqual([...winAnsi("“Ana” – €5…")], [0x93, 0x41, 0x6e, 0x61, 0x94, 0x20, 0x96, 0x20, 0x80, 0x35, 0x85]);
-  assert.deepEqual([...winAnsi("a\tb☃")], [0x61, 63, 0x62, 63], "o tab e o boneco de neve não existem em WinAnsi");
+  assert.deepEqual([...winAnsi("a\tb☃")], [0x61, 0x20, 0x62], "o tab vira um espaço e o boneco de neve sai: não existem em WinAnsi");
   assert.equal(winAnsi(null).length, 0);
   assert.equal(winAnsi(undefined).length, 0);
   assert.deepEqual([...winAnsi(`x${glyphChar(0)}y`)], [0x78, 0x79], "a figura fica de fora do texto");
@@ -20,7 +20,7 @@ test("a largura: as letras pelas medidas da Helvetica, o negrito mais largo, uma
   assert.ok(textWidth("Ana", 12, true) > textWidth("Ana", 12));
   assert.equal(textWidth(glyphChar(3), 10), 10);
   assert.equal(textWidth("ab", 10, false, 2), textWidth("ab", 10) + 2, "o espaço entre as letras");
-  assert.equal(textWidth("\u0001", 10), textWidth("?", 10), "um caractere de controle mede como o «?» que o substitui");
+  assert.equal(textWidth("\u0001", 10), textWidth(" ", 10), "um caractere de controle mede como o espaço que entra no lugar dele");
   assert.ok(isGlyph(glyphChar(6399)));
   assert.ok(!isGlyph("a"));
 });

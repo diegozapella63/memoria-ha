@@ -194,7 +194,6 @@ with sync_playwright() as p:
         pg.wait_for_timeout(600)
         sh = a.evaluate(BOX, ".sheet")
         check(sh[0] > 272 and sh[3] < H - 20 and sh[1] > 20, f"{tag}: a janela no meio, fora da lateral ({sh})")
-        check(not a.evaluate(SEEN, ".sheet .grab"), f"{tag}: sem o puxador")
         pg.screenshot(path=str(SHOTS / f"lateral-janela-{scheme}.png"))
         pg.mouse.click(120, H - 120)  # fora da janela: fecha
         pg.wait_for_timeout(400)

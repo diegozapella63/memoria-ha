@@ -286,7 +286,7 @@ test("the PDF writer: a character with a picture is drawn as the picture, one em
   assert.equal((s.match(/\/Im1 Do/g) || []).length, 3);
   assert.match(s, /\/Subtype \/Image \/Width 48 \/Height 48 \/ColorSpace \/DeviceGray \/BitsPerComponent 8 \/Filter \/FlateDecode/, "the transparency");
   assert.match(s, /\/ColorSpace \/DeviceRGB \/BitsPerComponent 8 \/SMask \d+ 0 R \/Filter \/FlateDecode/);
-  assert.match(s, /\/Resources << \/Font << \/F1 \d+ 0 R \/F2 \d+ 0 R >> \/XObject << \/Im1 \d+ 0 R >> >>/);
+  assert.match(s, /\/Resources << \/Font << \/F1 \d+ 0 R \/F2 \d+ 0 R \/F3 \d+ 0 R >> \/XObject << \/Im1 \d+ 0 R >> >>/);
   // right-aligned: the two pictures end at x
   const xs = [...s.matchAll(/q 9\.2 0 0 9\.2 ([\d.]+) /g)].map((m) => Number(m[1])).slice(-2);
   assert.ok(Math.abs(xs[1] + 9.2 + 0.4 - 300) < 0.01 && Math.abs(xs[1] - xs[0] - 10) < 0.01, `${xs}`);

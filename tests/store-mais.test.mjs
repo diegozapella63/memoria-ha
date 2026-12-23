@@ -173,23 +173,38 @@ test("importar: um arquivo que não é backup; um backup com lixo, ids repetidos
 /** Os arquivos da pasta: os nomes, sem o memoria.json.ilegivel-<data> (a data muda), que vira «ilegivel». */
 const arquivos = (dir) => fs.readdirSync(dir).map((f) => (/^memoria\.json\.ilegivel-\d{8}-\d{6}$/.test(f) ? "ilegivel" : f)).sort();
 
-test("revisão: o arquivo que não abre nunca vira a casa de exemplo; fica guardado ao lado e a casa abre vazia, já salva", () => {
+test("revisão: o arquivo que não abre nunca vira a casa de exemplo; sem versão boa, a casa abre vazia e nada é gravado por cima", () => {
   const dir = tmpDir("memoria-store-");
   fs.writeFileSync(path.join(dir, "memoria.json"), '{"blocks": [{"id": "cortado'); // cortado no meio da gravação
   const log = fakeLog();
   const s = new Store(dir, log);
-  assert.match(log.of("warn")[0], /^Não consegui ler .*memoria\.json: .*Ele ficou guardado em memoria\.json\.ilegivel-\d{8}-\d{6}\. Nenhuma versão anterior abre: a casa começa vazia\.$/);
+  assert.match(log.of("warn")[0], /^Não consegui ler .*memoria\.json: .*Nenhuma versão anterior abre: nada é gravado por cima até restaurar um backup, importar ou começar do zero\.$/);
   assert.deepEqual([s.data.blocks, s.data.pages], [[], []], "nada do exemplo (Diário, Rascunhos)");
   assert.deepEqual(s.data.app, {}, "nem as opções de uma casa nova (sensor, controle por pessoa, Tela cheia)");
-  assert.equal(s.timer, null, "salvo já, sem esperar");
-  assert.deepEqual(arquivos(dir), ["ilegivel", "memoria.json"]);
+  s.saveBlock({ name: "Ana" });
+  s.flush();
+  assert.deepEqual(arquivos(dir), ["memoria.json"]);
+  assert.equal(fs.readFileSync(path.join(dir, "memoria.json"), "utf8"), '{"blocks": [{"id": "cortado', "o arquivo ruim, inteiro");
+  // Restaurar um backup: a casa dele entra, e o arquivo ruim fica guardado ao lado
+  s.replaceAll(casa(), "antes-de-restaurar");
+  assert.deepEqual(arquivos(dir), ["ilegivel", "memoria.json"], "nem virou versão");
   const guardado = fs.readdirSync(dir).find((f) => f.startsWith("memoria.json.ilegivel-"));
-  assert.equal(fs.readFileSync(path.join(dir, guardado), "utf8"), '{"blocks": [{"id": "cortado', "o arquivo ruim, inteiro");
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "memoria.json"), "utf8")).blocks, []);
-  // abre de novo: agora é a casa vazia de antes, sem aviso
+  assert.equal(fs.readFileSync(path.join(dir, guardado), "utf8"), '{"blocks": [{"id": "cortado', "inteiro");
+  // abre de novo: a casa do backup, sem aviso
   const log2 = fakeLog();
-  assert.deepEqual(new Store(dir, log2).data.blocks, []);
+  assert.equal(new Store(dir, log2).data.blocks.length, 4);
   assert.deepEqual(log2.of("warn"), []);
+});
+
+test("revisão: o Começar do zero no arquivo que não abre: o app recomeça e volta a gravar", () => {
+  const dir = tmpDir("memoria-store-");
+  fs.writeFileSync(path.join(dir, "memoria.json"), "{ estragado");
+  const s = new Store(dir, fakeLog());
+  s.erase();
+  assert.deepEqual(arquivos(dir), ["ilegivel", "memoria.json"]);
+  s.saveBlock({ name: "Ana" });
+  s.flush({ version: false });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "memoria.json"), "utf8")).blocks.map((b) => b.name), ["Ana"]);
 });
 
 test("revisão: o arquivo que não abre: a casa volta pela versão anterior mais nova que abre", () => {
@@ -220,7 +235,7 @@ test("revisão: o arquivo que não abre: a casa volta pela versão anterior mais
   fs.writeFileSync(path.join(d2, "memoria.json"), "{ estragado");
   const log2 = fakeLog();
   assert.deepEqual(new Store(d2, log2).data.blocks, []);
-  assert.match(log2.of("warn")[0], /Nenhuma versão anterior abre: a casa começa vazia\.$/);
+  assert.match(log2.of("warn")[0], /Nenhuma versão anterior abre: /);
 });
 
 test("revisão: só a casa sem o arquivo é casa nova; um arquivo que não é o do MemorIA ou sem os blocos não derruba", () => {
@@ -231,7 +246,7 @@ test("revisão: só a casa sem o arquivo é casa nova; um arquivo que não é o 
     const s = new Store(dir, log);
     assert.match(log.of("warn")[0], /: não é um arquivo do MemorIA\./, ruim);
     assert.deepEqual(s.data.blocks, [], ruim);
-    assert.deepEqual(arquivos(dir), ["ilegivel", "memoria.json"], ruim);
+    assert.deepEqual(arquivos(dir), ["memoria.json"], ruim);
   }
   // um objeto sem os blocos (antes: TypeError em seed.blocks, e o app caía ao abrir)
   const d2 = tmpDir("memoria-store-");
@@ -251,6 +266,8 @@ test("revisão: só a casa sem o arquivo é casa nova; um arquivo que não é o 
 test("revisão: sem conseguir guardar o arquivo que não abre, nada é salvo por cima dele (e tenta de novo a cada vez)", () => {
   const dir = tmpDir("memoria-store-");
   fs.writeFileSync(path.join(dir, "memoria.json"), "{ estragado");
+  fs.mkdirSync(path.join(dir, "versoes"));
+  fs.writeFileSync(path.join(dir, "versoes", "memoria-20261101-100000-auto.json"), JSON.stringify({ ...casa(), blocks: [], pages: [] }));
   const copia = fs.copyFileSync;
   const move = fs.renameSync;
   fs.copyFileSync = () => {
@@ -265,7 +282,7 @@ test("revisão: sem conseguir guardar o arquivo que não abre, nada é salvo por
   try {
     s = new Store(dir, log);
     assert.match(log.of("warn")[0], /Não deu para guardar uma cópia dele: nada é salvo por cima\./);
-    assert.match(log.of("error")[0], /^Não salvei .*memoria\.json: o arquivo que não abre ainda não foi guardado\.$/);
+    assert.match(log.of("error")[0], /^Não consegui salvar .*memoria\.json: o arquivo que não abre ainda não foi guardado\. Tento de novo a cada 30 segundos\.$/);
     s.saveBlock({ name: "Ana" });
     s.flush();
     assert.equal(fs.readFileSync(path.join(dir, "memoria.json"), "utf8"), "{ estragado", "o ruim continua lá, inteiro");
@@ -276,7 +293,8 @@ test("revisão: sem conseguir guardar o arquivo que não abre, nada é salvo por
   }
   // deu para guardar: agora salva
   s.flush();
-  assert.deepEqual(arquivos(dir), ["ilegivel", "memoria.json"]);
+  assert.equal(s.timer, null);
+  assert.deepEqual(arquivos(dir), ["ilegivel", "memoria.json", "versoes", "voltou.json"]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "memoria.json"), "utf8")).blocks.map((b) => b.name), ["Ana"]);
 });
 
@@ -293,17 +311,20 @@ test("gravar: sem conseguir (uma pasta no lugar do arquivo temporário) avisa no
   fs.mkdirSync(path.join(dir, "memoria.json.tmp"));
   store.flush({ version: false });
   assert.match(log.of("error").at(-1), /^Não consegui salvar .*memoria\.json: /);
+  clearTimeout(store.timer);
 });
 
 test("revisão: uma pasta no lugar do memoria.json (não abre, nem dá para copiar) é movida para o lado", () => {
   const dir = tmpDir("memoria-store-");
   fs.mkdirSync(path.join(dir, "memoria.json"));
   fs.writeFileSync(path.join(dir, "memoria.json", "dentro.txt"), "da Ana");
+  fs.mkdirSync(path.join(dir, "versoes"));
+  fs.writeFileSync(path.join(dir, "versoes", "memoria-20261101-100000-auto.json"), JSON.stringify(casa()));
   const log = fakeLog();
   const s = new Store(dir, log);
   assert.match(log.of("warn")[0], /^Não consegui ler .*memoria\.json: .*Ele ficou guardado em memoria\.json\.ilegivel-/);
-  assert.deepEqual(s.data.blocks, []);
-  assert.deepEqual(arquivos(dir), ["ilegivel", "memoria.json"]);
+  assert.equal(s.data.blocks.length, 4);
+  assert.deepEqual(arquivos(dir), ["ilegivel", "memoria.json", "versoes", "voltou.json"]);
   const guardada = fs.readdirSync(dir).find((f) => f.startsWith("memoria.json.ilegivel-"));
   assert.equal(fs.readFileSync(path.join(dir, guardada, "dentro.txt"), "utf8"), "da Ana");
   assert.ok(fs.statSync(path.join(dir, "memoria.json")).isFile());

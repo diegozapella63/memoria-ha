@@ -110,10 +110,10 @@ try:
             check(sheet.locator(".sheet-head h3").inner_text().strip() == "Novo bloco", f"{tag}: bloco: a janela Novo bloco de sempre")
             so = app.evaluate("""(el) => { const r = el.renderRoot, s = r.querySelector('.sheet').getBoundingClientRect(), cs = getComputedStyle(r.querySelector('.sheet'));
               const vis = (q) => [...r.querySelectorAll(q)].some((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none');
-              return { nav: vis('nav'), side: vis('.side'), page: vis('.page, main'), scrim: vis('.scrim'), grab: vis('.grab'),
+              return { nav: vis('nav'), side: vis('.side'), page: vis('.page, main'), scrim: vis('.scrim'),
                 caixa: [Math.round(s.left), Math.round(s.top), Math.round(s.width), Math.round(s.height)], raio: cs.borderTopLeftRadius, sombra: cs.boxShadow,
                 fundo: cs.backgroundColor, w: innerWidth, h: innerHeight }; }""")
-            check(not so["nav"] and not so["side"] and not so["page"] and not so["scrim"] and not so["grab"], f"{tag}: bloco: sem a barra, a lateral, a tela de trás e o fundo escuro ({so})")
+            check(not so["nav"] and not so["side"] and not so["page"] and not so["scrim"], f"{tag}: bloco: sem a barra, a lateral, a tela de trás e o fundo escuro ({so})")
             check(so["caixa"] == [0, 0, so["w"], so["h"]] and so["raio"] == "0px" and so["sombra"] == "none", f"{tag}: bloco: a janela ocupa a página toda ({so['caixa']}, {so['raio']}, {so['sombra']})")
             pg.screenshot(path=str(SHOTS / f"janela-{scheme}-{w}-bloco.png"))
             sheet.locator("input[type=text]").first.fill(f"Caderno da Ana {w}")

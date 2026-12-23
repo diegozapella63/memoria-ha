@@ -1,12 +1,13 @@
 # https://developers.home-assistant.io/docs/apps/configuration
 name: MemorIA
-version: "1.115.0"
+version: "1.116.0"
 slug: memoria
 description: Blocos de anotações em forma de caderno, que se abrem sozinhos conforme o período e o horário do dia.
 url: "https://github.com/diegozapella63/memoria-ha/tree/main/memoria"
 arch:
   - aarch64
   - amd64
+homeassistant: "2025.8.0"
 init: false
 startup: application
 boot: auto

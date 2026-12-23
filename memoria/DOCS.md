@@ -340,6 +340,8 @@ Em **Mais › Configurações › Dados**:
 - **Backup na pasta share**: **Criar backup** salva um `.zip` em `share/memoria`, que você acessa pela rede (por exemplo `\\homeassistant.local\share\memoria` com o app Samba). O **Ver backups** abre a lista, com o **Restaurar** de cada um.
 - **Importar**: traz os blocos e folhas de um `.zip` ou `.json` exportado pelo app (também funciona pelo celular).
 - **Versões anteriores**: o app guarda sozinho uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero em `/data/versoes`; ficam as 3 automáticas e as 3 de antes mais recentes (uma automática nunca tira a de antes). Toque em **Restaurar** para voltar a uma delas.
+- **Se o arquivo dos dados estragar** (a luz que caiu no meio de uma gravação, o cartão com defeito): o app guarda uma cópia dele ao lado (`memoria.json.ilegivel-20261222-221000`, que ele nunca apaga), volta sozinho à versão anterior mais nova que abre e avisa no alto do **Agora**: **Os dados não abriram**, com o **Ver versões** e o **Entendi**, que tira o aviso para a casa toda. Sem nenhuma versão que abra, nada é gravado por cima até você restaurar um backup, importar um arquivo ou começar do zero; até lá, o Exportar e o Criar backup ficam desligados.
+- **Com o disco cheio**, uma faixa no alto de toda tela avisa que o que você mudar não fica guardado. O app tenta guardar de novo sozinho, a cada 30 segundos.
 - **Onde ficam os dados**: os blocos, as folhas e os ajustes em `/data/memoria.json`, que entra no backup do Home Assistant; as versões em `/data/versoes`.
 - **Começar do zero**: o **Apagar tudo** apaga tudo, menos as configurações: os blocos e as folhas. As categorias, os horários e os ajustes continuam, e uma cópia vai para **Versões anteriores**.
 

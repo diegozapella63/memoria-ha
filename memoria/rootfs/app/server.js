@@ -16,8 +16,9 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { acceptUpgrade } from "./lib/ws.js";
-import { HAClient } from "./lib/ha.js";
+import { HAClient, pedidoDaTela } from "./lib/ha.js";
 import { Store } from "./lib/store.js";
+import { NAO_ABRIU } from "./lib/dados-aviso.js";
 import { Historico } from "./lib/historico.js";
 import { AI, comLembrancas } from "./lib/ai.js";
 import * as memoriaIa from "./lib/memoria-ia.js";
@@ -62,7 +63,7 @@ const store = new Store(DATA_DIR, log);
 // 1.104.0: o histórico dos Gráficos (as folhas escritas por dia e pessoa, os blocos usados no Agora e desde quando cada
 // item das caixas de marcar está aberto), em /data/historico_edicoes.json e /data/historico_checks.json
 const historico = new Historico(DATA_DIR, log);
-historico.semear(store.data);
+if (!store.arquivo.naoAbriu) historico.semear(store.data); // a casa que não abriu não tira do histórico as folhas dela
 store.onText = (page, antes, quem) => historico.escreveu(page, antes, quem);
 store.onMark = (bloco) => historico.marcou(bloco);
 const emojis = new Emojis(DATA_DIR, log); // 1.41.0: the pictures of the emojis, for the Relatório in PDF
@@ -220,6 +221,8 @@ class Session {
     ws.on("close", () => {
       for (const w of [...watchers]) if (w.session === this) watchers.delete(w);
     });
+    ha.avisar(ws); // without Home Assistant, the screen says so
+    store.arquivo.avisar(ws); // the data that did not open or is not being saved (a full disk), too
   }
 
   send(obj) {
@@ -245,7 +248,7 @@ class Session {
     const { id, type } = msg || {};
     if (!Number.isInteger(id)) return;
     try {
-      await this.handle(id, type, msg);
+      await pedidoDaTela(() => this.handle(id, type, msg));
     } catch (err) {
       this.error(id, err.code || "failed", err.message || String(err), err.page ? { page: err.page } : null);
     }
@@ -384,6 +387,11 @@ class Session {
         return broadcast({ kind: "category_deleted", id: catId, blocks: r.blocks });
       }
 
+      // the card «Os dados não abriram» of Agora, read: it goes away for the whole house
+      case "memoria/dados/entendi":
+        store.arquivo.entendi();
+        return this.result(id);
+
       case "memoria/versions/list":
         return this.result(id, listVersions(store.versionsDir));
 
@@ -448,6 +456,7 @@ function applySettings({ periods, app }) {
 }
 
 function makeBackup() {
+  store.arquivo.conferir(); // never an empty house in the place of the one that did not open
   const out = backups.create(store.data, VERSION);
   log.info(`Backup criado em ${out.folder}/${out.name}`);
   return out;
@@ -728,6 +737,7 @@ function download(res, body, type, name) {
 
 function handleExport(fmt, res) {
   const name = `memoria-${fileStamp()}`;
+  if (store.arquivo.naoAbriu) return sendJson(res, 502, { error: NAO_ABRIU });
   if (fmt === "json") return download(res, Buffer.from(JSON.stringify(store.data, null, 1)), "application/json; charset=utf-8", `${name}.json`);
   if (fmt === "csv") return download(res, toCSV(store.data), "text/csv; charset=utf-8", `${name}.csv`);
   if (fmt === "zip") return download(res, backupZip(store.data, VERSION), "application/zip", `${name}.zip`);

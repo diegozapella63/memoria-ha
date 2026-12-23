@@ -64,8 +64,32 @@ with sync_playwright() as p:
     pg.wait_for_timeout(900)
     larg = a.evaluate("(el) => { const KIDS = " + KIDS + "; const g = el.renderRoot.querySelector('.config-page .cfg-pares'), c = KIDS(g).find(c => c.getClientRects().length); return [g.classList.contains('mos-um'), Math.round(c.getBoundingClientRect().width), Math.round(g.getBoundingClientRect().width)]; }")
     check(larg[0] and abs(larg[1] - larg[2]) <= 1, f"computer: a search with one card, the whole width ({larg})")
+    # nada encontrado: a frase aparece, e some com a busca limpa
+    a.locator("#busca-config").fill("xyzw")
+    pg.wait_for_timeout(500)
+    antes = a.evaluate("(el) => el.renderRoot.querySelector('#config-nada').hidden")
+    a.locator("#busca-config").fill("")
+    pg.wait_for_timeout(500)
+    depois = a.evaluate("(el) => el.renderRoot.querySelector('#config-nada').hidden")
+    check(antes is False and depois is True, f"nothing found: the phrase shows, and goes away when the search is cleared ({antes}, {depois})")
+    # os dados não abriram (o dados-aviso.js): o cartão na largura toda em cima dos outros, os botões que guardariam uma casa
+    # vazia desligados, a faixa em toda tela e, no Agora, só o cartão com o Ver backups; resolvido, tudo volta
+    a.evaluate("(el) => { el._go('/config/dados'); el._dadosMudou({voltou: '', nao_abriu: true, falha: ''}); }")
+    pg.wait_for_timeout(900)
+    r = a.evaluate("""(el) => { const g = el.renderRoot.querySelector('.config-page .cfg-pares'), c = g.querySelector('.dados-aviso');
+      return [Math.round(c.getBoundingClientRect().width - g.getBoundingClientRect().width), [...g.querySelectorAll('#dados .btn:disabled')].map(b => b.textContent.trim()).join(', '),
+        el.renderRoot.querySelector('.offline').textContent.trim()]; }""")
+    check(r == [0, "Baixar CSV, Baixar JSON, Baixar ZIP, Criar backup", "O que você mudar agora não fica guardado: os dados não abriram."], f"the data did not open: the card, the buttons off and the band ({r})")
+    a.evaluate("(el) => el._go('')")
+    pg.wait_for_timeout(900)
+    r = a.evaluate("(el) => [[...el.renderRoot.querySelectorAll('main .page > *')].map(x => x.classList[0]), Math.round(el.renderRoot.querySelector('.dados-aviso .btn').getBoundingClientRect().height)]")
+    check(r[0][-1] == "panel" and len(r[0]) == 2 and r[1] == 50, f"the data did not open: Agora only with the card ({r})")
+    a.evaluate("(el) => el._dadosMudou(null)")
+    pg.wait_for_timeout(600)
+    r = a.evaluate("(el) => [el.renderRoot.querySelectorAll('.dados-aviso, .offline').length, el.renderRoot.querySelectorAll('main .page > *').length]")
+    check(r[0] == 0 and r[1] > 1, f"solved: no card, no band, the Agora of always ({r})")
+    a.evaluate("(el) => el._go('/config')")
     # no celular, uma coluna
-    a.locator("#busca-config, input[data-busca='config']").first.fill("")
     pg.set_viewport_size({"width": 390, "height": 844})
     pg.wait_for_timeout(900)
     r = a.evaluate(MEDE)

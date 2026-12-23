@@ -1845,9 +1845,6 @@ export const styles = css`
       padding-bottom: 22px;
       animation-name: rv-win;
     }
-    :host(:not([full])) .sheet .grab {
-      display: none;
-    }
     /* 1.99.0: as janelas de adicionar e de editar com o dobro da largura (até 1280 px), 24 px de folga de cada lado */
     :host(:not([full])) .sheet.larga {
       max-width: min(1280px, calc(100vw - var(--rv-side-w) - 48px));
@@ -1902,6 +1899,7 @@ export const styles = css`
     background: var(--rv-surface);
     border-radius: 28px 28px 0 0;
     padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-top: 76px;
     box-shadow: var(--rv-shadow);
     animation: rv-up 0.3s cubic-bezier(0.2, 0.9, 0.25, 1) both;
   }
@@ -1910,19 +1908,24 @@ export const styles = css`
       transform: translateY(100%);
     }
   }
-  .grab {
-    width: 42px;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--rv-line-strong);
-    margin: 0 auto 12px;
-  }
   .sheet-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     margin-bottom: 14px;
+  }
+  /* a janela com o acabamento dos outros apps (a revisão da primeira versão; o dono: "Tudo que é big e padrão pode ajustar"):
+     a linha embaixo do título, de borda a borda, e nenhuma alça (a janela não arrasta); o título e o X ficam à vista
+     enquanto ela rola */
+  .sheet > .sheet-head {
+    position: sticky;
+    top: -10px; /* o respiro de cima da janela: o grudado conta a partir dele */
+    z-index: 3;
+    margin: -10px -20px 18px;
+    padding: 14px 20px 12px;
+    background: var(--rv-surface);
+    border-bottom: 1px solid var(--rv-line);
   }
   .sheet-head h3 {
     font-size: 22px;
@@ -3809,10 +3812,9 @@ export const notebookStyles = css`
     border-radius: 0;
     box-shadow: none;
     animation: none;
-    padding: 16px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px));
   }
-  :host([janela]) .root .scrim,
-  :host([janela]) .root .sheet .grab {
+  :host([janela]) .root .scrim {
     display: none;
   }
   /* 1.73.4: a seta entre um cartão e o seguinte (o próximo é o do lado): fina, sem caixa, cinza, no meio da altura */
@@ -5720,9 +5722,9 @@ export const notebookStyles = css`
   }
   .sh-ic {
     flex: none;
-    width: 30px;
-    height: 30px;
-    padding: 6px;
+    width: 32px;
+    height: 32px;
+    padding: 7px;
     border-radius: 9px;
     background: var(--rv-accent-soft);
     color: var(--rv-accent-ink, var(--rv-accent));

@@ -167,7 +167,7 @@ with sync_playwright() as p:
         check(a.locator(".page > .dobrar-linha").count() == 0, f"{tag}: 1.70.0: sem a linha fina sozinha")
         campo.fill("zzz")
         pg.wait_for_timeout(300)
-        check(a.locator(".busca-nada").inner_text().strip() == "Nenhum bloco com isso.", f"{tag}: 1.70.0: a busca diz quando nada casa")
+        check(a.locator(".busca-nada p").inner_text().strip() == "Nada com esse nome. Tente outra palavra." and a.locator(".busca-nada button").inner_text().strip() == "Limpar", f"{tag}: 1.70.0: a busca diz quando nada casa, com o Limpar")
         a.locator(".busca-linha .busca-x").click()
         pg.wait_for_timeout(300)
         check(a.locator(".shelf .cover:not(.add)").count() == 1 and not pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"), f"{tag}: 1.70.0: o X limpa, nada passa da largura")

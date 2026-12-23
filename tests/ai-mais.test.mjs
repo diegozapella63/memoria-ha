@@ -164,7 +164,7 @@ describe("Ler com IA: fotos e PDF", () => {
     const ha = casaHA(() => {
       throw new Error("tempo esgotado");
     }, { mediaDir: media });
-    await assert.rejects(nova(ha, media).extract({ images: [{ data: png, mime: "image/png" }] }), /tempo esgotado/);
+    await assert.rejects(nova(ha, media).extract({ images: [{ data: png, mime: "image/png" }] }), { code: "ha_error", message: "A IA não respondeu. Tente de novo." });
     assert.deepEqual(await esvaziada(media), []);
   });
 });
