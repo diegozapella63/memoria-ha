@@ -150,7 +150,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
 
     # ---- a alteração em lote: a Categoria só com as categorias em uso; sem nada para alterar, nem o Selecionar
-    a.evaluate("(el) => el._go('/buscar')")
+    a.evaluate("(el) => { el._go('/blocos'); el._setShelfView('lista'); }")  # 1.121.0: era em Folhas
     pg.wait_for_timeout(600)
     check(a.locator("[data-sel-start]").count() == 1, "com as categorias e o Controle por pessoa, há o Selecionar")
     a.evaluate("async (el) => { await el._saveSettings({ app: { cats_off: true } }); }")

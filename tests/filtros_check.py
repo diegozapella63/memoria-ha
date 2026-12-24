@@ -112,13 +112,16 @@ with sync_playwright() as p:
         check("Reforma antiga" in textos(".cat-filter .pick"), f"{tag}: Folhas com os arquivados: a inativa tem um bloco à vista")
         a.locator(".cat-filter .pick", has_text="Reforma antiga").click()
         pg.wait_for_timeout(200)
-        check(textos(".search-blocks .label") == ["Viagem"], f"{tag}: e filtra por ela ({textos('.search-blocks .label')})")
+        check(textos(".folha .label") == ["Mala", "Roteiro da serra"], f"{tag}: e filtra por ela ({textos('.folha .label')})")
         a.locator(".search-opts .pick").click()
         pg.wait_for_timeout(200)
-        check(a.locator(".cat-filter .pick.on").inner_text().strip() == "Todas" and len(textos(".search-blocks .label")) == 3, f"{tag}: sem os arquivados, a inativa some e vale Todas")
+        check(a.locator(".cat-filter .pick.on").inner_text().strip() == "Todas" and len(textos(".folha .label")) == 6, f"{tag}: sem os arquivados, a inativa some e vale Todas")
         guarda(buscar_categoria=None, buscar_arquivados=None)
         # o Alterar e o bloco novo: só as ativas
         dados(inativa + "d.blocks.find((b) => b.id === 'ideias00001').category = 'catreforma1';")
+        vai("/blocos")
+        a.evaluate("(el) => el._setShelfView('lista')")
+        pg.wait_for_timeout(300)
         a.evaluate("(el) => el._selStart('trabalho001')")
         pg.wait_for_timeout(200)
         a.locator("[data-sel-change]").click()
@@ -127,7 +130,7 @@ with sync_playwright() as p:
         check(op == ["Manter", "Pessoal", "Trabalho", "Sem categoria"], f"{tag}: Alterar: só as categorias ativas ({op})")
         pg.go_back()
         a.locator(".sheet").wait_for(state="detached")
-        a.evaluate("(el) => el._selEnd()")
+        a.evaluate("(el) => { el._selEnd(); el._setShelfView(''); }")
         pg.wait_for_timeout(300)
         vai("/blocos")
         a.locator(".cat-filter .pick", has_text="Reforma antiga").click()
@@ -148,7 +151,7 @@ with sync_playwright() as p:
         dados("d.blocks = d.blocks.filter((b) => b.id === 'ideias00001'); d.pages = d.pages.filter((x) => x.block === 'ideias00001'); d.categories = [];")
         a.evaluate("(el) => { el._people = ['Ana']; el.requestUpdate(); }")
         vai("/buscar")
-        check(a.locator(".alto-lista").count() == 0 and textos(".search-blocks .label") == ["Ideias"], f"{tag}: Folhas com um bloco e nada para filtrar: sem o cartão do Filtros")
+        check(a.locator(".alto-lista").count() == 0 and textos(".folha .label") == ["Bolo de cenoura", "Ideias para a casa"], f"{tag}: Folhas com um bloco e nada para filtrar: sem o cartão do Filtros")
         a.evaluate("(el) => { el._people = ['Ana', 'Beto']; el.requestUpdate(); }")
         pg.wait_for_timeout(150)
         abre()
@@ -156,19 +159,20 @@ with sync_playwright() as p:
 
         # ---- os filtros que não deixam nada, e a casa com tudo arquivado
         dados("d.blocks = d.blocks.filter((b) => b.owner === 'Beto');")
-        for rota, nome, lista in (("/blocos", "Blocos", ".cover .sticker b"), ("/buscar", "Folhas", ".search-blocks .label")):
+        for rota, nome, lista, frase, volta in (("/blocos", "Blocos", ".cover .sticker b", "Nenhum bloco com esses filtros.", ["Treino"]),
+                                                ("/buscar", "Folhas", ".folha .label", "Nenhuma folha com esses filtros.", ["Treino B — costas e bíceps", "Treino A — peito e tríceps"])):
             vai(rota)
-            check(a.locator(".busca-nada").inner_text().split("\n")[0] == "Nenhum bloco com esses filtros." and a.locator(".busca-nada .btn").inner_text().strip() == "Limpar filtros", f"{tag}: {nome}: os filtros não deixam nenhum bloco: a frase e o botão")
+            check(a.locator(".busca-nada").inner_text().split("\n")[0] == frase and a.locator(".busca-nada .btn").inner_text().strip() == "Limpar filtros", f"{tag}: {nome}: os filtros não deixam nada: a frase e o botão")
             pg.screenshot(path=str(SHOTS / f"filtros-nada-{nome.lower()}-{w}.png"))
             a.locator(".busca-nada .btn").click()
             pg.wait_for_timeout(200)
-            check(textos(lista) == ["Treino"] and a.locator(".busca-nada").count() == 0, f"{tag}: {nome}: o Limpar filtros traz a lista de volta ({textos(lista)})")
+            check(textos(lista) == volta and a.locator(".busca-nada").count() == 0, f"{tag}: {nome}: o Limpar filtros traz a lista de volta ({textos(lista)})")
         guarda(blocos_pessoa=None, buscar_pessoa=None)
         dados("d.blocks = d.blocks.filter((b) => b.archived);")
-        check("Todos os blocos estão arquivados." in a.locator(".busca-nada").inner_text(), f"{tag}: Folhas com tudo arquivado diz isso")
+        check("Todas as folhas estão em blocos arquivados." in a.locator(".busca-nada").inner_text(), f"{tag}: Folhas com tudo arquivado diz isso")
         a.locator(".busca-nada .btn", has_text="Incluir arquivados").click()
         pg.wait_for_timeout(200)
-        check(textos(".search-blocks .label") == ["Viagem"], f"{tag}: e o Incluir arquivados mostra")
+        check(textos(".folha .label") == ["Mala", "Roteiro da serra"], f"{tag}: e o Incluir arquivados mostra")
         guarda(buscar_arquivados=None)
 
         # ---- o Seu dia com a busca e os filtros
@@ -192,7 +196,7 @@ with sync_playwright() as p:
         a.locator(".cat-filter .pick", has_text="Todas").click()
         pg.wait_for_timeout(200)
         check(dia() == inteiro, f"{tag}: sem filtro, o dia inteiro")
-        check(a.locator(".arch-head").get_attribute("tabindex") == "-1", f"{tag}: o título Arquivados fora do Tab, como os outros que abrem e fecham")
+        check(a.locator('[data-grupo="arquivados"] > .grp-h').get_attribute("tabindex") == "-1", f"{tag}: o título Arquivados fora do Tab, como os outros que abrem e fecham")
 
         # ---- procurar palavras separadas
         a.locator("#busca-blocos").fill("ana diario")
@@ -205,9 +209,9 @@ with sync_playwright() as p:
         vai("/buscar")
         a.locator(".search-box input").fill("ração rex")
         pg.wait_for_timeout(500)
-        achadas = textos(".result .r-title")
+        achadas = textos(".folha .label")
         check(achadas == ["Trocar a ração Rex por outra", "Veterinário", "🛒 Mercado"], f"{tag}: as folhas com as duas palavras, a da frase primeiro ({achadas})")
-        marcado = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.result')].map((r) => [...r.querySelectorAll('mark')].map((m) => m.textContent))")
+        marcado = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.folha')].map((r) => [...r.querySelectorAll('mark')].map((m) => m.textContent))")
         check(marcado == [["ração Rex"], ["Rex", "ração"], ["Ração", "Rex"]], f"{tag}: cada palavra marcada ({marcado})")
         pg.screenshot(path=str(SHOTS / f"filtros-palavras-{w}.png"))
         if not fone:
@@ -219,7 +223,7 @@ with sync_playwright() as p:
         dados("for (let i = 0; i < 100; i++) d.pages.push({ id: 'pgmuita' + String(i).padStart(5, '0'), block: 'ideias00001', text: 'Compra ' + i + '\\ncarvão', times: [], created: i + 1, updated: i + 1 });")
         a.locator(".search-box input").fill("carvao")
         pg.wait_for_timeout(900)
-        check(a.locator(".page > .page-sub").inner_text() == "100 folhas encontradas" and a.locator(".result").count() == 100, f"{tag}: todas as folhas achadas na lista ({a.locator('.page > .page-sub').inner_text()}, {a.locator('.result').count()})")
+        check(a.locator(".sel-head .sel-n").inner_text() == "100 folhas encontradas" and a.locator(".folha").count() == 100, f"{tag}: todas as folhas achadas na lista ({a.locator('.sel-head .sel-n').inner_text()}, {a.locator('.folha').count()})")
         a.locator(".search-box input").fill("")
 
         # ---- o Agora sem horário diz onde escolher

@@ -83,16 +83,16 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         check(covers(a) == ["Treino", "Trabalho", "Diário", "Ideias"], f"{tag}: the shelf without Viagem ({covers(a)})")
         check(a.locator(".page .status").count() == 0, f"{tag}: 1.59.0: no count line under the title")
-        head = a.locator(".arch-head")
-        check(head.count() == 1 and " ".join(head.inner_text().split()) == "Arquivados (1)" and head.get_attribute("aria-expanded") == "false", f"{tag}: Arquivados (1), folded")
+        head = a.locator('[data-grupo="arquivados"] > .grp-h')  # 1.121.0: um grupo como os outros
+        check(head.count() == 1 and " ".join(head.inner_text().split()) == "Arquivados 1 bloco" and head.get_attribute("aria-expanded") == "false", f"{tag}: Arquivados (1), folded")
         check(a.locator(".arch-row").count() == 0, f"{tag}: nothing under it until tapped")
-        check(a.evaluate("(el) => { const r = el.renderRoot; const s = r.querySelector('.shelf').getBoundingClientRect(), h = r.querySelector('.arch-panel').getBoundingClientRect(); return h.top > s.bottom; }"), f"{tag}: after the shelf")
+        check(a.evaluate("(el) => { const r = el.renderRoot; const s = r.querySelector('.shelf').getBoundingClientRect(), h = r.querySelector('.shelf-grp.arquivados').getBoundingClientRect(); return h.top > s.bottom; }"), f"{tag}: after the shelf")
         head.click()
         pg.wait_for_timeout(300)
         rows = texts(a.locator(".arch-row"))
         check(len(rows) == 1 and rows[0].startswith("Viagem 2 folhas · arquivado em "), f"{tag}: the archived block, its sheets and since when ({rows})")
         check(head.get_attribute("aria-expanded") == "true", f"{tag}: open")
-        a.locator(".arch-panel").scroll_into_view_if_needed()
+        a.locator('[data-grupo="arquivados"]').scroll_into_view_if_needed()
         check(a.evaluate(OVER) == [], f"{tag}: nothing out of the screen on the shelf {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"arquivar-{scheme}-{w}-blocos.png"))
 
@@ -148,7 +148,7 @@ with sync_playwright() as p:
         check("Viagem da serra" not in covers(a), f"{tag}: off the shelf")
         toast.locator("button", has_text="Desfazer").click()
         pg.wait_for_timeout(500)
-        check("Viagem da serra" in covers(a) and a.locator(".arch-head").count() == 0, f"{tag}: Desfazer brings it back ({covers(a)})")
+        check("Viagem da serra" in covers(a) and a.locator('[data-grupo="arquivados"]').count() == 0, f"{tag}: Desfazer brings it back ({covers(a)})")
         # archived again for the rest
         a.evaluate("(el) => el._setArchived(el._block('viagem00001'), true)")
         pg.wait_for_timeout(400)
@@ -166,26 +166,26 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         a.locator(".search-box input").fill("trilha")
         pg.wait_for_timeout(300)
-        check(a.locator(".result").count() == 0 and "Nada com esse nome. Tente outra palavra." in a.locator(".page").inner_text(), f"{tag}: Buscar leaves it out")
+        check(a.locator(".folha").count() == 0 and "Nada com esse nome. Tente outra palavra." in a.locator(".page").inner_text(), f"{tag}: Buscar leaves it out")
         chip = a.locator(".search-opts .pick")
         check(chip.count() == 1 and chip.inner_text().strip() == "Incluir arquivados" and chip.get_attribute("aria-pressed") == "false", f"{tag}: Incluir arquivados, off")
         chip.click()
         pg.wait_for_timeout(300)
-        metas = texts(a.locator(".result .r-meta"))
-        check(len(metas) == 2 and all(m.startswith("Viagem da serra · arquivado · ") for m in metas), f"{tag}: with it, the sheets of the archived block, marked ({metas})")
+        metas = [" ".join(t.split()) for t in a.locator(".folha .onde").all_text_contents()]
+        check(len(metas) == 2 and all(m.startswith("Viagem da serra · ") and m.endswith(" · arquivado") for m in metas), f"{tag}: with it, the sheets of the archived block, marked ({metas})")
         check(a.evaluate(OVER) == [], f"{tag}: nothing out of the screen in Buscar {a.evaluate(OVER)}")
         pg.screenshot(path=str(SHOTS / f"arquivar-{scheme}-{w}-buscar.png"))
-        # 1.16.0: with it, the archived ones after the others, the sheets (even one written later) and the blocks
+        # 1.16.0: with it, the archived ones after the others (even one written later), also without searching
         a.evaluate("(el) => { for (const p of el._data.pages) if (p.block === 'viagem00001') p.updated = Date.now(); el.requestUpdate(); }")
         a.locator(".search-box input").fill("domingo")
         pg.wait_for_timeout(300)
-        metas = texts(a.locator(".result .r-meta"))
-        arch = ["· arquivado ·" in m for m in metas]
+        metas = [" ".join(t.split()) for t in a.locator(".folha .onde").all_text_contents()]
+        arch = [m.endswith(" · arquivado") for m in metas]
         check(len(metas) == 3 and arch == [False, False, True], f"{tag}: the sheet of the archived block after the others ({metas})")
         a.locator(".search-box input").fill("")
         pg.wait_for_timeout(300)
-        names = texts(a.locator(".search-blocks .block-row .label"))
-        check(len(names) == 5 and names[-1] == "Viagem da serra", f"{tag}: the archived block after the others ({names})")
+        names = a.locator(".folha .onde > span:first-child").all_text_contents()
+        check(len(names) == 10 and names[-2:] == ["Viagem da serra"] * 2 and "Viagem da serra" not in names[:-2], f"{tag}: the sheets of the archived block after the others ({names})")
         pg.reload()
         a.locator(".page-title").first.wait_for()
         pg.wait_for_timeout(500)
@@ -212,7 +212,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(SHOTS / f"arquivar-{scheme}-{w}-agora-vazio.png"))
         btns.first.click()
         pg.wait_for_timeout(400)
-        check(view(a) == "shelf" and a.locator(".arch-head .label").inner_text().strip() == "Arquivados (5)", f"{tag}: Ver blocos: Arquivados (5)")
+        check(view(a) == "shelf" and " ".join(a.locator('[data-grupo="arquivados"] > .grp-h').inner_text().split()) == "Arquivados 5 blocos", f"{tag}: Ver blocos: Arquivados, 5 blocos")
 
         check(not errs, f"{tag}: no page errors {errs}")
         ctx.close()

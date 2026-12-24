@@ -1,8 +1,9 @@
 # MemorIA 1.119.0: as medidas das telas (as contas sem a tela estão no tests/medidas.test.mjs).
-#  - as capas: todas do mesmo tamanho; o nome em até três linhas, com a palavra inteira; no computador, os grupos de poucas
+#  - as capas: todas do mesmo tamanho; o nome inteiro, em quantas linhas precisar; no computador, os grupos de poucas
 #    capas lado a lado;
 #  - as escolhas em botões: 50 px, nenhuma linha com vão no fim e nenhuma palavra partida, nos Filtros e nas janelas;
 #  - o dedo: 44 px no lápis, no × do horário, no Fechar tudo da janela e nas setas de virar; a caixinha da folha, a linha toda;
+#  - os cantos (o cartão com 20 px; o botão, a escolha e o campo com 12) e a chave de 50×30, iguais nos 8 apps;
 #  - o Rolar: a linha vermelha antes do texto, da data e das caixinhas; 18 px entre os cartões do Agora;
 #  - as caixas de Hora na letra do app, com o relógio nos Períodos do dia; os papéis de até 120 px;
 #  - escrevendo, os códigos do negrito e da cor quase somem, menos os da parte em que o cursor está.
@@ -50,7 +51,9 @@ FILEIRAS = """(el) => { """ + PARTIDA + """ window.semCorte.conferir(el.renderRo
   }
   return [n, fora]; }"""
 # a área que recebe o toque de um botão: até onde, de cada lado do meio dele, o ponto ainda é dele (até 24 px)
-ALVO = """(b) => { b.scrollIntoView({ block: 'center', behavior: 'instant' }); const raiz = b.getRootNode(), q = b.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+# (medida dois quadros depois: a página rola com scroll-behavior: smooth, e num computador devagar o botão ainda está fora)
+ALVO = """async (b) => { b.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const raiz = b.getRootNode(), q = b.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
   const meu = (x, y) => { const e = raiz.elementFromPoint(x, y); return !!e && b.contains(e); };
   const ate = (dx, dy) => { let k = 0; while (k < 60 && meu(cx + dx * (k + 1), cy + dy * (k + 1))) k++; return k; };
   return [ate(-1, 0) + ate(1, 0) + 1, ate(0, -1) + ate(0, 1) + 1]; }"""
@@ -109,7 +112,7 @@ with sync_playwright() as p:
           return { nome: n.textContent, tam: [q.width, q.height].map(Math.round).join('x'), letra: parseFloat(s.fontSize), linhas: Math.round(n.clientHeight / parseFloat(s.lineHeight)), partida: partida(n), passa: n.scrollWidth > n.clientWidth }; }); }""")
         check(len(c) == len(NOMES) and len({x["tam"] for x in c}) == 1, f"{tag}: todas as capas do mesmo tamanho, com o nome curto ou comprido ({sorted({x['tam'] for x in c})})")
         check(not [x for x in c if x["partida"] or x["passa"]], f"{tag}: nenhuma palavra partida nem passando da etiqueta ({[(x['nome'], x['partida']) for x in c if x['partida'] or x['passa']]})")
-        check(all(1 <= x["linhas"] <= 3 and x["letra"] >= 14 for x in c) and max(x["letra"] for x in c) == 25, f"{tag}: o nome em até três linhas; a letra de 25 px diminui só onde precisa ({[(x['nome'][:12], x['letra'], x['linhas']) for x in c]})")
+        check(all(x["linhas"] >= 1 and x["letra"] >= 14 for x in c) and max(x["letra"] for x in c) == 25, f"{tag}: o nome inteiro (1.121.0: sem limite de linhas); a letra de 25 px diminui só onde precisa ({[(x['nome'][:12], x['letra'], x['linhas']) for x in c]})")
         a.locator(".shelf-grp").first.scroll_into_view_if_needed()
         pg.screenshot(path=str(SHOTS / f"medidas-capas-{w}.png"))
         # a letra do app que chega depois do desenho: os nomes, medidos de novo
@@ -158,12 +161,13 @@ with sync_playwright() as p:
                     check(min(m) >= 44, f"{tag}: o Fechar tudo da janela também ({m})")
                 pg.screenshot(path=str(SHOTS / f"medidas-ajustes-{w}.png"))
             fecha()
-        a.evaluate("(el) => el._go('/buscar')")
+        a.evaluate("(el) => { el._go('/blocos'); el._setShelfView(true); }")
+        pg.wait_for_timeout(300)
         a.evaluate("(el) => el._selStart('trabalho001')")
         a.locator("[data-sel-change]").first.click()
         fileiras("Alterar 1 bloco", 2)
         fecha()
-        a.evaluate("(el) => el._selEnd && el._selEnd()")
+        a.evaluate("(el) => { el._setShelfView(false); }")
 
         # ---- o dedo, no celular
         if fone:
@@ -261,6 +265,28 @@ with sync_playwright() as p:
         vai("/config/opcoes")
         m = caixa(lambda: a.locator("select.time-select").first.evaluate("(s) => window.__selectSheet.open(s)"))
         check(m == ["MM Barlow", True], f"{tag}: a dos Períodos do dia: a letra do app e o relógio ({m})")
+
+        # ---- os cantos e a chave dos 8 apps (1.121.0; o dono: "Igualar nos 8"), no claro e no escuro
+        cantos = lambda sel: sorted(set(a.evaluate("(el, s) => [...el.renderRoot.querySelectorAll(s)].filter((x) => x.getClientRects().length).map((x) => getComputedStyle(x).borderRadius)", sel)))
+        # as chaves como estão e, de novo, com a primeira virada (a prévia abre com todas ligadas)
+        CHAVES = """(el) => [...el.renderRoot.querySelectorAll('.switch')].filter((x) => x.getClientRects().length).map((x) => { const t = x.querySelector('.track'), q = t.getBoundingClientRect(), b = getComputedStyle(t, '::after');
+          return [Math.round(q.width) + 'x' + Math.round(q.height), b.width, b.height, b.left, b.top, b.backgroundColor, x.querySelector('input').checked ? b.transform : ''].join(' '); })"""
+        VIRA = "(el) => { const i = [...el.renderRoot.querySelectorAll('.switch input')].find((x) => x.getClientRects().length); i.checked = !i.checked; }"
+        chaves = a.evaluate(CHAVES)
+        a.evaluate(VIRA)
+        pg.wait_for_timeout(400)
+        chaves += a.evaluate(CHAVES)
+        a.evaluate(VIRA)
+        bola = "50x30 24px 24px 3px 3px rgb(255, 255, 255) "
+        check(set(chaves) == {bola, bola + "matrix(1, 0, 0, 1, 20, 0)"}, f"{tag}: a chave de 50×30, a bolinha branca de 24 px, a 3 px da borda, que anda 20 ({sorted(set(chaves))})")
+        check(cantos(".panel") == ["20px"] and cantos(".select") == ["12px"], f"{tag}: Opções: os cartões com cantos de 20 px e as caixas com 12 ({cantos('.panel')}, {cantos('.select')})")
+        vai("/blocos")
+        check(cantos(".panel, .shelf-grp") == ["20px"] and cantos(".busca-rapida input") == ["12px"], f"{tag}: Blocos: os cartões com 20 px e a busca com 12 ({cantos('.panel, .shelf-grp')}, {cantos('.busca-rapida input')})")
+        a.evaluate("(el) => el._openBlockSheet(el._block('treino00001'))")
+        pg.wait_for_timeout(250)
+        for nome, sel in (("botões", ".sheet .btn"), ("escolhas", ".sheet .pick, .sheet .seg button"), ("campos", ".sheet .field input[type=text]")):
+            check(cantos(sel) == ["12px"], f"{tag}: a janela do bloco: {nome} com cantos de 12 px ({cantos(sel)})")
+        fecha()
 
         check(not errs, f"{tag}: sem erro na página {errs[:2]}")
         ctx.close()

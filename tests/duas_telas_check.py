@@ -286,6 +286,10 @@ try:
         a.locator(".sheet").wait_for(state="detached")
         novo_bloco("Feira de domingo")
         sobe()
+        # a tentativa de conexão que falha antes de ele subir devolve o pedido na hora: a janela fica aberta, com o nome, e ela toca de novo
+        ate(lambda: el(ana, "(el) => el._online"), 25)
+        if not ate(lambda: el(ana, "(el) => !el._sheet"), 2):
+            a.locator(".sheet .btn.primary").click()
         feiras = lambda: el(beto, "async (el) => (await el.api.bootstrap()).data.blocks.map((b) => b.name).filter((n) => n.startsWith('Feira de'))")
         ate(lambda: el(beto, "(el) => el._online") and feiras(), 25)
         ana.wait_for_timeout(1500)

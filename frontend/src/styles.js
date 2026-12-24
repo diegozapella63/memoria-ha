@@ -19,6 +19,8 @@ export const styles = css`
     --wire: #9ba1aa;
     /* the background and the cards are the ones of the Home Assistant theme (hatema.js, the same in all the apps); the
        grays come from them and the text, so every app of the family has the same background */
+    --rv-r-card: 20px; /* os cantos dos 8 apps (o dono: "Igualar nos 8"): o cartão */
+    --rv-r-ctl: 12px; /* o botão, a escolha e o campo */
     --rv-bg: var(--ha-bg-light, #fafafa);
     --rv-surface: var(--ha-card-light, #ffffff);
     --rv-surface-2: color-mix(in srgb, var(--rv-surface) 95%, var(--rv-text));
@@ -425,7 +427,7 @@ export const styles = css`
   .panel {
     background: var(--rv-surface);
     border: 1px solid var(--rv-line);
-    border-radius: 22px;
+    border-radius: var(--rv-r-card);
     padding: 6px 18px;
     margin-bottom: 18px;
   }
@@ -577,7 +579,7 @@ export const styles = css`
     width: 84px;
     border: 1.5px solid var(--rv-line-strong);
     background: var(--rv-bg);
-    border-radius: 12px;
+    border-radius: var(--rv-r-ctl);
     padding: 9px 12px;
     font-size: 16px;
     outline: 0;
@@ -866,11 +868,12 @@ export const styles = css`
   .item.done .lnk {
     opacity: 0.6;
   }
+  /* o que se procurou, nas linhas de Folhas: a mesma marca da busca das outras telas (o ::highlight do busca.js) */
   mark {
-    background: var(--rv-accent-soft);
+    background: color-mix(in srgb, var(--rv-accent) 26%, var(--rv-surface));
     color: inherit;
-    border-radius: 4px;
-    padding: 0 1px;
+    text-decoration: underline 2px var(--rv-accent);
+    text-underline-offset: 2px;
   }
   .grip {
     width: 36px;
@@ -991,7 +994,7 @@ export const styles = css`
     min-height: 50px;
     background: var(--rv-surface-2);
     border: 1px solid var(--rv-line-strong);
-    border-radius: 12px;
+    border-radius: var(--rv-r-ctl);
     padding: 0 4px 0 14px;
     margin-bottom: 14px;
     color: var(--rv-muted);
@@ -1045,7 +1048,7 @@ export const styles = css`
     padding: 0 10px;
     min-height: 40px;
     border: 1px solid var(--rv-line-strong);
-    border-radius: 12px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-surface-2);
     color: var(--rv-muted);
   }
@@ -1112,7 +1115,7 @@ export const styles = css`
     align-items: center;
     gap: 6px;
     border: 1.5px solid var(--rv-line-strong);
-    border-radius: 12px;
+    border-radius: var(--rv-r-ctl);
     padding: 8px 13px;
     font-size: 14px;
     font-weight: 500;
@@ -1169,7 +1172,8 @@ export const styles = css`
   }
   .panel > .overline + .row,
   .panel > .row:first-child,
-  .panel > .bl-linha:first-child > .row {
+  .panel > .bl-linha:first-child > .row,
+  .panel > .fatia:first-child > .row:first-child {
     border-top: 0;
   }
   .row.col {
@@ -1192,6 +1196,9 @@ export const styles = css`
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .row .hint.view-hint {
+    white-space: normal;
+  }
   .row .tile {
     width: 40px;
     height: 40px;
@@ -1213,7 +1220,7 @@ export const styles = css`
     flex: 1;
     padding: 9px 6px;
     border: 1.5px solid var(--rv-line-strong);
-    border-radius: 12px;
+    border-radius: var(--rv-r-ctl);
     font-weight: 500;
     font-size: 14px;
     color: var(--rv-text-2);
@@ -1371,15 +1378,24 @@ export const styles = css`
     width: 19px;
     height: 19px;
   }
-  .shelf-grp > .grp-h b {
+  /* 1.121.0: o nome do grupo inteiro; quando a maior palavra dele não cabe ao lado da contagem, ela desce para a linha de baixo */
+  .shelf-grp > .grp-h .grp-t {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .shelf-grp > .grp-h b {
+    flex: 1 1 min-content;
+    min-width: 0;
+    max-width: 100%;
     font-family: var(--rv-display);
     font-size: 20px;
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.2;
+    overflow-wrap: break-word;
   }
   .shelf-grp > .grp-h .grp-n {
     flex: none;
@@ -1405,7 +1421,7 @@ export const styles = css`
   .shelf-grp {
     background: var(--rv-surface);
     border: 1px solid var(--rv-line);
-    border-radius: 22px;
+    border-radius: var(--rv-r-card);
     padding: 0 18px 18px;
     margin-bottom: 18px;
   }
@@ -1579,7 +1595,7 @@ export const styles = css`
   .tab.fab .pill {
     width: 62px;
     height: 44px;
-    border-radius: 15px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-accent);
     color: var(--rv-on-accent);
     display: grid;
@@ -1735,9 +1751,7 @@ export const styles = css`
   .sl-name {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
   }
   .sl-num {
     font-family: var(--rv-display);
@@ -1787,13 +1801,15 @@ export const styles = css`
        colunas é os itens dentro de cada lista" e "deixa sem as linhas, fica mais bonito"): cada grupo de Blocos (em Lista)
        e do Buscar na largura toda, com os blocos dele em duas colunas, na ordem de sempre (uma linha e depois a outra), sem
        as linhas entre eles; um bloco sozinho fica na coluna da esquerda. As capas ficam na grade delas */
-    :host(:not([full])) .shelf-grp > .panel.shelf-list {
+    :host(:not([full])) .shelf-grp > .panel.shelf-list:not(:has(> .fatia)),
+    :host(:not([full])) .fatia {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 28px;
       align-content: start;
     }
     :host(:not([full])) .shelf-grp > .panel.shelf-list > .row,
+    :host(:not([full])) .fatia > .row,
     :host(:not([full])) .shelf-grp > .panel.shelf-list > .bl-linha {
       min-width: 0;
       border-top: 0;
@@ -2034,7 +2050,7 @@ export const styles = css`
     width: 100%;
     border: 1.5px solid var(--rv-line-strong);
     background: var(--rv-bg);
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     padding: 12px 14px;
     font-size: 16px;
     outline: 0;
@@ -2117,7 +2133,7 @@ export const styles = css`
     min-height: 48px;
     /* the same border on every button, so two side by side come out the same width */
     border: 1.5px solid transparent;
-    border-radius: 15px;
+    border-radius: var(--rv-r-ctl);
     font-weight: 500;
     font-size: 15px;
     padding: 0 18px;
@@ -2885,8 +2901,6 @@ export const styles = css`
   .chip-row.cat-filter .pick {
     flex: none;
   }
-  /* Blocos › Arquivados (N): folded at the end of the shelf, like the inactive lists of the ResolvIA */
-  /* Blocos: em blocos ou em lista (1.10.0), at the right of the count */
   .shelf-list {
     padding-top: 2px;
     padding-bottom: 2px;
@@ -2896,9 +2910,7 @@ export const styles = css`
     display: block;
   }
   .block-row .label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word; /* 1.121.0: o nome inteiro, em quantas linhas precisar */
   }
   .block-row .chev {
     width: 20px;
@@ -2906,7 +2918,35 @@ export const styles = css`
     flex: none;
     color: var(--rv-muted);
   }
-  /* Buscar › os blocos e Selecionar (1.15.0), como no ResolvIA: X, quantos, Todos/Nenhum; embaixo, Alterar */
+  /* Folhas (1.121.0): uma linha por folha. O nome (a primeira linha do texto) vai inteiro; o trecho, até duas linhas; embaixo, o
+     bloco, que encolhe, e o dia, sempre inteiro */
+  .fatia {
+    contain-intrinsic-size: auto none auto 1300px;
+  }
+  .fatia:not(:first-child),
+  .shelf-grp ~ .shelf-grp .fatia {
+    content-visibility: auto;
+  }
+  .folha .trecho {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.45;
+  }
+  .folha .onde {
+    display: flex;
+    white-space: pre;
+  }
+  .folha .onde > :first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .folha .onde > :last-child {
+    flex: none;
+  }
+  /* Folhas e Blocos › Lista: quantos; em Blocos, com o Selecionar (1.15.0), como no ResolvIA: X, quantos, Todos/Nenhum; embaixo, Alterar */
   .sel-head {
     display: flex;
     align-items: center;
@@ -2952,9 +2992,6 @@ export const styles = css`
     flex: none;
     margin-right: 8px;
   }
-  .search-blocks {
-    margin-bottom: 16px;
-  }
   .block-row.selr {
     margin: 0 -10px;
     padding-inline: 10px;
@@ -2988,11 +3025,8 @@ export const styles = css`
   .block-row:active {
     opacity: 0.7;
   }
-  .arch-panel {
-    padding-top: 2px;
-    padding-bottom: 2px;
-  }
-  .arch-head .tile.muted {
+  /* Blocos › Arquivados: um grupo como os outros, com o ícone cinza */
+  .shelf-grp.arquivados > .grp-h .tile {
     background: color-mix(in srgb, var(--rv-muted) 16%, transparent);
     color: var(--rv-muted);
   }
@@ -3001,42 +3035,8 @@ export const styles = css`
     color: var(--ci);
     opacity: 0.75;
   }
-  .arch-head .label .count {
-    display: inline-block;
-    min-width: 1.6em;
-    margin-left: 6px;
-    padding: 0 7px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--rv-muted) 16%, transparent);
-    color: var(--rv-muted);
-    font-size: 13px;
-    font-weight: 600;
-    text-align: center;
-  }
-  .arch-head .chev,
-  .arch-row .chev {
-    width: 20px;
-    height: 20px;
-    flex: none;
-    color: var(--rv-muted);
-    transition: transform 0.2s;
-  }
-  .arch-head:not(.open) .chev {
-    transform: rotate(-90deg);
-  }
-  .arch-row .label,
-  .arch-row .hint {
-    display: block;
-  }
   .arch-row .label {
     color: var(--rv-text-2);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .arch-row:active,
-  .arch-head:active {
-    opacity: 0.7;
   }
   /* the block's screen, archived: in place of "Abre sozinho" */
   .hint-card.arch-card {
@@ -3246,7 +3246,7 @@ export const styles = css`
     margin-top: 2px;
     border: 1.5px solid var(--rv-line-strong);
     background: var(--rv-bg);
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     padding: 12px 14px;
     font-size: 16px;
     outline: 0;
@@ -3655,7 +3655,7 @@ export const styles = css`
   .cam-done {
     justify-self: end;
     padding: 12px 16px;
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-accent);
     color: var(--rv-on-accent);
     font-weight: 600;
@@ -3783,14 +3783,12 @@ export const notebookStyles = css`
     font-variant-numeric: tabular-nums;
     color: var(--rv-text);
   }
-  .tchip span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* o nome do bloco usa o lugar que há (o --n é quantos cartões a linha tem) e só aí termina em «…» */
+  /* o nome do bloco usa o lugar que há (o --n é quantos cartões a linha tem) e só aí passa para a linha de baixo, inteiro */
   .tchip .t-nome {
-    max-width: max(9.5em, calc((100vw - 400px) / var(--n, 4) - 130px));
+    max-width: max(min(15em, 58vw), calc((100vw - 400px) / var(--n, 4) - 130px));
+    line-height: 1.25;
+    text-align: left;
+    overflow-wrap: break-word;
   }
   .tchip .t-mais {
     flex: none;
@@ -4111,12 +4109,12 @@ export const notebookStyles = css`
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 34px;
+    gap: 6px;
+    height: 50px;
     margin-left: 4px;
-    padding: 0 12px 0 9px;
+    padding: 0 18px 0 14px;
     border: 0;
-    border-radius: 17px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-accent);
     color: var(--rv-on-accent, #fff);
     font-family: var(--rv-display);
@@ -4146,6 +4144,10 @@ export const notebookStyles = css`
     /* 1.120.0: com 1 px de largura, cada letra ia para uma linha: uma lista de mil caixas levava 10 vezes mais para abrir */
     white-space: pre;
     overflow-wrap: normal;
+  }
+  /* o link e o nome dele, campos de uma linha: sem a alça de esticar, que o textareas.js põe em todos */
+  textarea.grow[rows="1"] {
+    resize: none !important;
   }
   .field-error {
     font-size: 13.5px;
@@ -4314,7 +4316,7 @@ export const notebookStyles = css`
     height: 46px;
     flex: none;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--rv-r-ctl);
     display: grid;
     place-items: center;
     background: none;
@@ -4333,10 +4335,6 @@ export const notebookStyles = css`
   }
   .wtools .ink-done {
     margin-left: auto;
-    height: 42px;
-    padding: 0 18px 0 14px;
-    border-radius: 21px;
-    font-size: 16px;
   }
   @media (max-width: 380px) {
     .wtools {
@@ -4366,6 +4364,14 @@ export const notebookStyles = css`
     background: var(--rv-nav);
     border-top: 1px solid var(--rv-line);
     box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.1);
+  }
+  /* numa tela larga, a caixa não vai de ponta a ponta: com os cantos redondos e a linha dos lados */
+  @media (min-width: 640px) {
+    .wpop {
+      border: 1px solid var(--rv-line);
+      border-bottom: 0;
+      border-radius: 15px 15px 0 0;
+    }
   }
   .wpop button {
     width: 44px;
@@ -4514,6 +4520,13 @@ export const notebookStyles = css`
   :host([full]) nav:hover,
   :host([full]) nav:focus-within {
     transform: none;
+  }
+  /* 1.121.0: com a barra recolhida, o número do Agora não fica com a ponta à vista; e o nome do bloco, a 24 px do alto */
+  :host([full]) .tab .badge {
+    top: 10px;
+  }
+  :host([full]) .page > .detail-head {
+    margin-top: 12px;
   }
   /* só leitura: o texto não chama para escrever */
   :host([full]) .pad .ink-view,
@@ -4698,6 +4711,9 @@ export const notebookStyles = css`
   }
 
   /* ---------- shelf of notebooks ---------- */
+  .shelf-grp > .shelf {
+    margin-bottom: 0; /* 1.121.0: o respiro de baixo é o do cartão, igual ao de cima (sobrava o dobro) */
+  }
   .shelf {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -4738,13 +4754,10 @@ export const notebookStyles = css`
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     transform: rotate(-1.5deg);
   }
-  /* 1.119.0: quem cede é a letra do nome (o _fitCapas: 25, 22, 20 px; para uma palavra que nem assim cabe, até 14); depois de três
-     linhas, «…». Os 3 px dos lados e os 2 de baixo são das pernas das letras, que o corte comia */
+  /* 1.119.0: quem cede é a letra do nome, que sai sempre inteiro (o _fitCapas) */
   .cover .sticker b {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: block;
+    overflow: hidden; /* o _fitCapas mede por ele; os 3 px dos lados e os 2 de baixo são das pernas das letras */
     margin: 0 -3px -2px;
     padding: 0 3px 2px;
     font-family: var(--mm-hand);
@@ -4852,6 +4865,27 @@ export const notebookStyles = css`
     flex: none;
     width: 38px;
   }
+  /* as folhas, de quem é e quando abre: numa linha só, em 390 px o fim sumia */
+  .bl-linha .hint {
+    white-space: normal;
+  }
+  /* 1.121.0: no celular estreito, o lápis fica embaixo do nome, que ganha a largura dele (uma palavra comprida quebrava no meio) */
+  @media (max-width: 360px) {
+    :host(:not([full])) .block-row .lapis-lugar {
+      display: none;
+    }
+    :host(:not([full])) .bl-linha .hint {
+      display: flex;
+      align-items: center;
+      min-height: 38px;
+      padding-right: 46px;
+    }
+    .lapis.na-linha {
+      top: auto;
+      bottom: 13px;
+      margin-top: 0;
+    }
+  }
   :host([full]) .lapis {
     display: none;
   }
@@ -4876,52 +4910,6 @@ export const notebookStyles = css`
   .cover.add .i {
     width: 28px;
     height: 28px;
-  }
-
-  /* ---------- page results ---------- */
-  .result {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    width: 100%;
-    padding: 13px 0;
-    text-align: left;
-    border-top: 1px solid var(--rv-line);
-  }
-  .panel > .overline + .result,
-  .panel > .result:first-child {
-    border-top: 0;
-  }
-  .result .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--c);
-    margin-top: 6px;
-    flex: none;
-  }
-  .result .r-main {
-    flex: 1;
-    min-width: 0;
-  }
-  .result .r-title {
-    font-weight: 600;
-    font-size: 16px;
-  }
-  .result .r-snip {
-    font-size: 14px;
-    color: var(--rv-muted);
-    line-height: 1.45;
-    margin-top: 2px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .result .r-meta {
-    font-size: 13px;
-    color: var(--rv-muted);
-    margin-top: 4px;
   }
 
   /* paper choice previews */
@@ -5054,7 +5042,7 @@ export const notebookStyles = css`
     height: 50px;
     padding: 0 14px;
     border: 1.5px solid var(--rv-accent);
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-bg);
     color: var(--rv-text);
     font: inherit;
@@ -5074,7 +5062,7 @@ export const notebookStyles = css`
     min-height: 220px;
     margin-bottom: 18px;
     border: 1.5px solid var(--rv-line-strong);
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     padding: 4px 14px 14px 18px;
     background-color: var(--paper);
     color: var(--ink);
@@ -5104,7 +5092,7 @@ export const notebookStyles = css`
     align-items: center;
     gap: 10px;
     padding: 13px 12px;
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-surface-2);
     font-size: 15px;
     font-weight: 500;
@@ -5151,10 +5139,6 @@ export const notebookStyles = css`
   }
   .icon-btn.ghost {
     pointer-events: none;
-  }
-  .result .r-title,
-  .result .r-meta {
-    display: block;
   }
   .status .now-btn {
     padding: 0 2px;
@@ -5379,6 +5363,7 @@ export const notebookStyles = css`
   /* the boxes open the sheet of selectsheet.js, never the window of the phone */
   select:not([multiple]) {
     pointer-events: none;
+    text-overflow: ellipsis;
   }
   .select {
     width: 100%;
@@ -5387,7 +5372,7 @@ export const notebookStyles = css`
     color: var(--rv-text);
     background-color: var(--rv-surface-2);
     border: 1.5px solid var(--rv-line-strong);
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     padding: 12px 40px 12px 14px;
     appearance: none;
     -webkit-appearance: none;
@@ -5503,7 +5488,7 @@ export const notebookStyles = css`
     min-height: 40px;
     font-size: 14px;
     padding: 0 14px;
-    border-radius: 12px;
+    border-radius: var(--rv-r-ctl);
     gap: 6px;
     text-decoration: none;
     color: var(--rv-text);
@@ -6065,6 +6050,34 @@ export const notebookStyles = css`
     margin-top: 14px;
     border-radius: 3px;
     background: var(--rv-surface-2);
+  }
+  /* 1.121.0: no computador, o nome do bloco na linha dos botões do alto, como o título das outras telas (a grade do .brand-head) */
+  @media (min-width: 1000px) {
+    :host(:not([full])) .page > .detail-head {
+      display: grid;
+      grid-template-columns: minmax(0, max-content) minmax(284px, 1fr);
+      column-gap: 20px;
+      align-items: start;
+      margin: 2px 2px 18px;
+    }
+    :host(:not([full])) .page > .detail-head::after {
+      margin: 14px 0 0;
+    }
+    :host(:not([full])) .detail-head > .dh-brand {
+      display: contents;
+    }
+    :host(:not([full])) .detail-head > .dh-title-row,
+    :host(:not([full])) .detail-head > .dh-brand > .eyebrow {
+      grid-column: 1;
+    }
+    :host(:not([full])) .detail-head > .dh-title-row {
+      margin-left: -12px;
+    }
+    :host(:not([full])) .detail-head > .dh-brand > .top-acts {
+      grid-column: 2;
+      grid-row: 1 / span 4;
+      justify-self: stretch;
+    }
   }
   :host {
     accent-color: var(--rv-accent, #B99BFF);

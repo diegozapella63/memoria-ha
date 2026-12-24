@@ -171,7 +171,11 @@ with sync_playwright() as p:
         labels = [t.strip() for t in sheet.locator(".flabel").all_inner_texts()]
         check(labels == ["Link", "Nome"], f"{tag}: Link and Nome ({labels})")
         add = sheet.locator(".btn.primary", has_text="Adicionar")
-        check(add.is_disabled(), f"{tag}: no link, no adding")
+        # 1.121.0: o botão sempre ligado; sem o link, a janela diz o que falta
+        check(add.is_enabled(), f"{tag}: Adicionar always on")
+        add.click()
+        pg.wait_for_timeout(300)
+        check(sheet.locator(".field-error").all_inner_texts() == ["Escreva o link."] and a.evaluate("(el) => el._sheet") == "link", f"{tag}: no link, no adding ({sheet.locator('.field-error').all_inner_texts()})")
         bw = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.sheet .sheet-actions .btn')].map((x) => Math.round(x.getBoundingClientRect().width))")
         sw = a.evaluate("(el) => Math.round(el.renderRoot.querySelector('.sheet .sheet-actions').getBoundingClientRect().width)")
         # 1.103.0 (o PADROES.md, «Adicionar e abrir outro»): o Adicionar e abrir outro e o Adicionar, lado a lado, do mesmo
@@ -215,11 +219,11 @@ with sync_playwright() as p:
         for q in ("forma de bolo", "loja-exemplo", "cobertura+de+chocolate"):
             box.fill(q)
             pg.wait_for_timeout(300)
-            res = a.locator(".result")
+            res = a.locator(".folha")
             check(res.count() >= 1 and any("Bolo de cenoura" in t for t in res.all_inner_texts()), f"{tag}: Buscar finds “{q}”")
         box.fill("receita da vó")
         pg.wait_for_timeout(300)
-        snip = a.locator(".result .r-snip").first.inner_text()
+        snip = a.locator(".folha .trecho").first.inner_text()
         check("Receita da vó" in snip and "](" not in snip and "https://" not in snip, f"{tag}: the result shows the name ({snip[:80]!r})")
         check(not errs, f"{tag}: no page errors {errs}")
         ctx.close()

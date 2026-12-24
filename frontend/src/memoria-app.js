@@ -12,6 +12,7 @@ import { BUSCA_NADA, BuscaMixin, altoFechado, buscaStyles, deNovo, naoVeio } fro
 import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório recusado (o foco só no computador)
 import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { SalvarMixin, TUDO_TROCADO } from "./salvar.js"; // 1.119.0: escrever, salvar e não perder nada
+import { FolhasMixin } from "./folhas.js"; // 1.121.0: a tela Folhas
 import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
 import { paintFieldVals } from "./campovalor.js";
 import { ensureFonts } from "./fonts.js";
@@ -28,7 +29,7 @@ import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.8
 import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, como na CronologIA e no ResolvIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
-import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marcas, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey, temFolha, naoDeu, tempoDoAviso, daquiA } from "./util.js";
+import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, local, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey, temFolha, naoDeu, tempoDoAviso, daquiA } from "./util.js";
 import { parentHass, administra, detectDark, semFrase } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
@@ -50,30 +51,19 @@ const IN_MORE = ["categorias", "graficos", "relatorio", "config", "sobre"];
 // os apps"): as linhas do Mais que são também uma linha da barra lateral (_renderSide); com ela à vista, ficam só lá
 const NA_LATERAL = ["/graficos", "/relatorio"];
 const SHELF_KEY = "memoria.blocos.categoria";
-// 1.66.0: Buscar › Agrupar por (cat, quem ou nenhum), o bloco fechado e os grupos fechados, no aparelho
-const BUSCA_AGRUPAR_KEY = "memoria.buscar.agrupar";
-const BUSCA_AGRUPAR_FECHADO_KEY = "memoria.buscar.agrupar.fechado";
-const BUSCA_GRUPOS_KEY = "memoria.buscar.grupos";
 // Blocos em lista (1.10.0): "lista", or "" for the covers (kept on this device)
 const VIEW_KEY = "memoria.blocos.vista";
-// Blocos and Buscar de quem (1.10.0): "" the person using it (theirs and everyone's), a name, or "*" every block
-// (on this device, one for each screen)
+// Blocos de quem (1.10.0): "" the person using it (theirs and everyone's), a name, or "*" every block (on this device)
 const WHO_KEY = "memoria.blocos.pessoa";
 // 1.51.0: Blocos › Agrupar por (o que está escolhido, o bloco fechado e os grupos fechados ficam no aparelho)
 const AGRUPAR_KEY = "memoria.blocos.agrupar";
 const AGRUPAR_FECHADO_KEY = "memoria.blocos.agrupar-fechado";
 const VER_FECHADO_KEY = "memoria.blocos.ver-fechado";  // 1.85.0: o Ver como, uma linha que fecha sozinha
 const GRUPOS_KEY = "memoria.blocos.grupos-fechados";
-const SEARCH_WHO_KEY = "memoria.buscar.pessoa";
 const REPORT_KEY = "memoria.relatorio";
 const REPORT_FOLD_KEY = "memoria.relatorio.filtros"; // o Filtros do Relatório, fechado ou aberto
-const SEARCH_ARCH_KEY = "memoria.buscar.arquivados";
-// 1.25.0: Buscar › Filtros fechado (guardado no aparelho)
-const SEARCH_FOLD_KEY = "memoria.buscar.filtros";
 // 1.52.0 (o dono: "os filtros lá de cima devem poder ser retraídos igual os outros filtros"): Blocos › Filtros fechado
 const SHELF_FOLD_KEY = "memoria.blocos.filtros";
-// 1.50.0 (o dono: "filtro por categoria"): Buscar › Filtros › a categoria (guardada no aparelho): "", uma categoria ou "sem"
-const SEARCH_CAT_KEY = "memoria.buscar.categoria";
 // 1.28.0: the emojis of the bar of the writing: the last ones used (on this device), then these
 const EMOJI_KEY = "memoria.emojis";
 const EMOJIS = ["✅", "❌", "⭐", "❤️", "👍", "🙏", "😊", "😂", "🎉", "💡", "📌", "⚠️", "❗", "❓", "👉", "📅", "⏰", "🛒", "💊", "🍎", "☕", "🏠", "🚗", "💰"];
@@ -110,24 +100,6 @@ if (window.__selectSheet)
   window.__selectSheet.icon = (sel) =>
     sel.matches(".time-select") ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.clock}</svg>` : null;
 
-const local = {
-  get(key, fallback) {
-    try {
-      const v = localStorage.getItem(key);
-      return v == null ? fallback : JSON.parse(v);
-    } catch (e) {
-      return fallback;
-    }
-  },
-  set(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (e) {
-      /* private mode etc. */
-    }
-  },
-};
-
 /** The icon of each screen (the family: every title with its icon). */
 /* 1.99.0 (o dono: "em telas maiores essas telas de adicionar de todos os apps poderiam ter largura pelo menos o dobro
    maior, até para ter mais espaço para os botões, isso vale para TODOS os APPS"): as janelas de adicionar e de editar
@@ -141,7 +113,7 @@ const PAGE_IC = { Agora: "clock-3", Blocos: "library", Folhas: "file-text", Mais
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>
   /^Novo|^Nova/.test(title) ? "plus" : /^Folha/.test(title) ? "notebook-text" : /^Alterar/.test(title) ? "pencil" : /^Ajustes/.test(title) ? "sliders-horizontal" :
-  { "Adicionar link": "link", Categoria: "tag", "Colar mensagem": "clipboard-paste", Falar: "mic", "Lendo…": "scan-text", "Revisar folha": "list-checks", "Versões anteriores": "archive-restore", Backups: "archive" }[title] || "notebook";
+  { "Adicionar link": "link", Categoria: "tag", "Colar mensagem": "clipboard-paste", Falar: "mic", "Lendo…": "scan-text", "Organizando…": "sparkles", "Transcrevendo…": "mic", "Revisar folha": "list-checks", "Versões anteriores": "archive-restore", Backups: "archive" }[title] || "notebook";
 /** The icon of a confirmation (its title and its button), by what the button does. */
 export const confirmIc = (label = "") =>
   /^Apagar/.test(label) ? "trash" : /^Restaurar/.test(label) ? "archive-restore" : /^Importar/.test(label) ? "upload" : "circle-alert";
@@ -177,7 +149,7 @@ const SPREAD_SIDE_MIN = 1200;
 const SIDE_MIN = 1000;
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement)))))) {
+class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement))))))) {
   static properties = {
     janela: { attribute: false }, // 1.74.0: {tipo} no modo janela (o main.js lê o ?novo=<tipo>&janela=1), ou null
     _busca: { state: true }, // 1.58.0: a busca rápida ({chave: texto})
@@ -536,7 +508,10 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     this._histLoad(); // 1.104.0: o histórico, na tela dos Gráficos
     this._buscaConfig();
     this._cfgPares(); // 1.101.0: as Configurações em linhas de dois no computador (busca.js)
-    this._realcarDepois(this._query); // o termo marcado depois de a tela parar de mudar (busca.js)
+    // o que se procurou, marcado depois de a tela parar de mudar (busca.js). 1.121.0: o de Folhas já vem marcado nas linhas dela
+    // e segue só na folha que ela achou (antes, em todas as telas e nos botões do Filtros)
+    this._realcarDepois(this._pad && this._pad.page === this._achada ? this._query : "");
+    this._folhasVigia();
     this._overSync();
     this.toggleAttribute("full", this._fullOn());
     for (const t of this.renderRoot.querySelectorAll("textarea.ink.live")) this._syncMirror(t), this._codigos(t);
@@ -588,20 +563,24 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   }
 
   /**
-   * 1.119.0: o nome na capa do caderno. A capa tem sempre o mesmo tamanho: quem cede é a letra (25, 22 e 20 px), até a maior
-   * palavra caber inteira e o nome ficar em três linhas; daí para baixo, só por uma palavra que ainda não cabe. O que passa das
-   * três linhas termina em «…» (o CSS). Só a palavra que nem em 14 px cabe quebra no meio.
+   * 1.119.0: o nome na capa do caderno, sempre inteiro. A capa tem sempre o mesmo tamanho: quem cede é a letra (25, 22 e 20 px),
+   * até a maior palavra caber inteira e o nome ficar em três linhas; o mais comprido segue em mais linhas (1.121.0; antes, «…»),
+   * e a letra só diminui de novo (até 14 px) se ele ou uma palavra ainda não cabe na capa. Só a palavra que nem assim cabe quebra
+   * no meio.
    */
   _fitCapas() {
     const passa = (b) => b.scrollWidth > b.clientWidth;
+    const naoCabe = (b) => b.closest(".cover").scrollHeight > b.closest(".cover").clientHeight;
     // todas de uma vez, primeiro lendo e depois mudando: uma por uma, a tela era medida de novo a cada capa
     let nomes = [...this.renderRoot.querySelectorAll(".cover .sticker b")]
       .map((b) => [b, b.clientWidth, `${b.textContent}|${b.clientWidth}`])
       .filter(([b, larg, chave]) => larg && b.dataset.fit !== chave)
       .map(([b, , chave]) => ((b.dataset.fit = chave), b.removeAttribute("style"), b));
+    let antes = 25;
     for (const px of [22, 20, 18, 16, 14]) {
-      nomes = nomes.filter((b) => passa(b) || (px >= 20 && b.scrollHeight > b.clientHeight + 1));
+      nomes = nomes.filter((b) => passa(b) || (px >= 20 ? b.clientHeight > antes * 3.7 : naoCabe(b))); // 3,7 letras: mais de três linhas
       for (const b of nomes) b.style.fontSize = `${px}px`;
+      antes = px;
     }
     for (const b of nomes.filter(passa)) b.style.cssText = "font-size: 20px; overflow-wrap: anywhere";
   }
@@ -1062,7 +1041,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   _enterView() {
     if (!this._data) return;
     const v = this._view();
-    if (v.name !== "search") this._sel = null;
+    if (v.name !== "shelf") this._sel = null;
     if (v.name === "block") {
       if (!this._block(v.id)) return;
       const want = this._openAt && this._openAt.block === v.id ? this._openAt.page : null;
@@ -1651,7 +1630,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     }
     // Agora: espiando outro horário, o Voltar volta para a folha de agora (1.46.5)
     if (this._peek && !(history.state && history.state.rvPeek) && !this._sheet) this._peekOff();
-    // Buscar › Selecionar: Back leaves it
+    // Blocos › Selecionar: Back leaves it
     if (this._sel && !(history.state && history.state.rvSel) && !this._sheet) this._sel = null;
     const path = (history.state && history.state.rvPath) || "";
     if (path !== this._path) {
@@ -1660,6 +1639,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       // An old history entry can point to a block deleted since then.
       if (v.name === "block" && this._data && !this._block(v.id)) this._go("/blocos", true);
       else this._enterView();
+      if (v.name === "search") this._folhasNoLugar();
     }
     for (const done of [...(this._popWaiters || [])]) done();
     // a tab of the bar tapped on a screen of Mais: once back on the menu, the tab in its place
@@ -1922,11 +1902,12 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     return html`
       ${head}
       <div class="voice ${on ? "on" : ""}">
-        <button class="voice-mic" style="--lvl:${on ? (f.level || 0).toFixed(2) : 0}" aria-label=${on ? "Pronto: usar o que falei" : "Começar a falar"} @click=${() => (on ? this._finishVoice() : this._startVoice())}>
-          <span class="voice-ring"></span>${icon(on ? "check" : "mic")}
-        </button>
+        ${/* 1.121.0: ouvindo, o círculo só mostra a voz; quem termina é o Pronto, embaixo (eram dois botões para a mesma coisa) */ ""}
+        ${on
+          ? html`<div class="voice-mic" style="--lvl:${(f.level || 0).toFixed(2)}" aria-hidden="true"><span class="voice-ring"></span>${icon("mic")}</div>`
+          : html`<button class="voice-mic" aria-label="Começar a falar" @click=${() => this._startVoice()}><span class="voice-ring"></span>${icon("mic")}</button>`}
         <div class="voice-state">${on ? html`<b>Ouvindo…</b> <span class="voice-time">${mm}:${ss}</span>` : f.rec === "starting" ? "Abrindo o microfone…" : "Toque no microfone e fale"}</div>
-        <p class="voice-hint">${on ? "Toque de novo quando terminar." : html`Por exemplo: <i>“Reunião de sexta: levar o orçamento e confirmar o horário com a Ana”</i>.`}</p>
+        <p class="voice-hint">${on ? "Toque em Pronto quando terminar." : html`Por exemplo: <i>“Reunião de sexta: levar o orçamento e confirmar o horário com a Ana”</i>.`}</p>
         ${target ? html`<p class="voice-hint">Vai para <b>${target.name}</b> (dá para trocar na revisão).</p>` : nothing}
       </div>
       ${f.error ? html`<div class="imp-error">${icon("circle-alert")}<span>${f.error}</span></div>` : nothing}
@@ -1953,7 +1934,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       this.requestUpdate();
     };
     return html`<div class="panel" id="falar">
-      ${this._secHead("mic", "Falar", "Quem transforma a sua fala em texto, na Conversa.")}
+      ${this._secHead("mic", "Falar", "Quem transforma a sua fala em texto.")}
       <div class="ai-state ${tone}"><span class="dot"></span><div><b>${title}</b>${detail ? html`<span>${detail}</span>` : nothing}</div></div>
       ${opts.length || sel
         ? html`<label class="field">
@@ -2145,7 +2126,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const d = this._data;
     this._openConfirm({
       title: "Apagar tudo?",
-      text: `Saem ${plural(d.blocks.length, "bloco", "blocos")} e ${plural(d.pages.length, "folha", "folhas")}.`,
+      text: `Saem ${plural(d.blocks.length, "bloco", "blocos")} e ${plural(d.pages.length, "folha", "folhas")}. Uma cópia fica guardada em Versões anteriores.`,
       label: "Apagar tudo",
       danger: true,
       run: async () => {
@@ -2466,7 +2447,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     for (const t of b.times || []) out.push({ icon: "clock", label: t, time: t });
     if (withPages) {
       const pinned = this._pagesOf(b.id).filter((p) => (p.times || []).length).length;
-      if (pinned) out.push({ icon: "pin", label: plural(pinned, "trecho", "trechos") });
+      if (pinned) out.push({ icon: "pin", label: plural(pinned, "folha com horário", "folhas com horário") });
     }
     return out;
   }
@@ -2607,16 +2588,16 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       ${this._sheetHead("Adicionar link")}
       <label class="field">
         <span class="flabel">${icon("link", "lbl-ic")}Link</span>
-        <textarea class="grow" rows="1" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" .value=${f.url} placeholder="https://…" aria-label="Link" @input=${(e) => this._setForm({ url: e.target.value, error: "" })} @keydown=${(e) => enterKey(e) && (e.preventDefault(), this._addLink())}></textarea>
-        ${f.error ? html`<span class="field-error">${f.error}</span>` : nothing}
+        <textarea class="grow" rows="1" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" data-obrigatorio="url" aria-required="true" aria-invalid=${f.error || this._falta === "url" ? "true" : "false"} .value=${f.url} placeholder="https://…" aria-label="Link" @input=${(e) => this._setForm({ url: e.target.value, error: "" })} @keydown=${(e) => enterKey(e) && (e.preventDefault(), this._addLink())}></textarea>
+        ${f.error || this._falta === "url" ? html`<span class="field-error" role="alert">${f.error || "Escreva o link."}</span>` : nothing}
       </label>
       <label class="field">
         <span class="flabel">${icon("pencil", "lbl-ic")}Nome</span>
         <textarea class="grow" rows="1" maxlength="120" .value=${f.name} placeholder="Ex.: Receita do bolo" aria-label="Nome do link" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => enterKey(e) && (e.preventDefault(), this._addLink())}></textarea>
       </label>
       <div class="sheet-actions">
-        <button class="btn outline outro" ?disabled=${!(f.url || "").trim()} @click=${() => this._addLink(true)}>${icon("plus")}Adicionar e abrir outro</button>
-        <button class="btn primary" ?disabled=${!(f.url || "").trim()} @click=${() => this._addLink()}>${icon("plus")}Adicionar</button>
+        <button class="btn outline outro" @click=${() => this._addLink(true)}>${icon("plus")}Adicionar e abrir outro</button>
+        <button class="btn primary" @click=${() => this._addLink()}>${icon("plus")}Adicionar</button>
       </div>
     `;
   }
@@ -2625,6 +2606,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const f = this._form;
     const page = this._page(f.page);
     if (!page) return this._closeSheet();
+    if (!(f.url || "").trim()) return this._recusar("url");
     const url = normalizeUrl(f.url);
     if (!url) {
       this._setForm({ error: "Esse link não abre. Use um endereço como https://site.com.br" });
@@ -3318,7 +3300,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   _vazia(ic, h3, text, first = false, folha = false) {
     if (this._dadosNaoAbriu()) return this._dadosCard();
     return html`<div class="panel now-empty"><div class="empty"><div class="em-icon">${icon(ic)}</div><h3>${h3}</h3>${text}</div></div>
-      <div class="sheet-actions" style="padding:0">
+      <div class="sheet-actions">
         ${first
           ? this._administra()
             ? html`<button class="btn outline" @click=${() => this._pickImport()}>${icon("upload")}Importar backup</button>`
@@ -3399,7 +3381,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
                 const eb = this._block(e.block);
                 if (!eb) return nothing;
                 const on = this._keyOf(this._pickIn(active)) === this._keyOf(e);
-                return html`<button class="pick list ${on ? "on" : ""}" style=${this._cv(eb)} @click=${() => this._choose(e)}><span class="dot"></span><span>${eb.name}${e.page ? " · trecho" : ""}</span></button>`;
+                return html`<button class="pick list ${on ? "on" : ""}" style=${this._cv(eb)} @click=${() => this._choose(e)}><span class="dot"></span><span>${eb.name}${e.page ? " · folha" : ""}</span></button>`;
               })}
             </div>`
           : nothing}
@@ -4139,16 +4121,6 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     this.requestUpdate();
   }
 
-  /** The category chosen in Buscar (1.50.0): like the one of Blocos, kept apart. */
-  _searchCat() {
-    return this._catEscolhida(SEARCH_CAT_KEY, this._vistos(this._shelfWho(SEARCH_WHO_KEY), this._comArquivados()));
-  }
-
-  /** Folhas › Filtros › Incluir arquivados, com algum bloco arquivado. */
-  _comArquivados() {
-    return local.get(SEARCH_ARCH_KEY, false) === true && this._allBlocks().some((b) => b.archived);
-  }
-
   /** The chips of the categories (Blocos and Buscar): Todas, each one (cats, the _catsFiltro) with its color, Sem categoria. */
   _renderCatChips(cats, fcat, key) {
     if (!cats.length) return nothing;
@@ -4232,6 +4204,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   _setShelfView(list) {
     if (list === this._shelfList()) return;
     this._haptic("light");
+    if (this._sel) this._selEnd(); // o Selecionar é da Lista
     local.set(VIEW_KEY, list ? "lista" : "");
     this.requestUpdate();
   }
@@ -4252,6 +4225,11 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     // 1.119.0: a busca e os filtros valem para a tela toda: no Seu dia, só os horários dos blocos à vista
     const passam = new Set(blocks.map((b) => b.id));
     const groups = timeline(this._schedule().filter((e) => passam.has(e.block)));
+    // 1.121.0: o Selecionar, que muda a categoria e o De quem é de vários blocos de uma vez, fica aqui, em Lista (era em Folhas).
+    // Os arquivados entram nele com o grupo deles aberto
+    const lista = this._shelfList();
+    const sel = lista && !!this._sel;
+    const marcaveis = this._archOpen ? [...blocks, ...archived] : blocks;
     const diaShut = (local.get(GRUPOS_KEY, []) || []).includes("seu-dia");
     const { min, cur } = this._slot();
     const ags = this._shelfAgrupar();
@@ -4269,31 +4247,28 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       <section class="page">
         ${this._renderHead("Blocos", null)}
         ${this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, dobrar)}
-        <div class="panel alto-lista">
+        ${/* 1.121.0: a classe busca deixa o Filtros e o Agrupar por de fora da marca do que se procura (o teclas.js) */ ""}
+        <div class="panel alto-lista busca">
           ${this._whoOn() || cats.length
             ? this._renderFiltros("blocos-filtros", SHELF_FOLD_KEY, this._filtrosVal(who, fcat) || "Todos os blocos", html`${this._renderWhoChips(who, WHO_KEY)}${this._renderCatChips(cats, fcat, SHELF_KEY)}`)
             : nothing}
           ${this._renderAgrupar(ags, como)}
         </div>
+        ${lista && (sel || blocks.length) ? this._renderSelHead(marcaveis, blocks.length) : nothing}
         ${this._renderShelfGroups(blocks, como)}
         ${archived.length ? this._renderArchived(archived) : nothing}
         ${!blocks.length && !archived.length && !this._buscando("blocos") ? this._semBlocos("Nenhum bloco com esses filtros.", "Limpar filtros", "x", { [WHO_KEY]: "*", [SHELF_KEY]: "" }) : nothing}
         ${/* 1.81.0 (o dono, com o print de Blocos: "O tamanho do card seu dia e saúde deve ser o mesmo"): o Seu dia é um
           grupo como os de Blocos (o .shelf-grp: o mesmo título, a mesma altura fechado), e fecha pelo título como eles */ ""}
-        ${groups.length
+        ${groups.length && !sel
           ? html`<section class="shelf-grp seu-dia ${diaShut ? "shut" : ""}" data-grupo="seu-dia">
-              <button type="button" class="grp-h" tabindex="-1" aria-expanded=${diaShut ? "false" : "true"} @click=${() => {
-                const shut = new Set(local.get(GRUPOS_KEY, []) || []);
-                shut.has("seu-dia") ? shut.delete("seu-dia") : shut.add("seu-dia");
-                local.set(GRUPOS_KEY, [...shut]);
-                this.requestUpdate();
-              }}><span class="tile">${icon("calendar-clock")}</span><b>Seu dia</b><span class="grp-n">${plural(groups.reduce((t, g) => t + g.entries.length, 0), "horário", "horários")}</span>${icon("chevron-down", "seta")}</button>
+              <button type="button" class="grp-h" tabindex="-1" aria-expanded=${diaShut ? "false" : "true"} @click=${(e) => this._dobraGrupo(GRUPOS_KEY, "seu-dia", e.currentTarget)}><span class="tile">${icon("calendar-clock")}</span><span class="grp-t"><b>Seu dia</b><span class="grp-n">${plural(groups.reduce((t, g) => t + g.entries.length, 0), "horário", "horários")}</span></span>${icon("chevron-down", "seta")}</button>
               ${diaShut ? nothing : html`<div class="dia-linhas">${groups.map((g) =>
                 g.entries.map((e) => {
                   const eb = this._block(e.block);
                   if (!eb) return nothing;
                   const pg = e.page ? this._page(e.page) : null;
-                  const why = e.kind === "period" ? `${periodOf(e.period).label}` : e.kind === "page" ? `Trecho: ${clip(firstLine(linksToText(pg && pg.text)) || "folha", 34)}` : "Horário fixo";
+                  const why = e.kind === "period" ? `${periodOf(e.period).label}` : e.kind === "page" ? `Folha: ${clip(firstLine(linksToText(pg && pg.text)) || "em branco", 34)}` : "Horário fixo";
                   // 1.82.0 / 1.95.2: o horário que já passou hoje (antes da hora atual, mesmo fora de um horário ativo) fica apagado, com o ✓ verde
                   const isCur = !!cur && cur.min === g.min;
                   const passou = !isCur && g.min < min;
@@ -4306,8 +4281,19 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
               )}</div>`}
             </section>`
           : nothing}
+        ${sel ? this._renderSelBar(marcaveis) : nothing}
       </section>
     `;
+  }
+
+  /** Fecha ou abre um grupo de Blocos ou de Folhas; o aparelho lembra os fechados (key), e o título fica no mesmo lugar da
+   *  tela, também no fim da página (o sempular.js). */
+  _dobraGrupo(key, id, titulo) {
+    const shut = new Set(local.get(key, []) || []);
+    if (!shut.delete(id)) shut.add(id);
+    local.set(key, [...shut]);
+    window.semPular.segurar(titulo);
+    this.requestUpdate();
   }
 
   /** 1.51.0 (o dono: "do mesmo jeito que criamos esse agrupar por… a gente precisa adicionar ele em outros locais"; o modelo
@@ -4421,21 +4407,16 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   _renderShelfGroups(blocks, como) {
     const shut = new Set(local.get(GRUPOS_KEY, []) || []);
     const list = this._shelfList();
-    const toggle = (id) => {
-      shut.has(id) ? shut.delete(id) : shut.add(id);
-      local.set(GRUPOS_KEY, [...shut]);
-      this.requestUpdate();
-    };
     const grupos = this._shelfGroups(blocks, como).map((g) => {
       const id = `${como}:${g.k || "-"}`;
       const off = shut.has(id);
       const n = g.blocks.length;
       const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
       return html`<section class="shelf-grp ${off ? "shut" : ""}" data-grupo=${id} data-capas=${!list && n <= 3 ? n : nothing}>
-          <button type="button" class="grp-h" style=${cv} tabindex="-1" aria-expanded=${off ? "false" : "true"} @click=${() => toggle(id)}>
-            <span class="tile">${icon(g.ic)}</span><b>${g.nome}</b><span class="grp-n">${plural(n, "bloco", "blocos")}</span>${icon("chevron-down", "seta")}
+          <button type="button" class="grp-h" style=${cv} tabindex="-1" aria-expanded=${off ? "false" : "true"} @click=${(e) => this._dobraGrupo(GRUPOS_KEY, id, e.currentTarget)}>
+            <span class="tile">${icon(g.ic)}</span><span class="grp-t"><b>${g.nome}</b><span class="grp-n">${plural(n, "bloco", "blocos")}</span></span>${icon("chevron-down", "seta")}
           </button>
-          ${off ? nothing : list ? this._renderShelfList(g.blocks) : this._renderCovers(g.blocks)}
+          ${off ? nothing : list ? this._renderShelfList(g.blocks, como, g.nome) : this._renderCovers(g.blocks)}
         </section>`;
     }); // 1.61.1 (o dono: "eliminar o botão de novo bloco ali, já tem o botão padrão lá embaixo"): o + da barra cria
     return list ? html`${grupos}` : html`<div class="shelf-grps">${grupos}</div>`;
@@ -4488,17 +4469,24 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     </div>`;
   }
 
-  /** Blocos em lista: one line each (the color, the name, the folhas, whose and when it opens). */
-  _renderShelfList(blocks) {
+  /** Blocos em lista: uma linha por bloco (o ícone na cor dele, o nome, as folhas, de quem é, os equipamentos e quando abre),
+   *  sem o que o nome do grupo já diz (como e grupo; 1.121.0). Selecionando, a linha marca (_renderSelRow). */
+  _renderShelfList(blocks, como = "", grupo = "") {
+    if (this._sel) return html`<div class="panel shelf-list" data-resultados>${repeat(blocks, (b) => b.id, (b) => this._renderSelRow(b, como))}</div>`;
     return html`<div class="panel shelf-list" data-resultados>
       ${repeat(
         blocks,
         (b) => b.id,
         (b) => {
-          const parts = this._whenParts(b);
-          const hint = [plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", this._equipNames(b).join(", "), parts.length ? parts.map((p) => p.label).join(" · ") : "Sem horário"].filter(Boolean).join(" · ");
+          const quando = this._whenParts(b).map((p) => p.label);
+          const hint = [
+            plural(this._pagesOf(b.id).length, "folha", "folhas"),
+            como !== "quem" && this._owner(b) ? `de ${this._owner(b)}` : "",
+            this._equipNames(b).filter((n) => como !== "equip" || n !== grupo).join(", "),
+            ...(quando.length ? quando : ["Sem horário"]).filter((q) => como !== "hora" || q !== grupo),
+          ].filter(Boolean).map((t) => t.replace(" ", "\u00a0")).join("\u00a0· "); // a linha não quebra entre o número e o nome dele
           return html`<div class="bl-linha" data-resultado style=${this._cv(b)}>
-            <button class="row block-row" @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name}">
+            <button class="row block-row" @click=${() => this._openPage(b.id)} @contextmenu=${(e) => this._selSegura(e, b)} aria-label="Abrir ${b.name}">
               <span class="tile">${icon("notebook")}</span>
               <span class="grow"><span class="label">${b.name}</span><span class="hint">${hint}</span></span>
               <span class="lapis-lugar"></span>${icon("chevron-right", "chev")}
@@ -4510,31 +4498,74 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     </div>`;
   }
 
-  /** Blocos › Arquivados (N): folded at the end of the shelf; tap to see them, tap one to open it. */
+  /** Blocos › Arquivados: um grupo como os outros (1.121.0), no fim e fechado de início; a linha abre o bloco. */
   _renderArchived(list) {
     const open = this._archOpen;
-    return html`<div class="panel arch-panel" data-resultados>
-      <button class="row arch-head ${open ? "open" : ""}" tabindex="-1" aria-expanded=${open ? "true" : "false"} @click=${() => {
-        this._haptic("light");
-        this._archOpen = !open;
+    const sel = this._shelfList() && this._sel;
+    return html`<section class="shelf-grp arquivados ${open ? "" : "shut"}" data-grupo="arquivados">
+      <button type="button" class="grp-h" tabindex="-1" aria-expanded=${open ? "true" : "false"} @click=${(e) => {
+        this._archOpen = !this._archOpen;
+        window.semPular.segurar(e.currentTarget);
         this.requestUpdate();
-      }}>
-        <span class="tile muted">${icon("archive")}</span>
-        <span class="grow"><span class="label">Arquivados (${list.length})</span></span>
-        ${icon("chevron-down", "chev")}
-      </button>
+      }}><span class="tile">${icon("archive")}</span><span class="grp-t"><b>Arquivados</b><span class="grp-n">${plural(list.length, "bloco", "blocos")}</span></span>${icon("chevron-down", "seta")}</button>
       ${open
-        ? repeat(
+        ? html`<div class="panel shelf-list" data-resultados>${repeat(
             list,
             (b) => b.id,
-            (b) => html`<button class="row arch-row" data-resultado style=${this._cv(b)} @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name} (arquivado)">
+            (b) => sel ? this._renderSelRow(b) : html`<button class="row block-row arch-row" data-resultado style=${this._cv(b)} @click=${() => this._openPage(b.id)} @contextmenu=${(e) => this._selSegura(e, b)} aria-label="Abrir ${b.name} (arquivado)">
               <span class="tile">${icon("notebook")}</span>
               <span class="grow"><span class="label">${b.name}</span><span class="hint">${[plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", `arquivado ${this._day(b.archived)}`].filter(Boolean).join(" · ")}</span></span>
               ${icon("chevron-right", "chev")}
             </button>`,
-          )
+          )}</div>`
         : nothing}
+    </section>`;
+  }
+
+  // ---------- Blocos › Lista › Selecionar (1.15.0; até a 1.120.0, em Folhas): marca vários blocos e muda a categoria e o De
+  // quem é de uma vez, como no ResolvIA
+
+  /** 1.41.0: só com algo para mudar: as categorias em uso (ligadas e com alguma criada) ou o Controle por pessoa. */
+  _podeSel() {
+    return (this._catsOn() && this._cats().length > 0) || this._ownersOn();
+  }
+
+  /** A linha da contagem, com o Selecionar; selecionando, o X, quantos e o Todos. */
+  _renderSelHead(marcaveis, quantos) {
+    const sel = this._sel;
+    if (!sel) {
+      return html`<div class="sel-head busca">
+        <span class="sel-n">${plural(quantos, "bloco", "blocos")}</span>
+        ${this._podeSel() ? html`<button class="text-btn" data-sel-start @click=${() => this._selStart()}>${icon("list-checks")}Selecionar</button>` : nothing}
+      </div>`;
+    }
+    const n = marcaveis.filter((b) => sel.has(b.id)).length;
+    const all = n > 0 && n === marcaveis.length;
+    return html`<div class="sel-head on">
+      <button class="icon-btn" @click=${() => this._selEnd()} aria-label="Cancelar seleção">${icon("x")}</button>
+      <span class="sel-n">${n ? plural(n, "selecionado", "selecionados") : "Selecionar"}</span>
+      <button class="text-btn" data-sel-all @click=${() => this._selAll(marcaveis, all)}>${icon(all ? "x" : "square-check")}${all ? "Nenhum" : "Todos"}</button>
     </div>`;
+  }
+
+  /** A linha de um bloco no Selecionar. 1.73.2 (o dono, com o print do Selecionar: "modo selecionar não está mostrando a opção de
+   *  checkbox de seleção"): a marca à vista em cada linha, vazia ou na cor do app; 1.77.0 (o dono: "o check de seleção de cada
+   *  linha fique em um lugar só na esquerda"): na ponta esquerda. Embaixo do nome, o que o Alterar muda. */
+  _renderSelRow(b, como = "") {
+    const on = this._sel.has(b.id);
+    const hint = [como === "cat" ? "" : this._catNome(b), plural(this._pagesOf(b.id).length, "folha", "folhas"), como !== "quem" && this._owner(b) ? `de ${this._owner(b)}` : "", b.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
+    return html`<button class="row block-row selr ${on ? "on" : ""}" data-resultado style=${this._cv(b)} role="checkbox" aria-checked=${on ? "true" : "false"} @click=${() => this._selToggle(b.id)}>
+      <span class="sel-mark ${on ? "on" : ""}" aria-hidden="true">${icon("check")}</span>
+      <span class="tile">${icon("notebook")}</span>
+      <span class="grow"><span class="label">${b.name}</span><span class="hint">${hint}</span></span>
+    </button>`;
+  }
+
+  /** Segurar o dedo num bloco da Lista começa o Selecionar com ele marcado, como no ResolvIA. */
+  _selSegura(e, b) {
+    if (!this._shelfList() || !this._podeSel()) return;
+    e.preventDefault();
+    this._selStart(b.id);
   }
 
   /** "em 08/11" ("em 08/11/2025" in another year). */
@@ -4544,39 +4575,38 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     return `em ${p(d.getDate())}/${p(d.getMonth() + 1)}${d.getFullYear() !== new Date(this._now).getFullYear() ? `/${d.getFullYear()}` : ""}`;
   }
 
+  /** O alto da tela de um bloco (1.57.2, o PADROES.md, «O alto das telas»): a linha do MemorIA, como nas outras telas, e o Voltar,
+   *  o ícone na cor dele (1.81.0, o dono: "Olha o ícone do alimentação dessa, fica sumindo em alguns lugares") e o nome; no
+   *  computador, o nome na linha dos botões, como o título das outras (1.121.0). Em cima do nome, só o que a tela não diz em
+   *  outro lugar (1.42.0): a categoria e de quem é. Sem os ajustes (1.70.0, o dono: "no memoria tira esse botão, lá na aba de
+   *  blocos já tem essa alteração"), sem a linha do Abre sozinho (1.74.2: "essa linha pode morrer") e sem a Tela cheia ("só deve
+   *  aparecer na aba agora"). */
+  _renderBlockHead(nome, over = "", cor = nothing) {
+    return html`<div class="detail-head">
+      <div class="head-row dh-brand"><p class="eyebrow">${this._marca("brand")}${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div></div>
+      <div class="dh-row dh-title-row">
+        <button class="icon-btn" @click=${() => this._back()} aria-label="Voltar">${icon("chevron-left")}</button>
+        <span class="tile dh-ic" style=${cor} aria-hidden="true">${icon("notebook")}</span>
+        <div class="dh-text">
+          ${over ? html`<div class="overline">${over}</div>` : nothing}
+          <h1 class="display fit-title">${nome}</h1>
+        </div>
+      </div>
+    </div>`;
+  }
+
   _renderBlock(id) {
     const b = this._block(id);
     if (!b) {
       return html`<section class="page">
+        ${this._renderBlockHead("Blocos", "", colorVars(this._accent(), this._dark))}
         <div class="panel"><div class="empty"><div class="em-icon">${icon("circle-alert")}</div><h3>Bloco não encontrado</h3><p>O bloco pode ter sido apagado em outro aparelho.</p></div></div>
-        <button class="btn outline" style="width:100%" @click=${() => this._go("/blocos", true)}>${icon("library")}Ver blocos</button>
+        <div class="sheet-actions"><button class="btn outline" @click=${() => this._go("/blocos", true)}>${icon("library")}Ver blocos</button></div>
       </section>`;
     }
     return html`
       <section class="page">
-        <div class="detail-head">
-          <!-- 1.57.2 (PADROES.md, «O alto das telas»): a linha do MemorIA no alto, como nas outras telas; embaixo, o Voltar
-               e o nome do bloco. 1.70.0 (o dono: "no memoria tira esse botão, lá na aba de blocos já tem essa alteração"):
-               saiu o botão dos ajustes (o ícone sliders-horizontal). 1.74.2 (o dono: "pode tirar essa info abre sozinho… essa
-               linha pode morrer"; "o botão de tela cheia do memoria só deve aparecer na aba agora"): sem a linha do Abre
-               sozinho e sem a Tela cheia; o Ajustes do bloco abre pelo lápis de Blocos e, num arquivado, pelo Arquivado em -->
-          <div class="head-row dh-brand"><p class="eyebrow">${this._marca("brand")}${this._userName() ? html`<span class="sep"> · </span>Olá, ${this._userName()}` : ""}</p><div class="top-acts">${this._renderChatBtn()}${this._renderMicBtn()}${this._renderAddTop()}</div></div>
-          <div class="dh-row dh-title-row">
-            <button class="icon-btn" @click=${() => this._back()} aria-label="Voltar">${icon("chevron-left")}</button>
-            ${/* 1.81.0 (o dono: "Olha o ícone do alimentação dessa, fica sumindo em alguns lugares"): o ícone do bloco, na cor
-               dele, ao lado do nome, como no título das outras telas e na linha do bloco em Blocos */ ""}
-            <span class="tile dh-ic" style=${this._cv(b)} aria-hidden="true">${icon("notebook")}</span>
-          <div class="dh-text">
-            ${(() => {
-              // 1.42.0: só o que a tela não diz em outro lugar: a categoria e de quem é (quantas folhas há está no canto da
-              // folha, 4/4; o papel se vê; quando abre, na linha de baixo)
-              const over = [this._catNome(b), this._owner(b) ? `de ${this._owner(b)}` : ""].filter(Boolean).join(" · ");
-              return over ? html`<div class="overline">${over}</div>` : nothing;
-            })()}
-            <h1 class="display fit-title">${b.name}</h1>
-          </div>
-          </div>
-        </div>
+        ${this._renderBlockHead(b.name, [this._catNome(b), this._owner(b) ? `de ${this._owner(b)}` : ""].filter(Boolean).join(" · "), this._cv(b))}
         ${b.archived
           ? html`<div class="hint-card arch-card"><button type="button" class="arch-txt" title="Ajustes do bloco" @click=${() => this._openBlockSheet(b)}>${icon("archive")}<span>Arquivado ${this._day(b.archived)}. Não abre sozinho.</span></button><button class="text-btn" @click=${() => this._setArchived(b, false)}>${icon("archive-restore")}Desarquivar</button></div>`
           : nothing}
@@ -4667,123 +4697,6 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     }
   }
 
-  // ---------- Buscar
-
-  _renderSearch() {
-    const all = this._allBlocks();
-    // 1.119.0: a casa sem nenhum bloco: nada para procurar nem para filtrar
-    if (!all.length) return html`<section class="page">${this._renderHead("Folhas", null)}${this._vazia("file-text", "Nenhuma folha", html`<p>Cada folha fica dentro de um bloco. Crie o primeiro.</p>`, true)}</section>`;
-    const q = this._query.trim();
-    // the archived blocks only with Incluir arquivados; the blocks of the person using it and everyone's, or of
-    // another person, or all (both kept on this device)
-    const withArch = this._comArquivados();
-    const who = this._shelfWho(SEARCH_WHO_KEY);
-    const fcat = this._searchCat();
-    const vistos = this._vistos(who, withArch);
-    const pool = vistos.filter((b) => !fcat || (fcat === "sem" ? !this._cat(b.category) : b.category === fcat));
-    // 1.119.0: as folhas com todas as palavras, em qualquer ordem; as que têm a frase como foi escrita vêm antes. with
-    // Incluir arquivados, the archived ones come after the others (1.16.0), the blocks and the sheets
-    const arch = (b) => Number(!!b.archived);
-    const results = !q
-      ? []
-      : pool
-          .flatMap((b) => this._pagesOf(b.id).map((p) => ({ b, p, nota: achou(p.text, q) })))
-          .filter((r) => r.nota)
-          .sort((x, y) => arch(x.b) - arch(y.b) || y.nota - x.nota || y.p.updated - x.p.updated);
-    // the blocks come already (1.15.0), the ones of the name searched with a word, to open or to select and change
-    const blocks = pool.filter((b) => !q || achou(b.name, q)).sort((a, b) => arch(a) - arch(b));
-    // 1.66.0 (o dono: "opção de agrupar por nenhum, categoria ou pessoa, e claro a opção de abrir tudo/fechar tudo"): o
-    // Agrupar por no cartão do Filtros e o Abrir tudo e o Fechar tudo dos grupos ao lado da busca
-    const ags = this._buscaAgrupar();
-    const como = this._buscaComo(ags);
-    return html`
-      <section class="page">
-        ${this._renderHead("Folhas", null)}
-        <div class="busca-linha">
-          <label class="search-box">
-            ${icon("search")}
-            <input type="search" placeholder="Procurar" .value=${this._query} @input=${(e) => this._procura(e.target.value)} enterkeyhint="search" aria-label="Procurar nas folhas" />
-            ${this._query ? html`<button class="icon-btn" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
-          </label>
-          ${/* 1.80.2 (o dono: "Em todos os buscar e selecionar que tem padroniza o fechar e abrir ao lado do campo procurar"):
-             o Abrir tudo e o Fechar tudo dos grupos à direita do Procurar (saíram da linha da contagem) */ ""}
-          ${this._sel ? nothing : html`<button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>`}
-        </div>
-        ${this._renderSearchFilters(who, this._catsFiltro(vistos), fcat, withArch, blocks.length ? this._renderBuscaAgrupar(ags, como) : nothing)}
-        ${blocks.length ? this._renderSearchBlocks(blocks, q, como) : nothing}
-        ${!q
-          ? blocks.length
-            ? nothing
-            : all.every((b) => b.archived)
-              ? this._semBlocos("Todos os blocos estão arquivados.", "Incluir arquivados", "archive", { [SEARCH_ARCH_KEY]: true })
-              : this._semBlocos("Nenhum bloco com esses filtros.", "Limpar filtros", "x", { [SEARCH_WHO_KEY]: "*", [SEARCH_CAT_KEY]: "" })
-          : this._sel
-            ? nothing
-            : results.length
-            ? html`<p class="page-sub" style="margin-top:0">${plural(results.length, "folha encontrada", "folhas encontradas")}</p>
-                <div class="panel" data-resultados>
-                  ${(this._procurando ? results.slice(0, 80) : results).map(({ b, p }) => {
-                    // links as their names (the search also finds the address)
-                    const text = linksToText(p.text);
-                    const title = firstLine(text) || "Folha sem título";
-                    return html`<button class="result" data-resultado style=${this._cv(b)} @click=${() => this._openPage(b.id, p.id)}>
-                      <span class="dot"></span>
-                      <span class="r-main">
-                        <span class="r-title">${this._highlight(clip(title, 70), q)}</span>
-                        <span class="r-snip">${this._highlight(this._snippet(text, title, q), q)}</span>
-                        <span class="r-meta">${b.name}${b.archived ? " · arquivado" : ""} · ${writtenAt(p.updated, new Date(this._now))}</span>
-                      </span>
-                    </button>`;
-                  })}
-                </div>`
-            : blocks.length
-              ? nothing
-              : this._buscaNada("", "", () => (this._query = ""))}
-        ${this._sel ? this._renderSelBar(blocks) : nothing}
-      </section>
-    `;
-  }
-
-  /** O que se escreve no Procurar de Folhas. 1.119.0: a lista vem inteira (parava em 80 folhas, também na contagem);
-   *  enquanto a pessoa escreve, só as primeiras, para a letra não esperar. */
-  _procura(v) {
-    this._query = v;
-    this._procurando = true;
-    clearTimeout(this._procuraT);
-    this._procuraT = setTimeout(() => {
-      this._procurando = false;
-      this.requestUpdate();
-    }, 300);
-  }
-
-  /**
-   * Buscar › Filtros (1.25.0): De quem e Incluir arquivados, que fecham e abrem num toque no título (fechado fica guardado
-   * no aparelho); fechado, o título diz o que está valendo. 1.66.0: dentro de um cartão (.panel.alto-lista), como em Blocos.
-   */
-  _renderSearchFilters(who, cats, fcat, withArch, agrupar = nothing) {
-    // 1.119.0: só o que há para filtrar (o Incluir arquivados, com algum arquivado); sem nada, sem o Filtros
-    const temArq = this._allBlocks().some((b) => b.archived);
-    const filtra = this._whoOn() || cats.length || temArq;
-    if (!filtra && agrupar === nothing) return nothing;
-    const val = [this._filtrosVal(who, fcat), withArch ? "Com arquivados" : ""].filter(Boolean).join(", ") || "Todos os blocos";
-    return html`<div class="panel alto-lista">${!filtra
-      ? nothing
-      : this._renderFiltros(
-          "filtros",
-          SEARCH_FOLD_KEY,
-          val,
-          html`${this._renderWhoChips(who, SEARCH_WHO_KEY)}
-        ${this._renderCatChips(cats, fcat, SEARCH_CAT_KEY)}
-        ${temArq
-          ? this._renderArquivados(withArch, () => {
-              this._haptic("light");
-              local.set(SEARCH_ARCH_KEY, !withArch);
-              this.requestUpdate();
-            })
-          : nothing}`,
-        )}${agrupar}</div>`;
-  }
-
   /** 1.52.0 (PADROES.md, "O alto das listas"): the Filtros row, that folds what is under it (the device remembers); folded,
    *  what is on goes beside the name. Blocos and Buscar. */
   _renderFiltros(id, key, val, body) {
@@ -4802,111 +4715,6 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     if (this._whoOn()) out.push(who === "*" ? "Todos" : who);
     if (this._catsOn() && fcat) out.push(fcat === "sem" ? "Sem categoria" : (this._cat(fcat) || {}).name || "");
     return out.filter(Boolean).join(", ");
-  }
-
-  /**
-   * Buscar › os blocos (1.15.0): each one opens; Selecionar (or holding a finger on one) marks several to change the
-   * category and whose they are at once, like the ResolvIA (Alterar, each field starting on Manter).
-   */
-  _renderSearchBlocks(blocks, q, como = "") {
-    const sel = this._sel;
-    // 1.41.0: Selecionar só com algo para alterar: as categorias em uso (ligadas e com alguma criada) ou o Controle por pessoa
-    const can = (this._catsOn() && this._cats().length > 0) || this._ownersOn();
-    const n = sel ? blocks.filter((b) => sel.has(b.id)).length : 0;
-    const all = n > 0 && n === blocks.length;
-    const head = sel
-      ? html`<div class="sel-head on">
-          <button class="icon-btn" @click=${() => this._selEnd()} aria-label="Cancelar seleção">${icon("x")}</button>
-          <span class="sel-n">${n ? plural(n, "selecionado", "selecionados") : "Selecionar"}</span>
-          <button class="text-btn" data-sel-all @click=${() => this._selAll(blocks, all)}>${icon(all ? "x" : "square-check")}${all ? "Nenhum" : "Todos"}</button>
-        </div>`
-      : html`<div class="sel-head">
-          <span class="sel-n">${plural(blocks.length, "bloco", "blocos")}</span>
-          ${can ? html`<button class="text-btn" data-sel-start @click=${() => this._selStart()}>${icon("list-checks")}Selecionar</button>` : nothing}
-        </div>`;
-    const lista = (bs) => html`<div class="panel shelf-list search-blocks" data-resultados>
-        ${repeat(
-          bs,
-          (b) => b.id,
-          (b) => {
-            const hint = [this._catNome(b), plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", b.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
-            const on = sel && sel.has(b.id);
-            // 1.73.2 (o dono, com o print do Selecionar: "modo selecionar não está mostrando a opção de checkbox de seleção"):
-            // a marca na ponta esquerda de cada linha, vazia, e marcada na cor do app (o PADROES.md, «Selecionar»; 1.77.0,
-            // o dono: "o check de seleção de cada linha fique em um lugar só na esquerda"); antes, no fim da linha
-            return sel
-              ? html`<button class="row block-row selr ${on ? "on" : ""}" data-resultado style=${this._cv(b)} role="checkbox" aria-checked=${on ? "true" : "false"} @click=${() => this._selToggle(b.id)}>
-                  <span class="sel-mark ${on ? "on" : ""}" aria-hidden="true">${icon("check")}</span>
-                  <span class="tile">${icon("notebook")}</span>
-                  <span class="grow"><span class="label">${this._highlight(b.name, q)}</span><span class="hint">${hint}</span></span>
-                </button>`
-              : html`<div class="bl-linha" data-resultado style=${this._cv(b)}><button class="row block-row" @click=${() => this._openPage(b.id)} @contextmenu=${(e) => {
-                  if (!can) return;
-                  e.preventDefault(); // holding a finger: starts Selecionar with this one, like the ResolvIA
-                  this._selStart(b.id);
-                }} aria-label="Abrir ${b.name}">
-                  <span class="tile">${icon("notebook")}</span>
-                  <span class="grow"><span class="label">${this._highlight(b.name, q)}</span><span class="hint">${hint}</span></span>
-                  <span class="lapis-lugar"></span>${icon("chevron-right", "chev")}
-                </button>${this._lapis(b, "na-linha")}</div>`;
-          },
-        )}
-      </div>`;
-    // 1.66.0: agrupados, cada grupo é um cartão (o .shelf-grp de Blocos), que fecha pelo título (BUSCA_GRUPOS_KEY). 1.70.1:
-    // no computador, os blocos de cada grupo em duas colunas, como em Blocos
-    const shut = new Set(local.get(BUSCA_GRUPOS_KEY, []) || []);
-    return html`${head}${this._shelfGroups(blocks, como).map((g) => {
-      const id = `${como}:${g.k || "-"}`;
-      const off = shut.has(id);
-      const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
-      return html`<section class="shelf-grp ${off ? "shut" : ""}" data-grupo=${id}>
-        <button type="button" class="grp-h" style=${cv} tabindex="-1" aria-expanded=${off ? "false" : "true"} @click=${() => {
-          off ? shut.delete(id) : shut.add(id);
-          local.set(BUSCA_GRUPOS_KEY, [...shut]);
-          this.requestUpdate();
-        }}><span class="tile">${icon(g.ic)}</span><b>${g.nome}</b><span class="grp-n">${plural(g.blocks.length, "bloco", "blocos")}</span>${icon("chevron-down", "seta")}</button>
-        ${off ? nothing : lista(g.blocks)}
-      </section>`;
-    })}`;
-  }
-
-  /** 1.66.0 (o dono, com o print do Buscar: "opção de agrupar por nenhum, categoria ou pessoa, e claro a opção de abrir
-   *  tudo/fechar tudo"): Buscar › Agrupar por Categoria (com categorias), De quem é (com o Controle por pessoa) e, por
-   *  último, Nenhum; os grupos são os de Blocos (_shelfGroups). */
-  _buscaAgrupar() {
-    return [
-      ...(this._catsOn() && this._cats().length ? [["cat", "Categoria", "tag"]] : []),
-      ...(this._whoOn() ? [["quem", "De quem é", "user-round"]] : []),
-      ...this._invAgrupar(),
-      ["nenhum", "Nenhum", "layout-grid"],
-    ];
-  }
-
-  /** The grouping of Buscar now: the one chosen on this device, or the first; Nenhum is "". */
-  _buscaComo(ags = this._buscaAgrupar()) {
-    const v = local.get(BUSCA_AGRUPAR_KEY, "") || "";
-    const k = ags.some(([x]) => x === v) ? v : ags[0][0];
-    return k === "nenhum" ? "" : k;
-  }
-
-  /** The Agrupar por line of Buscar (inside the card of Filtros), only with two choices or more. */
-  _renderBuscaAgrupar(ags, como) {
-    if (ags.length < 2) return nothing;
-    const shut = altoFechado(local.get(BUSCA_AGRUPAR_FECHADO_KEY));
-    const cur = como || "nenhum";
-    const nome = (ags.find(([k]) => k === cur) || ags[0])[1];
-    return html`<div class="agrupar ${shut ? "fechado" : ""}">
-      <button type="button" class="agrupar-l" id="buscar-agrupar" tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(BUSCA_AGRUPAR_FECHADO_KEY, !shut), this.requestUpdate())}>${icon("layers", "lbl-ic")}<span>Agrupar por</span>${shut ? html`<span class="agrupar-val">· ${nome}</span>` : nothing}${icon("chevron-down", "seta")}</button>
-      ${shut
-        ? nothing
-        : html`<div class="seg agrupar-seg" role="radiogroup" aria-labelledby="buscar-agrupar" style="--n:${ags.length}">
-            ${ags.map(([k, n, ic]) => html`<button type="button" class=${cur === k ? "on" : ""} role="radio" aria-checked=${cur === k ? "true" : "false"} @click=${() => {
-              this._haptic("light");
-              local.set(BUSCA_AGRUPAR_KEY, k);
-              this.requestUpdate();
-            }}>${icon(ic)}<span>${n}</span></button>`)}
-          </div>`}
-    </div>`;
   }
 
   _renderSelBar(blocks) {
@@ -4966,7 +4774,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
         ? html`<div class="field">
             <span class="flabel" id="bk-cat">${icon("tag", "lbl-ic")}Categoria</span>
             <div class="chip-row grid bulk-pick" role="radiogroup" aria-labelledby="bk-cat">
-              ${pick("category", null, "Manter")}${cats.map((c) => pick("category", c.id, c.name, null, this._cv(c)))}${pick("category", "", "Sem categoria")}
+              ${pick("category", null, "Manter", "lock")}${cats.map((c) => pick("category", c.id, c.name, null, this._cv(c)))}${pick("category", "", "Sem categoria", "x")}
             </div>
           </div>`
         : nothing}
@@ -4974,7 +4782,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
         ? html`<div class="field">
             <span class="flabel" id="bk-owner">${icon("user-round", "lbl-ic")}De quem é</span>
             <div class="chip-row grid bulk-pick" role="radiogroup" aria-labelledby="bk-owner">
-              ${pick("owner", null, "Manter")}${pick("owner", "", "Todos", "users")}${people.map((p) => pick("owner", p, p, this._pessoaCor(p) ? null : "user-round", this._pessoaCor(p) || null))}
+              ${pick("owner", null, "Manter", "lock")}${pick("owner", "", "Todos", "users")}${people.map((p) => pick("owner", p, p, this._pessoaCor(p) ? null : "user-round", this._pessoaCor(p) || null))}
             </div>
           </div>`
         : nothing}
@@ -5010,25 +4818,6 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       label: "Desfazer",
       run: () => run(todo.map((t) => ({ id: t.id, change: Object.fromEntries(Object.keys(t.change).map((k) => [k, t.before[k]])) }))).catch((err) => this._showToast(`Não consegui desfazer: ${err.message}`)),
     });
-  }
-
-  _snippet(text, title, q) {
-    const flat = text.slice(text.indexOf(title) + title.length).replace(/\s+/g, " ").trim();
-    const at = ondeAchou(flat, q, title);
-    if (at <= 60) return flat.slice(0, 160);
-    return `…${flat.slice(at - 40, at + 120)}`;
-  }
-
-  _highlight(text, query) {
-    const out = [];
-    let from = 0;
-    for (const [de, ate] of query ? marcas(text, query) : []) {
-      if (de > from) out.push(text.slice(from, de));
-      out.push(html`<mark>${text.slice(de, ate)}</mark>`);
-      from = ate;
-    }
-    if (from < text.length) out.push(text.slice(from));
-    return out;
   }
 
   // ---------- Mais
@@ -5181,7 +4970,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
         ${themePicker({ theme: this._theme, onTheme: (k) => this._setTheme(k), icon })}
       </div>
       <div class="panel">
-        ${this._secHead("palette", "Cor do app", "Vale para todos os aparelhos. Num bloco, vale a cor dele.")}
+        ${this._secHead("palette", "Cor do app", "Vale para todos os aparelhos.")}
         <div class="row switch-row daily-row">
           <div class="grow"><div class="label">${icon("calendar-days", "lbl-ic")}Cor do dia</div><div class="hint">Muda a cor do app todo dia.</div></div>
           ${this._switch(daily, "Cor do dia", (e) => this._saveSettings({ app: { accent_daily: e.target.checked ? null : false } }))}
@@ -5236,7 +5025,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       ${PERIODS.map(
         (p) => html`<div class="row">
           <span class="tile" style=${colorVars(this._accent(), this._dark)}>${icon(p.icon)}</span>
-          <div class="grow"><div class="label">${p.label}</div><div class="hint">começa às</div></div>
+          <div class="grow"><div class="label">${p.label}</div><div class="hint">Começa às</div></div>
           ${this._timeSelect(periods[p.id], `Começo da ${p.label}`, (t) => this._saveSettings({ periods: { [p.id]: t } }))}
         </div>`,
       )}
@@ -5380,10 +5169,10 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       ${on
         ? html`<div class="sub-op"><div class="sub-box sensor-list">
             ${[
-              ["sensor.memoria_agora", "o bloco e a folha do momento"],
-              ["sensor.memoria_proximo", "a hora do próximo bloco ou folha com horário"],
-              ["sensor.memoria_dias_sem_escrever", "os dias sem escrever"],
-              ...(this._aiOn() ? [["sensor.memoria_ia_hoje", "pedidos à IA hoje"]] : []),
+              ["sensor.memoria_agora", "O bloco e a folha do momento"],
+              ["sensor.memoria_proximo", "A hora do próximo bloco ou folha com horário"],
+              ["sensor.memoria_dias_sem_escrever", "Os dias sem escrever"],
+              ...(this._aiOn() ? [["sensor.memoria_ia_hoje", "Pedidos à IA hoje"]] : []),
             ].map(([id, what]) => html`<div class="sensor-row"><code>${id}</code><span>${what}</span></div>`)}
           </div></div>`
         : nothing}
@@ -5402,7 +5191,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const ativas = cats.filter((c) => !c.inactive && this._casa("cats", c.name));
     const inativas = cats.filter((c) => c.inactive && this._casa("cats", c.name));
     const buscando = this._buscando("cats");
-    const cab = (ic, titulo, n) => html`<div class="mais-head"><span class="mais-ic" aria-hidden="true">${icon(ic)}</span><h2>${titulo}</h2><small class="mh-count">${n}</small></div>`;
+    const cab = (ic, titulo, n) => html`<div class="mais-head"><span class="mais-ic" aria-hidden="true">${icon(ic)}</span><h2>${titulo}</h2><small class="mh-count">${plural(n, "categoria", "categorias")}</small></div>`;
     const dobrar = html`<button type="button" class="dobrar-tudo" data-cabecas=".cats-panel > .mais-head" data-escopo=".page" data-min="1" hidden></button>`;
     const linha = (c) => {
       const mine = blocks.filter((b) => b.category === c.id);
@@ -5909,6 +5698,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       <label class="field">
         <span class="flabel">${icon("pencil", "lbl-ic")}Nome</span>
         <input type="text" maxlength="40" data-obrigatorio="name" aria-required="true" aria-invalid=${this._falta === "name" ? "true" : "false"} .value=${f.name} placeholder="Ex.: Trabalho, Casa, Estudos" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => enterKey(e) && this._saveCategorySheet()} />
+        ${this._falta === "name" ? html`<span class="field-error" role="alert">Escreva o nome.</span>` : nothing}
       </label>
       <div class="field">
         <span class="flabel">${icon("palette", "lbl-ic")}Cor</span>
@@ -6047,8 +5837,9 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     }
 
     if (f.step === "loading") {
+      const oque = /^(Organizando|Transcrevendo)/.exec(f.loadingText || ""); // uma mensagem colada ou a fala; senão, as fotos
       return html`
-        ${this._sheetHead("Lendo…")}
+        ${this._sheetHead(oque ? `${oque[0]}…` : "Lendo…")}
         ${thumbs}
         <div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>${f.loadingText || "Lendo…"}</span></div>
         <div class="sheet-actions">
@@ -6138,7 +5929,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
         : b.available === false
           ? html`<div class="imp-error">${icon("circle-alert")}<span>O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</span></div>`
           : !b.backups || !b.backups.length
-            ? html`<p class="sheet-note top">Nenhum backup. Toque em Criar backup.</p>`
+            ? html`<p class="sheet-note top">Nenhum backup.</p>`
             : html`<div class="data-list">
                 ${b.backups.slice(0, 10).map(
                   (x) => html`<div class="data-item"><div><b>${this._dateTime(x.date)}</b><span title=${x.name}>${size(x.size)} · ${x.name}</span></div>

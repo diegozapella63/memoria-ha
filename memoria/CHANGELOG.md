@@ -1,5 +1,21 @@
 # Mudanças
 
+## 1.121.0
+
+- **Folhas**: a tela mostra as folhas, da mais nova para a mais antiga, com o bloco e o dia de cada uma. Antes, mostrava os blocos. O **Procurar** também acha pelo nome do bloco.
+- **Selecionar**: agora fica em **Blocos**, em **Lista**. Antes, ficava em Folhas.
+- **Aparência**: os cantos dos quadros, dos botões e dos campos e a chave de ligar têm a mesma medida nos 8 apps.
+- **Botões de escolha**: o último, quando sobra sozinho numa linha, ocupa a largura toda.
+- **Nomes compridos**: o nome do bloco, da folha, da categoria e da pessoa sai inteiro nas listas, em mais de uma linha se precisar.
+- **Arquivados**, em Blocos: um grupo como os outros, com quantos blocos tem.
+- **Bloco no computador**: o nome fica na linha dos botões, como nas outras telas.
+- **Falar**: quem termina é o **Pronto**, embaixo. O círculo só mostra que o app está ouvindo.
+- **Nova categoria** e **Adicionar link**: com o campo vazio, a janela diz o que falta.
+- **Apagar tudo**: a janela diz, antes, que uma cópia fica guardada em **Versões anteriores**.
+- **Gráficos**: em vermelho, só o que precisa de atenção. Antes, um bloco vermelho parecia um alerta.
+- **Sem conexão com o Home Assistant**: Importar, Restaurar e Apagar tudo avisam na hora que não deu. Antes, tocar de novo fazia as duas coisas quando a conexão voltava.
+- **Sessão do Home Assistant**: quando ela acaba, o app diz para recarregar a página.
+
 ## 1.120.0
 
 - **Folhas compridas**: a folha abre, salva e acompanha a escrita bem mais rápido. Antes, uma lista com mil caixas travava a tela do celular por segundos.

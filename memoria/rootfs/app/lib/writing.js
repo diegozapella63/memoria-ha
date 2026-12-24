@@ -12,15 +12,19 @@ export const fold = (s) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
+/** O texto como a busca o vê: sem acento nem maiúscula, com os espaços e as linhas juntos. */
+export const dobrado = (s) => fold(s).replace(/\s+/g, " ").trim();
+
 /**
  * O texto tem o que se procura? 2: a frase como foi escrita; 1: todas as palavras, em qualquer lugar e ordem («ração rex»
  * acha «Ração do Rex»); 0: falta alguma (ou não há o que procurar).
  */
-export function achou(text, q) {
-  const frase = fold(q).replace(/\s+/g, " ").trim();
-  const hay = fold(text);
-  if (!frase || !frase.split(" ").every((p) => hay.includes(p))) return 0;
-  return hay.replace(/\s+/g, " ").includes(frase) ? 2 : 1;
+export const achou = (text, q) => achouEm(dobrado(text), dobrado(q));
+
+/** O mesmo, com os dois já dobrados (a tela Folhas procura em todas as folhas da casa a cada letra). */
+export function achouEm(texto, frase) {
+  if (!frase || !frase.split(" ").every((p) => texto.includes(p))) return 0;
+  return texto.includes(frase) ? 2 : 1;
 }
 
 /** Onde o resto da folha tem o que se procura, para mostrar o trecho: a frase ou, sem ela, a palavra mais comprida das que o

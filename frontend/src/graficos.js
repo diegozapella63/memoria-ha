@@ -346,9 +346,8 @@ export const graficosStyles = css`
     font-weight: 600;
   }
   .graf-bar-name > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: break-word;
   }
   .graf-dot {
     width: 10px;
@@ -567,7 +566,7 @@ export function renderMemoriaGraficos(host, icon) {
         ${valor(l)}
       </div>
       ${l.detalhe ? html`<span class="graf-bar-det">${l.detalhe}</span>` : nothing}
-      <div class="graf-track"><span class="graf-fill" style=${`width:${Math.max(2, Math.round((l.valor / max) * 100))}%;background:${l.ruim ? "var(--rv-late)" : l.cor ? corHex(l.cor) : "var(--rv-accent-ink)"}`}></span></div>`;
+      <div class="graf-track"><span class="graf-fill" style=${`width:${Math.max(2, Math.round((l.valor / max) * 100))}%;background:${l.ruim ? "var(--rv-late)" : l.cor && c.id === "pessoas" ? corHex(l.cor) : "var(--rv-accent-ink)"}`}></span></div>`; // a cor do bloco fica na bolinha: um bloco vermelho não é um alerta
     return html`<div class="graf-bars">
       ${c.linhas.map((l) =>
         acoes
@@ -580,8 +579,8 @@ export function renderMemoriaGraficos(host, icon) {
     </div>`;
   };
   const acoesDe = {
-    parados: (l) => html`<button type="button" class="btn sm" @click=${() => host._openPage(l.id)}>${icon("book-open")}Abrir</button>
-      <button type="button" class="btn sm" @click=${() => blocoDe(l.id) && host._setArchived(blocoDe(l.id), true)}>${icon("archive")}Arquivar</button>`,
+    parados: (l) => html`<button type="button" class="btn outline sm" @click=${() => host._openPage(l.id)}>${icon("book-open")}Abrir</button>
+      <button type="button" class="btn outline sm" @click=${() => blocoDe(l.id) && host._setArchived(blocoDe(l.id), true)}>${icon("archive")}Arquivar</button>`,
   };
   const corpoDe = (c) => {
     if (c.tipo === "calendario")

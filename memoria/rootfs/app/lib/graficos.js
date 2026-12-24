@@ -364,7 +364,7 @@ export function cartoesMemoria(st, { ownersOn = true } = {}) {
       ic: "list-checks",
       pergunta: "Que itens das listas por marcar estão abertos há mais tempo?",
       sinal: r.itensVelhos ? "ruim" : "bom",
-      sub: r.itensVelhos ? `${plural(r.itensVelhos, "item aberto", "itens abertos")} há ${ITEM_VELHO} dias ou mais` : `Nenhum item aberto há ${ITEM_VELHO} dias`,
+      sub: r.itensVelhos ? `${plural(r.itensVelhos, "item aberto", "itens abertos")} há ${ITEM_VELHO} dias ou mais` : st.abertos.length && st.abertos[0].dias >= ITEM_LISTA ? `Há mais tempo: ${st.abertos[0].dias} dias` : `Nenhum item aberto há ${ITEM_VELHO} dias`,
       linhas: lista(
         st.abertos.filter((x) => x.dias >= ITEM_LISTA),
         (x) => ({ id: x.bloco, folha: x.folha, nome: x.texto, detalhe: x.nome, cor: x.cor, valor: x.dias, texto: `${x.dias} dias`, ruim: x.dias >= ITEM_VELHO }),

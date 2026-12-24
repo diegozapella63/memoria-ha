@@ -2,11 +2,11 @@
 
 ![MemorIA](memoria/logo.png)
 
-Um App do Home Assistant com **blocos de anotações em forma de caderno**. Cada bloco pode **abrir sozinho** conforme o período do dia (de manhã um, à tarde outro, à noite outro) ou em **horários exatos** (07h esse, 10h esse trecho, 22h esse). Para escrever outra folha, é só **tocar na borda e virar a página**.
+Um App do Home Assistant com **blocos de anotações em forma de caderno**. Cada bloco pode **abrir sozinho** conforme o período do dia (de manhã um, à tarde outro, à noite outro) ou em **horários exatos** (07h esse, 10h essa folha, 22h esse). Para escrever outra folha, é só **tocar na borda e virar a página**.
 
 <p align="center">
   <img src="docs/agora.png" width="24%" alt="Tela Agora com o bloco da noite">
-  <img src="docs/trecho.png" width="24%" alt="Trecho com horário próprio às 10h">
+  <img src="docs/trecho.png" width="24%" alt="Folha com horário próprio às 10h">
   <img src="docs/virar.png" width="24%" alt="Virando a página para uma folha nova">
   <img src="docs/blocos.png" width="24%" alt="Estante com os blocos">
 </p>
@@ -32,7 +32,7 @@ A primeira instalação leva alguns minutos, porque o app é montado no próprio
 - **Modo de ver**: Caderno (uma folha de cada vez) ou Rolar (as folhas uma embaixo da outra, como um PDF).
 - **Virar a página com um toque**: borda direita vai para a próxima folha (ou uma nova, pronta para escrever); borda esquerda volta. Arrastar também vira.
 - **Abre sozinho**: cada bloco pode ter períodos (manhã, tarde, noite, com horários de início ajustáveis) e horários exatos.
-- **Trechos com horário**: uma folha específica pode aparecer às 10h, por exemplo a pauta de uma reunião.
+- **Folhas com horário**: uma folha específica pode aparecer às 10h, por exemplo a pauta de uma reunião.
 - **Tela Agora** com o horário de agora e os dois próximos: toque num deles para espiar o que vem depois. Cada horário fica no Agora até o próximo ou pelo tempo escolhido (**Fica no Agora**), e as caixas marcadas ali valem só para aquela vez.
 - **Estante de blocos** com o **Seu dia**: os horários de hoje, com o de agora marcado. Os blocos ficam em capas ou em lista, e o **Agrupar** junta por categoria, de quem é ou horário.
 - **No computador**: a barra lateral dos outros apps, com as telas e os seus blocos a um toque. O **Procurar** dela acha um bloco pelo nome ou pelo que está escrito. Numa tela larga, o caderno aberto mostra a folha nas duas páginas.
@@ -48,7 +48,8 @@ A primeira instalação leva alguns minutos, porque o app é montado no próprio
 - **Links que abrem com um toque**: endereços na folha viram etiquetas curtas (o nome, ou o site), sem aquele texto comprido.
 - **Nova folha de mensagem ou foto**: cole uma mensagem do WhatsApp, escolha fotos ou digitalize uma anotação em papel; a IA configurada no Home Assistant (Claude, OpenAI, Gemini ou Ollama), ou o Claude e o Gemini pelo CorrerIA, transcreve e você revisa. Escolha qual em **Mais → Configurações → Integrações**.
 - **Falar e Conversar com a IA**, no alto das telas: diga uma anotação (a fala para texto do Home Assistant transcreve e a IA organiza) ou converse sobre os blocos; o que a IA propõe escrever só acontece depois do seu toque. A **Memória da IA** é uma só, da casa, compartilhada por todos os apps da família.
-- **Folhas**: procurar em todas as folhas, com uma ou mais palavras e sem se importar com acentos, com os blocos já na tela: **Selecionar** vários para mudar a categoria e de quem é de uma vez.
+- **Folhas**: todas as folhas da casa, da mais nova para a mais antiga. O **Procurar** acha uma ou mais palavras, em qualquer ordem e sem se importar com acentos.
+- **Selecionar**, em Blocos (em Lista): mude a categoria e de quem é de vários blocos de uma vez.
 - **Sensores** (se você ligar): `sensor.memoria_agora`, com o bloco e a folha do momento, para painéis e automações, e os pedidos à IA do dia.
 - **No CronologIA**: a folha que vale agora aparece no Agora do CronologIA, no mesmo papel e com a mesma letra. Na Tela cheia de lá, as setas passam para os próximos horários. Ligue lá, em Integrações.
 - **CorrerIA**: com o app CorrerIA, o WhatsApp e qualquer IA com MCP leem e mudam os blocos (buscar, ler, criar e editar folhas, links, blocos e categorias). Eles também guardam num bloco o texto de uma foto ou de um PDF. A **Ronda das anotações** de lá revê os blocos parados, sem horário e sem categoria. Os blocos abertos agora aparecem nos **Gráficos** do CorrerIA, e a Conversa de lá lê os números dos Gráficos daqui para fazer uma análise quando você pede. Com o CorrerIA conectado ao Gemini Notebook, o **Ajustes do bloco** manda as folhas do bloco ao notebook (só o texto), com o status do envio e, se quiser, de novo quando o texto mudar. Ligue em **Mais → Configurações → Integrações**.

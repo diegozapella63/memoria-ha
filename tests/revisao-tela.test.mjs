@@ -787,7 +787,8 @@ describe("1.103.0: Adicionar e abrir outro também na Nova categoria, no Adicion
 
   it("os botões: na categoria nova e no Adicionar link, com contorno, antes do Adicionar verde", () => {
     assert.match(appSrc, /\$\{f\.id \? nothing : html`<button class="btn outline outro" \?disabled=\$\{f\.busy\} @click=\$\{\(\) => this\._saveCategorySheet\(true\)\}>\$\{icon\("plus"\)\}Adicionar e abrir outro<\/button>`\}\n\s+<button class="btn primary"/);
-    assert.match(appSrc, /<button class="btn outline outro" \?disabled=\$\{!\(f\.url \|\| ""\)\.trim\(\)\} @click=\$\{\(\) => this\._addLink\(true\)\}>\$\{icon\("plus"\)\}Adicionar e abrir outro<\/button>\n\s+<button class="btn primary"/);
+    // 1.121.0: sempre ligados; sem o link, a janela diz o que falta (o _recusar)
+    assert.match(appSrc, /<button class="btn outline outro" @click=\$\{\(\) => this\._addLink\(true\)\}>\$\{icon\("plus"\)\}Adicionar e abrir outro<\/button>\n\s+<button class="btn primary"/);
     assert.match(appSrc, /if \(outro\) \{\n[^\n]*\n\s+this\._setForm\(\{ url: "", name: "", error: "" \}\);\n\s+return this\._abriuOutro\(""\);/);
   });
 

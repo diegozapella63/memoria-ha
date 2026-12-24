@@ -100,10 +100,10 @@ with sync_playwright() as p:
         # Horário
         a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Horário").click()
         pg.wait_for_timeout(300)
-        nomes = texts(a.locator(".shelf-grp:not(.seu-dia) .grp-h b"))
+        nomes = texts(a.locator(".shelf-grp:not(.seu-dia, .arquivados) .grp-h b"))
         check(nomes and all(n in HORAS for n in nomes) and nomes == sorted(nomes, key=HORAS.index), f"{tag}: Horário: na ordem do dia ({nomes})")
-        conta = [int(t.split()[0]) for t in texts(a.locator(".shelf-grp:not(.seu-dia) .grp-n"))]
-        capas = [g.locator(".cover").count() for g in a.locator(".shelf-grp:not(.seu-dia)").all()]
+        conta = [int(t.split()[0]) for t in texts(a.locator(".shelf-grp:not(.seu-dia, .arquivados) .grp-n"))]
+        capas = [g.locator(".cover").count() for g in a.locator(".shelf-grp:not(.seu-dia, .arquivados)").all()]
         check(conta == capas and sum(capas) >= n_blocos, f"{tag}: quantos no título ({conta}), cada bloco em cada período em que abre")
         check(a.locator(".nova-bloco").count() == 0, f"{tag}: sem o Novo bloco no fim: o + da barra cria")
         pg.screenshot(path=str(SHOTS / f"agrupar-hora-{scheme}-{w}.png"), full_page=True)
@@ -150,7 +150,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(400)
-        check(a.locator(".agrupar.fechado").count() == 2 and a.locator(".shelf-grp").count() >= 1 and a.locator(".shelf-grp.shut").count() == 1, f"{tag}: o aparelho lembra a escolha, os dois fechados e o grupo fechado")
+        check(a.locator(".agrupar.fechado").count() == 2 and a.locator(".shelf-grp").count() >= 1 and a.locator(".shelf-grp.shut:not(.arquivados)").count() == 1, f"{tag}: o aparelho lembra a escolha, os dois fechados e o grupo fechado")
         a.locator("#blocos-agrupar").click()
         a.locator("#blocos-ver").click()
         a.locator(".agrupar-seg:not(.ver-seg) button", has_text="Nenhum").click()
@@ -158,7 +158,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(300)
         # 1.103.0 (o dono: "Abrir e fechar tudo deve sempre aparecer, mesmo quando marcado nenhum"): o Nenhum é um grupo só,
         # Blocos, com todos os blocos, e o Abrir tudo à vista
-        g = a.locator(".shelf-grp:not(.seu-dia)")
+        g = a.locator(".shelf-grp:not(.seu-dia, .arquivados)")
         check(g.count() == 1 and "Blocos" in g.locator(".grp-h b").inner_text() and a.locator(".shelf-grp .cover:not(.add)").count() == n_blocos, f"{tag}: de volta ao Nenhum, num cartão só")
         check(a.locator(".busca-linha > .dobrar-tudo:not([hidden])").count() == 1, f"{tag}: o Abrir tudo também com o Nenhum")
         # 1.70.0 (o dono: "na parte de blocos colocar a busca rapida, ao lado esquerdo do abrir e fechar, igual nos outros

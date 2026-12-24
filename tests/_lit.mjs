@@ -12,7 +12,8 @@ globalThis.document ??= { createTreeWalker: () => ({}), createComment: () => ({}
 // the bundle says, once, that it is the all-in-one build: quiet while it loads
 const warn = console.warn;
 console.warn = () => {};
-const { nothing, noChange } = await import("../frontend/vendor/lit-all.min.js").finally(() => (console.warn = warn));
+const { nothing, noChange, guard, getDirectiveClass } = await import("../frontend/vendor/lit-all.min.js").finally(() => (console.warn = warn));
+const GUARD = getDirectiveClass(guard([], () => ""));
 
 const isTpl = (v) => v && typeof v === "object" && "_$litType$" in v;
 const isDir = (v) => v && typeof v === "object" && "_$litDirective$" in v;
@@ -54,6 +55,8 @@ export function render(view) {
     if (isDir(x)) {
       const vals = x.values || [];
       const last = vals[vals.length - 1];
+      // guard(deps, template): what it draws
+      if (getDirectiveClass(x) === GUARD) return out(copy(last()));
       // repeat(items, key, template) or repeat(items, template)
       if (vals.length >= 2 && vals[0] && typeof vals[0][Symbol.iterator] === "function" && typeof last === "function") return [...vals[0]].map((it, k) => out(last(it, k))).join("");
       // unsafeSVG / unsafeHTML: the icons; a mark is enough

@@ -119,9 +119,29 @@ export function daquiA(ms, fn) {
 /** Sem a rede ou com o Home Assistant fora, a mesma frase em toda a família. */
 export const SEM_CONEXAO = "Sem conexão com o Home Assistant. Tente de novo.";
 
-export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** «1 folha», «3 folhas», «1.234 folhas». */
+export const plural = (n, one, many) => `${String(n).replace(/\B(?=(\d{3})+$)/g, ".")} ${n === 1 ? one : many}`;
 
 export const clip = (s, n = 38) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+
+/** As escolhas guardadas neste aparelho. */
+export const local = {
+  get(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v == null ? fallback : JSON.parse(v);
+    } catch (e) {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      /* private mode etc. */
+    }
+  },
+};
 
 /** O Enter de verdade, e não o que fecha a composição do teclado (acentos, japonês, o teclado do celular): o PADROES.md. */
 export const enterKey = (e) => e.key === "Enter" && !e.isComposing && e.keyCode !== 229;

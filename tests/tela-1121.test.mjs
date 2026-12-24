@@ -128,3 +128,72 @@ describe("1.121.0: letra que se lê", () => {
     assert.match(pagina, /prefers-color-scheme: light\) \{[\s\S]{0,200}#boot \{\s*color: #5f5869;/);
   });
 });
+
+describe("1.121.0: os itens da lista", () => {
+  const css = ler("frontend/src/styles.js"), graf = ler("frontend/src/graficos.js");
+  /** O valor de uma propriedade na regra que tem exatamente esse seletor ("" sem ela). */
+  const vale = (sel, prop, de = css) => {
+    const i = de.indexOf(`\n  ${sel} {\n`);
+    assert.ok(i > 0, sel);
+    return (new RegExp(`\\n\\s+${prop}: ([^;]+);`).exec(de.slice(i, de.indexOf("}", i))) || [])[1] || "";
+  };
+  it("o nome da linha sai inteiro em toda lista: sem «…» e sem limite de linhas", () => {
+    for (const s of [".block-row .label", ".shelf-grp > .grp-h b", ".sl-name", ".cover .sticker b"]) for (const p of ["text-overflow", "-webkit-line-clamp"]) assert.equal(vale(s, p), "", `${s}: ${p}`);
+    assert.equal(vale(".graf-bar-name > span", "text-overflow", graf), "", "nos Gráficos também");
+  });
+  it("a folha é «folha» em todo lugar, e não «trecho»", () => {
+    assert.deepEqual([...app.matchAll(/"[^"\n]*\btrechos?\b[^"\n]*"/gi)].map((m) => m[0]), []);
+    const partes = metodo("_whenParts", { periodTimes: () => ({}), periodOf: () => null, plural: (n, um, mais) => `${n} ${n === 1 ? um : mais}` });
+    assert.deepEqual(partes.call({ _pagesOf: () => [{ times: ["10:00"] }, { times: ["11:00"] }, {}] }, { times: [] }).map((x) => x.label), ["2 folhas com horário"]);
+  });
+  it("o Selecionar fica em Blocos, em Lista, e acaba ao sair dali", () => {
+    const pode = metodo("_podeSel");
+    const casa = (usaCat, cats, donos) => pode.call({ _catsOn: () => usaCat, _cats: () => cats, _ownersOn: () => donos });
+    assert.deepEqual([casa(true, [1], false), casa(true, [], false), casa(false, [1], true), casa(false, [1], false)], [true, false, true, false]);
+    assert.match(app, /const lista = this\._shelfList\(\);\n\s+const sel = lista && !!this\._sel;/);
+    assert.match(app, /if \(v\.name !== "shelf"\) this\._sel = null;/);
+    assert.ok(!/_selStart|data-sel-/.test(ler("frontend/src/folhas.js")));
+  });
+  it("em Blocos, o que se procura é marcado só nos resultados (o teclas.js pula a .busca)", () => {
+    assert.match(app, /<div class="panel alto-lista busca">/);
+    assert.match(app, /<div class="sel-head busca">/);
+    assert.match(ler("frontend/src/teclas.js"), /const FORA = "[^"]*, \.busca,/);
+  });
+  it("um bloco que não existe mais: o alto de sempre, com o Voltar e o título Blocos", () => {
+    const t = metodo("_renderBlock", { html: (p, ...v) => p.raw.map((x, i) => x + (typeof v[i] === "string" ? v[i] : "")).join(""), icon: () => "", colorVars: () => "" });
+    const h = t.call({ _block: () => null, _accent: () => null, _renderBlockHead: (nome) => `[alto ${nome}]` }, "sumiu");
+    assert.match(h, /\[alto Blocos\][\s\S]*Bloco não encontrado[\s\S]*Ver blocos/);
+    assert.ok(!/style=/.test(h));
+  });
+  it("sem o nome da categoria ou sem o link, a janela diz o que falta, com os botões ligados", () => {
+    assert.match(app, /this\._falta === "name" \? html`<span class="field-error" role="alert">Escreva o nome\.<\/span>`/);
+    assert.match(app, /if \(!\(f\.url \|\| ""\)\.trim\(\)\) return this\._recusar\("url"\);\n\s+const url = normalizeUrl/);
+    assert.match(app, /f\.error \|\| "Escreva o link\."/);
+  });
+  it("o Apagar tudo diz, antes, que fica uma cópia", () => {
+    let c;
+    metodo("_confirmErase", { plural: (n, um, mais) => `${n} ${n === 1 ? um : mais}` }).call({ _data: { blocks: [1, 2], pages: [1] }, _openConfirm: (x) => (c = x) });
+    assert.equal(c.text, "Saem 2 blocos e 1 folha. Uma cópia fica guardada em Versões anteriores.");
+  });
+  it("a janela que espera diz o que está fazendo: Lendo, Organizando ou Transcrevendo", () => {
+    const i = app.indexOf("const oque = /^(Organizando|Transcrevendo)/");
+    const titulo = new Function("f", `${app.slice(i, app.indexOf("\n", i))}\nreturn oque ? oque[0] + "…" : "Lendo…";`);
+    assert.deepEqual(["Organizando com IA…", "Transcrevendo o que você disse…", "Lendo a foto com IA…", "Preparando as fotos…", ""].map((loadingText) => titulo({ loadingText })), ["Organizando…", "Transcrevendo…", "Lendo…", "Lendo…", "Lendo…"]);
+  });
+  it("falando, um Pronto só; e ele tem o desenho dos outros botões, 50 px com os mesmos cantos", () => {
+    assert.equal(app.split("this._finishVoice()}").length - 1, 1);
+    assert.deepEqual([vale(".ink-done", "height"), vale(".ink-done", "border-radius")], ["50px", "var(--rv-r-ctl)"]);
+  });
+  it("os cantos dos 8 apps (o dono: \"Igualar nos 8\"): o cartão com 20 px; o botão, a escolha e o campo com 12", () => {
+    assert.match(css, /--rv-r-card: 20px;/);
+    assert.match(css, /--rv-r-ctl: 12px;/);
+    for (const sel of [".panel", ".shelf-grp"]) assert.equal(vale(sel, "border-radius"), "var(--rv-r-card)", sel);
+    for (const sel of [".btn", ".seg button", ".pick", ".select", ".search-box", ".tab.fab .pill"]) assert.equal(vale(sel, "border-radius"), "var(--rv-r-ctl)", sel);
+  });
+  it("os itens abertos: há quanto tempo está o mais antigo, e a barra do bloco na cor do app", () => {
+    const agora = new Date(2026, 11, 24, 12).getTime(), dia = 86400000;
+    const itens = (n) => cartoesMemoria(memoriaGraficosStats({ blocks: [{ id: "m", name: "Mercado", color: "vermelho" }], pages: [{ id: "f", block: "m", text: "☐ Leite", created: agora - n * dia, updated: agora - n * dia }] }, { now: agora })).find((c) => c.id === "checklists").sub;
+    assert.deepEqual([itens(25), itens(40), itens(2)], ["Há mais tempo: 25 dias", "1 item aberto há 30 dias ou mais", "Nenhum item aberto há 30 dias"]);
+    assert.match(graf, /l\.ruim \? "var\(--rv-late\)" : l\.cor && c\.id === "pessoas" \? corHex\(l\.cor\) : "var\(--rv-accent-ink\)"/);
+  });
+});

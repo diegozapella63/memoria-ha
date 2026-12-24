@@ -35,7 +35,7 @@ test("1.72.0: dentro de toda busca, só «Procurar»; o nome diz o quê", () => 
     assert.doesNotMatch(s, /placeholder=[^\s>]*(Buscar|Filtrar)/, f);
   }
   assert.ok(n >= 3, `os campos de busca (${n})`);
-  assert.match(app, /placeholder="Procurar" \.value=\$\{this\._query\}(?:=>|[^>])*aria-label="Procurar nas folhas"/, "a de Folhas (1.98.0: o Buscar de antes)");
+  assert.match(ler("frontend/src/folhas.js"), /placeholder="Procurar" \.value=\$\{this\._query\}(?:=>|[^>])*aria-label="Procurar nas folhas"/, "a de Folhas (1.98.0: o Buscar de antes)");
 });
 
 test("1.72.0: a busca do Buscar e a da barra lateral com o fundo cinza do Procurar das Configurações", () => {
@@ -44,7 +44,7 @@ test("1.72.0: a busca do Buscar e a da barra lateral com o fundo cinza do Procur
     const r = regra(css, sel);
     assert.match(r, /background: var\(--rv-surface-2\)/, sel);
     assert.match(r, /border: 1px solid var\(--rv-line-strong\)/, sel);
-    assert.match(r, /border-radius: 12px/, sel);
+    assert.match(r, /border-radius: var\(--rv-r-ctl\)/, sel);
   }
   assert.match(regra(css, ".search-box"), /min-height: 50px/);
 });
@@ -95,5 +95,5 @@ test("1.72.0: o título do Seu dia com a fonte e o tamanho dos grupos de Blocos 
   // 1.111.0: a regra .panel.seu-dia > .mais-head h2 saiu: desde a 1.81.0 o Seu dia é um grupo e o título é o .grp-h b
   assert.doesNotMatch(css, /\.panel\.seu-dia/);
   // 1.81.0: o Seu dia é um grupo como os de Blocos (o .grp-h com o ícone, o nome e quantos horários)
-  assert.match(app, /<section class="shelf-grp seu-dia [\s\S]{0,60}data-grupo="seu-dia">\s*<button type="button" class="grp-h"[\s\S]{0,500}<span class="tile">\$\{icon\("calendar-clock"\)\}<\/span><b>Seu dia<\/b>/);
+  assert.match(app, /<section class="shelf-grp seu-dia [\s\S]{0,60}data-grupo="seu-dia">\s*<button type="button" class="grp-h"[\s\S]{0,500}<span class="tile">\$\{icon\("calendar-clock"\)\}<\/span><span class="grp-t"><b>Seu dia<\/b>/);
 });

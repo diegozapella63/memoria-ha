@@ -176,7 +176,7 @@ with sync_playwright() as p:
         check(a.evaluate("(el) => el._sheet") is None and "Categoria inativa" in a.locator(".toast").inner_text(), f"{tag}: Pessoal inactive")
         check(texts(a.locator("#cats-ativas .cat-row .label")) == ["Trabalho", "Cursos"], f"{tag}: out of Ativas ({texts(a.locator('#cats-ativas .cat-row .label'))})")
         ina = a.locator("#cats-inativas")
-        check(ina.count() == 1 and "fechada" in (ina.get_attribute("class") or "") and ina.locator(".mh-count").inner_text().strip() == "1", f"{tag}: the card Inativas, closed at first, with 1")
+        check(ina.count() == 1 and "fechada" in (ina.get_attribute("class") or "") and ina.locator(".mh-count").inner_text().strip() == "1 categoria", f"{tag}: the card Inativas, closed at first, with 1")
         check(a.evaluate("(el) => el._data.blocks.filter((b) => b.name === 'Treino' || b.name === 'Diário').every((b) => b.category === el._cats().find((c) => c.name === 'Pessoal').id)"), f"{tag}: its blocks keep it")
         ina.locator(".mais-head").click()
         pg.wait_for_timeout(300)

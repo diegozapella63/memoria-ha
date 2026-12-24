@@ -154,7 +154,7 @@ describe("ME-T22: o texto pequeno com 4,5:1 ou mais", () => {
   }
   it("quem usa cada cor", () => {
     for (const s of [".offline", ".tag.late", ".imp-error"]) assert.equal(valores(s, "color").at(-1), "var(--rv-late-ink)", s);
-    assert.deepEqual(valores(".result .r-meta", "color"), ["var(--rv-muted)"]);
+    assert.deepEqual(valores(".row .hint", "color"), ["var(--rv-muted)"], "o bloco e a data, na linha de uma folha");
     assert.deepEqual(valores(".block-row.selr.on .hint", "color"), ["var(--rv-text-2)"]);
   });
 
@@ -172,8 +172,8 @@ describe("ME-T22: o texto pequeno com 4,5:1 ou mais", () => {
 });
 
 describe("as medidas do resto (ME-T02, ME-T05, ME-T21, ME-T27)", () => {
-  it("a capa: até três linhas, e a palavra nunca quebra pelo CSS", () => {
-    assert.deepEqual(valores(".cover .sticker b", "-webkit-line-clamp"), ["3"]);
+  it("a capa: o nome inteiro (1.121.0; antes, até três linhas), e a palavra nunca quebra pelo CSS", () => {
+    assert.deepEqual(valores(".cover .sticker b", "-webkit-line-clamp"), []);
     assert.deepEqual(valores(".cover .sticker b", "overflow-wrap"), []);
     assert.equal(valores(".cover", "min-height").at(-1), "0");
   });

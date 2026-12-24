@@ -219,7 +219,7 @@ with sync_playwright() as p:
                 check(a.evaluate("(el) => el._sheet") is None, f"{tag}: the Back closes it")
             if t == "Aparência":  # 1.40.1: os textos de cima como nos outros apps
                 leads = [x.strip() for x in a.locator("[role=tabpanel] .panel-lead").all_inner_texts()][:2]
-                check(leads == ["Cada aparelho guarda a sua escolha.", "Vale para todos os aparelhos. Num bloco, vale a cor dele."], f"{tag}: Aparência: the leads of the family ({leads})")
+                check(leads == ["Cada aparelho guarda a sua escolha.", "Vale para todos os aparelhos."], f"{tag}: Aparência: the leads of the family ({leads})")
             check(not a.evaluate(OVER), f"{tag}: {t}: nothing past the edge {a.evaluate(OVER)}")
             pg.screenshot(path=str(SHOTS / f"mais-config-{v.split(':')[1]}-{scheme}-{w}.png"))
             if t == "Dados":

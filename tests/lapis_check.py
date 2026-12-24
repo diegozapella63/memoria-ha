@@ -48,8 +48,10 @@ LINHAS = """(el, sel) => [...el.renderRoot.querySelectorAll(sel)].map((w) => {
   const r = l.getBoundingClientRect(), ch = row.querySelector('.chev').getBoundingClientRect(), g = row.querySelector('.grow').getBoundingClientRect();
   const cs = getComputedStyle(l);
   const vista = r.width >= 34 && r.height >= 34 && cs.display !== 'none' && cs.visibility === 'visible';
-  const lugar = r.right <= ch.left && r.right >= ch.left - 20 && r.left >= g.right - 1 && r.top >= rr.top && r.bottom <= rr.bottom;
-  const meio = Math.abs((r.top + r.bottom) / 2 - (rr.top + rr.bottom) / 2) <= 2;
+  // 1.121.0: até 360 px o nome usa a linha toda, e o lápis fica embaixo dele
+    const nome = row.querySelector('.label').getBoundingClientRect(), estreita = innerWidth <= 360;
+    const lugar = r.right <= ch.left && r.top >= rr.top && r.bottom <= rr.bottom && (estreita ? r.top >= nome.bottom - 2 : r.right >= ch.left - 20 && r.left >= g.right - 1);
+  const meio = estreita || Math.abs((r.top + r.bottom) / 2 - (rr.top + rr.bottom) / 2) <= 2;
   return [row.querySelector('.label').textContent.trim(), vista, lugar, meio, l.getAttribute('aria-label'), l.tabIndex];
 })"""
 
@@ -139,15 +141,18 @@ with sync_playwright() as p:
         a.locator(".agrupar .ver-seg button", has_text="Capas").click()
         pg.wait_for_timeout(300)
 
-        # ---- no Buscar: nas linhas, sim; no Selecionar, não
+        # ---- em Folhas, sem o lápis (1.121.0: são as folhas); no Selecionar de Blocos, em Lista, também não
         a.locator("nav .tab", has_text="Folhas").click() if movel else a.evaluate("(el) => el._go('/buscar')")
         pg.wait_for_timeout(500)
-        busca = a.evaluate(LINHAS, ".search-blocks .bl-linha")
-        check(len(busca) >= 1 and all(l[1:] == [True, True, True, "Editar bloco", 0] for l in busca), f"{tag}: no Buscar, o lápis em cada linha ({busca})")
+        check(a.locator(".folha").count() >= 1 and a.locator(".page .lapis").count() == 0, f"{tag}: em Folhas, sem o lápis")
+        a.evaluate("(el) => { el._go('/blocos'); el._setShelfView('lista'); }")
+        pg.wait_for_timeout(500)
+        busca = a.evaluate(LINHAS, ".shelf-list .bl-linha")
+        check(len(busca) >= 1 and all(l[1:] == [True, True, True, "Editar bloco", 0] for l in busca), f"{tag}: em Blocos, o lápis em cada linha ({busca})")
         if a.locator("[data-sel-start]").count():
             a.locator("[data-sel-start]").click()
             pg.wait_for_timeout(300)
-            check(a.locator(".search-blocks .lapis").count() == 0 and a.locator(".search-blocks .block-row.selr").count() >= 1, f"{tag}: no Selecionar, o lápis some")
+            check(a.locator(".shelf-list .lapis").count() == 0 and a.locator(".shelf-list .block-row.selr").count() >= 1, f"{tag}: no Selecionar, o lápis some")
             a.locator(".sel-head .icon-btn").click()
             pg.wait_for_timeout(300)
         check(not errs, f"{tag}: no page errors {errs[:2]}")
