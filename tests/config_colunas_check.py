@@ -59,6 +59,18 @@ with sync_playwright() as p:
         fora = a.evaluate(FORA)
         check(not fora, f"computer: Configurações › {aba}, every button inside its card ({fora})")
         pg.screenshot(path=str(SHOTS / f"config-colunas-{aba[:5].lower()}.png"), full_page=True)
+    # 1.120.0: com 1000 px, o botão de 280 px sozinho passava 3 px do texto do cartão de meia largura
+    pg.set_viewport_size({"width": 1000, "height": 900})
+    for aba, caminho in (("Dados", "/config/dados"), ("Integrações", "/config")):
+        a.evaluate(f"(el) => el._go('{caminho}')")
+        pg.wait_for_timeout(900)
+        passam = a.evaluate("""(el) => [...el.renderRoot.querySelectorAll('.config-page .panel .btn')].filter((b) => b.getClientRects().length).map((b) => {
+          const p = b.closest('.panel'), P = p.getBoundingClientRect(), cs = getComputedStyle(p), r = b.getBoundingClientRect();
+          return [b.textContent.trim(), Math.round(P.left + parseFloat(cs.paddingLeft) - r.left), Math.round(r.right - (P.right - parseFloat(cs.paddingRight)))]; }).filter((x) => x[1] > 0 || x[2] > 0)""")
+        check(not passam, f"1000 px: Configurações › {aba}, every button in line with the text of its card ({passam})")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    a.evaluate("(el) => el._go('/config/opcoes')")
+    pg.wait_for_timeout(900)
     # procurando, um cartão sozinho usa a largura toda
     a.locator("#busca-config, input[data-busca='config']").first.fill("planilha")
     pg.wait_for_timeout(900)
@@ -88,6 +100,38 @@ with sync_playwright() as p:
     pg.wait_for_timeout(600)
     r = a.evaluate("(el) => [el.renderRoot.querySelectorAll('.dados-aviso, .offline').length, el.renderRoot.querySelectorAll('main .page > *').length]")
     check(r[0] == 0 and r[1] > 1, f"solved: no card, no band, the Agora of always ({r})")
+    # 1.120.0: quem não administra o Home Assistant (o Beto) não vê o que importa, restaura ou apaga tudo; o que fica continua em
+    # linhas de dois, o Criar backup na largura do botão sozinho e o último cartão na largura toda
+    a.evaluate("(el) => { el._administra = () => false; el._go('/config/dados'); }")
+    pg.wait_for_timeout(900)
+    BETO = """(el) => { const g = el.renderRoot.querySelector('.config-page .cfg-pares'), ps = [...g.querySelectorAll('.panel')].filter(p => p.getClientRects().length);
+      const L = (x) => Math.round(x.getBoundingClientRect().width), bs = [...g.querySelectorAll('.btn')].filter(x => x.getClientRects().length);
+      return [ps.map(p => p.querySelector('h2, h3').textContent.trim()).join(', '), bs.map(x => x.textContent.trim()).join(', '), L(ps.at(-1)) === L(g), new Set(bs.map(L)).size]; }"""
+    SO = ["Exportar, Backup na pasta share, Onde ficam os dados", "Baixar CSV, Baixar JSON, Baixar ZIP, Criar backup"]
+    r = a.evaluate(BETO)
+    check(r == [*SO, True, 1], f"someone who does not run the Home Assistant: only what is for everybody, in line ({r})")
+    pg.screenshot(path=str(SHOTS / "config-colunas-beto.png"), full_page=True)
+    achados = {}
+    for termo in ("importar", "versões anteriores", "apagar tudo", "ver backups", "começar do zero"):
+        a.locator("#busca-config").fill(termo)
+        pg.wait_for_timeout(400)
+        achados[termo] = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.config-page .panel')].filter(p => p.getClientRects().length).map(p => p.querySelector('h2, h3').textContent.trim()).filter(t => ['Importar', 'Versões anteriores', 'Começar do zero'].includes(t))")
+    check(not any(achados.values()), f"and Procurar does not find those cards ({achados})")
+    a.locator("#busca-config").fill("")
+    a.evaluate("(el) => el._dadosMudou({voltou: '', nao_abriu: true, falha: ''})")
+    pg.wait_for_timeout(600)
+    r = a.evaluate("(el) => { const c = el.renderRoot.querySelector('.config-page .dados-aviso'); return [c.textContent.includes('Quem administra o Home Assistant pode restaurar uma versão.'), c.querySelectorAll('.btn').length]; }")
+    check(r == [True, 0], f"the data did not open: who can solve it, with no button ({r})")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    a.evaluate("(el) => el._dadosMudou(null)")
+    pg.wait_for_timeout(700)
+    r = a.evaluate(BETO)
+    check(r == [*SO, True, 1], f"phone: the same, one below the other ({r})")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    a.evaluate("(el) => { delete el._administra; el.requestUpdate(); }")
+    pg.wait_for_timeout(600)
+    r = a.evaluate(BETO)[0]
+    check(all(t in r for t in ("Importar", "Versões anteriores", "Começar do zero")), f"without knowing who it is: everything ({r})")
     a.evaluate("(el) => el._go('/config')")
     # no celular, uma coluna
     pg.set_viewport_size({"width": 390, "height": 844})

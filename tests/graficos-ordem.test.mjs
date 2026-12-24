@@ -51,6 +51,7 @@ const host = (app = {}, extra = {}) => {
     _switch: (on, label, ev) => html`<input type="checkbox" aria-label=${label} .checked=${on} @change=${ev} />`,
     _renderHead: (t) => html`<h1>${t}</h1>`,
     _sideOn: () => false,
+    _dadosNaoAbriu: () => false,
     _openPage() {},
     _setArchived() {},
     requestUpdate() {},

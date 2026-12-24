@@ -26,6 +26,8 @@ function tela(respostas) {
     pedidos: 0,
     desenhos: 0,
     nome: "relatorio",
+    ruim: false, // os dados não abriram
+    _dadosNaoAbriu: () => t.ruim,
     _data: { pages: [{ id: "p1", text: "Bolo de fubá" }] },
     _view: () => ({ name: t.nome }),
     _repQuery: () => "parte=1",
@@ -97,6 +99,18 @@ describe("o relatório que não carrega", () => {
     t._repLoad();
     await vez();
     assert.deepEqual([t.pedidos, t._repHtml], [1, "<main>com a folha</main>"]);
+  });
+
+  it("1.120.0: com os dados que não abriram, nada é pedido; restaurados, o relatório vem", async () => {
+    const t = tela([{ texto: "<main>de volta</main>" }]);
+    t.ruim = true;
+    t._repLoad();
+    await vez();
+    assert.equal(t.pedidos, 0);
+    t.ruim = false;
+    t._repLoad();
+    await vez();
+    assert.deepEqual([t.pedidos, t._repHtml], [1, "<main>de volta</main>"]);
   });
 
   it("sair da tela esquece o erro; a tela mostra o cartão no lugar do relatório", async () => {

@@ -2775,6 +2775,7 @@ export const styles = css`
     #dados .sec-actions .btn {
       flex: none;
       width: 280px;
+      max-width: 100%; /* 1.120.0: com 1000 px, o cartão de meia largura tem 277 */
     }
     #dados .sec-actions:not(.two) {
       display: flex;
@@ -2813,6 +2814,10 @@ export const styles = css`
     .cfg-pares #dados .opts .btn {
       margin-left: auto;
       max-width: 100%;
+    }
+    /* 1.120.0: para quem não administra o Home Assistant sobram três cartões, e o último, sozinho na linha, usa a largura toda */
+    .cfg-pares:not(.config-tudo) > #dados.de-todos > #onde {
+      grid-column: 1 / -1;
     }
   }
   .panel code {
@@ -5417,6 +5422,7 @@ export const notebookStyles = css`
     .ai-actions .btn {
       flex: none;
       width: 280px;
+      max-width: 100%;
     }
   }
   .steps-box {

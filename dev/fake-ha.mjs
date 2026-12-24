@@ -1,7 +1,8 @@
 // A tiny fake of Home Assistant, enough to develop and test MemorIA without a
 // real Home Assistant: the websocket API (AI tasks, the Conversa, the voice assistants), the REST call that
 // sets sensor.memoria_agora, the speech-to-text of Falar (the transcript is FAKE_STT_TEXT; FAKE_NO_STT=1:
-// no speech-to-text) and the people of the house, Ana (user u-ana) and Beto (u-beto).
+// no speech-to-text) and the people of the house, Ana (user u-ana, who administers it) and Beto (u-beto, who does not).
+// FAKE_HA_FAIL=config/auth/list: these commands fail (a Home Assistant that does not answer them).
 //   node dev/fake-ha.mjs
 //   (ws://127.0.0.1:8123/api/websocket and http://127.0.0.1:8123/api, token "dev")
 import http from "node:http";
@@ -14,6 +15,12 @@ const TOKEN = process.env.FAKE_HA_TOKEN || "dev";
 // The app writes photos here (same folder Home Assistant sees as /media).
 const MEDIA_DIR = process.env.FAKE_MEDIA_DIR || process.env.MEDIA_DIR || "./.data/media";
 const WITH_AI = process.env.FAKE_HA_NO_AI !== "1";
+const FAILING = new Set((process.env.FAKE_HA_FAIL || "").split(",").filter(Boolean));
+// 1.120.0: the users of Home Assistant (config/auth/list): Ana administers it, Beto does not
+const users = [
+  { id: "u-ana", name: "Ana", is_owner: true, is_active: true, system_generated: false, group_ids: ["system-admin"] },
+  { id: "u-beto", name: "Beto", is_owner: false, is_active: true, system_generated: false, group_ids: ["system-users"] },
+];
 const states = new Map(); // entity_id -> state set through the REST API
 const aiCalls = [];
 
@@ -105,9 +112,12 @@ class Conn {
     }
     const ok = (result = null) => this.send({ id: msg.id, type: "result", success: true, result });
     try {
+      if (FAILING.has(msg.type)) fail("unknown_error", `${msg.type}: refused (FAKE_HA_FAIL)`);
       switch (msg.type) {
         case "ping":
           return this.send({ id: msg.id, type: "pong" });
+        case "config/auth/list":
+          return ok(users);
         case "get_states":
           return ok([
             { entity_id: "light.sala", state: "on", attributes: {} },

@@ -181,7 +181,8 @@ test("categories: Começar do zero keeps them; an import brings and validates th
 test("categories: at most 50", () => {
   const { store } = fresh();
   for (let i = 0; i < 50; i++) store.saveCategory({ name: `C${i}` });
-  assert.throws(() => store.saveCategory({ name: "Mais uma" }), /categorias demais/);
+  // 1.120.0: a que um bloco usa só fica inativa ao apagar, e continua contando
+  assert.throws(() => store.saveCategory({ name: "Mais uma" }), { code: "limite", message: "Você já tem 50 categorias, o máximo. Apague uma que nenhum bloco usa para criar outra." });
   store.flush();
 });
 

@@ -99,6 +99,11 @@ export function marcas(text, q) {
 /** Alguma folha escrita na casa: sem nenhuma, os Gráficos e o Relatório não têm o que mostrar. */
 export const temFolha = (data) => ((data && data.pages) || []).some((p) => String(p.text || "").trim());
 
+/** 1.120.0: o aviso do que não deu certo: o que era e o porquê. O limite da casa já vem do servidor numa frase inteira. */
+export const naoDeu = (oQue, err) => (err.code === "limite" ? err.message : `${oQue}: ${err.message}`);
+/** 1.120.0: quanto tempo o aviso de baixo fica (como no ResolvIA): a frase comprida, o tempo de ler; com um botão, 5 s ou mais. */
+export const tempoDoAviso = (texto, botao = false) => Math.min(8000, Math.max(botao ? 5000 : 2600, String(texto).length * 55));
+
 /** Sem a rede ou com o Home Assistant fora, a mesma frase em toda a família. */
 export const SEM_CONEXAO = "Sem conexão com o Home Assistant. Tente de novo.";
 

@@ -18,6 +18,8 @@ function house(mexe) {
   const store = new Store(dir, log);
   return { dir, store, log };
 }
+/** O limite: a frase inteira, com o código dela (a tela mostra a frase sozinha). */
+const cheio = (fn, msg) => assert.throws(fn, { code: "limite", message: msg });
 const recusa = (fn, msg) => assert.throws(fn, (e) => e.code === "invalid_format" && (msg instanceof RegExp ? msg.test(e.message) : e.message === msg));
 
 test("blocos: o que o Store recusa (e a mensagem), o nome vazio, a ordem e o tempo do Fica no Agora", () => {
@@ -45,7 +47,12 @@ test("blocos demais: o 201º é recusado", () => {
     for (let i = d.blocks.length; i < 200; i++) d.blocks.push({ id: `bloco${String(i).padStart(6, "0")}`, name: `Bloco ${i}` });
   });
   assert.equal(store.data.blocks.length, 200);
-  recusa(() => store.saveBlock({ name: "Mais um da Ana" }), "blocos demais");
+  // 1.120.0: diz o limite (os arquivados contam) e o que fazer; dizia só «blocos demais»
+  cheio(() => store.saveBlock({ name: "Mais um da Ana" }), "Você já tem 200 blocos, o máximo. Apague um para criar outro.");
+  store.saveBlock({ id: "bloco000150", archived: true });
+  cheio(() => store.saveBlock({ name: "Mais um da Ana" }), "Você já tem 200 blocos, o máximo. Apague um arquivado para criar outro.");
+  store.deleteBlock("bloco000150");
+  assert.equal(store.saveBlock({ name: "Mais um da Ana" }).name, "Mais um da Ana");
 });
 
 test("categorias: inválida, sem nome, a ordem", () => {
@@ -167,7 +174,7 @@ test("1.119.0: o Desfazer do Apagar bloco: ele volta com as folhas e as marcas d
   for (const id of seis) store.deleteBlock(id);
   recusa(() => store.restoreBlock(seis[0]), /^Não dá mais/);
   for (let i = store.data.blocks.length; i < 200; i++) store.saveBlock({ name: `Cheio ${i}` });
-  recusa(() => store.restoreBlock(seis[1]), "blocos demais");
+  cheio(() => store.restoreBlock(seis[1]), "Você já tem 200 blocos, o máximo. Apague um para criar outro.");
   store.replaceAll(casa());
   recusa(() => store.restoreBlock(seis[5]), /^Não dá mais/);
 });
@@ -201,7 +208,7 @@ test("folhas demais: a de número 20001 é recusada", () => {
   const { store } = house();
   const extra = Array.from({ length: 20000 - store.data.pages.length }, (_, i) => ({ id: `p${i}`, block: "mercado0001", text: "", times: [] }));
   store.data.pages.push(...extra);
-  recusa(() => store.savePage({ block: "mercado0001", text: "Mais uma" }), "folhas demais");
+  cheio(() => store.savePage({ block: "mercado0001", text: "Mais uma" }), "Você já tem 20 mil folhas, o máximo. Apague uma para criar outra.");
 });
 
 test("marcas do Agora: o horário e as linhas que não servem", () => {

@@ -5,7 +5,7 @@
 // novo. Uma folha ou um bloco apagado em outro aparelho não leva junto o que foi escrito aqui.
 import { juntar, levaCursor } from "../../memoria/rootfs/app/lib/juntar.js";
 import { MAX_TEXT, checkOf, dividirTexto, toggleCheck, uncheckAll } from "../../memoria/rootfs/app/lib/writing.js";
-import { byCreated, newId } from "./util.js";
+import { byCreated, naoDeu, newId } from "./util.js";
 
 const SAVE_DELAY = 600;
 const FOLHA_SAIU = "Esta folha foi apagada em outro aparelho.";
@@ -358,7 +358,7 @@ export const SalvarMixin = (Base) =>
       if (erro) {
         s.dirty = true; // continua guardado aqui: vai com a próxima letra ou quando a conexão voltar
         this._guardaAqui(id);
-        if (erro.code !== "disconnected") this._showToast(`Não consegui salvar a folha: ${erro.message}`);
+        if (erro.code !== "disconnected") this._showToast(naoDeu("Não consegui salvar a folha", erro));
         return;
       }
       // o que foi escrito enquanto a resposta vinha se junta com ela (nela pode vir o que outra pessoa escreveu)

@@ -536,7 +536,7 @@ export function renderMemoriaGraficos(host, icon) {
   const blocos = (host._data && host._data.blocks) || [];
   const cabeca = host._renderHead("Gráficos", null, !host._sideOn());
   // 1.119.0: sem folha nenhuma, um cartão só, com o próximo passo (eram seis, cada um dizendo que não tinha nada)
-  if (!temFolha(host._data))
+  if (host._dadosNaoAbriu() || !temFolha(host._data))
     return html`<section class="page graf-page">
       ${cabeca}${host._vazia("chart-column", "Nenhuma folha", html`<p>Os gráficos aparecem quando houver folhas escritas.</p>`, !blocos.length, true)}
     </section>`;

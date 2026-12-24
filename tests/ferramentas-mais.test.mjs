@@ -53,10 +53,10 @@ test("categorias: apagar a que está em blocos a deixa inativa (diz em quantos);
   bad(store, "editar_categoria", { categoria: "Saúde", nome: "  " }, /^O nome ficou vazio\.$/);
 });
 
-test("categorias demais: o Store recusa e a IA ouve a frase com maiúscula e ponto", () => {
+test("categorias demais: o Store recusa e a IA ouve a frase dele, com o limite e o que fazer", () => {
   const store = house();
   for (let i = 0; i < 48; i++) run(store, "nova_categoria", { nome: `Categoria ${i}` });
-  bad(store, "nova_categoria", { nome: "Mais uma" }, /^Categorias demais\.$/);
+  bad(store, "nova_categoria", { nome: "Mais uma" }, /^Você já tem 50 categorias, o máximo\. Apague uma que nenhum bloco usa para criar outra\.$/);
 });
 
 test("a folha pelo bloco e o número: sem número, um bloco sem folhas, um número fora", () => {

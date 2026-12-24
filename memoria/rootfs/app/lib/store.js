@@ -384,13 +384,19 @@ export class Store {
     return this.data.pages.find((p) => p.id === id);
   }
 
+  /** Cabe mais um bloco? 1.120.0: a recusa diz o limite, que conta os arquivados, e o que fazer (dizia só «blocos demais»). */
+  _cabeBloco() {
+    if (this.data.blocks.length < MAX_BLOCKS) return;
+    fail(`Você já tem ${MAX_BLOCKS} blocos, o máximo. Apague um ${this.data.blocks.some((b) => b.archived) ? "arquivado " : ""}para criar outro.`, "limite");
+  }
+
   saveBlock(input) {
     if (!input || typeof input !== "object") fail("bloco inválido");
     const now = Date.now();
     const existing = input.id ? this.block(input.id) : null;
     // 1.119.0: apagado em outro aparelho com os ajustes dele abertos aqui (antes, nascia um «Novo bloco» no lugar)
     if (input.id && !existing) fail("Este bloco foi apagado em outro aparelho", "gone");
-    if (!existing && this.data.blocks.length >= MAX_BLOCKS) fail("blocos demais");
+    if (!existing) this._cabeBloco();
     const b = existing ? { ...existing } : { id: newId(), created: now, order: this.data.blocks.length };
     if ("name" in input || !existing) b.name = str(input.name || "Novo bloco", 60, "nome").trim() || "Sem nome";
     if ("color" in input || !existing) b.color = paletteColor(input.color, "lilas");
@@ -464,7 +470,8 @@ export class Store {
     const now = Date.now();
     const existing = input.id ? this.category(input.id) : null;
     if (input.id && !existing) fail("categoria não existe");
-    if (!existing && this.data.categories.length >= MAX_CATEGORIES) fail("categorias demais");
+    // (a que um bloco usa só fica inativa ao apagar, e continua contando)
+    if (!existing && this.data.categories.length >= MAX_CATEGORIES) fail(`Você já tem ${MAX_CATEGORIES} categorias, o máximo. Apague uma que nenhum bloco usa para criar outra.`, "limite");
     const c = existing ? { ...existing } : { id: newId(), created: now, order: this.data.categories.length, color: "grafite" };
     if ("name" in input || !existing) {
       const name = str(input.name == null ? "" : input.name, 200, "nome").replace(/\s+/g, " ").trim().slice(0, 40);
@@ -537,7 +544,7 @@ export class Store {
   restoreBlock(id) {
     const volta = this.apagados.find((x) => x.block.id === id);
     if (!volta || this.block(id)) fail("Não dá mais para desfazer. As cópias ficam em Mais › Configurações › Dados › Versões anteriores.");
-    if (this.data.blocks.length >= MAX_BLOCKS) fail("blocos demais");
+    this._cabeBloco();
     this.apagados = this.apagados.filter((x) => x !== volta);
     if (volta.block.category && !this.category(volta.block.category)) delete volta.block.category;
     this.data.blocks.push(volta.block);
@@ -574,7 +581,7 @@ export class Store {
     const existing = input.id ? this.page(input.id) : null;
     // `antes` é o texto que a tela tinha do servidor: a folha existia e foi apagada em outro aparelho (ela não volta sozinha)
     if (!existing && typeof input.antes === "string") fail("A folha foi apagada em outro aparelho", "gone");
-    if (!existing && this.data.pages.length >= MAX_PAGES) fail("folhas demais");
+    if (!existing && this.data.pages.length >= MAX_PAGES) fail(`Você já tem ${MAX_PAGES / 1000} mil folhas, o máximo. Apague uma para criar outra.`, "limite");
     const blockId = "block" in input ? input.block : existing && existing.block;
     if (!this.block(blockId)) fail("bloco não existe");
     // Keep the client's id for new pages, so the device that created it can follow it.

@@ -52,6 +52,8 @@ function tela(data = CASA(), extra = {}) {
     _renderHead: (nome) => html`<h1 class="page-title">${nome}</h1>`,
     _secHead: (ic, nome, lead) => html`<div class="mais-head"><h2>${nome}</h2></div>${lead ? html`<p>${lead}</p>` : ""}`,
     _sideOn: () => false,
+    _dadosNaoAbriu: () => false,
+    _administra: () => true,
     _haptic() {},
     _goTab(v) { this.foi.push(v); },
     _openNew() { this.foi.push("adicionar"); },
@@ -224,6 +226,19 @@ describe("1.119.0: a tela do Relatório", () => {
     const t = relatorio({}, { ...CASA(), pages: [] });
     assert.equal(text(t._renderReport()), "Relatório Nenhuma folha O relatório aparece quando houver folhas escritas. Ver blocos Adicionar");
     assert.deepEqual(labels(relatorio({}, { blocks: [], pages: [], app: {} })._renderReport()), ["Importar backup", "Novo bloco"]);
+  });
+  it("1.120.0: com os dados que não abriram, o cartão no lugar do relatório e dos Gráficos, sem o Baixar PDF (parecia uma casa vazia)", () => {
+    const RUIM = { _dadosNaoAbriu: () => true, _dadosCard: () => html`<div class="panel">Os dados não abriram</div>` };
+    // a casa que não abriu chega vazia; a folha escrita agora não fica guardada, e o relatório só com ela não é o da casa
+    for (const data of [{ blocks: [], pages: [], app: {} }, CASA()]) {
+      const rel = relatorio(RUIM, data)._renderReport();
+      const gra = graficos(tela(data, RUIM));
+      assert.deepEqual([text(rel), text(gra)], ["Relatório Os dados não abriram", "Gráficos Os dados não abriram"]);
+      assert.deepEqual([labels(rel), labels(gra)], [[], []]);
+    }
+  });
+  it("1.120.0: quem não administra o Home Assistant não importa: sem bloco nenhum, só o Novo bloco", () => {
+    assert.deepEqual(labels(graficos(tela({ blocks: [], pages: [], app: {} }, { _administra: () => false }))), ["Novo bloco"]);
   });
 });
 

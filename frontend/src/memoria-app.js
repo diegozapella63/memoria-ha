@@ -28,8 +28,8 @@ import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.8
 import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, como na CronologIA e no ResolvIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
-import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marcas, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey, temFolha } from "./util.js";
-import { parentHass, detectDark } from "./api.js";
+import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marcas, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey, temFolha, naoDeu, tempoDoAviso } from "./util.js";
+import { parentHass, administra, detectDark } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
 import { hasFormat, parseFormat, formatText, formatAt, markRuns, codigosDoCursor, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
@@ -1326,9 +1326,9 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   }
 
   /** Busca a parte do relatório quando a tela abre ou uma escolha, o tema ou a cor mudam (sair da tela esquece). 1.119.0: na
-   *  casa sem folha nenhuma não há o que pedir; com a primeira, de qualquer aparelho, ele vem. */
+   *  casa sem folha nenhuma (ou com os dados que não abriram) não há o que pedir; com a primeira, de qualquer aparelho, ele vem. */
   _repLoad() {
-    if (this._view().name !== "relatorio" || !temFolha(this._data)) {
+    if (this._view().name !== "relatorio" || this._dadosNaoAbriu() || !temFolha(this._data)) {
       this._repKey = null;
       this._repErro = "";
       return;
@@ -1426,7 +1426,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     // o mais, se ele não veio da sessão mais?"): o alto de toda tela, com o título; o ‹ Mais só sem a barra lateral
     const cabeca = this._renderHead("Relatório", null, !this._sideOn());
     // 1.119.0: sem folha nenhuma, quando o relatório aparece e o próximo passo (dizia só «Nenhum bloco.»)
-    if (!temFolha(this._data)) return html`<section class="page relatorio-tela">${cabeca}${this._vazia("clipboard-list", "Nenhuma folha", html`<p>O relatório aparece quando houver folhas escritas.</p>`, !this._allBlocks().length, true)}</section>`;
+    if (this._dadosNaoAbriu() || !temFolha(this._data)) return html`<section class="page relatorio-tela">${cabeca}${this._vazia("clipboard-list", "Nenhuma folha", html`<p>O relatório aparece quando houver folhas escritas.</p>`, !this._allBlocks().length, true)}</section>`;
     const esc = this._repEscolhas;
     const pdf = this.api.reportUrl ? this.api.reportUrl(this._repQuery(false)).replace(/\/relatorio\?/, "/relatorio.pdf?") : "#";
     const opt = (b) => html`<option value=${b.id} ?selected=${esc.bloco === b.id}>${b.nome}</option>`;
@@ -1794,13 +1794,18 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   _showToast(text, action = null) {
     clearTimeout(this._toastTimer);
     this._toast = { text, action, id: Date.now() };
-    this._toastTimer = setTimeout(() => (this._toast = null), action ? 5000 : 2600);
+    this._toastTimer = setTimeout(() => (this._toast = null), tempoDoAviso(text, !!action));
   }
 
   _userName() {
     const p = parentHass();
     const name = (this._user && this._user.name) || (p && p.user && p.user.name) || "";
     return name.trim().split(/\s+/)[0];
+  }
+
+  /** 1.120.0: só quem administra o Home Assistant importa, restaura e apaga tudo (o servidor confere: lib/administra.js). */
+  _administra() {
+    return administra();
   }
 
   // ------------------------------------------------------------ AI (Mais › Configurações › Integrações)
@@ -2080,7 +2085,8 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
           this._haptic("success");
           this._showToast(`Importado: ${plural(n.blocks, "bloco", "blocos")} e ${plural(n.pages, "folha", "folhas")}`);
         } catch (err) {
-          this._showToast(`Não consegui importar. ${err.message}`);
+          // a recusa de quem não administra o Home Assistant é uma frase inteira
+          this._showToast(["unauthorized", "unavailable"].includes(err.code) ? err.message : `Não consegui importar. ${err.message}`);
         }
       },
     });
@@ -2282,7 +2288,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       if (nbLigou) await this._nbMandar(saved.id);
     } catch (err) {
       if (this._sheet === "block") this._setForm({ busy: false });
-      this._showToast(`Não consegui salvar o bloco: ${err.message}`);
+      this._showToast(naoDeu("Não consegui salvar o bloco", err));
     }
   }
 
@@ -2339,7 +2345,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       this._haptic("success");
       this._showToast("Bloco de volta aos blocos");
     } catch (err) {
-      this._showToast(`Não consegui desfazer: ${err.message}`);
+      this._showToast(naoDeu("Não consegui desfazer", err));
     }
   }
 
@@ -3223,7 +3229,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       this._closeSheet();
     } catch (err) {
       if (this._sheet === "new") this._setForm({ busy: false });
-      this._showToast(`Não consegui salvar a folha: ${err.message}`);
+      this._showToast(naoDeu("Não consegui salvar a folha", err));
     }
   }
 
@@ -3301,12 +3307,15 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   /** Uma tela sem nada: o desenho, o que houve, o que fazer e os botões (first: a casa sem nenhum bloco, no Agora, em Blocos e em
    *  Folhas, com o Importar backup; senão, o Ver blocos). folha: nos Gráficos e no Relatório falta a primeira folha, e o
-   *  botão é o Adicionar do alto. */
+   *  botão é o Adicionar do alto. 1.120.0: com os dados que não abriram, a casa não está vazia, e o cartão diz o que houve. */
   _vazia(ic, h3, text, first = false, folha = false) {
+    if (this._dadosNaoAbriu()) return this._dadosCard();
     return html`<div class="panel now-empty"><div class="empty"><div class="em-icon">${icon(ic)}</div><h3>${h3}</h3>${text}</div></div>
       <div class="sheet-actions" style="padding:0">
         ${first
-          ? html`<button class="btn outline" @click=${() => this._pickImport()}>${icon("upload")}Importar backup</button>`
+          ? this._administra()
+            ? html`<button class="btn outline" @click=${() => this._pickImport()}>${icon("upload")}Importar backup</button>`
+            : nothing
           : html`<button class="btn outline" @click=${() => this._goTab("/blocos")}>${icon("library")}Ver blocos</button>`}
         ${folha && !first
           ? html`<button class="btn nova" @click=${() => this._openNew()}>${icon("plus")}Adicionar</button>`
@@ -5416,9 +5425,11 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     </section>`;
   }
 
-  /** Mais › Configurações › Dados: export, backup, import, versions and start over (like the other apps). */
+  /** Mais › Configurações › Dados: export, backup, import, versions and start over (like the other apps). 1.120.0: for who does
+   *  not administer Home Assistant, only the Exportar, the Criar backup and where the data is. */
   _renderDataPanel() {
     const b = this._backups;
+    const dono = this._administra();
     // 1.53.1 (o PADROES.md, A aba Dados): cada formato com o ícone pequeno antes do nome
     const EXP_IC = { csv: "sheet", json: "braces", zip: "archive" };
     const naoAbriu = this._dadosNaoAbriu();
@@ -5428,7 +5439,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
         ? html`<button class="btn outline sm" disabled>${icon("download")}${label}</button>`
         : html`<a class="btn outline sm" href=${this.api.exportUrl(fmt) || "#"} download @click=${(e) => this._export(fmt, e)}>${icon("download")}${label}</a>`}
     </li>`;
-    return html`<div id="dados" class="cfg-junto">
+    return html`<div id="dados" class="cfg-junto ${dono ? "" : "de-todos"}">
       ${this._dadosCard(true)}
       <div class="panel">
         ${this._secHead("download", "Exportar")}
@@ -5440,27 +5451,27 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       </div>
       <div class="panel">
         ${this._secHead("archive", "Backup na pasta share", "Uma cópia completa do app, para restaurar quando precisar.")}
-        <div class="btn-row sec-actions two">
+        <div class="btn-row sec-actions ${dono ? "two" : ""}">
           <button class="btn primary sm" ?disabled=${naoAbriu || this._busy === "backup" || (b && b.available === false)} @click=${() => this._createBackup()}>${icon("archive")}${this._busy === "backup" ? "Criando…" : "Criar backup"}</button>
-          <button class="btn outline sm" @click=${() => this._openBackups()}>${icon("archive-restore")}Ver backups</button>
+          ${dono ? html`<button class="btn outline sm" @click=${() => this._openBackups()}>${icon("archive-restore")}Ver backups</button>` : nothing}
         </div>
         ${b && b.available === false ? html`<p class="data-note">O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</p>` : nothing}
       </div>
-      <div class="panel">
+      ${dono ? html`<div class="panel">
         ${this._secHead("upload", "Importar", "Um .zip ou .json exportado pelo MemorIA. Antes, o app guarda uma cópia do que existe hoje.")}
         <div class="btn-row sec-actions"><button class="btn outline sm" @click=${() => this._pickImport()}>${icon("upload")}Escolher arquivo</button></div>
       </div>
       <div class="panel">
         ${this._secHead("archive-restore", "Versões anteriores", "O app guarda uma cópia sozinho enquanto você usa e antes de importar, restaurar ou começar do zero.")}
         <div class="btn-row sec-actions"><button class="btn outline sm" @click=${() => this._openVersions()}>${icon("archive-restore")}Ver versões</button></div>
-      </div>
+      </div>` : nothing}
       <div class="panel" id="onde">
         ${this._secHead("database", "Onde ficam os dados", "Os backups do Home Assistant guardam os blocos, as folhas, os ajustes e as versões anteriores.")}
       </div>
-      <div class="panel">
+      ${dono ? html`<div class="panel" id="zerar">
         ${this._secHead("trash", "Começar do zero", "Apaga os blocos e as folhas. As categorias, os horários e os ajustes ficam. Antes, o app guarda uma cópia em Versões anteriores.")}
         <div class="btn-row sec-actions"><button class="btn danger sm" @click=${() => this._confirmErase()}>${icon("trash")}Apagar tudo</button></div>
-      </div>
+      </div>` : nothing}
     </div>`;
   }
 

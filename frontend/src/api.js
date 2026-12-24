@@ -26,6 +26,10 @@ async function pedir(caminho, opts) {
 
 /** Home Assistant away from the app for this long, the screen says so (a short drop is not noticed). */
 const HA_FORA_MS = 3000;
+/** 1.120.0: sem a conexão, um pedido espera a volta por este tempo; depois a tela ouve que não foi (esperava até 15 s). */
+const FILA_MS = 5000;
+/** Com alguém esperando, a conexão é tentada de novo em até 1 s (e não nos 15 s de quem ficou fora). */
+const VOLTA_MS = 1000;
 
 class AppConnection {
   constructor(url, onStatus, onHa, onDados) {
@@ -47,6 +51,7 @@ class AppConnection {
   }
 
   _connect() {
+    this._volta = null;
     const ws = new WebSocket(this.url);
     this.ws = ws;
     ws.onopen = () => {
@@ -55,7 +60,10 @@ class AppConnection {
       const again = this.everOpened;
       this.everOpened = true;
       for (const sub of this.subs) this._startSub(sub);
-      for (const q of this.queue.splice(0)) ws.send(q.text);
+      for (const q of this.queue.splice(0)) {
+        ws.send(q.text);
+        clearTimeout((this.pending.get(q.id) || {}).t); // foi: agora espera a resposta
+      }
       // the server says right away when Home Assistant is still away: a second without that, it is back
       if (!this.haUp) this._haT = setTimeout(() => this._ha(true), 1000);
       if (this.onDados) this.onDados(null); // the server says it again, if there still is something to say
@@ -95,13 +103,21 @@ class AppConnection {
       // (o Apagar bloco, o Restaurar ou o Começar do zero minutos depois; tentar de novo criava em dobro)
       this.queue = this.queue.filter((q) => !this.pending.has(q.id));
       for (const [, p] of this.pending) {
+        clearTimeout(p.t);
         p.reject(falha(SEM_CONEXAO, "disconnected"));
       }
       this.pending.clear();
       if (was && this.onStatus) this.onStatus(false);
-      setTimeout(() => this._connect(), this.backoff);
+      this._espera(this.backoff);
       this.backoff = Math.min(this.backoff * 2, 15000);
     };
+  }
+
+  /** A próxima tentativa de conexão, daqui a ms. */
+  _espera(ms) {
+    clearTimeout(this._volta);
+    this._voltaMs = ms;
+    this._volta = setTimeout(() => this._connect(), ms);
   }
 
   onReconnect(fn) {
@@ -123,15 +139,29 @@ class AppConnection {
   _send(obj) {
     const text = JSON.stringify(obj);
     if (this.open) this.ws.send(text);
-    else this.queue.push({ id: obj.id, text });
+    else {
+      this.queue.push({ id: obj.id, text });
+      if (this._volta && this._voltaMs > VOLTA_MS) this._espera(VOLTA_MS);
+    }
   }
 
   sendMessagePromise(msg) {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      const p = { resolve, reject, t: null };
+      this.pending.set(id, p);
       this._send({ ...msg, id });
+      // (antes da primeira conexão, o bootstrap espera: a tela diz que está abrindo)
+      if (!this.open && this.everOpened) p.t = setTimeout(() => this._desiste(id), FILA_MS);
     });
+  }
+
+  /** A tela ouve que não foi: o pedido sai também da fila (nunca vai depois). */
+  _desiste(id) {
+    const p = this.pending.get(id);
+    this.pending.delete(id);
+    this.queue = this.queue.filter((q) => q.id !== id);
+    p.reject(falha(SEM_CONEXAO, "disconnected"));
   }
 
   subscribeMessage(cb, msg) {
@@ -171,15 +201,25 @@ class AppConnection {
   }
 }
 
-/** The Home Assistant frontend around us (same origin under ingress), if reachable. */
+/** The Home Assistant frontend around us (same origin under ingress), if reachable: the page around the app or, in a window of
+ *  another app of the family (the CorrerIA), the top one. */
 function parentHass() {
-  try {
-    if (window.parent === window) return null;
-    const el = window.parent.document.querySelector("home-assistant");
-    return (el && el.hass) || null;
-  } catch (e) {
-    return null;
+  for (const w of [window.parent, window.top]) {
+    try {
+      if (!w || w === window) continue;
+      const el = w.document.querySelector("home-assistant");
+      if (el && el.hass) return el.hass;
+    } catch (e) {
+      /* another origin */
+    }
   }
+  return null;
+}
+
+/** 1.120.0: quem usa administra o Home Assistant (importa, restaura e apaga tudo)? Sem saber quem é, sim: o servidor decide. */
+function administra() {
+  const p = parentHass();
+  return !(p && p.user && p.user.is_admin === false);
 }
 
 const mql = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -221,7 +261,7 @@ export function appEnv() {
   };
 }
 
-export { parentHass, detectDark };
+export { parentHass, administra, detectDark };
 
 /** Live API used by the notebook screens. */
 export class Api {

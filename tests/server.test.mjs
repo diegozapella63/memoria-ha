@@ -817,8 +817,10 @@ test("1.104.0: o histórico: quem escreveu cada folha, as marcas do Agora, as ca
   const rel = await (await fetch(`${base}/relatorio?parte=1`)).text();
   assert.match(rel, /<div class="resumo">/);
   assert.match(rel, /data-g="habito"/);
-  // começar do zero: o histórico também
-  await beto.call("memoria/data/erase");
+  // começar do zero (1.120.0: a Ana, que administra o Home Assistant): o histórico também
+  const ana = await screen();
+  await ana.call("memoria/data/erase");
+  ana.ws.close();
   const zero = await beto.call("memoria/historico");
   assert.deepEqual([zero.edicoes, zero.marcas, zero.checks], [[], [], {}]);
   beto.ws.close();

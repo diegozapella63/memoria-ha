@@ -37,6 +37,7 @@ import { PessoasCronologia } from "./lib/pessoas-cronologia.js";
 import { listTools, callTool, lerArquivo, recursosDe, ToolError, UnknownTool } from "./lib/ferramentas.js";
 import { Notebook } from "./lib/notebook.js";
 import { sameName } from "./lib/schedule.js";
+import { recusa } from "./lib/administra.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.join(HERE, "www");
@@ -208,13 +209,22 @@ ha.on("ready", async () => {
 
 // ------------------------------------------------------------------ browser side
 
+/** The user of Home Assistant of a request: the header the ingress puts (MEMORIA_DEV_USER_ID: test hook, dev mode only). */
+const usuarioDe = (headers) => headers["x-remote-user-id"] || (DEV && process.env.MEMORIA_DEV_USER_ID) || "";
+/**
+ * 1.120.0 (o dono, da revisão da primeira versão: "sim para todos"): what only who administers Home Assistant does
+ * (lib/administra.js), with the Importar of handleImport. A child or a guest with a user there opened the app and erased it all.
+ */
+const SO_QUEM_ADMINISTRA = { "memoria/versions/restore": "restaurar", "memoria/backups/restore": "restaurar", "memoria/data/erase": "zerar" };
+/** null when they may; else what to answer: {code, status, message}. */
+const soQuemAdministra = (userId, acao) => recusa(ha, userId, acao, DEV);
+
 class Session {
   constructor(ws, headers) {
     this.ws = ws;
     this.subs = new Set();
     this.user = {
-      // MEMORIA_DEV_USER_ID: test hook (dev mode only) for the Home Assistant user behind ingress
-      id: headers["x-remote-user-id"] || (DEV && process.env.MEMORIA_DEV_USER_ID) || "",
+      id: usuarioDe(headers),
       name: headers["x-remote-user-display-name"] || headers["x-remote-user-name"] || "",
     };
     ws.on("message", (text) => this.onMessage(text));
@@ -255,6 +265,9 @@ class Session {
   }
 
   async handle(id, type, msg) {
+    // before anything else, also before the copy that restoring and erasing keep
+    const nao = Object.hasOwn(SO_QUEM_ADMINISTRA, type) && (await soQuemAdministra(this.user.id, SO_QUEM_ADMINISTRA[type]));
+    if (nao) return this.error(id, nao.code, nao.message);
     switch (type) {
       case "ping":
         return this.send({ id, type: "pong" });
@@ -761,11 +774,17 @@ function handleExport(fmt, res) {
 }
 
 /** POST /api/import (body = the .zip or .json file, header x-file-name). */
-function handleImport(req, res) {
+async function handleImport(req, res) {
+  req.on("error", () => {});
+  // 1.120.0: only who administers Home Assistant; asked before reading the file, which is then thrown away as it comes
+  const nao = await pedidoDaTela(() => soQuemAdministra(usuarioDe(req.headers), "importar"));
+  if (nao) {
+    req.resume();
+    return sendJson(res, nao.status, { error: nao.message, code: nao.code });
+  }
   const chunks = [];
   let size = 0;
   let aborted = false;
-  req.on("error", () => {});
   req.on("data", (c) => {
     size += c.length;
     if (aborted) { if (size > 4 * MAX_UPLOAD) req.destroy(); return; }
@@ -827,6 +846,8 @@ function handleEmojis(req, res) {
 }
 
 function handleReport(url, res, pdf) {
+  // 1.120.0: like the Exportar, never the report of an empty house in the place of the one that did not open
+  if (store.arquivo.naoAbriu) return res.writeHead(502, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...SEC_HEADERS }).end(NAO_ABRIU);
   const rep = anotacoes(store.data, { categoria: url.searchParams.get("categoria") || "", bloco: url.searchParams.get("bloco") || "", hist: historico.estado() });
   const cor = url.searchParams.get("cor");
   const need = emojisOf(rep);

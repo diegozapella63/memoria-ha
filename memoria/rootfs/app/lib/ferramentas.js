@@ -1187,8 +1187,8 @@ export function callTool(name, args, { store, now = new Date(), pessoa = "", peo
     if (READ[n]) return { texto: READ[n](store, a, now, pessoa, { inv, hist }), events: [] };
     return WRITE[n](store, a, now, people, { pessoa, aplicar, backup, inv, notebook });
   } catch (err) {
-    // the Store says what is wrong in lower case ("blocos demais", "categoria não existe")
-    if (err.code === "invalid_format") throw new ToolError(`${err.message[0].toUpperCase()}${err.message.slice(1)}.`.replace(/\.\.$/, "."));
+    // the Store says what is wrong in lower case ("bloco não existe", "categoria não existe") or, at a limit, in a whole sentence
+    if (["invalid_format", "limite"].includes(err.code)) throw new ToolError(`${err.message[0].toUpperCase()}${err.message.slice(1)}.`.replace(/\.\.$/, "."));
     throw err;
   }
 }

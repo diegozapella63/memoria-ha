@@ -5,7 +5,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fold, enterKey } from "../frontend/src/util.js";
+import { fold, enterKey, naoDeu } from "../frontend/src/util.js";
 import { checkOf } from "../memoria/rootfs/app/lib/writing.js";
 import { ownerName } from "../memoria/rootfs/app/lib/schedule.js";
 
@@ -17,7 +17,7 @@ function metodo(cabeca) {
   assert.ok(i > 0, cabeca);
   const fim = appSrc.indexOf("\n  }\n", i);
   const corpo = appSrc.slice(i + 1, fim + 4);
-  return new Function("fold", "checkOf", "ownerName", `return ({${corpo}});`)(fold, checkOf, ownerName);
+  return new Function("fold", "checkOf", "ownerName", "naoDeu", `return ({${corpo}});`)(fold, checkOf, ownerName, naoDeu);
 }
 
 // ---------- api.js: a WebSocket e a página de mentira
@@ -122,6 +122,63 @@ describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
     t.mock.timers.tick(15000);
     WsDeMentira.todas.at(-1).onopen();
     assert.deepEqual([status.at(-1), voltas], [true, 1], "voltou: a tela lê de novo");
+  });
+
+  it("1.120.0: sem a conexão, um pedido espera a volta por 5 s (esperava até 15), a tela ouve que não foi, e ele não vai depois", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    WsDeMentira.todas.length = 0;
+    const api = new A.Api();
+    const status = [];
+    api.onStatus((up) => status.push(up));
+    WsDeMentira.todas[0].onopen();
+    WsDeMentira.todas[0].onclose();
+    for (const espera of [1000, 2000, 4000, 8000]) {
+      t.mock.timers.tick(espera);
+      WsDeMentira.todas.at(-1).onclose(); // a casa fora do ar: não abre
+    }
+    // a próxima tentativa seria daqui a 15 s: com alguém esperando, ela vem em 1 s
+    const n = WsDeMentira.todas.length;
+    let ouviu = null;
+    const apagar = api.deleteBlock("ideias00001").catch((e) => (ouviu = e));
+    const salvar = assert.rejects(api.savePage({ id: "pg000000001", text: "Feira da Ana" }), { code: "disconnected" });
+    t.mock.timers.tick(999);
+    assert.equal(WsDeMentira.todas.length, n);
+    t.mock.timers.tick(1);
+    assert.equal(WsDeMentira.todas.length, n + 1);
+    // e esta fica sem abrir nem falhar (o endereço que não responde)
+    t.mock.timers.tick(3999);
+    await Promise.resolve();
+    assert.equal(ouviu, null, "4,999 s");
+    t.mock.timers.tick(1);
+    await apagar;
+    await salvar;
+    assert.deepEqual([ouviu.code, ouviu.message], ["disconnected", "Sem conexão com o Home Assistant. Tente de novo."]);
+    WsDeMentira.todas.at(-1).onopen();
+    assert.deepEqual(tipos(WsDeMentira.todas.at(-1)), [], "nem o Apagar bloco nem a folha");
+    assert.deepEqual(status, [true, false, true]);
+  });
+
+  it("1.120.0: a conexão que volta a tempo leva o que esperava, e a resposta não tem os 5 s", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    WsDeMentira.todas.length = 0;
+    const api = new A.Api();
+    // antes da primeira conexão, o bootstrap espera o quanto for: a tela diz que está abrindo
+    const abrindo = api.bootstrap();
+    t.mock.timers.tick(60000);
+    const ws1 = WsDeMentira.todas[0];
+    ws1.onopen();
+    ws1.resposta(ws1.enviadas[0].id, { data: 1 });
+    assert.deepEqual(await abrindo, { data: 1 });
+    ws1.onclose();
+    const salvar = api.savePage({ id: "pg000000001", text: "Feira da Ana" });
+    t.mock.timers.tick(1000);
+    const ws2 = WsDeMentira.todas[1];
+    ws2.onopen();
+    assert.deepEqual(tipos(ws2), ["memoria/page/save"]);
+    t.mock.timers.tick(20000); // o servidor demora
+    ws2.resposta(ws2.enviadas[0].id, { ok: true });
+    assert.deepEqual(await salvar, { ok: true });
+    assert.equal(WsDeMentira.todas.length, 2);
   });
 
   it("o app sem o Home Assistant: a tela ouve depois de 3 s (uma queda curta não se nota) e na hora quando ele volta", (t) => {
@@ -356,6 +413,35 @@ describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
     globalThis.parent = { document: null };
     A.appEnv().openInHA("/x");
     assert.deepEqual(aberto, ["/x", "_top"]);
+  });
+
+  it("1.120.0: quem administra o Home Assistant: a pessoa da página em volta ou, dentro do CorrerIA, da de cima; sem saber, sim", () => {
+    const ha = (user) => ({ document: { querySelector: () => ({ hass: { themes: { darkMode: true }, user } }) } });
+    const semHA = { document: { querySelector: () => null } }; // a tela do CorrerIA
+    const longe = {
+      get document() {
+        throw new Error("outra origem");
+      },
+    };
+    const diz = (parent, top) => {
+      Object.assign(globalThis, { parent, top });
+      return A.administra();
+    };
+    assert.equal(diz(ha({ name: "Ana", is_admin: true })), true);
+    assert.equal(diz(ha({ name: "Beto", is_admin: false })), false);
+    assert.equal(diz(semHA, ha({ name: "Beto", is_admin: false })), false, "numa janela do CorrerIA");
+    assert.equal(A.detectDark(), true, "e o claro ou escuro dele");
+    assert.equal(diz(longe, ha({ is_admin: false })), false);
+    for (const [quem, parent, top] of [
+      ["fora do Home Assistant", globalThis, globalThis],
+      ["o Home Assistant que ainda não disse quem é", ha(undefined)],
+      ["sem o is_admin", ha({ name: "Ana" })],
+      ["outra origem", longe, longe],
+      ["só o CorrerIA", semHA, semHA],
+    ])
+      assert.equal(diz(parent, top), true, quem);
+    delete globalThis.top;
+    globalThis.parent = globalThis;
   });
 });
 

@@ -82,6 +82,15 @@ with sync_playwright() as p:
     check(app.evaluate(VARS) == ["#fafafa", "#ffffff", "#0d1a26", "#172636"], f"now the dark colors of the theme ({app.evaluate(VARS)})")
     check(app.evaluate(BG) == "rgb(13, 26, 38)", f"dark: the background of the theme ({app.evaluate(BG)})")
     pg.screenshot(path=str(SHOTS / "tema-ha-escuro.png"))
+    # 1.120.0: the user of that Home Assistant decides what the Dados tab shows (is_admin); without a user (as here), everything
+    ZERAR = "() => { const el = document.querySelector('memoria-app'); el.requestUpdate(); return el.updateComplete.then(() => !!el.renderRoot.querySelector('#zerar')); }"
+    app.evaluate("() => document.querySelector('memoria-app')._go('/config/dados')")
+    pg.wait_for_timeout(700)
+    vistos = [app.evaluate(ZERAR)]
+    for quem in ("{ name: 'Beto', is_admin: false }", "{ name: 'Ana', is_admin: true }"):
+        pg.evaluate("() => { const h = document.querySelector('home-assistant'); h.hass = { ...h.hass, user: " + quem + " }; }")
+        vistos.append(app.evaluate(ZERAR))
+    check(vistos == [True, False, True], f"Começar do zero: without a user, Beto (not an administrator), Ana (an administrator) ({vistos})")
     check(not errs, f"no errors {errs}")
     ctx.close()
 
