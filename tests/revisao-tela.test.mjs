@@ -234,7 +234,10 @@ describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
       [() => api.memoriaIa("get"), { type: "memoria/memoria_ia/get" }],
       [() => api.savePage({ id: "p" }), { type: "memoria/page/save", page: { id: "p" } }],
       [() => api.deletePage("p"), { type: "memoria/page/delete", page_id: "p" }],
+      [() => api.checkLine("p", 2, "Carvão", true), { type: "memoria/page/check", page_id: "p", n: 2, text: "Carvão", done: true }],
       [() => api.saveBlock({ name: "Ana" }), { type: "memoria/block/save", block: { name: "Ana" } }],
+      [() => api.deleteBlock("b"), { type: "memoria/block/delete", block_id: "b" }],
+      [() => api.restoreBlock("b"), { type: "memoria/block/restore", block_id: "b" }],
       [() => api.markLine("p", "2026-11-08T09:00", "Carvão", false), { type: "memoria/marks/save", page_id: "p", at: "2026-11-08T09:00", line: "Carvão", marked: false }],
       [() => api.rooms(), { type: "memoria/rooms/get" }],
       [() => api.rooms(true), { type: "memoria/rooms/refresh" }],
@@ -436,6 +439,35 @@ describe("revisão: o Novo bloco salvando não salva duas vezes", () => {
   });
 });
 
+describe("1.119.0: os ajustes do mesmo bloco em dois aparelhos", () => {
+  const bloco = { id: "receitas001", name: "Receitas", color: "azul", paper: "pautado", periods: ["noite"], times: [], owner: "Ana", nb: true };
+  const salvar = async (mudou, agora = bloco, extra) => {
+    const enviados = [];
+    const { app } = { app: {
+      _form: { id: bloco.id, de: bloco, name: "Receitas", color: "azul", paper: "pautado", periods: ["noite"], times: [], dur: 0, category: "", owner: "Ana", archived: false, nb: true, nbAuto: false, rooms: [], equips: [], ...mudou },
+      _sheet: "block",
+      _setForm(x) { this._form = { ...this._form, ...x }; },
+      _block: () => agora, _roomsOn: () => true, _equipsOn: () => true, _invRooms: () => [1], _invItems: () => [1], _cats: () => [],
+      api: { saveBlock: async (b) => (enviados.push(b), { ...agora, ...b }) },
+      _janelaSalvou() {}, async _closeSheet() {}, _onEvent() {}, _haptic() {}, _afterArchive() {}, _nbMandar() {}, _showToast() {},
+    } };
+    await metodo("async _saveBlockSheet(extra = {}, outro = false)")._saveBlockSheet.call(app, extra);
+    return enviados[0];
+  };
+
+  it("vai só o que mudou desde que a janela abriu: a cor que o Beto trocou no meio, no outro aparelho, fica", async () => {
+    assert.deepEqual(await salvar({ name: "Receitas da Ana" }, { ...bloco, color: "verde", owner: "" }), { id: "receitas001", name: "Receitas da Ana" });
+    assert.deepEqual(await salvar({ periods: [], owner: "", rooms: ["r1"] }), { id: "receitas001", periods: [], owner: "", rooms: ["r1"] }, "o que foi esvaziado vai");
+    assert.deepEqual(await salvar({}), { id: "receitas001" }, "nada mudou");
+  });
+
+  it("arquivado ou com o Gemini Notebook desligado no outro aparelho: Salvar aqui não desfaz", async () => {
+    assert.deepEqual(await salvar({ color: "rosa" }, { ...bloco, archived: 5, nb: undefined }), { id: "receitas001", color: "rosa" });
+    assert.deepEqual(await salvar({ archived: true, nb: false }), { id: "receitas001", archived: true, nb: false });
+    assert.deepEqual(await salvar({ nbAuto: true }), { id: "receitas001", nb_auto: true });
+  });
+});
+
 describe("1.102.0: Adicionar e abrir outro, no Novo bloco", () => {
   it("cria o bloco e a janela fica, limpa, com a mesma categoria, de quem é e o papel; a folha do bloco não abre", async () => {
     const m = metodo("async _saveBlockSheet(extra = {}, outro = false)");
@@ -486,6 +518,13 @@ describe("revisão: escrevendo, a folha que outro aparelho mudou", () => {
       _putPage(p) {
         this.postas.push(p);
       },
+      // 1.119.0 (salvar.js): a base e o texto de onde o próximo salvar parte; a folha de lá, na tela
+      _confirma(p) {
+        this._base.set(p.id, p.updated);
+      },
+      _poeFolha(p) {
+        this._putPage(p);
+      },
       _tick() {},
     };
     return app;
@@ -499,7 +538,7 @@ describe("revisão: escrevendo, a folha que outro aparelho mudou", () => {
     assert.deepEqual(app.postas, [{ id: "pg000000002", text: "Churrasco do Beto", times: ["09:00"], updated: 200 }]);
   });
 
-  it("o texto mudou lá: fica o daqui, com os horários de lá, e a base de antes (o salvar guarda as duas versões)", () => {
+  it("o texto mudou lá: fica o daqui, com os horários de lá, e a base de antes (o salvar junta os dois: salvar.test.mjs)", () => {
     const m = metodo("_onEvent(ev)");
     const app = tela("Churrasco do Beto e da Ana");
     m._onEvent.call(app, { kind: "page", page: { id: "pg000000002", text: "Churrasco", times: ["10:00"], block: "ideias00001", updated: 300 } });
@@ -665,7 +704,7 @@ describe("1.103.3: Adicionar e abrir outro também no Escrever e no Revisar folh
   });
 
   it("na janela de outro app, a folha gravada pelo outro avisa adicionado e a janela fica", () => {
-    assert.match(appSrc, /async _janelaCriarFolha\(target, text, outro = false\) \{[\s\S]*?if \(outro\) return this\._outroFolha\(page\.text\);\n\s+this\._haptic\("success"\);\n\s+this\._janelaSalvou/);
+    assert.match(appSrc, /async _janelaCriarFolha\(target, text, outro = false\) \{[\s\S]*?if \(outro\) return this\._outroFolha\(text\.trim\(\)\);\n\s+this\._haptic\("success"\);\n\s+this\._janelaSalvou/);
     assert.match(appSrc, /_outroFolha\(texto\) \{[\s\S]*?this\._abriuOutro\(firstLine\(linksToText\(texto\)\) \|\| "Folha"\);/);
   });
 

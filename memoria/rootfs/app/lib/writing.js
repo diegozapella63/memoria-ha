@@ -2,6 +2,9 @@
 // (lib/ferramentas.js), so a sheet changed from the WhatsApp, the Claude or the Gemini comes out as if written here.
 import { linkMarkdown } from "./links.js";
 
+/** O máximo de letras de uma folha: o servidor recusa mais, e a tela reparte (dividirTexto). */
+export const MAX_TEXT = 50000;
+
 /** Without accents and in lower case: Buscar finds "café" with "cafe". */
 export const fold = (s) =>
   (s || "")
@@ -45,6 +48,54 @@ export function toggleCheck(text, n) {
   if (!c) return String(text || "");
   lines[n] = `${c.indent}${c.done ? CHECK_TODO : CHECK_DONE} ${lines[n].slice(c.len)}`;
   return lines.join("\n");
+}
+
+/**
+ * Marca (ou desmarca) a caixa da linha `n`, se ela ainda diz `texto` (o texto dela, sem a caixa); com linhas novas em cima, a
+ * caixa mais perto que diz isso. Nenhuma diz mais: null.
+ */
+export function setCheck(text, n, texto, done) {
+  const lines = String(text || "").split("\n");
+  let at = -1;
+  lines.forEach((l, i) => {
+    const c = checkOf(l);
+    if (c && l.slice(c.len) === texto && (at < 0 || Math.abs(i - n) < Math.abs(at - n))) at = i;
+  });
+  if (at < 0) return null;
+  return checkOf(lines[at]).done === !!done ? lines.join("\n") : toggleCheck(text, at);
+}
+
+/** O texto com todas as caixas por marcar: o que foi escrito, sem o que foi marcado. */
+export const uncheckAll = (text) =>
+  String(text || "")
+    .split("\n")
+    .map((l) => {
+      const c = checkOf(l);
+      return c ? `${c.indent}${CHECK_TODO} ${l.slice(c.len)}` : l;
+    })
+    .join("\n");
+
+/**
+ * Um texto em pedaços que cabem numa folha, cada um cortado no fim de uma linha (numa linha maior que a folha, entre duas
+ * palavras): [{de, texto}], em que `de` é a letra em que o pedaço começa. Só a quebra de linha (ou o espaço) do corte não vai.
+ */
+export function dividirTexto(texto, max = MAX_TEXT) {
+  const out = [];
+  let de = 0;
+  while (texto.length - de > max) {
+    const janela = texto.slice(de, de + max + 1);
+    let corte = janela.lastIndexOf("\n");
+    if (corte <= 0) corte = janela.lastIndexOf(" ");
+    let pula = 1;
+    if (corte <= 0) {
+      pula = 0;
+      corte = /[\uD800-\uDBFF]/.test(janela[max - 1]) ? max - 1 : max; // um emoji (duas letras no computador) não se parte
+    }
+    out.push({ de, texto: texto.slice(de, de + corte) });
+    de += corte + pula;
+  }
+  if (!out.length || texto.slice(de).trim()) out.push({ de, texto: texto.slice(de) });
+  return out;
 }
 
 /** The first color of the palette nobody uses yet (a new block, a new category), or the fallback. */

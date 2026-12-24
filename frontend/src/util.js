@@ -79,6 +79,9 @@ export function writtenAt(ms, now = new Date()) {
   return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;
 }
 
+/** As folhas de um bloco em ordem: a de antes primeiro (duas do mesmo instante, pelo id: a mesma ordem em toda tela). */
+export const byCreated = (a, b) => a.created - b.created || (a.id < b.id ? -1 : 1);
+
 export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("");
 

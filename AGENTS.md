@@ -25,7 +25,8 @@ memoria/rootfs/app/server.js   servidor (Node 22, sem dependências: só módulo
 memoria/rootfs/app/lib/        regras: store.js (dados), schedule.js (períodos, horários e o Agora), writing.js, report.js e
                                pdf.js (Relatório), ferramentas.js e correria.js (CorrerIA), integracao.js (CronologIA)...
 memoria/rootfs/app/www/        interface já gerada (não editar à mão)
-frontend/src/                  código da interface (Lit): memoria-app.js, styles.js e os arquivos iguais aos dos outros apps
+frontend/src/                  código da interface (Lit): memoria-app.js, salvar.js (escrever e salvar as folhas), styles.js e os
+                               arquivos iguais aos dos outros apps
 preview/memoria-preview.html   prévia gerada pelo build, abre sem servidor
 dev/fake-ha.mjs                Home Assistant simulado para desenvolver e testar
 tests/                         testes (ver tests/README.md)

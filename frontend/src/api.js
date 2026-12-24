@@ -257,6 +257,11 @@ export class Api {
     return this.call("memoria/page/save", { page });
   }
 
+  /** Marcar uma caixa da folha: só a linha `n`, que na tela diz `text` (sem a caixa) -> a folha como ficou no servidor. */
+  checkLine(id, n, text, done) {
+    return this.call("memoria/page/check", { page_id: id, n, text, done });
+  }
+
   deletePage(id) {
     // "id" is taken by the message id, so the page goes as page_id.
     return this.call("memoria/page/delete", { page_id: id });
@@ -276,6 +281,11 @@ export class Api {
 
   deleteBlock(id) {
     return this.call("memoria/block/delete", { block_id: id });
+  }
+
+  /** O Desfazer do Apagar bloco -> {block, pages, marks}. */
+  restoreBlock(id) {
+    return this.call("memoria/block/restore", { block_id: id });
   }
 
   /** 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (fresh: lê de novo agora). */

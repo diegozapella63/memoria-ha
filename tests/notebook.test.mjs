@@ -327,7 +327,8 @@ test("1.108.2: a tela: a chave Gemini Notebook ligada com o nb ou, nos de antes,
   const linha = src.match(/ nb: (!!b && \(b\.nb === true \|\| b\.nb_auto === true\)), \/\/ 1\.108\.2/)[1];
   const nbLigado = new Function("b", `return ${linha}`);
   assert.deepEqual([nbLigado(null), nbLigado({}), nbLigado({ nb: true }), nbLigado({ nb_auto: true }), nbLigado({ nb: "sim" })], [false, false, true, true, false]);
-  assert.match(src, /const nbAntes = !!blk && \(blk\.nb === true \|\| blk\.nb_auto === true\);/, "a mesma conta ao salvar");
+  // 1.119.0: contra o bloco como estava quando a janela abriu
+  assert.match(src, /const nbAntes = !!f\.id && \(de\.nb === true \|\| de\.nb_auto === true\);/, "a mesma conta ao salvar");
   // sem o botão; o «Mandar de novo quando mudar» só com ela ligada; ligada agora, manda depois de salvar
   assert.doesNotMatch(src, /nb-mandar|Mandar ao Gemini Notebook<\/button>/);
   assert.match(src, /aria-label="Gemini Notebook"/);

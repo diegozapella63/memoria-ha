@@ -12,11 +12,11 @@ Na primeira vez já existem dois blocos de exemplo, **Diário** (abre à noite) 
 
 ## Escrever e virar a página
 
-- Toque na folha e escreva. Tudo é salvo sozinho enquanto você digita.
+- Toque na folha e escreva. Tudo é salvo sozinho enquanto você digita. Um texto maior que uma folha (50 mil letras) segue em folhas novas, logo depois dela.
 - **Borda direita** da folha: vira para a próxima. Na última folha, vira para uma folha nova, já pronta para escrever.
 - **Borda esquerda**: volta uma folha. Arrastar o dedo para os lados na folha também vira.
 - Folhas deixadas em branco somem sozinhas.
-- No **⋯** da folha: horário próprio, mover para outro bloco, **Adicionar link**, copiar o texto ou arrancar a folha (com **Desfazer**).
+- No **⋯** da folha: horário próprio, mover para outro bloco, **Adicionar link**, copiar o texto ou apagar a folha. O **Desfazer** traz a folha de volta inteira, com os horários.
 
 ### Caderno aberto na tela grande
 
@@ -76,7 +76,7 @@ No alto do **Agora** aparece primeiro o que vale agora e, em seguida, os dois pr
 
 **Fica no Agora** diz por quanto tempo um horário vale: **Até o próximo** (o padrão: até começar o próximo horário) ou 1, 2, 3, 4, 6 ou 8 horas; em **Outro tempo**, escolha as horas e os minutos (de 5 minutos a 24 horas). Fica nos ajustes do bloco (embaixo de **Quando abrir sozinho**) e no ⋯ de uma folha com horário. Passado esse tempo, o Agora mostra **Nada agora** até o próximo horário, com os próximos no alto para espiar: a janta das 18:00 com 4 horas some às 22:00, em vez de ficar até a manhã.
 
-Nos mesmos ajustes ficam o nome, a **categoria**, **de quem é**, a **cor da capa**, o tipo de **folha** (pautada, quadriculada, pontilhada ou lisa), o campo **Opções** (com a chave **Arquivar**) e o botão de apagar o bloco (as folhas dele vão junto). Para criar outro, toque no **+** da barra de baixo, na tela **Blocos**. Cada campo de escolher fecha num toque no título; fechado, o escolhido aparece ao lado (**Folha · Pautado**, **Quando abrir sozinho · Manhã**), e o aparelho lembra o que ficou fechado.
+Nos mesmos ajustes ficam o nome, a **categoria**, **de quem é**, a **cor da capa**, o tipo de **folha** (pautada, quadriculada, pontilhada ou lisa), o campo **Opções** (com a chave **Arquivar**) e o botão de apagar o bloco (as folhas dele vão junto, e o **Desfazer** traz tudo de volta). Para criar outro, toque no **+** da barra de baixo, na tela **Blocos**. Cada campo de escolher fecha num toque no título; fechado, o escolhido aparece ao lado (**Folha · Pautado**, **Quando abrir sozinho · Manhã**), e o aparelho lembra o que ficou fechado.
 
 ## De quem é
 
@@ -332,7 +332,9 @@ O relatório vem no tema e na cor do app; o PDF é sempre branco, com os mesmos 
 ## Dados e backup
 
 - Blocos, folhas e ajustes ficam em `/data/memoria.json` dentro do app e entram nos backups do Home Assistant.
-- Tudo sincroniza na hora entre os aparelhos abertos. Se a mesma folha for editada em dois aparelhos ao mesmo tempo, nada se perde: a sua versão vira uma folha nova.
+- Tudo sincroniza na hora entre os aparelhos abertos. Duas pessoas podem escrever na mesma folha ao mesmo tempo: o que cada uma mudou em linhas diferentes se junta. Quando as duas mudam a mesma linha, ficam as duas versões: a sua vira uma folha nova.
+- Sem conexão, o que você escreve fica guardado neste aparelho. Vai sozinho quando a conexão volta, mesmo se você fechar o app.
+- Se alguém apagar em outro aparelho a folha em que você está escrevendo, o que você escreveu vira uma folha nova.
 
 Em **Mais › Configurações › Dados**:
 

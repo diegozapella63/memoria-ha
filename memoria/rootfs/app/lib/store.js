@@ -8,6 +8,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DadosAviso, TENTAR_DE_NOVO, tirar } from "./dados-aviso.js";
 import { DEFAULT_PERIODS, PAPERS, PERIODS, durOk, normTime, ownerName } from "./schedule.js";
+import { juntar } from "./juntar.js";
+import { MAX_TEXT, setCheck } from "./writing.js";
 
 // The palette of the family (1.17.0): the same 12 colors, in this order, in every app (the CronologIA's)
 export const COLORS = ["vermelho", "coral", "laranja", "ouro", "verde", "menta", "turquesa", "azul", "indigo", "lilas", "rosa", "grafite"];
@@ -16,10 +18,11 @@ const OLD_COLORS = { framboesa: "rosa", amarelo: "ouro", roxo: "lilas", magenta:
 /** A color of the palette: the one given, the nearest one to a color of before, or the fallback. */
 export const paletteColor = (c, fallback) => (COLORS.includes(c) ? c : OLD_COLORS[c] || fallback);
 const PERIOD_IDS = PERIODS.map((p) => p.id);
-export const MAX_TEXT = 50000;
+export { MAX_TEXT };
 const MAX_PAGES = 20000;
 const MAX_BLOCKS = 200;
 const MAX_CATEGORIES = 50;
+const MAX_APAGADOS = 5; // os blocos apagados que o Desfazer ainda acha
 // Versões anteriores: as 3 automáticas e as 3 de antes mais recentes, cada uma à parte (o PADROES.md; a revisão completa de 9/12)
 const MAX_VERSIONS = 3;
 const VERSION_EVERY = 10 * 60 * 1000;
@@ -30,9 +33,10 @@ const pad = (n) => String(n).padStart(2, "0");
 export const stamp = (d = new Date()) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 
 const newId = () => crypto.randomBytes(6).toString("hex");
-const fail = (message) => {
+const fail = (message, code = "invalid_format", page = null) => {
   const err = new Error(message);
-  err.code = "invalid_format";
+  err.code = code;
+  if (page) err.page = page;
   throw err;
 };
 const str = (v, max, field) => {
@@ -238,6 +242,7 @@ export class Store {
     this.onText = null;
     this.onMark = null;
     this.autor = "";
+    this.apagados = []; // os últimos blocos apagados, com as folhas e as marcas (o Desfazer)
     this.arquivo = new DadosAviso(this.file, log); // o arquivo que não abre, a gravação que falha e o recado na tela
     fs.mkdirSync(dir, { recursive: true });
     let raw = null;
@@ -362,6 +367,7 @@ export class Store {
     this.version(reason, true);
     this.arquivo.trocados();
     this.data = next;
+    this.apagados = [];
     this.flush({ version: false });
     return this.data;
   }
@@ -382,6 +388,8 @@ export class Store {
     if (!input || typeof input !== "object") fail("bloco inválido");
     const now = Date.now();
     const existing = input.id ? this.block(input.id) : null;
+    // 1.119.0: apagado em outro aparelho com os ajustes dele abertos aqui (antes, nascia um «Novo bloco» no lugar)
+    if (input.id && !existing) fail("Este bloco foi apagado em outro aparelho", "gone");
     if (!existing && this.data.blocks.length >= MAX_BLOCKS) fail("blocos demais");
     const b = existing ? { ...existing } : { id: newId(), created: now, order: this.data.blocks.length };
     if ("name" in input || !existing) b.name = str(input.name || "Novo bloco", 60, "nome").trim() || "Sem nome";
@@ -511,14 +519,32 @@ export class Store {
   }
 
   deleteBlock(id) {
-    const before = this.data.blocks.length;
+    const block = this.block(id);
+    if (!block) fail("bloco não existe");
+    const pages = this.data.pages.filter((p) => p.block === id);
+    const removed = pages.map((p) => p.id);
+    const marks = Object.fromEntries(Object.entries(this.data.marks || {}).filter(([pid]) => removed.includes(pid)));
     this.data.blocks = this.data.blocks.filter((b) => b.id !== id);
-    if (this.data.blocks.length === before) fail("bloco não existe");
-    const removed = this.data.pages.filter((p) => p.block === id).map((p) => p.id);
     this.data.pages = this.data.pages.filter((p) => p.block !== id);
     if (this.data.marks) for (const pid of removed) delete this.data.marks[pid];
+    // 1.119.0: o Desfazer do aviso (restoreBlock): os últimos apagados ficam na memória, até o app reiniciar
+    this.apagados = [...this.apagados.filter((x) => x.block.id !== id), { block, pages, marks }].slice(-MAX_APAGADOS);
     this.save();
     return removed;
+  }
+
+  /** O Desfazer do Apagar bloco: o bloco volta como estava, com as folhas e o que estava marcado no Agora: {block, pages, marks}. */
+  restoreBlock(id) {
+    const volta = this.apagados.find((x) => x.block.id === id);
+    if (!volta || this.block(id)) fail("Não dá mais para desfazer. As cópias ficam em Mais › Configurações › Dados › Versões anteriores.");
+    if (this.data.blocks.length >= MAX_BLOCKS) fail("blocos demais");
+    this.apagados = this.apagados.filter((x) => x !== volta);
+    if (volta.block.category && !this.category(volta.block.category)) delete volta.block.category;
+    this.data.blocks.push(volta.block);
+    this.data.pages.push(...volta.pages);
+    if (Object.keys(volta.marks).length) this.data.marks = { ...(this.data.marks || {}), ...volta.marks };
+    this.save();
+    return volta;
   }
 
   /** Roda fn com autor = pessoa (quem escreve, para o histórico) e volta ao de antes. */
@@ -546,13 +572,17 @@ export class Store {
     if (!input || typeof input !== "object") fail("folha inválida");
     const now = Date.now();
     const existing = input.id ? this.page(input.id) : null;
+    // `antes` é o texto que a tela tinha do servidor: a folha existia e foi apagada em outro aparelho (ela não volta sozinha)
+    if (!existing && typeof input.antes === "string") fail("A folha foi apagada em outro aparelho", "gone");
     if (!existing && this.data.pages.length >= MAX_PAGES) fail("folhas demais");
     const blockId = "block" in input ? input.block : existing && existing.block;
     if (!this.block(blockId)) fail("bloco não existe");
     // Keep the client's id for new pages, so the device that created it can follow it.
     const id = existing ? existing.id : typeof input.id === "string" && /^[a-z0-9]{6,32}$/i.test(input.id) ? input.id : newId();
     // A new page may bring its creation time (written offline, or restored with Undo).
-    const created = Number.isFinite(input.created) && input.created > 0 && input.created <= now ? input.created : now;
+    let created = Number.isFinite(input.created) && input.created > 0 && input.created <= now ? input.created : now;
+    // duas folhas novas no mesmo instante (um texto repartido, com o relógio do aparelho adiantado): na ordem em que chegaram
+    if (!existing && created === now) while (this.data.pages.some((x) => x.block === blockId && x.created === created)) created++;
     const p = existing ? { ...existing } : { id, created, text: "", times: [] };
     p.block = blockId;
     if ("text" in input) {
@@ -567,16 +597,17 @@ export class Store {
       else delete p.dur;
     }
     // Last write wins, but never let an older edit overwrite a newer one.
+    // 1.119.0: outra pessoa mudou a folha no meio: linhas diferentes se juntam (juntar.js); a mesma linha é um conflito, e a
+    // tela guarda as duas versões
     if (existing && Number.isFinite(input.base) && input.base < existing.updated && "text" in input && input.text !== existing.text) {
-      const err = new Error("Esta página mudou em outro aparelho");
-      err.code = "conflict";
-      err.page = existing;
-      throw err;
+      const junto = typeof input.antes === "string" ? juntar(input.antes, p.text, existing.text) : null;
+      if (junto == null || junto.length > MAX_TEXT) fail("Esta página mudou em outro aparelho", "conflict", existing);
+      p.text = junto;
     }
     // updated é a hora do texto (a «Editada em» e a base dos conflitos): só os horários, o tempo ou o bloco não mudam,
     // e quem está escrevendo a folha em outro aparelho não leva um conflito falso (o texto dele virava folha nova)
     const escreveu = !existing || p.text !== existing.text;
-    if (escreveu) p.updated = now;
+    if (escreveu) p.updated = existing ? Math.max(now, existing.updated + 1) : now; // sempre maior que a de antes: é por ela que se sabe quem mudou primeiro
     const antes = existing ? { text: existing.text, updated: existing.updated } : null;
     if (existing) {
       if (!("dur" in p)) delete existing.dur;
@@ -585,6 +616,19 @@ export class Store {
     this.save();
     if (escreveu) this._avisar(this.onText, existing || p, antes, this.autor);
     return existing || p;
+  }
+
+  /**
+   * Marcar uma caixa da folha (a tela, fora da escrita): só a linha, sobre o texto que está aqui, como o markLine do Agora; duas
+   * pessoas marcando a mesma lista não se atropelam. `n` é a linha na tela de quem tocou e `texto`, o que ela dizia lá.
+   */
+  checkLine(pageId, n, texto, done = true) {
+    const p = this.page(pageId);
+    if (!p) fail("A folha foi apagada em outro aparelho", "gone");
+    if (!Number.isInteger(n) || typeof texto !== "string") fail("linha inválida");
+    const text = setCheck(p.text, n, texto, done);
+    if (text == null) fail("Esta linha mudou em outro aparelho. Marque de novo.", "changed", p);
+    return this.savePage({ id: pageId, text });
   }
 
   /**

@@ -11,6 +11,7 @@ import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
 import { BUSCA_NADA, BuscaMixin, altoFechado, buscaStyles, deNovo, naoVeio } from "./busca.js";
 import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório recusado (o foco só no computador)
 import { GuardaMixin, guardaStyles } from "./guarda.js";
+import { SalvarMixin, TUDO_TROCADO } from "./salvar.js"; // 1.119.0: escrever, salvar e não perder nada
 import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
 import { paintFieldVals } from "./campovalor.js";
 import { ensureFonts } from "./fonts.js";
@@ -27,16 +28,15 @@ import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.8
 import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, como na CronologIA e no ResolvIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
-import { PALETTE, colorById, colorVars, hexToRgba, fold, foldKeepLength, plural, clip, writtenAt, hm, newId, firstLine, prepareImage, enterKey } from "./util.js";
+import { PALETTE, colorById, colorVars, hexToRgba, fold, foldKeepLength, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey } from "./util.js";
 import { parentHass, detectDark } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
 import { hasFormat, parseFormat, formatText, formatAt, markRuns, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
-import { appendLink, freeColor, checkOf, hasChecks, toggleCheck, CHECK_TODO } from "../../memoria/rootfs/app/lib/writing.js";
+import { appendLink, dividirTexto, freeColor, checkOf, hasChecks, CHECK_TODO } from "../../memoria/rootfs/app/lib/writing.js";
 import { PERIODS, PAPERS, DURATIONS, fmtDur, buildSchedule, currentAt, abertasAgora, nextAfter, timeline, ahead, occurrence, minutesOf, fmtMin, periodAt, periodTimes, normTime, opensFor, sameName, ownerName, toMin } from "../../memoria/rootfs/app/lib/schedule.js";
 
 const THEME_KEY = "memoria.theme";
-const SAVE_DELAY = 600;
 const TURN_MS = 600;
 const AGORA_CARTOES = 4; // 1.73.4: os cartões da linha do alto do Agora (o de agora e os três seguintes; eram três)
 const PAPER_LABEL = { pautado: "Pautado", quadriculado: "Quadriculado", pontilhado: "Pontilhado", liso: "Liso" };
@@ -150,7 +150,6 @@ export const foldKeyOf = (card) => {
   return card.id || (card.dataset && card.dataset.card) || (h2 ? h2.textContent.trim() : "");
 };
 
-const byCreated = (a, b) => a.created - b.created || (a.id < b.id ? -1 : 1);
 /** 1.50.0: o horário digitado: só os números, com os dois pontos antes dos minutos (0710 → 07:10, 7h10 → 7:10). */
 export const typedTime = (v) => {
   const d = String(v || "").replace(/\D/g, "").slice(0, 4);
@@ -168,7 +167,7 @@ const SPREAD_SIDE_MIN = 1200;
 const SIDE_MIN = 1000;
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement))))) {
+class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement)))))) {
   static properties = {
     janela: { attribute: false }, // 1.74.0: {tipo} no modo janela (o main.js lê o ?novo=<tipo>&janela=1), ou null
     _busca: { state: true }, // 1.58.0: a busca rápida ({chave: texto})
@@ -241,9 +240,6 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     this._voice = null; // Falar: the speech-to-text of Home Assistant
     this._backups = null; // {available, folder, backups}
     this._version = "";
-    this._saving = new Map(); // page id -> {timer, inflight, dirty, sentText}
-    this._base = new Map(); // page id -> `updated` the server last confirmed
-    this._dropped = new Set(); // pages deleted here, ignore late echoes
     this._slotKey = null;
     this._lastTyped = 0;
     this._cache = { data: null, pages: new Map(), schedule: [] };
@@ -591,6 +587,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     this._started = true;
     this.api.onStatus((up) => {
       this._online = up;
+      if (!up) this._semServidor();
     });
     if (this.api.onHa) this.api.onHa((up) => this._onHa(up));
     if (this.api.onDados) this.api.onDados((d) => this._dadosMudou(d));
@@ -619,9 +616,10 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     }
   }
 
-  /** Com quem a tela está sem conexão ("": com ninguém). */
+  /** A faixa do alto sem conexão ("": com tudo). Sem o MemorIA, o que se escreve fica no aparelho (salvar.js). */
   _semConexao() {
-    return !this._online ? "o MemorIA" : this._haFora ? "o Home Assistant" : "";
+    if (!this._online) return "Sem conexão. O que você escrever fica guardado neste aparelho.";
+    return this._haFora ? "Sem conexão com o Home Assistant. Reconectando…" : "";
   }
 
   async _boot(again) {
@@ -639,20 +637,13 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       this._correria = res.correria || { ultimo: null };
       this._rooms = res.rooms || null; // 1.86.0: os cômodos e os equipamentos do InventarIA
       this._notebook = res.notebook || null; // 1.106.0
-      const data = res.data;
-      // Keep what is still being typed here.
-      const pages = data.pages.filter((p) => !this._dropped.has(p.id));
-      for (const p of pages) if (!this._isDirty(p.id)) this._base.set(p.id, p.updated);
-      for (const [id, s] of this._saving) {
-        const mine = this._page(id);
-        if (!mine || !(s.dirty || s.inflight)) continue;
-        const i = pages.findIndex((p) => p.id === id);
-        if (i >= 0) pages[i] = { ...pages[i], text: mine.text };
-        else pages.push(mine);
-      }
-      this._data = { ...data, pages };
+      this._recebe(res.data); // com o que falta salvar daqui por cima
       this._ready = true;
       this._bootError = null;
+      if (!this._guardadasForam && !this.janela) {
+        this._guardadasForam = true;
+        this._mandaGuardadas();
+      }
       if (this._aiOn() && !this._voiceAsked) {
         this._voiceAsked = true;
         this._loadVoice();
@@ -671,7 +662,8 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       this._tick();
     } catch (err) {
       if (!this._ready) this._bootError = err.message || String(err);
-      if (!again) setTimeout(() => this._boot(false), 3000);
+      // sem conexão, a volta dela tenta de novo; outro motivo, daqui a pouco (nada é salvo sem ler os dados de novo)
+      if (!again || err.code !== "disconnected") setTimeout(() => this._boot(again), 3000);
     }
   }
 
@@ -873,11 +865,6 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     this._data = { ...this._data, blocks };
   }
 
-  _isDirty(id) {
-    const s = this._saving.get(id);
-    return !!(s && (s.dirty || s.inflight || s.timer));
-  }
-
   _onEvent(ev) {
     if (!this._data || !ev) return;
     if (ev.kind === "page") {
@@ -886,16 +873,16 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       const mine = this._page(p.id);
       if (this._isDirty(p.id) && mine) {
         // Typing here: keep our text and take the rest (the times, the block), as the reconnection does. The same text
-        // there: that is the base now. Another device changed the text: our next save is a conflict, both versions kept
-        // (only the times or the block don't change the updated of the server: no false conflict).
-        if (p.text === mine.text) this._base.set(p.id, p.updated);
+        // there: that is the base now. Another device changed the text: our next save joins the two (1.119.0: juntar.js; the
+        // same line on both sides is a conflict, both versions kept).
+        if (p.text === mine.text) this._confirma(p);
         this._putPage({ ...p, text: mine.text });
         return;
       }
-      this._base.set(p.id, p.updated);
-      this._putPage(p);
+      this._confirma(p);
+      this._poeFolha(p);
     } else if (ev.kind === "page_deleted") {
-      this._dropPageLocally(ev.id);
+      this._folhaSaiu(ev.id);
     } else if (ev.kind === "marks") {
       const marks = { ...(this._data.marks || {}) };
       if (ev.marks) marks[ev.id] = ev.marks;
@@ -911,15 +898,9 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         this._setPad(this._nowPad());
       }
     } else if (ev.kind === "block_deleted") {
-      this._data = {
-        ...this._data,
-        blocks: this._data.blocks.filter((b) => b.id !== ev.id),
-        pages: this._data.pages.filter((p) => p.block !== ev.id),
-      };
-      if (this._pad && this._pad.block === ev.id) {
-        if (this._view().name === "block") this._go("/blocos", true);
-        else this._enterView();
-      }
+      this._tiraBloco(ev.id);
+    } else if (ev.kind === "block_restored") {
+      this._voltaBloco(ev);
     } else if (ev.kind === "category") {
       const categories = this._cats().slice();
       const i = categories.findIndex((c) => c.id === ev.category.id);
@@ -951,11 +932,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
 
   /** Import, restore or erase on any screen: take the new data as it is. */
   _applyReset(data) {
-    for (const s of this._saving.values()) clearTimeout(s.timer);
-    this._saving.clear();
-    this._dropped.clear();
-    this._base = new Map(data.pages.map((p) => [p.id, p.updated]));
-    this._data = data;
+    const escritas = this._trocaTudo(data);
     this._pad = null;
     this._peek = null;
     this._choice = null;
@@ -963,162 +940,17 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     const v = this._view();
     if (v.name === "block" && !this._block(v.id)) this._go("/blocos", true);
     else this._enterView();
+    for (const p of escritas) this._viraNova(p, TUDO_TROCADO);
     this._tick();
   }
 
-  _dropPageLocally(id) {
-    const s = this._saving.get(id);
-    if (s) clearTimeout(s.timer);
-    this._saving.delete(id);
-    this._base.delete(id);
-    const page = this._page(id);
-    if (!page) return;
-    this._removePage(id);
-    if (this._pad && this._pad.page === id) {
-      const list = this._pagesOf(page.block);
-      const before = list.filter((p) => byCreated(p, page) < 0);
-      this._pad = { ...this._pad, page: before.length ? before[before.length - 1].id : list.length ? list[0].id : "new" };
-    }
-  }
-
-  // ------------------------------------------------------------ saving
+  // ------------------------------------------------------------ the pad
 
   _onInk(ev) {
     const spread = this._spreadText();
     if (spread != null) this._caretAbs = this._absOf(ev.target, ev.target.selectionStart);
     this._onInkText(spread != null ? spread : ev.target.value);
   }
-
-  _onInkText(text) {
-    const pad = this._pad;
-    if (!pad) return;
-    this._lastTyped = Date.now();
-    let page = pad.page !== "new" ? this._page(pad.page) : null;
-    if (!page) {
-      if (!text.trim()) return;
-      const now = Date.now();
-      page = { id: newId(), block: pad.block, text, times: [], created: now, updated: now };
-      this._putPage(page);
-      this._pad = { ...pad, page: page.id };
-      if (this._editing === "new") this._editing = page.id; // still writing it: the editor stays (not the view of its boxes)
-    } else {
-      this._putPage({ ...page, text });
-    }
-    this._queueSave(page.id);
-  }
-
-  _queueSave(id, delay = SAVE_DELAY) {
-    const s = this._saving.get(id) || { timer: null, inflight: false, dirty: false };
-    s.dirty = true;
-    clearTimeout(s.timer);
-    s.timer = setTimeout(() => this._flushSave(id), delay);
-    this._saving.set(id, s);
-  }
-
-  async _flushSave(id) {
-    const s = this._saving.get(id);
-    if (!s) return;
-    clearTimeout(s.timer);
-    s.timer = null;
-    if (s.inflight || !s.dirty) return;
-    const page = this._page(id);
-    if (!page) {
-      this._saving.delete(id);
-      return;
-    }
-    s.dirty = false;
-    s.inflight = true;
-    s.sentText = page.text;
-    const payload = { id, block: page.block, text: page.text };
-    if (this._base.has(id)) payload.base = this._base.get(id);
-    else payload.created = page.created;
-    let retry = false;
-    try {
-      const saved = await this.api.savePage(payload);
-      this._base.set(id, saved.updated);
-      const cur = this._page(id);
-      if (cur && !this._dropped.has(id)) this._putPage({ ...saved, text: cur.text, times: cur.times, block: cur.block });
-    } catch (err) {
-      if (err.code === "conflict" && err.page) this._resolveConflict(id, err.page, s);
-      else if (err.code === "disconnected") s.dirty = true;
-      else {
-        s.dirty = true;
-        this._showToast(`Não consegui salvar a folha: ${err.message}`);
-      }
-      retry = err.code !== "disconnected" && err.code !== "conflict";
-    } finally {
-      s.inflight = false;
-    }
-    if (s.deleteAfter) {
-      this._saving.delete(id);
-      this.api.deletePage(id).catch(() => {});
-      return;
-    }
-    if (s.dirty && this._online && !retry) this._queueSave(id, 200);
-    else if (!s.dirty && !s.timer) this._saving.delete(id);
-  }
-
-  _resolveConflict(id, server, s) {
-    const mine = this._page(id);
-    const myText = mine ? mine.text : "";
-    s.dirty = false;
-    this._base.set(id, server.updated);
-    this._putPage(server);
-    if (myText.trim() && myText !== server.text) {
-      const now = Date.now();
-      const copy = { id: newId(), block: server.block, text: myText, times: [], created: now, updated: now };
-      this._putPage(copy);
-      this._queueSave(copy.id, 0);
-      this._showToast("Esta folha mudou em outro aparelho. Sua versão virou uma folha nova.", {
-        label: "Ver",
-        run: () => this._openPage(server.block, copy.id),
-      });
-    }
-  }
-
-  /** Save page fields other than the text (times, block) right away. */
-  async _savePageMeta(id, changes) {
-    const page = this._page(id);
-    if (!page) return null;
-    this._putPage({ ...page, ...changes });
-    const s = this._saving.get(id);
-    if (s && (s.timer || s.dirty)) await this._flushSave(id);
-    try {
-      const saved = await this.api.savePage({ id, block: page.block, ...changes, ...(this._base.has(id) ? {} : { text: page.text, created: page.created }) });
-      this._base.set(id, saved.updated);
-      const cur = this._page(id);
-      this._putPage({ ...saved, text: cur ? cur.text : saved.text });
-      return saved;
-    } catch (err) {
-      this._putPage(page);
-      this._showToast(`Não consegui salvar: ${err.message}`);
-      return null;
-    }
-  }
-
-  _deletePage(id) {
-    const s = this._saving.get(id);
-    const known = this._base.has(id);
-    this._dropped.add(id);
-    this._dropPageLocally(id);
-    if (s && s.inflight) {
-      s.deleteAfter = true;
-      this._saving.set(id, s);
-      return;
-    }
-    if (known) this.api.deletePage(id).catch(() => {});
-  }
-
-  /** Leaving a page: save it now, and throw away blank pages. */
-  _leave(pad) {
-    if (!pad || !pad.page || pad.page === "new") return;
-    const p = this._page(pad.page);
-    if (!p) return;
-    if (!p.text.trim() && !(p.times || []).length) this._deletePage(p.id);
-    else if (this._saving.has(p.id)) this._flushSave(p.id);
-  }
-
-  // ------------------------------------------------------------ the pad
 
   _lastPad(blockId) {
     const list = this._pagesOf(blockId);
@@ -2256,6 +2088,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     const b = block || null;
     this._openSheet("block", {
       id: b ? b.id : null,
+      de: b, // 1.119.0: como o bloco estava ao abrir (o Salvar manda só o que mudou)
       name: b ? b.name : pre.name || "",
       color: b ? b.color : freeColor(this._data.blocks, PALETTE.map((c) => c.id), "lilas"),
       paper: b ? b.paper : "pautado",
@@ -2312,13 +2145,14 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     const f = this._form;
     // salvando: o Enter de novo, o F4 ou outro toque no botão não criam o bloco (e a categoria nova) em dobro
     if (f.busy) return;
-    if (f.id && !("archived" in extra) && !!f.archived !== !!(this._block(f.id) || {}).archived) extra = { ...extra, archived: !!f.archived };
+    // 1.119.0: o que mudou é contado desde que a janela abriu: o que outra pessoa mudou no meio, nos ajustes do mesmo bloco, fica
+    const de = f.de || this._block(f.id) || {};
+    if (f.id && !("archived" in extra) && !!f.archived !== !!de.archived) extra = { ...extra, archived: !!f.archived };
     // 1.108.2: a opção Gemini Notebook (desligada, sai também o Mandar de novo quando mudar); ligada agora, manda depois de salvar
-    const blk = this._block(f.id);
-    const nbAntes = !!blk && (blk.nb === true || blk.nb_auto === true);
+    const nbAntes = !!f.id && (de.nb === true || de.nb_auto === true);
     const nbLigou = !!f.id && !!f.nb && !nbAntes;
     if (f.id && !!f.nb !== nbAntes) extra = { ...extra, nb: !!f.nb };
-    if (f.id && f.nb && !!f.nbAuto !== !!(this._block(f.id) || {}).nb_auto) extra = { ...extra, nb_auto: !!f.nbAuto };
+    if (f.id && f.nb && !!f.nbAuto !== !!de.nb_auto) extra = { ...extra, nb_auto: !!f.nbAuto };
     const block = {
       name: (f.name || "").trim() || "Novo bloco",
       color: f.color,
@@ -2346,6 +2180,8 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         block.category = cat.id;
         this._setForm({ category: cat.id, newCat: null });
       }
+      const nada = (v) => !v || v.length === 0;
+      if (f.id && f.de) for (const k of Object.keys(block)) if (k !== "id" && (JSON.stringify(block[k]) === JSON.stringify(de[k]) || (nada(block[k]) && nada(de[k])))) delete block[k];
       const saved = await this.api.saveBlock(block);
       if (outro && !f.id) {
         this._onEvent({ kind: "block", block: saved });
@@ -2406,20 +2242,31 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     const n = this._pagesOf(b.id).length;
     this._openConfirm({
       title: `Apagar “${clip(b.name, 24)}”?`,
-      text: n ? `As ${plural(n, "folha", "folhas")} deste bloco também serão apagadas. Não dá para desfazer.` : "Este bloco está vazio.",
+      text: n > 1 ? `As ${n} folhas deste bloco também serão apagadas.` : n ? "A folha deste bloco também será apagada." : "Este bloco está vazio.",
       label: "Apagar bloco",
       danger: true,
       run: async () => {
         this._closeSheet();
         try {
+          await Promise.all(this._pagesOf(b.id).map((p) => this._flushSave(p.id))); // o Desfazer traz também o que acabou de ser escrito
           await this.api.deleteBlock(b.id);
-          this._onEvent({ kind: "block_deleted", id: b.id });
-          this._showToast("Bloco apagado");
+          this._tiraBloco(b.id, true);
+          this._showToast("Bloco apagado", { label: "Desfazer", run: () => this._desfazApagarBloco(b.id) }); // 1.119.0: como o da folha
         } catch (err) {
           this._showToast(`Não consegui apagar: ${err.message}`);
         }
       },
     });
+  }
+
+  async _desfazApagarBloco(id) {
+    try {
+      this._onEvent({ kind: "block_restored", ...(await this.api.restoreBlock(id)) });
+      this._haptic("success");
+      this._showToast("Bloco de volta aos blocos");
+    } catch (err) {
+      this._showToast(`Não consegui desfazer: ${err.message}`);
+    }
   }
 
   // ---------- Mais › Categorias
@@ -2646,19 +2493,10 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       danger: true,
       run: () => {
         this._closeSheet();
-        const backup = { ...page };
-        this._deletePage(id);
+        const backup = { ...(this._page(id) || page) };
+        if (!this._deletePage(id)) return;
         this._haptic("medium");
-        this._showToast("Folha apagada", {
-          label: "Desfazer",
-          run: () => {
-            this._dropped.delete(backup.id);
-            this._putPage(backup);
-            this._base.delete(backup.id);
-            this._queueSave(backup.id, 0);
-            this._setPad({ block: backup.block, page: backup.id });
-          },
-        });
+        this._showToast("Folha apagada", { label: "Desfazer", run: () => this._desfazApagar(backup) });
       },
     });
   }
@@ -3088,7 +2926,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
           ${!this.env || this.env.topbar
             ? html`<header class="topbar"><div class="title">Memor<b>IA</b></div></header>`
             : nothing}
-          ${this._semConexao() ? html`<div class="offline" role="status">${icon("wifi-off")}<span>Sem conexão com ${this._semConexao()}. Reconectando…</span></div>` : this._dadosFaixa()}
+          ${this._semConexao() ? html`<div class="offline" role="status">${icon("wifi-off")}<span>${this._semConexao()}</span></div>` : this._dadosFaixa()}
           ${this._renderSide(view)}
           <main @touchstart=${(e) => this._onSwipeStart(e)} @touchend=${(e) => this._onSwipeEnd(e)}>${page}</main>
           ${/* 1.74.2 (o dono: "ao entrar na tela cheia, ter botão lá no topo direito de sair da tela cheia, igual o correria"):
@@ -3297,14 +3135,16 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     if (this._form.busy) return;
     this._setForm({ busy: true });
     const now = Date.now();
-    const page = { id: newId(), block: target, text: text.trim(), times: [], created: now, updated: now };
     try {
-      const saved = await this.api.savePage({ id: page.id, block: target, text: page.text, created: now });
-      this._base.set(page.id, saved.updated);
-      this._putPage({ ...page, ...saved });
-      if (outro) return this._outroFolha(page.text);
+      // 1.119.0: o que passa do tamanho de uma folha segue em outras (como no caderno: salvar.js)
+      for (const [i, { texto }] of dividirTexto(text.trim()).entries()) {
+        const saved = await this.api.savePage({ id: newId(), block: target, text: texto, created: now + i });
+        this._confirma(saved);
+        this._putPage(saved);
+      }
+      if (outro) return this._outroFolha(text.trim());
       this._haptic("success");
-      this._janelaSalvou(firstLine(linksToText(page.text)) || "Folha");
+      this._janelaSalvou(firstLine(linksToText(text.trim())) || "Folha");
       this._closeSheet();
     } catch (err) {
       if (this._sheet === "new") this._setForm({ busy: false });
@@ -3910,15 +3750,6 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     const tapped = e.target && e.target.closest && e.target.closest("[data-o]");
     if (tapped) return Math.min(page.text.length, Number(tapped.dataset.o) + tapped.textContent.length);
     return page.text.length;
-  }
-
-  /** Ticks (or unticks) the box of a line, out of the editor. */
-  _tickLine(id, n) {
-    const page = this._page(id);
-    if (!page) return;
-    this._haptic("light");
-    this._putPage({ ...page, text: toggleCheck(page.text, n) });
-    this._queueSave(id, 300);
   }
 
   // ---------- writing: a box (Caixa de marcar) and Pronto, from the top of the sheet (the emojis came out in 1.21.0: the

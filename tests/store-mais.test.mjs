@@ -34,6 +34,10 @@ test("blocos: o que o Store recusa (e a mensagem), o nome vazio, a ordem e o tem
   store.saveBlock({ id: b.id, order: 1.5 });
   assert.equal(store.block(b.id).order, 7, "uma ordem que não é inteira fica como estava");
   recusa(() => store.deleteBlock("naoexiste01"), "bloco não existe");
+  // 1.119.0: os ajustes de um bloco que outro aparelho apagou (antes, nascia um «Novo bloco»)
+  const n = store.data.blocks.length;
+  assert.throws(() => store.saveBlock({ id: "naoexiste01", color: "azul" }), (e) => e.code === "gone" && e.message === "Este bloco foi apagado em outro aparelho");
+  assert.equal(store.data.blocks.length, n);
 });
 
 test("blocos demais: o 201º é recusado", () => {
@@ -93,6 +97,79 @@ test("revisão: só os horários, o tempo ou o bloco não mudam a hora do texto;
   } finally {
     Date.now = t0;
   }
+});
+
+test("1.119.0: duas pessoas na mesma folha: linhas diferentes se juntam; a mesma linha é conflito; apagada no meio, a tela fica sabendo", () => {
+  const { store } = house();
+  const p = store.savePage({ block: "mercado0001", text: "Feira\n☐ Pão\n☐ Leite" });
+  const [base, antes] = [p.updated, p.text];
+  const ana = store.savePage({ id: p.id, text: "Feira da Ana\n☐ Pão\n☐ Leite", base, antes }).updated;
+  assert.ok(ana > base, "a versão é sempre maior que a de antes, também no mesmo instante");
+  assert.equal(store.savePage({ id: p.id, text: "Feira\n☐ Pão\n☐ Leite integral", base, antes }).text, "Feira da Ana\n☐ Pão\n☐ Leite integral");
+  const conflito = (e) => e.code === "conflict" && e.page.id === p.id;
+  assert.throws(() => store.savePage({ id: p.id, text: "Feira do Beto\n☐ Pão\n☐ Leite", base, antes }), conflito);
+  assert.throws(() => store.savePage({ id: p.id, text: "Feira\n☐ Pão\n☐ Leite\nx", base }), conflito, "uma tela aberta antes da atualização não diz de onde partiu");
+  store.savePage({ id: p.id, text: `${antes}\n${"x".repeat(MAX_TEXT - 100)}`, base, antes });
+  assert.throws(() => store.savePage({ id: p.id, text: `${"y".repeat(100)}\n${antes}`, base, antes }), conflito, "as duas juntas não cabem numa folha");
+  store.deletePage(p.id);
+  assert.throws(() => store.savePage({ id: p.id, block: "mercado0001", text: "x", base, antes }), (e) => e.code === "gone");
+  // o Desfazer (sem o antes) cria de novo, com o mesmo id e tudo o que a tela tinha
+  const volta = store.savePage({ id: p.id, block: "mercado0001", text: antes, created: p.created, times: ["07:00"], dur: 60 });
+  assert.deepEqual([volta.id, volta.created, volta.times, volta.dur], [p.id, p.created, ["07:00"], 60]);
+});
+
+test("1.119.0: as partes de um texto repartido ficam em ordem, também com o relógio do aparelho adiantado", () => {
+  const { store } = house();
+  const t0 = Date.now;
+  Date.now = () => 1800000000000;
+  try {
+    const partes = ["a", "b", "c"].map((text, i) => store.savePage({ block: "mercado0001", text, created: 1800000000500 + i }));
+    assert.deepEqual(partes.map((p) => p.created), [1800000000000, 1800000000001, 1800000000002]);
+  } finally {
+    Date.now = t0;
+  }
+});
+
+test("1.119.0: marcar uma caixa da folha: só a linha, sobre o texto daqui", () => {
+  const { store } = house();
+  const p = store.savePage({ block: "mercado0001", text: "☐ Pão\n☐ Leite" });
+  store.savePage({ id: p.id, text: "Feira\n☐ Pão\n☑ Leite" }); // outra pessoa, no meio
+  assert.equal(store.checkLine(p.id, 0, "Pão", true).text, "Feira\n☑ Pão\n☑ Leite");
+  assert.equal(store.checkLine(p.id, 1, "Leite", false).text, "Feira\n☑ Pão\n☐ Leite");
+  const antes = store.page(p.id).updated;
+  assert.equal(store.checkLine(p.id, 1, "Pão", true).updated, antes, "já estava marcada");
+  assert.throws(() => store.checkLine(p.id, 1, "Bolo", true), (e) => e.code === "changed" && e.page.id === p.id && e.message === "Esta linha mudou em outro aparelho. Marque de novo.");
+  assert.throws(() => store.checkLine("naoexiste01", 0, "Pão"), (e) => e.code === "gone");
+  recusa(() => store.checkLine(p.id, "0", "Pão"), "linha inválida");
+  recusa(() => store.checkLine(p.id, 0, null), "linha inválida");
+});
+
+test("1.119.0: o Desfazer do Apagar bloco: ele volta com as folhas e as marcas do Agora", () => {
+  const { store } = house();
+  const cat = store.saveCategory({ name: "Festas" });
+  const b = store.saveBlock({ name: "Festa da Ana", category: cat.id, periods: ["noite"] });
+  const p = store.savePage({ block: b.id, text: "☐ Bolo", times: ["18:00"], dur: 60 });
+  store.saveMarks(p.id, "2026-11-08T18:00", ["Bolo"]);
+  const [bloco, folha] = JSON.parse(JSON.stringify([b, p]));
+  store.deleteBlock(b.id);
+  assert.deepEqual([store.block(b.id), store.page(p.id), (store.data.marks || {})[p.id]], [undefined, undefined, undefined]);
+  const volta = store.restoreBlock(b.id);
+  assert.deepEqual([volta.block, volta.pages, volta.marks], [bloco, [folha], { [p.id]: { at: "2026-11-08T18:00", lines: ["Bolo"] } }]);
+  assert.deepEqual([store.block(b.id), store.page(p.id), store.data.marks[p.id].lines], [bloco, folha, ["Bolo"]]);
+  recusa(() => store.restoreBlock(b.id), /^Não dá mais para desfazer/);
+  // a categoria apagada no meio: volta sem ela; sem nenhuma marca, nada muda nas outras
+  store.saveMarks(p.id, "2026-11-08T18:00", []);
+  store.deleteBlock(b.id);
+  store.deleteCategory(cat.id);
+  assert.equal("category" in store.restoreBlock(b.id).block, false);
+  // os cinco últimos; tudo trocado (um backup, o Começar do zero): nenhum
+  const seis = Array.from({ length: 6 }, (_, i) => store.saveBlock({ name: `Bloco ${i}` }).id);
+  for (const id of seis) store.deleteBlock(id);
+  recusa(() => store.restoreBlock(seis[0]), /^Não dá mais/);
+  for (let i = store.data.blocks.length; i < 200; i++) store.saveBlock({ name: `Cheio ${i}` });
+  recusa(() => store.restoreBlock(seis[1]), "blocos demais");
+  store.replaceAll(casa());
+  recusa(() => store.restoreBlock(seis[5]), /^Não dá mais/);
 });
 
 test("revisão: a folha grande demais é recusada com o porquê, e não cortada calada", () => {

@@ -1,6 +1,8 @@
 // In-memory stand-in for the MemorIA server, used by the preview page.
 // Mirrors the server's rules (ids, times, conflicts) closely enough for the UI.
 import { DEFAULT_PERIODS, PAPERS, PERIODS, durOk, normTime, ownerName } from "../../memoria/rootfs/app/lib/schedule.js";
+import { juntar } from "../../memoria/rootfs/app/lib/juntar.js";
+import { MAX_TEXT, setCheck } from "../../memoria/rootfs/app/lib/writing.js";
 
 const COLORS = ["vermelho", "coral", "laranja", "ouro", "verde", "menta", "turquesa", "azul", "indigo", "lilas", "rosa", "grafite"];
 const id = () => Math.random().toString(16).slice(2, 14).padEnd(12, "0");
@@ -160,13 +162,17 @@ export class MockApi {
     const d = this.data;
     const now = Date.now();
     let p = d.pages.find((x) => x.id === input.id);
+    if (!p && typeof input.antes === "string") throw Object.assign(new Error("A folha foi apagada em outro aparelho"), { code: "gone" });
     const block = "block" in input ? input.block : p && p.block;
     if (!d.blocks.some((b) => b.id === block)) throw Object.assign(new Error("bloco não existe"), { code: "invalid_format" });
     if (p && Number.isFinite(input.base) && input.base < p.updated && "text" in input && input.text !== p.text) {
-      throw Object.assign(new Error("Esta página mudou em outro aparelho"), { code: "conflict", page: clone(p) });
+      // como o servidor (1.119.0): linhas diferentes se juntam
+      const junto = typeof input.antes === "string" ? juntar(input.antes, String(input.text), p.text) : null;
+      if (junto == null) throw Object.assign(new Error("Esta página mudou em outro aparelho"), { code: "conflict", page: clone(p) });
+      input = { ...input, text: junto };
     }
     // como o servidor: grande demais é recusada, e o updated é a hora do texto (os horários e o bloco não mudam)
-    if ("text" in input && String(input.text).length > 50000) throw Object.assign(new Error("A folha ficaria grande demais."), { code: "invalid_format" });
+    if ("text" in input && String(input.text).length > MAX_TEXT) throw Object.assign(new Error("A folha ficaria grande demais."), { code: "invalid_format" });
     const novo = !p;
     if (!p) {
       const created = Number.isFinite(input.created) && input.created <= now ? input.created : now;
@@ -181,7 +187,7 @@ export class MockApi {
       if (durOk(input.dur)) p.dur = input.dur;
       else delete p.dur;
     }
-    if (novo || p.text !== antes) p.updated = now;
+    if (novo || p.text !== antes) p.updated = Math.max(now, (p.updated || 0) + 1);
     this.emit({ kind: "page", page: p });
     return clone(p);
   }
@@ -207,6 +213,15 @@ export class MockApi {
     return this.saveMarks(pid, at, [...set]);
   }
 
+  /** Marcar uma caixa da folha, só a linha (como o servidor). */
+  async checkLine(pid, n, text, done) {
+    const p = this.data.pages.find((x) => x.id === pid);
+    if (!p) throw Object.assign(new Error("A folha foi apagada em outro aparelho"), { code: "gone" });
+    const novo = setCheck(p.text, n, text, done);
+    if (novo == null) throw Object.assign(new Error("Esta linha mudou em outro aparelho. Marque de novo."), { code: "changed", page: clone(p) });
+    return this.savePage({ id: pid, text: novo });
+  }
+
   async deletePage(pid) {
     await wait(30);
     this.data.pages = this.data.pages.filter((p) => p.id !== pid);
@@ -219,6 +234,7 @@ export class MockApi {
     const d = this.data;
     const now = Date.now();
     let b = input.id && d.blocks.find((x) => x.id === input.id);
+    if (input.id && !b) throw Object.assign(new Error("Este bloco foi apagado em outro aparelho"), { code: "gone" });
     const isNew = !b;
     if (!b) {
       b = { id: id(), created: now, order: d.blocks.length };
@@ -319,10 +335,25 @@ export class MockApi {
     await wait(40);
     const d = this.data;
     const pages = d.pages.filter((p) => p.block === bid).map((p) => p.id);
+    const block = d.blocks.find((b) => b.id === bid);
+    this.apagado = { block, pages: d.pages.filter((p) => p.block === bid), marks: Object.fromEntries(Object.entries(d.marks || {}).filter(([k]) => pages.includes(k))) };
     d.blocks = d.blocks.filter((b) => b.id !== bid);
     d.pages = d.pages.filter((p) => p.block !== bid);
     this.emit({ kind: "block_deleted", id: bid, pages });
     return { pages };
+  }
+
+  /** O Desfazer do Apagar bloco (como o servidor). */
+  async restoreBlock(bid) {
+    await wait(40);
+    const volta = this.apagado;
+    if (!volta || volta.block.id !== bid) throw Object.assign(new Error("Não dá mais para desfazer."), { code: "invalid_format" });
+    this.apagado = null;
+    this.data.blocks.push(volta.block);
+    this.data.pages.push(...volta.pages);
+    this.data.marks = { ...(this.data.marks || {}), ...volta.marks };
+    this.emit({ kind: "block_restored", ...volta });
+    return clone(volta);
   }
 
   async saveSettings({ periods, app }) {

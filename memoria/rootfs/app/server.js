@@ -328,6 +328,13 @@ class Session {
         return broadcast({ kind: "page", page });
       }
 
+      // 1.119.0: marcar uma caixa da folha, fora da escrita: só a linha
+      case "memoria/page/check": {
+        const page = store.comAutor(quemEscreve(this.user), () => store.checkLine(String(msg.page_id || ""), msg.n, msg.text, msg.done !== false));
+        this.result(id, page);
+        return broadcast({ kind: "page", page });
+      }
+
       case "memoria/page/delete": {
         const pageId = String(msg.page_id || "");
         if (store.deletePage(pageId)) broadcast({ kind: "page_deleted", id: pageId });
@@ -369,6 +376,13 @@ class Session {
         const pages = store.deleteBlock(blockId);
         this.result(id, { pages });
         return broadcast({ kind: "block_deleted", id: blockId, pages });
+      }
+
+      // 1.119.0: o Desfazer do Apagar bloco (o bloco, as folhas e as marcas do Agora)
+      case "memoria/block/restore": {
+        const volta = store.restoreBlock(String(msg.block_id || ""));
+        this.result(id, volta);
+        return broadcast({ kind: "block_restored", ...volta });
       }
 
       case "memoria/category/save": {

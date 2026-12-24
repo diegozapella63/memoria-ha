@@ -333,6 +333,32 @@ test("revisão: Marcar no Agora: a tela manda a linha que mudou, e a marca posta
   b.ws.close();
 });
 
+test("1.119.0: marcar uma caixa manda só a linha, duas pessoas na mesma folha se juntam, e o Desfazer do bloco traz tudo", async () => {
+  const a = await screen();
+  const b = await screen();
+  await b.call("memoria/subscribe");
+  const bloco = await a.call("memoria/block/save", { block: { name: "Festa da Ana" } });
+  const p = await a.call("memoria/page/save", { page: { block: bloco.id, text: "Festa\n☐ Bolo\n☐ Velas" } });
+  const [x, y] = await Promise.all([
+    a.call("memoria/page/check", { page_id: p.id, n: 1, text: "Bolo", done: true }),
+    b.call("memoria/page/check", { page_id: p.id, n: 2, text: "Velas" }),
+  ]);
+  assert.ok([x.text, y.text].includes("Festa\n☑ Bolo\n☑ Velas"));
+  assert.ok(await waitFor(() => b.events.some((e) => e.kind === "page" && e.page.id === p.id && e.page.text === "Festa\n☑ Bolo\n☑ Velas")));
+  await assert.rejects(a.call("memoria/page/check", { page_id: p.id, n: 1, text: "Torta", done: true }), (e) => /Esta linha mudou em outro aparelho/.test(e.message));
+  // o Beto parte do texto de antes das caixas
+  const junto = await b.call("memoria/page/save", { page: { id: p.id, text: "Festa\n☐ Bolo\n☐ Velas\n☐ Balões", base: p.updated, antes: p.text } });
+  assert.equal(junto.text, "Festa\n☑ Bolo\n☑ Velas\n☐ Balões");
+  assert.deepEqual((await a.call("memoria/block/delete", { block_id: bloco.id })).pages, [p.id]);
+  const volta = await a.call("memoria/block/restore", { block_id: bloco.id });
+  assert.deepEqual([volta.block.name, volta.pages.map((q) => q.text)], ["Festa da Ana", [junto.text]]);
+  assert.ok(await waitFor(() => b.events.some((e) => e.kind === "block_restored" && e.block.id === bloco.id && e.pages.length === 1)));
+  await assert.rejects(a.call("memoria/block/restore", { block_id: bloco.id }), /Não dá mais para desfazer/);
+  await a.call("memoria/block/delete", { block_id: bloco.id });
+  a.ws.close();
+  b.ws.close();
+});
+
 test("Usar IA off: no reading, no Falar, no Conversa", async () => {
   const a = await screen();
   await a.call("memoria/settings/save", { app: { ai_off: true } });
