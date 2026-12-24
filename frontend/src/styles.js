@@ -4143,6 +4143,9 @@ export const notebookStyles = css`
     padding: 0;
     opacity: 0;
     pointer-events: none;
+    /* 1.120.0: com 1 px de largura, cada letra ia para uma linha: uma lista de mil caixas levava 10 vezes mais para abrir */
+    white-space: pre;
+    overflow-wrap: normal;
   }
   .field-error {
     font-size: 13.5px;

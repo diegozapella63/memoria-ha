@@ -103,6 +103,18 @@ export const temFolha = (data) => ((data && data.pages) || []).some((p) => Strin
 export const naoDeu = (oQue, err) => (err.code === "limite" ? err.message : `${oQue}: ${err.message}`);
 /** 1.120.0: quanto tempo o aviso de baixo fica (como no ResolvIA): a frase comprida, o tempo de ler; com um botão, 5 s ou mais. */
 export const tempoDoAviso = (texto, botao = false) => Math.min(8000, Math.max(botao ? 5000 : 2600, String(texto).length * 55));
+/** 1.120.0: chama `fn` daqui a `ms`, contando só o tempo em que a tela responde (em passos de 200 ms): com ela presa a desenhar uma
+ *  folha comprida, o aviso de baixo sumia antes de aparecer. Devolve como cancelar. */
+export function daquiA(ms, fn) {
+  let t = 0;
+  const passo = () => {
+    if (ms <= 0) return fn();
+    t = setTimeout(passo, Math.min(200, ms));
+    ms -= 200;
+  };
+  passo();
+  return () => clearTimeout(t);
+}
 
 /** Sem a rede ou com o Home Assistant fora, a mesma frase em toda a família. */
 export const SEM_CONEXAO = "Sem conexão com o Home Assistant. Tente de novo.";

@@ -42,7 +42,6 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         folhas = lambda bloco: a.evaluate("(el, b) => el._pagesOf(b).map((p) => p.text)", bloco)
         quantas = lambda: a.evaluate("(el) => el._data.pages.length")
-        aviso = lambda: a.evaluate("(el) => (el._toast && el._toast.text) || ''")
         pergunta = a.locator(".sair-caixa")
         campo = a.locator(".sheet textarea").first
         fora = lambda: pg.mouse.click(w / 2, 6)
@@ -58,8 +57,12 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(80)
 
         def saiu():
-            a.locator(".sheet").wait_for(state="detached")
+            a.locator(".sheet").wait_for(state="detached", timeout=30000)  # 70 mil letras num computador ocupado demoram a desenhar
             pg.wait_for_timeout(250)
+
+        def aviso(com):
+            """O aviso de baixo que tem este pedaço, quando ele aparece na tela."""
+            return a.locator(".toast span", has_text=com).first.inner_text(timeout=30000)
 
         n0 = quantas()
         cola("Reunião sexta 10h")
@@ -153,8 +156,9 @@ with sync_playwright() as p:
         linhas = [f"linha {i} da conversa" for i in range(3000)]
         cola("\n".join(linhas))
         a.locator(".sheet .btn.outline", has_text="Como está").click()
+        dito = aviso("folhas seguidas")
+        check(dito == "O texto não cabe numa folha só: ficou em 2 folhas seguidas.", f"{tag}: 70 mil letras: o aviso ({dito!r})")
         saiu()
-        check(aviso() == "O texto não cabe numa folha só: ficou em 2 folhas seguidas.", f"{tag}: 70 mil letras: o aviso ({aviso()!r})")
         duas = a.evaluate("(el) => { const l = el._pagesOf(el._pad.block); return l.slice(l.findIndex((p) => p.id === el._pad.page)).map((p) => p.text); }")
         check(len(duas) == 2 and "\n".join(duas) == "\n".join(linhas), f"{tag}: em duas folhas seguidas, sem perder uma linha ({[len(x) for x in duas]})")
         check(errs == [], f"{tag}: sem erro na página ({errs})")

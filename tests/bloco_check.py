@@ -1,7 +1,8 @@
 # MemorIA 1.41.0: a tela de um bloco não rola: a folha ocupa o que sobra embaixo do cabeçalho (com uma linha ou com três)
 # e um texto comprido rola dentro da folha. Os campos de escolhas do Novo bloco e dos Ajustes do bloco (Categoria, De quem
 # é, Cor da capa, Folha, Quando abrir sozinho) fecham e abrem num toque no título, e o aparelho lembra. Na alteração em
-# lote, a Categoria só aparece com as categorias em uso, e sem nada para alterar o Selecionar nem aparece.
+# lote, a Categoria só aparece com as categorias em uso, e sem nada para alterar o Selecionar nem aparece. 1.120.0: também no
+# computador, em qualquer altura da janela, a tela do bloco não rola (a folha aberta em duas páginas passava até 28 px do fim).
 #
 # Usa a prévia: cd frontend && npm run build, depois tests/e2e/run.sh bloco
 import os, sys, tempfile
@@ -71,6 +72,29 @@ with sync_playwright() as p:
             pg.go_back()
             pg.wait_for_timeout(400)
         check(not errs, f"{tag}: sem erros {errs}")
+        ctx.close()
+
+    # ---- 1.120.0: no computador, em qualquer altura da janela (o caderno aberto em duas páginas vai de 32 em 32 px)
+    for w in (1000, 1280, 1920):
+        ctx = b.new_context(viewport={"width": w, "height": 844})
+        ctx.set_default_timeout(8000)
+        pg = ctx.new_page()
+        pg.goto(PREVIEW)
+        a = pg.locator("memoria-app")
+        a.locator(".page-title").first.wait_for()
+        a.evaluate("(el) => el._openPage(el._blocks()[0].id)")
+        pg.wait_for_timeout(700)
+        rolam, soltas = [], []
+        for h in (*range(640, 712, 8), 844, 1000, 1200):
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.wait_for_timeout(120)
+            m = a.evaluate(ROLA)
+            if m["main"][0] > m["main"][1]:
+                rolam.append((h, m["main"][0] - m["main"][1]))
+            if not 0 <= m["fim"] <= 120:  # os botões das folhas e o respiro, mais o que falta para outra linha de 32 px
+                soltas.append((h, m["fim"]))
+        check(not rolam, f"{w} px: a tela do bloco não rola em nenhuma altura (altura, px a mais: {rolam})")
+        check(not soltas, f"{w} px: e a folha vai até perto do fim da tela ({soltas})")
         ctx.close()
 
     # ---- os campos que fecham e abrem, no Novo bloco e nos Ajustes do bloco

@@ -28,7 +28,7 @@ import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.8
 import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, como na CronologIA e no ResolvIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
-import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marcas, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey, temFolha, naoDeu, tempoDoAviso } from "./util.js";
+import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marcas, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey, temFolha, naoDeu, tempoDoAviso, daquiA } from "./util.js";
 import { parentHass, administra, detectDark } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
@@ -38,6 +38,9 @@ import { PERIODS, PAPERS, DURATIONS, fmtDur, buildSchedule, currentAt, abertasAg
 
 const THEME_KEY = "memoria.theme";
 const TURN_MS = 600;
+// 1.120.0: o caderno aberto em duas páginas mede só estas linhas da folha: a da esquerda, com 32 px por linha, não mostra tantas
+// nem numa TV. Antes, a folha inteira era desenhada três vezes a cada letra: nas duas páginas e na cópia que mede
+const LINHAS_ESQ = 200;
 const AGORA_CARTOES = 4; // 1.73.4: os cartões da linha do alto do Agora (o de agora e os três seguintes; eram três)
 const PAPER_LABEL = { pautado: "Pautado", quadriculado: "Quadriculado", pontilhado: "Pontilhado", liso: "Liso" };
 const RINGS = Array.from({ length: 14 }, () => html`<i></i>`);
@@ -345,7 +348,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     clearInterval(this._themeTimer);
     clearInterval(this._kbTimer);
     if (this._hostTheme) this._hostTheme.disconnect();
-    clearTimeout(this._toastTimer);
+    if (this._toastTira) this._toastTira();
     clearTimeout(this._turnTimer);
     clearTimeout(this._peopleRetry);
     this._stopStream();
@@ -1792,9 +1795,9 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   }
 
   _showToast(text, action = null) {
-    clearTimeout(this._toastTimer);
+    if (this._toastTira) this._toastTira();
     this._toast = { text, action, id: Date.now() };
-    this._toastTimer = setTimeout(() => (this._toast = null), tempoDoAviso(text, !!action));
+    this._toastTira = daquiA(tempoDoAviso(text, !!action), () => (this._toast = null));
   }
 
   _userName() {
@@ -3551,27 +3554,21 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const key = `${page ? page.id : "new"}|${viewing ? "v" : "e"}`;
     // the same sheet shown the other way (starting to write, or done): the split of before until it is measured again
     const same = this._split && this._split.key.split("|")[0] === key.split("|")[0];
-    const L = same ? Math.max(1, Math.min(lines.length, this._split.L)) : lines.length;
+    const L = Math.min(lines.length, same ? Math.max(1, this._split.L) : LINHAS_ESQ);
     return { key, L, left: lines.slice(0, L).join("\n"), right: L < lines.length ? lines.slice(L).join("\n") : null };
   }
 
   /**
-   * The whole sheet, hidden, on the left page, line by line: how far down each line goes says how many fit there (the
-   * editor's text with its marks while writing, or the sheet as it reads).
+   * The first lines of the sheet, hidden, on the left page, line by line: how far down each line goes says how many fit there
+   * (the editor's text with its marks while writing, or the sheet as it reads).
    */
   _renderMeasure(page, hand, viewing) {
-    const lines = (page ? page.text : "").split("\n");
+    const lines = (page ? page.text : "").split("\n", LINHAS_ESQ);
     return html`<div class="ink measure ${viewing ? "ink-view" : ""} ${hand ? "" : "normal"}" aria-hidden="true">${lines.map(
       (line, i) => html`<span class="ln">${viewing ? this._inkParts(line) : line}\u200b</span>${i < lines.length - 1 ? "\n" : ""}`,
     )}</div>`;
   }
 
-  /** After drawing the open notebook: how many lines fit on the left page; then the cursor where it was in the sheet. */
-  /**
-   * 1.41.0: the screen of a block never scrolls: the sheet takes exactly the room left under the heading (which can
-   * have one line or three), and a long text scrolls inside the sheet. Before, the height was a guess (the screen
-   * minus 330 px) and a taller heading pushed the sheet past the end, with a scroll of the page besides the one of the sheet.
-   */
   /** Rolar: a tap on a sheet makes it the open one, right where it is (the page doesn't jump). */
   _rollOpen(blockId, pageId) {
     const main = this.renderRoot.querySelector("main");
@@ -3580,24 +3577,31 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     this.updateComplete.then(() => main && (main.scrollTop = top));
   }
 
+  /**
+   * 1.41.0: the screen of a block never scrolls: the sheet takes exactly the room left under the heading (which can
+   * have one line or three), and a long text scrolls inside the sheet. Before, the height was a guess (the screen
+   * minus 330 px) and a taller heading pushed the sheet past the end, with a scroll of the page besides the one of the sheet.
+   * 1.120.0: só lê as medidas, e grava a altura quando ela muda. Antes, punha 300 px para medir, a cada desenho: o navegador refazia
+   * o estilo da folha inteira duas vezes, e no caderno aberto (a folha vai de 32 em 32 px) a tela ainda rolava até 28 px.
+   */
   _fitPad() {
     const root = this.renderRoot;
     const main = root && root.querySelector && root.querySelector("main");
     const pad = main && main.querySelector(".pad");
     if (!pad) return;
-    if (this._view().name !== "block" || this._fullOn() || this._roll() || !pad.closest(".page")) {
-      if (pad.style.getPropertyValue("--page-h")) pad.style.removeProperty("--page-h");
+    const sec = pad.closest(".page");
+    const era = pad.style.getPropertyValue("--page-h");
+    if (this._view().name !== "block" || this._fullOn() || this._roll() || !sec) {
+      if (era) pad.style.removeProperty("--page-h");
       return;
     }
-    const sec = pad.closest(".page");
-    const BASE = 300;
-    pad.style.setProperty("--page-h", `${BASE}px`);
     const cs = getComputedStyle(main);
-    const rest = sec.offsetHeight - BASE + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-    const free = Math.floor(main.clientHeight - rest - 1);
-    pad.style.setProperty("--page-h", `${Math.max(170, free)}px`);
+    const rest = sec.offsetHeight - pad.querySelector(".leaf").offsetHeight + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const h = `${Math.max(170, Math.floor(main.clientHeight - rest - 1))}px`;
+    if (h !== era) pad.style.setProperty("--page-h", h);
   }
 
+  /** After drawing the open notebook: how many lines fit on the left page; then the cursor where it was in the sheet. */
   _measureSplit() {
     const leaf = this.renderRoot.querySelector(".pad.spread .leaf.left");
     const m = leaf && leaf.querySelector(".measure");
@@ -3946,9 +3950,17 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     });
   }
 
-  /** The editor scrolled so the cursor is in sight (a copy of its text up to the cursor says how far down it is). */
+  /** The editor scrolled so the cursor is in sight. */
   _scrollToCaret(ta, at) {
+    const y = this._caretY(ta, at);
+    if (y < ta.scrollTop || y > ta.scrollTop + ta.clientHeight - 40) ta.scrollTop = Math.max(0, y - ta.clientHeight / 3);
+  }
+
+  /** How far down the line of the cursor is: a copy of the text up to it says; at the end of the sheet, its own height does (1.120.0:
+   *  in a long sheet, the copy cost as much as drawing the sheet, at each Enter). */
+  _caretY(ta, at) {
     const cs = getComputedStyle(ta);
+    if (at >= ta.value.length) return ta.scrollHeight - parseFloat(cs.paddingBottom) - parseFloat(cs.lineHeight);
     const m = document.createElement("div");
     for (const k of ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]) m.style[k] = cs[k];
     Object.assign(m.style, { position: "absolute", visibility: "hidden", left: "-9999px", top: "0", width: `${ta.clientWidth}px`, whiteSpace: "pre-wrap", overflowWrap: "anywhere", boxSizing: "border-box" });
@@ -3959,7 +3971,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     this.renderRoot.appendChild(m);
     const y = mark.offsetTop;
     m.remove();
-    if (y < ta.scrollTop || y > ta.scrollTop + ta.clientHeight - 40) ta.scrollTop = Math.max(0, y - ta.clientHeight / 3);
+    return y;
   }
 
   _renderLeafTop(s, menu, tools = false, editing = false, pageId = null) {
