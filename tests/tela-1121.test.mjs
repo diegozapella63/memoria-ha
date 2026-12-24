@@ -188,7 +188,7 @@ describe("1.121.0: os itens da lista", () => {
     assert.match(css, /--rv-r-card: 20px;/);
     assert.match(css, /--rv-r-ctl: 12px;/);
     for (const sel of [".panel", ".shelf-grp"]) assert.equal(vale(sel, "border-radius"), "var(--rv-r-card)", sel);
-    for (const sel of [".btn", ".seg button", ".pick", ".select", ".search-box", ".tab.fab .pill"]) assert.equal(vale(sel, "border-radius"), "var(--rv-r-ctl)", sel);
+    for (const sel of [".btn", ".seg button", ".pick", ".select", ".search-box", ".add-btn", ".quick form", ".ig", ".imp-btn"]) assert.equal(vale(sel, "border-radius"), "var(--rv-r-ctl)", sel);
   });
   it("os itens abertos: há quanto tempo está o mais antigo, e a barra do bloco na cor do app", () => {
     const agora = new Date(2026, 11, 24, 12).getTime(), dia = 86400000;
