@@ -5369,8 +5369,8 @@ ${t}`:String(t)}var ms=(i,t,e="")=>Eo(i,us(t,e)),fs=/^([ \t]*)(☐|☑|\[ \]|\[[
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     transform: rotate(-1.5deg);
   }
-  /* 1.119.0: quem cede é a letra do nome (25, 22, 20 px; o _fitCapas), até a maior palavra caber inteira; depois de três linhas,
-     «…». Os 3 px dos lados e os 2 de baixo são das pernas das letras, que o corte comia */
+  /* 1.119.0: quem cede é a letra do nome (o _fitCapas: 25, 22, 20 px; para uma palavra que nem assim cabe, até 14); depois de três
+     linhas, «…». Os 3 px dos lados e os 2 de baixo são das pernas das letras, que o corte comia */
   .cover .sticker b {
     display: -webkit-box;
     -webkit-line-clamp: 3;

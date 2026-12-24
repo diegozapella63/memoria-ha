@@ -1,5 +1,25 @@
 # Mudanças
 
+## 1.119.0
+
+- **Duas pessoas na mesma folha**: o que cada pessoa escreve se junta. Só quando as duas mudam a mesma linha ficam as duas versões. Antes, o bloco podia encher de cópias.
+- **Sem conexão**: o que você escreve fica guardado no aparelho e vai sozinho depois, mesmo se o app fechar. Quando a rede pisca, a folha não aparece mais duas vezes.
+- **Folha apagada em outro aparelho**: o que você estava escrevendo vira uma folha nova, com um aviso.
+- **Desfazer**: apagar um bloco também tem **Desfazer**, e o bloco volta com as folhas. O **Desfazer** da folha traz os horários e o **Fica no Agora**.
+- **Textos compridos**: o que não cabe numa folha segue em folhas novas. Uma mensagem grande demais para a IA fica inteira, como veio. Antes, o fim sumia.
+- **Nova folha**: fechar com um texto colado ou corrigido pergunta se você quer salvar.
+- **Procurar**: vale qualquer ordem das palavras. «ração rex» acha «Ração do Rex». **Folhas** mostra todos os resultados; antes, parava em 80.
+- **Capas**: todas têm o mesmo tamanho. A letra do nome diminui para as palavras caberem inteiras, em até três linhas. Em telas largas, os grupos pequenos de **Blocos** ficam lado a lado.
+- **Filtros** de **Blocos** e de **Folhas**: cada grupo tem o título, e só aparece o que há para filtrar. O **Seu dia** segue a busca e os filtros.
+- **Gráficos** e **Relatório**: o **Filtros** é igual ao de **Blocos**, e o **Baixar PDF** fica sempre à vista. O título do **Relatório** aparece uma vez só.
+- **Telas vazias**: **Blocos**, **Folhas**, **Gráficos** e **Relatório** dizem o que falta e têm o botão para começar.
+- **Categorias**: uma categoria inativa saiu do **Alterar** e só aparece no **Filtros** se algum bloco da lista está nela. Com o **Usar categorias** desligado, nenhuma tela mostra o nome de uma categoria.
+- **Botões de escolha**: a mesma altura em todo lugar, e cada linha vai até a borda.
+- **Escrevendo**: os códigos do negrito e da cor quase somem e voltam com o cursor no trecho. No modo **Rolar**, o texto não encosta mais na linha da margem.
+- **Mais fácil de tocar e de ler**: o lápis, o **X** do horário, as setas e a caixa de marcar têm uma área maior para o dedo. No tema claro, os textos em cor clara ficaram mais fortes.
+- **No celular pequeno**: os botões que perdem o ícone por falta de lugar ficam com a letra maior.
+- **Avisos**: o erro da **Memória da IA** diz só o que houve, e o motivo fica no **Registro** do app. Nas caixas de escolher, o ícone e o certo da opção marcada se leem bem no tema claro.
+
 ## 1.118.0
 
 - **Procurar pelo teclado**: no computador, a seta para baixo vai do **Procurar** ao primeiro bloco e passa por todos, até as folhas encontradas. As setas para o lado andam entre o nome e os botões da linha, e o **Enter** abre. O **Tab** pula a lista e vai para o que vem depois.
