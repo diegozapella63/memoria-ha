@@ -1297,10 +1297,10 @@ export const styles = css`
   .alto-lista > .filtros {
     margin: 4px 0 8px;
   }
-  .alto-lista > .filtros > .chip-row.who-filter,
-  .alto-lista > .filtros > .chip-row.cat-filter {
-    margin-top: 0;
-    margin-bottom: 8px;
+  /* 1.119.0: cada grupo do Filtros tem o título dele (o .field das janelas): 8 px até os botões, 18 px até o seguinte */
+  .alto-lista > .filtros > .field > .chip-row {
+    margin: 0;
+    padding: 0;
   }
   .alto-lista > .filtros > :last-child {
     margin-bottom: 0;
@@ -3117,8 +3117,11 @@ export const styles = css`
   .cover .sticker .owner {
     white-space: nowrap;
   }
-  /* the buttons under an empty Agora: one line each, even at 320 px */
+  /* os botões embaixo de uma tela vazia: do mesmo tamanho e na largura do cartão, também em 320 px (passavam 8 px da borda; o
+     nome que não cabe numa linha vai para duas, o semcorte.js) */
   .page > .sheet-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
     padding: 0 10px;
     gap: 6px;
     white-space: nowrap;

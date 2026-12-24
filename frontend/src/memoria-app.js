@@ -28,7 +28,7 @@ import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.8
 import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, como na CronologIA e no ResolvIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
-import { PALETTE, colorById, colorVars, hexToRgba, fold, foldKeepLength, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey } from "./util.js";
+import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marcas, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey } from "./util.js";
 import { parentHass, detectDark } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
@@ -125,6 +125,8 @@ const local = {
    1.99.1 (o dono, com o print da janela de uma folha: "nao deveria ficar com a largura aumentada nos nossos padroes?"): a
    da folha (pagemenu: o horário, o Fica no Agora, o bloco e as opções) também */
 export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk", "pagemenu"]);
+// a casa sem nenhum bloco: o mesmo começo no Agora e em Blocos
+const COMECE = html`<p>Crie um bloco de anotações e escolha quando ele abre sozinho: de manhã, à tarde, à noite ou num horário exato.</p>`;
 const PAGE_IC = { Agora: "clock-3", Blocos: "library", Folhas: "file-text", Mais: "ellipsis", Categorias: "tag", "Gráficos": "chart-column", "Configurações": "settings-2", Sobre: "info", "Relatório": "clipboard-list" };
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>
@@ -2104,6 +2106,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   _openBlockSheet(block, pre = {}) {
     const b = block || null;
+    const cat = this._cat(this._shelfCat());
     this._openSheet("block", {
       id: b ? b.id : null,
       de: b, // 1.119.0: como o bloco estava ao abrir (o Salvar manda só o que mudou)
@@ -2114,7 +2117,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       times: b ? [...(b.times || [])] : [],
       dur: b ? b.dur || 0 : 0,
       // a new block from Blocos filtered by a category goes into it
-      category: b ? b.category || "" : this._shelfCat() && this._shelfCat() !== "sem" ? this._shelfCat() : "",
+      category: b ? b.category || "" : cat && !cat.inactive ? cat.id : "",
       newCat: null,
       // De quem é: "" = Todos. 1.66.0 (o dono: "se eu clico em adicionar dentro da lista de compras ele deve já sugerir por
       // padrão a lista de compras… vale para todos os apps"): de Blocos com uma pessoa escolhida no Filtros, dela
@@ -2979,8 +2982,8 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const blocks = this._blocks().filter((b) => this._ofWho(b, who));
     // 1.67.0 (o dono, com o print da barra lateral: "um botão procurar aqui igual no correria para pesquisar conteudos"): o
     // Procurar acha pelo nome do bloco e pelo que está escrito nas folhas dele
-    const sq = fold((this._sideQ || "").trim());
-    const sideShown = sq ? blocks.filter((b) => fold(b.name).includes(sq) || this._pagesOf(b.id).some((p) => fold(linksToText(p.text)).includes(sq))) : blocks;
+    const sq = (this._sideQ || "").trim();
+    const sideShown = sq ? blocks.filter((b) => achou(b.name, sq) || this._pagesOf(b.id).some((p) => achou(linksToText(p.text), sq))) : blocks;
     const listed = view.name === "block" && blocks.some((b) => b.id === view.id);
     const cur = view.name === "block" ? (listed ? "" : "shelf") : view.name === "graficos" ? "graficos" : view.name === "relatorio" ? "relatorio" : IN_MORE.includes(view.name) ? "more" : view.name;
     // 1.64.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
@@ -3239,14 +3242,20 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   _renderNowEmpty(status, h3, text, first = false) {
     return html`<section class="page">
       ${this._renderHead("Agora", status, false, false, "", true)}
-      <div class="panel now-empty"><div class="empty"><div class="em-icon">${icon(first ? "notebook-pen" : "calendar-clock")}</div><h3>${h3}</h3>${text}</div></div>
+      ${this._vazia(first ? "notebook-pen" : "calendar-clock", h3, text, first)}
+    </section>`;
+  }
+
+  /** Uma tela sem nada: o desenho, o que houve, o que fazer e os botões (first: a casa sem nenhum bloco, no Agora, em Blocos e em
+   *  Folhas, com o Importar backup; senão, o Ver blocos). */
+  _vazia(ic, h3, text, first = false) {
+    return html`<div class="panel now-empty"><div class="empty"><div class="em-icon">${icon(ic)}</div><h3>${h3}</h3>${text}</div></div>
       <div class="sheet-actions" style="padding:0">
         ${first
           ? html`<button class="btn outline" @click=${() => this._pickImport()}>${icon("upload")}Importar backup</button>`
           : html`<button class="btn outline" @click=${() => this._goTab("/blocos")}>${icon("library")}Ver blocos</button>`}
         <button class="btn nova" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button>
-      </div>
-    </section>`;
+      </div>`;
   }
 
   /** Blocks with a time (of the block or of a sheet) that are someone else's: they open only in that person's Agora. */
@@ -3261,7 +3270,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const b = pad ? this._block(pad.block) : null;
     if (!b) {
       if (!this._data.blocks.length) {
-        return this._renderNowEmpty(null, "Comece um bloco", html`<p>Crie um bloco de anotações e escolha quando ele abre sozinho: de manhã, à tarde, à noite ou num horário exato.</p>`, true);
+        return this._renderNowEmpty(null, "Comece um bloco", COMECE, true);
       }
       // there are blocks, but none for this Agora: archived, or someone else's (De quem é)
       if (!this._blocks().some((x) => this._mine(x))) {
@@ -3288,7 +3297,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       return this._renderNowEmpty(
         { text: period.label, tone: "off" },
         "Nada com horário",
-        html`<p>Um bloco ou uma folha com horário abre aqui sozinho. Escolha o horário na tela do bloco ou no ⋯ da folha.</p>${whose ? html`<p class="now-whose">${whose}</p>` : nothing}`,
+        html`<p>Um bloco ou uma folha com horário abre aqui sozinho. Escolha o horário no lápis do bloco, em Blocos, ou no ⋯ da folha.</p>${whose ? html`<p class="now-whose">${whose}</p>` : nothing}`,
       );
     }
     const period = periodOf(periodAt(min, periodTimes(this._data)));
@@ -4009,10 +4018,29 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   /** The category chosen in Blocos (kept on this device): "" all, a category id or "sem". */
   _shelfCat() {
+    return this._catEscolhida(SHELF_KEY, this._vistos(this._shelfWho()));
+  }
+
+  _catEscolhida(key, vistos) {
     if (!this._catsOn()) return "";
-    const v = local.get(SHELF_KEY, "") || "";
+    const v = local.get(key, "") || "";
     if (v === "sem") return this._cats().length && this._allBlocks().some((b) => !this._cat(b.category)) ? "sem" : "";
-    return this._cat(v) ? v : "";
+    return this._catsFiltro(vistos).some((c) => c.id === v) ? v : "";
+  }
+
+  /** Os blocos à vista numa tela, antes da categoria: os de quem está escolhido no Filtros e, com arq, também os arquivados. */
+  _vistos(who, arq = false) {
+    return this._allBlocks().filter((b) => (arq || !b.archived) && this._ofWho(b, who));
+  }
+
+  /** As categorias que o Filtros mostra: as ativas e, das inativas, só as de algum bloco à vista. */
+  _catsFiltro(vistos) {
+    return this._catsOn() ? this._cats().filter((c) => !c.inactive || vistos.some((b) => b.category === c.id)) : [];
+  }
+
+  /** O nome da categoria do bloco nas telas ("" sem ela e, sempre, com o Usar categorias desligado). */
+  _catNome(b) {
+    return ((this._catsOn() && this._cat(b.category)) || {}).name || "";
   }
 
   _setShelfCat(v, key = SHELF_KEY) {
@@ -4023,21 +4051,22 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   /** The category chosen in Buscar (1.50.0): like the one of Blocos, kept apart. */
   _searchCat() {
-    if (!this._catsOn()) return "";
-    const v = local.get(SEARCH_CAT_KEY, "") || "";
-    if (v === "sem") return this._cats().length && this._allBlocks().some((b) => !this._cat(b.category)) ? "sem" : "";
-    return this._cat(v) ? v : "";
+    return this._catEscolhida(SEARCH_CAT_KEY, this._vistos(this._shelfWho(SEARCH_WHO_KEY), this._comArquivados()));
   }
 
-  /** The chips of the categories (Blocos and Buscar): Todas, each one with its color, Sem categoria. */
-  _renderCatChips(fcat, key) {
-    const cats = this._catsOn() ? this._cats() : [];
+  /** Folhas › Filtros › Incluir arquivados, com algum bloco arquivado. */
+  _comArquivados() {
+    return local.get(SEARCH_ARCH_KEY, false) === true && this._allBlocks().some((b) => b.archived);
+  }
+
+  /** The chips of the categories (Blocos and Buscar): Todas, each one (cats, the _catsFiltro) with its color, Sem categoria. */
+  _renderCatChips(cats, fcat, key) {
     if (!cats.length) return nothing;
     const none = this._allBlocks().some((b) => !this._cat(b.category));
     const chip = (v, label, c = null, ic = "") => html`<button class="pick ${c ? "list" : ""} ${fcat === v ? "on" : ""}" style=${c ? colorVars(colorById(c.color) || colorById("grafite"), this._dark) : ""} aria-pressed=${fcat === v ? "true" : "false"} @click=${() => this._setShelfCat(v, key)}>${c ? html`<span class="dot"></span>` : icon(ic)}<span>${label}</span></button>`;
-    return html`<div class="chip-row cat-filter" role="group" aria-label="Categoria"><div class="chip-track" style=${colunas(1 + cats.length + (none ? 1 : 0))}>
-        ${chip("", "Todos", null, "layers")} ${cats.map((c) => chip(c.id, c.name, c))} ${none ? chip("sem", "Sem categoria", null, "x") : nothing}
-      </div></div>`;
+    return html`<div class="field"><span class="flabel" id="filtro-cat">${icon("tag", "lbl-ic")}Categoria</span><div class="chip-row cat-filter" role="group" aria-labelledby="filtro-cat"><div class="chip-track" style=${colunas(1 + cats.length + (none ? 1 : 0))}>
+        ${chip("", "Todas", null, "layers")} ${cats.map((c) => chip(c.id, c.name, c))} ${none ? chip("sem", "Sem categoria", null, "x") : nothing}
+      </div></div></div>`;
   }
 
   /** The people to filter Blocos by: the person using it first, the others of the house, then names written on blocks. */
@@ -4086,13 +4115,13 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   /** The chips de quem: each person (the one using it first), then Todos. */
   _renderWhoChips(who, key) {
     if (!this._whoOn()) return nothing;
-    return html`<div class="chip-row who-filter" role="radiogroup" aria-label="De quem"><div class="chip-track" style=${colunas(this._whoNames().length + 1)}>
+    return html`<div class="field"><span class="flabel" id="filtro-quem">${icon("user-round", "lbl-ic")}De quem é</span><div class="chip-row who-filter" role="radiogroup" aria-labelledby="filtro-quem"><div class="chip-track" style=${colunas(this._whoNames().length + 1)}>
       ${[...this._whoNames(), "*"].map((n) => {
         const on = n === "*" ? who === "*" : who !== "*" && sameName(who, n);
         const cor = n === "*" ? "" : this._pessoaCor(n); // 1.113.0: a pessoa na cor dela (a da CronologIA), com o pontinho
         return html`<button class="pick ${cor ? "list" : ""} ${on ? "on" : ""}" style=${cor} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setShelfWho(n, key)}>${cor ? html`<span class="dot"></span>` : icon(n === "*" ? "users" : "user-round")}<span>${n === "*" ? "Todos" : n}</span></button>`;
       })}
-    </div></div>`;
+    </div></div></div>`;
   }
 
   /** Blocos in a list instead of the covers (the quick choice at the top, kept on this device). */
@@ -4109,15 +4138,20 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   _renderShelf() {
     const all = this._allBlocks();
+    // 1.119.0: a casa sem nenhum bloco, com o mesmo começo do Agora
+    if (!all.length) return html`<section class="page">${this._renderHead("Blocos", null)}${this._vazia("notebook-pen", "Comece um bloco", COMECE, true)}</section>`;
     const fcat = this._shelfCat();
     const who = this._shelfWho();
+    const cats = this._catsFiltro(this._vistos(who));
     // 1.59.0 (o dono: "criar o campo de buscar na aba blocos"): o nome do bloco, a categoria ou de quem é
-    const acha = (b) => this._casa("blocos", b.name, (this._cat(b.category) || {}).name || "", this._owner(b) || "");
+    const acha = (b) => this._casa("blocos", b.name, this._catNome(b), this._owner(b) || "");
     const inCat = (b) => this._ofWho(b, who) && (!fcat || (fcat === "sem" ? !this._cat(b.category) : b.category === fcat)) && acha(b);
     const blocks = this._blocks().filter(inCat);
     // Arquivados: at the end of the shelf, folded (the last archived first)
     const archived = all.filter((b) => b.archived && inCat(b)).sort((a, b) => b.archived - a.archived);
-    const groups = timeline(this._schedule());
+    // 1.119.0: a busca e os filtros valem para a tela toda: no Seu dia, só os horários dos blocos à vista
+    const passam = new Set(blocks.map((b) => b.id));
+    const groups = timeline(this._schedule().filter((e) => passam.has(e.block)));
     const diaShut = (local.get(GRUPOS_KEY, []) || []).includes("seu-dia");
     const { min, cur } = this._slot();
     const ags = this._shelfAgrupar();
@@ -4134,21 +4168,16 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     return html`
       <section class="page">
         ${this._renderHead("Blocos", null)}
-        ${all.length ? this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, dobrar) : nothing}
-        ${all.length
-          ? html`<div class="panel alto-lista">
-              ${this._whoOn() || (this._catsOn() && this._cats().length)
-                ? this._renderFiltros("blocos-filtros", SHELF_FOLD_KEY, this._filtrosVal(who, fcat) || "Todos os blocos", html`${this._renderWhoChips(who, WHO_KEY)}${this._renderCatChips(fcat, SHELF_KEY)}`)
-                : nothing}
-              ${this._renderAgrupar(ags, como)}
-            </div>`
-          : nothing}
-        ${como || blocks.length
-          ? this._renderShelfGroups(blocks, como)
-          : this._shelfList()
-          ? this._renderShelfList(blocks, !all.length)
-          : this._renderCovers(blocks, !all.length)}
+        ${this._buscaCampo("blocos", "Procurar bloco", !blocks.length && !archived.length, dobrar)}
+        <div class="panel alto-lista">
+          ${this._whoOn() || cats.length
+            ? this._renderFiltros("blocos-filtros", SHELF_FOLD_KEY, this._filtrosVal(who, fcat) || "Todos os blocos", html`${this._renderWhoChips(who, WHO_KEY)}${this._renderCatChips(cats, fcat, SHELF_KEY)}`)
+            : nothing}
+          ${this._renderAgrupar(ags, como)}
+        </div>
+        ${this._renderShelfGroups(blocks, como)}
         ${archived.length ? this._renderArchived(archived) : nothing}
+        ${!blocks.length && !archived.length && !this._buscando("blocos") ? this._semBlocos("Nenhum bloco com esses filtros.", "Limpar filtros", "x", { [WHO_KEY]: "*", [SHELF_KEY]: "" }) : nothing}
         ${/* 1.81.0 (o dono, com o print de Blocos: "O tamanho do card seu dia e saúde deve ser o mesmo"): o Seu dia é um
           grupo como os de Blocos (o .shelf-grp: o mesmo título, a mesma altura fechado), e fecha pelo título como eles */ ""}
         ${groups.length
@@ -4284,7 +4313,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     return ordem.filter((g) => m.has(g.k)).map((g) => ({ ...g, blocks: m.get(g.k) }));
   }
 
-  /** Blocos grouped: each group with the icon, the name and how many, folding by its title; then Novo bloco. */
+  /** Blocos grouped: each group with the icon, the name and how many, folding by its title. */
   /** 1.70.1 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; no ResolvIA: "o que é duas colunas é os
    *  itens dentro de cada lista"): cada grupo na largura toda e, em Lista, no computador (a partir de 1000 px, fora da Tela
    *  cheia), os blocos dele em duas colunas (o CSS de .shelf-grp > .panel.shelf-list). */
@@ -4304,13 +4333,18 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
           <button type="button" class="grp-h" style=${cv} tabindex="-1" aria-expanded=${off ? "false" : "true"} @click=${() => toggle(id)}>
             <span class="tile">${icon(g.ic)}</span><b>${g.nome}</b><span class="grp-n">${plural(g.blocks.length, "bloco", "blocos")}</span>${icon("chevron-down", "seta")}
           </button>
-          ${off ? nothing : list ? this._renderShelfList(g.blocks, false) : this._renderCovers(g.blocks, false)}
+          ${off ? nothing : list ? this._renderShelfList(g.blocks) : this._renderCovers(g.blocks)}
         </section>`;
       })}`;  // 1.61.1 (o dono: "eliminar o botão de novo bloco ali, já tem o botão padrão lá embaixo"): o + da barra cria
   }
 
-  _novoBloco() {
-    return html`<div class="btn-row nova-fim"><button class="btn nova nova-bloco" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button></div>`;
+  /** A lista que os filtros deixaram sem nenhum bloco: a frase e o botão que muda as escolhas guardadas no aparelho (chaves). */
+  _semBlocos(frase, rotulo, ic, chaves) {
+    return html`<div class="busca-nada" role="status"><p>${frase}</p><button type="button" class="btn outline" @click=${() => {
+      this._haptic("light");
+      for (const [k, v] of Object.entries(chaves)) local.set(k, v);
+      this.requestUpdate();
+    }}>${icon(ic)}${rotulo}</button></div>`;
   }
 
   /**
@@ -4327,8 +4361,8 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     }}>${icon("pencil")}</button>`;
   }
 
-  /** The covers of some blocks (and, with add, Novo bloco at the end: only while the house has no block yet; then the + of the bar creates). */
-  _renderCovers(blocks, add = true) {
+  /** The covers of some blocks. */
+  _renderCovers(blocks) {
     return html`<div class="shelf" data-resultados>
       ${repeat(
         blocks,
@@ -4346,12 +4380,11 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
           </div>`;
         },
       )}
-    </div>${add ? this._novoBloco() : nothing}`;
+    </div>`;
   }
 
-  /** Blocos em lista: one line each (the color, the name, the folhas, whose and when it opens), then Novo bloco. */
-  _renderShelfList(blocks, add = true) {
-    if (!blocks.length && !add) return nothing;
+  /** Blocos em lista: one line each (the color, the name, the folhas, whose and when it opens). */
+  _renderShelfList(blocks) {
     return html`<div class="panel shelf-list" data-resultados>
       ${repeat(
         blocks,
@@ -4369,7 +4402,6 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
           </div>`;
         },
       )}
-      ${add ? this._novoBloco() : nothing}
     </div>`;
   }
 
@@ -4377,7 +4409,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   _renderArchived(list) {
     const open = this._archOpen;
     return html`<div class="panel arch-panel" data-resultados>
-      <button class="row arch-head ${open ? "open" : ""}" aria-expanded=${open ? "true" : "false"} @click=${() => {
+      <button class="row arch-head ${open ? "open" : ""}" tabindex="-1" aria-expanded=${open ? "true" : "false"} @click=${() => {
         this._haptic("light");
         this._archOpen = !open;
         this.requestUpdate();
@@ -4433,7 +4465,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
             ${(() => {
               // 1.42.0: só o que a tela não diz em outro lugar: a categoria e de quem é (quantas folhas há está no canto da
               // folha, 4/4; o papel se vê; quando abre, na linha de baixo)
-              const over = [this._catsOn() && this._cat(b.category) && this._cat(b.category).name, this._owner(b) ? `de ${this._owner(b)}` : ""].filter(Boolean).join(" · ");
+              const over = [this._catNome(b), this._owner(b) ? `de ${this._owner(b)}` : ""].filter(Boolean).join(" · ");
               return over ? html`<div class="overline">${over}</div>` : nothing;
             })()}
             <h1 class="display fit-title">${b.name}</h1>
@@ -4533,31 +4565,28 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   // ---------- Buscar
 
   _renderSearch() {
+    const all = this._allBlocks();
+    // 1.119.0: a casa sem nenhum bloco: nada para procurar nem para filtrar
+    if (!all.length) return html`<section class="page">${this._renderHead("Folhas", null)}${this._vazia("file-text", "Nenhuma folha", html`<p>Cada folha fica dentro de um bloco. Crie o primeiro.</p>`, true)}</section>`;
     const q = this._query.trim();
-    const needle = fold(q);
     // the archived blocks only with Incluir arquivados; the blocks of the person using it and everyone's, or of
     // another person, or all (both kept on this device)
-    const withArch = local.get(SEARCH_ARCH_KEY, false) === true;
+    const withArch = this._comArquivados();
     const who = this._shelfWho(SEARCH_WHO_KEY);
     const fcat = this._searchCat();
-    const ofCat = (b) => !fcat || (fcat === "sem" ? !this._cat(b.category) : b.category === fcat);
-    const pool = this._data.pages.filter((p) => {
-      const b = this._block(p.block);
-      return b && (withArch || !b.archived) && this._ofWho(b, who) && ofCat(b);
-    });
-    // with Incluir arquivados, the archived ones come after the others (1.16.0), the blocks and the sheets
-    const arch = (p) => Number(!!this._block(p.block).archived);
-    let results = [];
-    if (needle) {
-      results = pool
-        .filter((p) => fold(p.text).includes(needle))
-        .sort((a, b) => arch(a) - arch(b) || b.updated - a.updated)
-        .slice(0, 80);
-    }
+    const vistos = this._vistos(who, withArch);
+    const pool = vistos.filter((b) => !fcat || (fcat === "sem" ? !this._cat(b.category) : b.category === fcat));
+    // 1.119.0: as folhas com todas as palavras, em qualquer ordem; as que têm a frase como foi escrita vêm antes. with
+    // Incluir arquivados, the archived ones come after the others (1.16.0), the blocks and the sheets
+    const arch = (b) => Number(!!b.archived);
+    const results = !q
+      ? []
+      : pool
+          .flatMap((b) => this._pagesOf(b.id).map((p) => ({ b, p, nota: achou(p.text, q) })))
+          .filter((r) => r.nota)
+          .sort((x, y) => arch(x.b) - arch(y.b) || y.nota - x.nota || y.p.updated - x.p.updated);
     // the blocks come already (1.15.0), the ones of the name searched with a word, to open or to select and change
-    const blocks = this._allBlocks()
-      .filter((b) => (withArch || !b.archived) && this._ofWho(b, who) && ofCat(b) && (!needle || fold(b.name).includes(needle)))
-      .sort((a, b) => Number(!!a.archived) - Number(!!b.archived));
+    const blocks = pool.filter((b) => !q || achou(b.name, q)).sort((a, b) => arch(a) - arch(b));
     // 1.66.0 (o dono: "opção de agrupar por nenhum, categoria ou pessoa, e claro a opção de abrir tudo/fechar tudo"): o
     // Agrupar por no cartão do Filtros e o Abrir tudo e o Fechar tudo dos grupos ao lado da busca
     const ags = this._buscaAgrupar();
@@ -4568,26 +4597,27 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
         <div class="busca-linha">
           <label class="search-box">
             ${icon("search")}
-            <input type="search" placeholder="Procurar" .value=${this._query} @input=${(e) => (this._query = e.target.value)} enterkeyhint="search" aria-label="Procurar nas folhas" />
+            <input type="search" placeholder="Procurar" .value=${this._query} @input=${(e) => this._procura(e.target.value)} enterkeyhint="search" aria-label="Procurar nas folhas" />
             ${this._query ? html`<button class="icon-btn" @click=${() => (this._query = "")} aria-label="Limpar">${icon("x")}</button>` : nothing}
           </label>
           ${/* 1.80.2 (o dono: "Em todos os buscar e selecionar que tem padroniza o fechar e abrir ao lado do campo procurar"):
              o Abrir tudo e o Fechar tudo dos grupos à direita do Procurar (saíram da linha da contagem) */ ""}
           ${this._sel ? nothing : html`<button type="button" class="dobrar-tudo" data-cabecas=".shelf-grp > .grp-h" data-escopo=".page" data-min="1" hidden></button>`}
         </div>
-        ${this._renderSearchFilters(who, withArch, blocks.length ? this._renderBuscaAgrupar(ags, como) : nothing)}
+        ${this._renderSearchFilters(who, this._catsFiltro(vistos), fcat, withArch, blocks.length ? this._renderBuscaAgrupar(ags, como) : nothing)}
         ${blocks.length ? this._renderSearchBlocks(blocks, q, como) : nothing}
-        ${!needle
+        ${!q
           ? blocks.length
             ? nothing
-            : html`<p class="page-sub" style="margin-top:0">Procure qualquer palavra em todas as folhas.</p>`
+            : all.every((b) => b.archived)
+              ? this._semBlocos("Todos os blocos estão arquivados.", "Incluir arquivados", "archive", { [SEARCH_ARCH_KEY]: true })
+              : this._semBlocos("Nenhum bloco com esses filtros.", "Limpar filtros", "x", { [SEARCH_WHO_KEY]: "*", [SEARCH_CAT_KEY]: "" })
           : this._sel
             ? nothing
             : results.length
             ? html`<p class="page-sub" style="margin-top:0">${plural(results.length, "folha encontrada", "folhas encontradas")}</p>
                 <div class="panel" data-resultados>
-                  ${results.map((p) => {
-                    const b = this._block(p.block);
+                  ${(this._procurando ? results.slice(0, 80) : results).map(({ b, p }) => {
                     // links as their names (the search also finds the address)
                     const text = linksToText(p.text);
                     const title = firstLine(text) || "Folha sem título";
@@ -4595,7 +4625,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
                       <span class="dot"></span>
                       <span class="r-main">
                         <span class="r-title">${this._highlight(clip(title, 70), q)}</span>
-                        <span class="r-snip">${this._highlight(this._snippet(text, title, needle), q)}</span>
+                        <span class="r-snip">${this._highlight(this._snippet(text, title, q), q)}</span>
                         <span class="r-meta">${b.name}${b.archived ? " · arquivado" : ""} · ${writtenAt(p.updated, new Date(this._now))}</span>
                       </span>
                     </button>`;
@@ -4609,25 +4639,44 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     `;
   }
 
+  /** O que se escreve no Procurar de Folhas. 1.119.0: a lista vem inteira (parava em 80 folhas, também na contagem);
+   *  enquanto a pessoa escreve, só as primeiras, para a letra não esperar. */
+  _procura(v) {
+    this._query = v;
+    this._procurando = true;
+    clearTimeout(this._procuraT);
+    this._procuraT = setTimeout(() => {
+      this._procurando = false;
+      this.requestUpdate();
+    }, 300);
+  }
+
   /**
    * Buscar › Filtros (1.25.0): De quem e Incluir arquivados, que fecham e abrem num toque no título (fechado fica guardado
    * no aparelho); fechado, o título diz o que está valendo. 1.66.0: dentro de um cartão (.panel.alto-lista), como em Blocos.
    */
-  _renderSearchFilters(who, withArch, agrupar = nothing) {
-    const fcat = this._searchCat();
+  _renderSearchFilters(who, cats, fcat, withArch, agrupar = nothing) {
+    // 1.119.0: só o que há para filtrar (o Incluir arquivados, com algum arquivado); sem nada, sem o Filtros
+    const temArq = this._allBlocks().some((b) => b.archived);
+    const filtra = this._whoOn() || cats.length || temArq;
+    if (!filtra && agrupar === nothing) return nothing;
     const val = [this._filtrosVal(who, fcat), withArch ? "Com arquivados" : ""].filter(Boolean).join(", ") || "Todos os blocos";
-    return html`<div class="panel alto-lista">${this._renderFiltros(
-      "filtros",
-      SEARCH_FOLD_KEY,
-      val,
-      html`${this._renderWhoChips(who, SEARCH_WHO_KEY)}
-        ${this._renderCatChips(fcat, SEARCH_CAT_KEY)}
-        <div class="chip-row search-opts"><button class="pick ${withArch ? "on" : ""}" aria-pressed=${withArch ? "true" : "false"} @click=${() => {
-          this._haptic("light");
-          local.set(SEARCH_ARCH_KEY, !withArch);
-          this.requestUpdate();
-        }}>${icon("archive")}<span>Incluir arquivados</span></button></div>`,
-    )}${agrupar}</div>`;
+    return html`<div class="panel alto-lista">${!filtra
+      ? nothing
+      : this._renderFiltros(
+          "filtros",
+          SEARCH_FOLD_KEY,
+          val,
+          html`${this._renderWhoChips(who, SEARCH_WHO_KEY)}
+        ${this._renderCatChips(cats, fcat, SEARCH_CAT_KEY)}
+        ${temArq
+          ? html`<div class="chip-row search-opts"><button class="pick ${withArch ? "on" : ""}" aria-pressed=${withArch ? "true" : "false"} @click=${() => {
+              this._haptic("light");
+              local.set(SEARCH_ARCH_KEY, !withArch);
+              this.requestUpdate();
+            }}>${icon("archive")}<span>Incluir arquivados</span></button></div>`
+          : nothing}`,
+        )}${agrupar}</div>`;
   }
 
   /** 1.52.0 (PADROES.md, "O alto das listas"): the Filtros row, that folds what is under it (the device remembers); folded,
@@ -4675,8 +4724,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
           bs,
           (b) => b.id,
           (b) => {
-            const cat = this._cat(b.category);
-            const hint = [cat ? cat.name : "", plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", b.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
+            const hint = [this._catNome(b), plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", b.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
             const on = sel && sel.has(b.id);
             // 1.73.2 (o dono, com o print do Selecionar: "modo selecionar não está mostrando a opção de checkbox de seleção"):
             // a marca na ponta esquerda de cada linha, vazia, e marcada na cor do app (o PADROES.md, «Selecionar»; 1.77.0,
@@ -4800,7 +4848,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   _renderBulkSheet() {
     const f = this._form;
     const n = plural(f.ids.length, "bloco", "blocos");
-    const cats = this._cats();
+    const cats = this._cats().filter((c) => !c.inactive); // 1.119.0: só as ativas, como no Ajustes do bloco
     const people = this._ownersOn() ? this._whoNames() : [];
     const pick = (key, value, label, ic = null, style = null) => {
       const on = f[key] === value;
@@ -4809,7 +4857,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const changed = f.category !== null || f.owner !== null;
     return html`
       ${this._sheetHead(`Alterar ${n}`)}
-      ${this._catsOn() && cats.length
+      ${this._catsOn() && this._cats().length
         ? html`<div class="field">
             <span class="flabel" id="bk-cat">${icon("tag", "lbl-ic")}Categoria</span>
             <div class="chip-row grid bulk-pick" role="radiogroup" aria-labelledby="bk-cat">
@@ -4859,26 +4907,20 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     });
   }
 
-  _snippet(text, title, needle) {
-    const rest = text.slice(text.indexOf(title) + title.length).replace(/\s+/g, " ").trim();
-    const flat = rest || "";
-    const at = foldKeepLength(flat).indexOf(needle);
+  _snippet(text, title, q) {
+    const flat = text.slice(text.indexOf(title) + title.length).replace(/\s+/g, " ").trim();
+    const at = ondeAchou(flat, q, title);
     if (at <= 60) return flat.slice(0, 160);
     return `…${flat.slice(at - 40, at + 120)}`;
   }
 
   _highlight(text, query) {
-    if (!query) return text;
-    const hay = foldKeepLength(text);
-    const needle = fold(query);
-    if (!needle) return text;
     const out = [];
     let from = 0;
-    let at;
-    while ((at = hay.indexOf(needle, from)) !== -1) {
-      if (at > from) out.push(text.slice(from, at));
-      out.push(html`<mark>${text.slice(at, at + needle.length)}</mark>`);
-      from = at + needle.length;
+    for (const [de, ate] of query ? marcas(text, query) : []) {
+      if (de > from) out.push(text.slice(from, de));
+      out.push(html`<mark>${text.slice(de, ate)}</mark>`);
+      from = ate;
     }
     if (from < text.length) out.push(text.slice(from));
     return out;

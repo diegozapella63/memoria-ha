@@ -12,6 +12,28 @@ export const fold = (s) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
+/**
+ * O texto tem o que se procura? 2: a frase como foi escrita; 1: todas as palavras, em qualquer lugar e ordem («ração rex»
+ * acha «Ração do Rex»); 0: falta alguma (ou não há o que procurar).
+ */
+export function achou(text, q) {
+  const frase = fold(q).replace(/\s+/g, " ").trim();
+  const hay = fold(text);
+  if (!frase || !frase.split(" ").every((p) => hay.includes(p))) return 0;
+  return hay.replace(/\s+/g, " ").includes(frase) ? 2 : 1;
+}
+
+/** Onde o resto da folha tem o que se procura, para mostrar o trecho: a frase ou, sem ela, a palavra mais comprida das que o
+ *  título não tem; -1: nenhuma. */
+export function ondeAchou(resto, q, titulo = "") {
+  const frase = fold(q).replace(/\s+/g, " ").trim();
+  const hay = fold(resto);
+  const noTitulo = fold(titulo);
+  const palavras = frase.split(" ").sort((a, b) => noTitulo.includes(a) - noTitulo.includes(b) || b.length - a.length);
+  for (const t of [frase, ...palavras]) if (t && hay.includes(t)) return hay.indexOf(t);
+  return -1;
+}
+
 /** The first line with text: the title of a sheet. */
 export const firstLine = (text) => ((text || "").split("\n").find((l) => l.trim()) || "").trim();
 

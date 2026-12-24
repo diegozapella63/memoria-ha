@@ -31,15 +31,40 @@ export function colorVars(color, dark, prefix = "c") {
 
 // ---------- text ----------
 
-// fold (accents and case ignored) and firstLine (the title of a sheet) are shared with the server
-export { fold, firstLine } from "../../memoria/rootfs/app/lib/writing.js";
+// fold (accents and case ignored), firstLine (the title of a sheet) and achou (the search by words) are shared with the server
+export { fold, firstLine, achou, ondeAchou } from "../../memoria/rootfs/app/lib/writing.js";
 
-// Same length as the input, so indexes map back to the original string.
+// Same length as the input, so indexes map back to the original string (an emoji, two places, stays with two).
 export const foldKeepLength = (s) =>
   Array.from(s || "", (ch) => {
-    const f = ch.normalize("NFD")[0] || ch;
-    return f.toLowerCase().length === 1 ? f.toLowerCase() : ch;
+    const f = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return f.length === ch.length ? f : ch;
   }).join("");
+
+/**
+ * O que marcar no texto, [[de, até], …] em ordem: a frase procurada, onde ela está inteira; sem ela, cada palavra (uma de até
+ * duas letras, só sozinha: «de» não marca «cidade»).
+ */
+export function marcas(text, q) {
+  const hay = foldKeepLength(text);
+  const frase = foldKeepLength(q).replace(/\s+/g, " ").trim();
+  const acha = (t) => {
+    const out = [];
+    for (let at = t ? hay.indexOf(t) : -1; at !== -1; at = hay.indexOf(t, at + t.length)) out.push([at, at + t.length]);
+    return out;
+  };
+  const inteira = acha(frase);
+  if (inteira.length) return inteira;
+  const letra = (c) => /[\p{L}\p{N}]/u.test(c || "");
+  const out = [];
+  for (const [de, ate] of frase.split(" ").flatMap(acha).sort((a, b) => a[0] - b[0])) {
+    if (ate - de < 3 && (letra(hay[de - 1]) || letra(hay[ate]))) continue;
+    const antes = out[out.length - 1];
+    if (antes && de < antes[1]) antes[1] = Math.max(antes[1], ate);
+    else out.push([de, ate]);
+  }
+  return out;
+}
 
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 

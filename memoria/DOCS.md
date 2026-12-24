@@ -84,7 +84,7 @@ Nos ajustes do bloco, **De quem é**: **Todos** (o padrão; os blocos de antes f
 
 O app sabe quem está usando pelo login do Home Assistant: a pessoa ligada àquele usuário. Um login que não é de nenhuma pessoa da casa (um tablet na parede, por exemplo) vê todos os blocos no **Agora**.
 
-No alto da tela **Blocos**, **De quem**: você (os seus blocos e os de **Todos**, como começa), cada pessoa da casa (os dela e os de todos) ou **Todos**, no fim, à direita (todos os blocos, de todo mundo, com "de Ana" na etiqueta da capa). A escolha fica guardada no aparelho, e a tela do bloco também diz de quem é. Se o Home Assistant não responder, dá para escrever o nome da pessoa.
+No **Filtros** da tela **Blocos**, **De quem é**: você (os seus blocos e os de **Todos**, como começa), cada pessoa da casa (os dela e os de todos) ou **Todos**, no fim, à direita (todos os blocos, de todo mundo, com "de Ana" na etiqueta da capa). A escolha fica guardada no aparelho, e a tela do bloco também diz de quem é. Se o Home Assistant não responder, dá para escrever o nome da pessoa.
 
 
 Numa instalação nova, o **Controle por pessoa** começa desligado: ligue em **Mais › Configurações › Opções** para dizer de quem é cada bloco. Sem usar o controle por pessoa, desligue **Controle por pessoa** em **Mais › Configurações › Opções**: some o **De quem é** dos blocos e o filtro **De quem**, e todo bloco abre no **Agora** de todos. Ligado de novo, cada bloco volta a ser de quem era.
@@ -102,13 +102,13 @@ Em **Mais › Categorias**, crie categorias para agrupar os blocos (por exemplo 
 Nos ajustes do bloco, escolha **Sem categoria**, uma das categorias ou **Nova** (escreva o nome ali mesmo; ela é criada ao salvar o bloco).
 
 
-No alto de **Blocos**, o **Filtros** (De quem e a categoria) fecha e abre num toque no título; fechado, mostra ao lado o que está valendo («Filtros · Ana, Trabalho»). Na primeira vez, vem fechado no celular e aberto no computador; depois, o aparelho lembra como você deixou. O **Filtros** do **Folhas** é igual.
+No alto de **Blocos**, o **Filtros** (**De quem é** e **Categoria**) fecha e abre num toque no título; fechado, mostra ao lado o que está valendo («Filtros · Ana, Trabalho»). Na primeira vez, vem fechado no celular e aberto no computador; depois, o aparelho lembra como você deixou. O **Filtros** do **Folhas** é igual. Se nenhum bloco passa pelos filtros, a tela diz isso e tem o **Limpar filtros**. Sem nenhum bloco na casa, o Agora, Blocos e Folhas mostram o **Novo bloco** e o **Importar backup**.
 
-**Agrupar** (logo embaixo do Filtros) junta duas escolhas. **Por**: **Categoria** (de início, com categorias), **De quem é**, **Horário** (Manhã, Tarde, Noite e Sem horário; o bloco que abre em mais de um período aparece em cada um) ou **Nenhum**. **Ver como**: **Capas** (na etiqueta, o nome e de quem é; embaixo, quantas folhas o bloco tem) ou **Lista** (uma linha por bloco: a cor, o nome, as folhas, de quem é e quando abre). Cada grupo mostra quantos blocos e fecha num toque no título; o título **Agrupar** fecha o bloco e mostra ao lado os escolhidos (**Categoria · Lista**). O aparelho lembra.
+No mesmo cartão, embaixo do **Filtros**, há duas escolhas. **Agrupar por**: **Categoria** (de início, com categorias), **De quem é**, **Horário** (Manhã, Tarde, Noite e Sem horário; o bloco que abre em mais de um período aparece em cada um) ou **Nenhum**. **Ver como**: **Capas** (na etiqueta, o nome e de quem é; embaixo, quantas folhas o bloco tem) ou **Lista** (uma linha por bloco: a cor, o nome, as folhas, de quem é e quando abre). Cada escolha fecha num toque no título e mostra ao lado o que está valendo («Agrupar por · Categoria»). Cada grupo mostra quantos blocos e também fecha pelo título. O aparelho lembra.
 
-Com categorias, a tela **Blocos** mostra etiquetas no alto: **Todos**, cada categoria e **Sem categoria** (quando algum bloco não tem), todas do mesmo tamanho, alinhadas com as de **De quem** (com muitas, a fileira rola para o lado). A escolha fica guardada no aparelho (vale também para os **Arquivados**), e um bloco novo criado com uma categoria escolhida já entra nela. O **Seu dia** continua mostrando todos os horários.
+Com categorias, o **Filtros** de **Blocos** tem a **Categoria**: **Todas**, cada categoria e **Sem categoria** (quando algum bloco não tem). Uma categoria inativa só aparece ali enquanto algum bloco da lista está nela. A escolha fica guardada no aparelho (vale também para os **Arquivados**), e um bloco novo criado com uma categoria escolhida já entra nela (numa inativa, não).
 
-No fim de **Blocos**, o cartão **Seu dia** lista os horários de hoje, com o de agora marcado. Toque num deles para abrir o bloco (ou o trecho). Os que já passaram hoje ficam apagados, com o ✓ verde. Ele fecha pelo título e tem o tamanho dos grupos de Blocos.
+No fim de **Blocos**, o cartão **Seu dia** lista os horários de hoje dos blocos que estão na tela (com a busca e os filtros), com o de agora marcado. Toque num deles para abrir o bloco (ou o trecho). Os que já passaram hoje ficam apagados, com o ✓ verde. Ele fecha pelo título e tem o tamanho dos grupos de Blocos.
 
 E uma folha pode ter horário próprio (um "trecho"): no **⋯** da folha, **Mostrar esta folha às…**. Às 10:00, por exemplo, a tela **Agora** abre direto na pauta da reunião.
 
@@ -119,7 +119,7 @@ Quando nada seu (nem de **Todos**) tem horário, o Agora não abre um bloco qual
 Se você estiver escrevendo quando chega a hora de outro bloco, a troca espera o teclado fechar.
 
 
-Sem usar categorias, desligue **Usar categorias** em **Mais › Configurações › Opções**: somem a categoria do bloco, o filtro em **Blocos** e **Categorias** no **Mais**. Ligado de novo, cada bloco volta à sua categoria.
+Sem usar categorias, desligue **Usar categorias** em **Mais › Configurações › Opções**: somem a categoria dos blocos em todas as telas, o filtro em **Blocos** e em **Folhas** e **Categorias** no **Mais**. Ligado de novo, cada bloco volta à sua categoria.
 
 ## Criar folhas de mensagens e fotos
 
@@ -175,11 +175,11 @@ Em **Mais › Configurações › Integrações**:
 
 ## Folhas
 
-Em **Folhas**, procure qualquer palavra nas folhas dos blocos, sem se importar com acentos. Logo abaixo da caixa, **De quem** escolhe os blocos (os seus e os de **Todos**, para começar; os de outra pessoa; ou todos), como em **Blocos**, mas com a escolha própria. Cada resultado mostra o trecho com a palavra marcada, o bloco e quando foi escrito; toque para abrir a folha.
+Em **Folhas**, procure uma ou mais palavras nas folhas dos blocos, em qualquer ordem e sem se importar com acentos: «ração rex» acha «Ração do Rex». A folha com a frase como você escreveu vem antes. No **Filtros**, **De quem é** escolhe os blocos (os seus e os de **Todos**, para começar; os de outra pessoa; ou todos), como em **Blocos**, mas com a escolha própria. Cada resultado mostra o trecho com as palavras marcadas, o bloco e quando foi escrito; toque para abrir a folha.
 
-Os blocos arquivados ficam de fora. Para procurar neles também, toque em **Incluir arquivados**; eles vêm depois dos outros (os blocos e as folhas), e as escolhas ficam guardadas no aparelho. Nos **Filtros**, a **categoria** (como em Blocos: Todos, cada categoria ou Sem categoria) deixa só os blocos e as folhas dela. O título **Filtros** fecha e abre o De quem, a categoria e o Incluir arquivados num toque; fechado, os filtros continuam valendo, e ele continua fechado ao voltar.
+Os blocos arquivados ficam de fora. Para procurar neles também, toque em **Incluir arquivados** (aparece quando há algum bloco arquivado); eles vêm depois dos outros (os blocos e as folhas), e as escolhas ficam guardadas no aparelho. No **Filtros**, a **Categoria** (como em Blocos: Todas, cada categoria ou Sem categoria) deixa só os blocos e as folhas dela. O título **Filtros** fecha e abre o De quem é, a Categoria e o Incluir arquivados num toque; fechado, os filtros continuam valendo, e ele continua fechado ao voltar.
 
-Antes de escrever, o **Folhas** já mostra os blocos (os de **De quem**, com a categoria de cada um); escrevendo, ficam os do nome procurado, e as folhas encontradas vêm embaixo. Toque num bloco para abrir.
+Antes de escrever, o **Folhas** já mostra os blocos (os de **De quem é**, com a categoria de cada um); escrevendo, ficam os do nome procurado, e as folhas encontradas vêm embaixo. Toque num bloco para abrir.
 
 Para mudar vários blocos de uma vez, como no ResolvIA: toque em **Selecionar** (ou segure o dedo num bloco, que já vem marcado), marque os blocos (**Todos** marca a lista; de novo, **Nenhum**) e toque em **Alterar**, embaixo. A janela tem **Categoria** e **De quem é** (com o controle por pessoa ligado), cada um começando em **Manter**: mude um ou os dois e toque em **Aplicar**. O aviso tem **Desfazer**. O **X** ou o Voltar do celular saem do Selecionar.
 
@@ -230,7 +230,7 @@ O **CorrerIA** é outro app da família: o contato da CorrerIA Code no WhatsApp,
 1. Aqui, em **Mais › Configurações › Integrações › CorrerIA**, ligue **Usar com o CorrerIA**. Vem desligado e não depende do **Usar IA**: quem pensa é a IA do CorrerIA ou a IA conectada a ele.
 2. No app **CorrerIA**, conecte o WhatsApp ou uma IA com MCP (o passo a passo está na documentação dele).
 
-O que eles podem fazer: ver o resumo (os blocos, de quem é cada um, as últimas folhas e o bloco do momento de quem pergunta, como no Agora dela), buscar nas folhas (sem se importar com acentos, também num bloco, numa categoria ou num período), ler um bloco ou uma folha, criar uma folha, acrescentar no fim de uma folha, editar (o texto inteiro, um trecho, os horários ou mover para outro bloco), adicionar um link, arrancar uma folha, criar e ajustar blocos (nome, categoria, de quem é, cor, papel, quando abre sozinho, arquivar e desarquivar), apagar um bloco com as folhas, e criar, mudar (nome e cor) e apagar categorias. Fotos, arquivos, backups e configurações ficam de fora. O que mudar aparece na hora em todos os aparelhos.
+O que eles podem fazer: ver o resumo (os blocos, de quem é cada um, as últimas folhas e o bloco do momento de quem pergunta, como no Agora dela), buscar nas folhas (com uma ou mais palavras e sem se importar com acentos, também num bloco, numa categoria ou num período), ler um bloco ou uma folha, criar uma folha, acrescentar no fim de uma folha, editar (o texto inteiro, um trecho, os horários ou mover para outro bloco), adicionar um link, arrancar uma folha, criar e ajustar blocos (nome, categoria, de quem é, cor, papel, quando abre sozinho, arquivar e desarquivar), apagar um bloco com as folhas, e criar, mudar (nome e cor) e apagar categorias. Fotos, arquivos, backups e configurações ficam de fora. O que mudar aparece na hora em todos os aparelhos.
 
 Também dá para marcar uma linha com caixa da folha de agora (só desta vez, como o toque no Agora), mudar de uma vez a categoria e de quem é de vários blocos, ver **o que abre sozinho hoje** na casa toda (os horários dos blocos e das folhas e os períodos, na ordem do dia, com o que já passou), ver e mudar as **opções** (os horários da manhã, da tarde e da noite, a letra de mão, o modo de ver, as categorias, o controle por pessoa e os sensores) e **fazer um backup** na pasta share.
 
@@ -381,7 +381,7 @@ Em **Mais › Sobre**, a última linha do Mais: quem faz o app (**CorrerIA Code*
 
 **Abrir tudo e Fechar tudo**: na linha do campo de busca das Configurações, à direita, um toque fecha todos os cartões abertos, de todas as abas (**Fechar tudo**), ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um. Nas janelas com dois campos que fecham ou mais, o mesmo fica logo abaixo do título, à direita.
 
-Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Procurar** fica sempre à vista, também com um bloco só, e acha pelo nome, a categoria ou de quem é; o **Abrir tudo** e o **Fechar tudo** dos grupos ficam à direita dele. O **Folhas** do app procura nas folhas, com o **Abrir tudo** e o **Fechar tudo** dos grupos à direita do Procurar.
+Nas **Configurações** e na **Memória da IA**, um campo no alto da lista filtra enquanto você escreve, sem diferenciar acento e maiúscula. Nas Configurações, ele procura nos cartões de todas as abas. O X limpa o campo. Em **Blocos**, o **Procurar** fica sempre à vista, também com um bloco só, e acha pelo nome, a categoria ou de quem é, com as palavras em qualquer ordem; o **Abrir tudo** e o **Fechar tudo** dos grupos ficam à direita dele. O **Folhas** do app procura nas folhas, com o **Abrir tudo** e o **Fechar tudo** dos grupos à direita do Procurar.
 
 Numa janela com **Salvar** (um bloco, uma categoria, o Alterar vários), se você mudou algo e toca no X, fora da janela ou no Voltar, o app pergunta **Salvar as mudanças?**. **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta continua editando; o Voltar de novo fecha sem salvar.
 

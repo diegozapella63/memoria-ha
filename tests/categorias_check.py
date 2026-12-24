@@ -209,8 +209,8 @@ with sync_playwright() as p:
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(600)
         chips = texts(a.locator(".cat-filter .pick"))
-        check(chips == ["Todos", "Trabalho", "Cursos", "Sem categoria"], f"{tag}: Blocos: the chips ({chips})")
-        check(a.locator(".cat-filter .pick.on").inner_text().strip() == "Todos", f"{tag}: Todos at first")
+        check(chips == ["Todas", "Trabalho", "Cursos", "Sem categoria"], f"{tag}: Blocos: the chips ({chips})")
+        check(a.locator(".cat-filter .pick.on").inner_text().strip() == "Todas", f"{tag}: Todas at first")
         a.locator(".cover", has_text="Treino").click()
         pg.wait_for_timeout(600)
         over = (a.locator(".detail-head .overline").inner_text() if a.locator(".detail-head .overline").count() else "").strip().lower()
@@ -260,8 +260,8 @@ with sync_playwright() as p:
         pg.wait_for_timeout(600)
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(500)
-        # the preview starts again from its sample (Pessoal back, Cursos gone): the kept choice that no longer exists is Todos
-        check(a.locator(".cat-filter .pick.on").inner_text().strip() == "Todos", f"{tag}: a kept category that is gone: Todos")
+        # the preview starts again from its sample (Pessoal back, Cursos gone): the kept choice that no longer exists is Todas
+        check(a.locator(".cat-filter .pick.on").inner_text().strip() == "Todas", f"{tag}: a kept category that is gone: Todas")
         a.locator(".cat-filter .pick", has_text="Pessoal").click()
         # (a slow machine: the choice on screen, and so kept, before the reload)
         a.locator(".cat-filter .pick.on", has_text="Pessoal").wait_for(timeout=5000)

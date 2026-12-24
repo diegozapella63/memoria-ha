@@ -11,7 +11,7 @@
 // Each tool: {nome, titulo, descricao, entrada (JSON Schema), grava, apaga}. callTool() returns {texto, events}.
 import { PERIODS, PAPERS, normTime, buildSchedule, lembretesDoDia, currentAt, nextAfter, minutesOf, fmtMin, periodAt, periodTimes, ownerName, occurrence } from "./schedule.js";
 import { parseLinks, linksToText, normalizeUrl } from "./links.js";
-import { fold, firstLine, appendText, appendLink, freeColor, checkOf } from "./writing.js";
+import { fold, firstLine, appendText, appendLink, freeColor, checkOf, achou, ondeAchou } from "./writing.js";
 import { sheetText } from "./chat.js";
 import { opensText } from "./report.js";
 import { COLORS, MAX_TEXT } from "./store.js";
@@ -84,12 +84,13 @@ export const FERRAMENTAS = [
     titulo: "Buscar nas folhas",
     grava: false,
     descricao:
-      "Procura um texto em todas as folhas, sem se importar com acentos (como o Buscar do app), e/ou as folhas escritas ou " +
+      "Procura um texto em todas as folhas, sem se importar com acentos (como o Folhas do app), e/ou as folhas escritas ou " +
       "editadas num período; dá para limitar a um bloco ou a uma categoria. Sem nada, as editadas por último. Os blocos " +
       "arquivados ficam de fora, a não ser com arquivados: true ou pedindo o bloco. Devolve cada " +
-      "folha com o bloco, o número, o título, um trecho e o id, das mais recentes para as mais antigas.",
+      "folha com o bloco, o número, o título, um trecho e o id, das mais recentes para as mais antigas (as que têm a frase " +
+      "como foi escrita vêm antes).",
     entrada: obj({
-      texto: { type: "string", description: "Uma palavra ou um trecho." },
+      texto: { type: "string", description: "Uma ou mais palavras, em qualquer ordem: acha as folhas que têm todas." },
       bloco: BLOCK,
       categoria: { type: "string", description: "O id ou o nome da categoria." },
       de: DATE,
@@ -616,7 +617,7 @@ function snippet(page, query) {
   const title = firstLine(text);
   const rest = text.slice(text.indexOf(title) + title.length).replace(/\s+/g, " ").trim();
   if (!rest) return "";
-  const at = query ? fold(rest).indexOf(fold(query)) : -1;
+  const at = ondeAchou(rest, query, title);
   if (at <= 80) return clip(rest, 200);
   return clip(`…${rest.slice(at - 60)}`, 200);
 }
@@ -693,7 +694,7 @@ function buscar(store, a, now) {
   if (to < from) throw new ToolError("O fim do período (ate) vem antes do começo (de).");
   const limit = has(a, "limite") ? toInt(a.limite) : 30;
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIST) throw new ToolError(`limite: de 1 a ${MAX_LIST}.`);
-  const needle = fold(q);
+  const nota = new Map(); // o que cada folha tem do texto pedido: a frase (2) ou todas as palavras (1)
   // the archived blocks only when asked, or when the block asked is one
   const withArchived = a.arquivados === true || !!(block && block.archived);
   const inTime = (p) => (p.created >= from && p.created <= to) || (p.updated >= from && p.updated <= to);
@@ -701,11 +702,11 @@ function buscar(store, a, now) {
     .filter((p) => {
       const b = store.block(p.block);
       if (!b || (b.archived && !withArchived) || (block && b.id !== block.id) || (cat && b.category !== cat.id)) return false;
-      if (needle && !fold(p.text).includes(needle)) return false;
-      if (!needle && !String(p.text || "").trim()) return false;
+      if (q) nota.set(p.id, achou(p.text, q));
+      if (q ? !nota.get(p.id) : !String(p.text || "").trim()) return false;
       return inTime(p);
     })
-    .sort((x, y) => y.updated - x.updated);
+    .sort((x, y) => (nota.get(y.id) || 0) - (nota.get(x.id) || 0) || y.updated - x.updated);
   const folhas = found.slice(0, limit).map((p) => {
     const { block: b, n } = where(store, p);
     const out = { id: p.id, bloco: b.name, bloco_id: b.id, ...(b.archived ? { arquivado: true } : {}), n, titulo: clip(titleOf(p), 120) };
