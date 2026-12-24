@@ -8,7 +8,7 @@ import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 
 import { renderMemoriaGraficos, renderGraficosOrdem, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
-import { BUSCA_NADA, BuscaMixin, altoFechado, buscaStyles } from "./busca.js";
+import { BUSCA_NADA, BuscaMixin, altoFechado, buscaStyles, deNovo, naoVeio } from "./busca.js";
 import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório recusado (o foco só no computador)
 import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
@@ -603,10 +603,20 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
   _onHa(up) {
     this._haFora = !up;
     if (!up || !this._ready) return;
+    this._voltou();
     this._loadPeople();
     if (!this._aiOn()) return;
     this._refreshAi();
     this._loadVoice(true);
+  }
+
+  /** 1.118.0: a conexão voltou: o relatório e o histórico dos Gráficos que não tinham carregado, sozinhos. */
+  _voltou() {
+    if (this._repErro) this._repDeNovo();
+    if (this._histFalhou) {
+      this._histAqui = false;
+      this.requestUpdate();
+    }
   }
 
   /** Com quem a tela está sem conexão ("": com ninguém). */
@@ -654,7 +664,10 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         this._novoDepois = null;
         this._abrirNovo(t);
       }
-      if (again) for (const [id, s] of this._saving) if (s.dirty) this._flushSave(id);
+      if (again) {
+        for (const [id, s] of this._saving) if (s.dirty) this._flushSave(id);
+        this._voltou();
+      }
       this._tick();
     } catch (err) {
       if (!this._ready) this._bootError = err.message || String(err);
@@ -1441,6 +1454,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
   _repLoad() {
     if (this._view().name !== "relatorio") {
       this._repKey = null;
+      this._repErro = "";
       return;
     }
     // 1.111.0: o <rel-corpo> tem o Shadow DOM só dele, sem o CSS do app: o estilo do aviso vai junto, como no relatório
@@ -1462,17 +1476,25 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       .then((t) => {
         if (this._repKey !== key) return;
         const d = dadosDaParte(t);
+        this._repErro = "";
         this._repHtml = t;
         this._repEscolhas = d.escolhas;
         this.requestUpdate();
         this._repEmojis(d.faltam);
       })
-      .catch(() => {
+      .catch((e) => {
         if (this._repKey !== key) return;
-        this._repKey = null;
-        this._repHtml = aviso("Não deu para abrir o relatório. Tente de novo.");
+        // 1.118.0: a chave fica (sem ela, cada desenho da tela pedia o relatório outra vez, sem parar)
+        this._repErro = naoVeio(e, "MemorIA");
         this.requestUpdate();
       });
+  }
+
+  /** 1.118.0: o Tentar de novo do relatório; a volta da conexão faz o mesmo. */
+  _repDeNovo() {
+    this._repErro = "";
+    this._repKey = null;
+    this.requestUpdate();
   }
 
   /**
@@ -1489,9 +1511,12 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       .historico()
       .then((h) => {
         this._hist = h;
+        this._histFalhou = false;
         this.requestUpdate();
       })
-      .catch(() => {});
+      .catch(() => {
+        this._histFalhou = true; // 1.118.0: a volta da conexão pede de novo (o _voltou)
+      });
   }
 
   /** Os emojis que o PDF ainda não tem: desenhados aqui e mandados ao servidor; o Baixar PDF espera (até 4 segundos). */
@@ -1548,7 +1573,9 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         ${sels}
         <a class="btn primary" href=${pdf} download=${(esc && esc.pdf) || "anotacoes.pdf"} aria-disabled=${this._repEsperando ? "true" : "false"} @click=${(e) => this._baixarPdf(e)}>${icon("download")}Baixar PDF</a>
       </div>
-      <rel-corpo class="rep-corpo" .html=${this._repHtml || ""}></rel-corpo>
+      ${this._repErro
+        ? deNovo(this._repErro, () => this._repDeNovo())
+        : html`<rel-corpo class="rep-corpo" .html=${this._repHtml || ""}></rel-corpo>`}
     </section>`;
   }
 
@@ -3116,12 +3143,12 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
             ${/* 1.69.0 (o dono, com o print da lateral com um bloco só: "opção de busca aqui, sempre visivel para buscar o
                conteudo de dentro dos blocos"): o Procurar à vista com qualquer número de blocos */ nothing}
             <label class="side-busca">${icon("search")}<input type="search" placeholder="Procurar" aria-label="Procurar nos blocos" .value=${this._sideQ || ""} @input=${(e) => (this._sideQ = e.target.value)} /></label>
-            <div class="side-lists">
+            <div class="side-lists" data-resultados>
               ${sideShown.length ? nothing : html`<p class="side-vazio">${BUSCA_NADA}</p>`}
               ${repeat(
                 sideShown,
                 (b) => b.id,
-                (b) => html`<button class="side-list" data-caminho=${`/bloco/${b.id}`} aria-current=${view.name === "block" && view.id === b.id ? "page" : "false"} style=${this._cv(b)} @click=${() => this._sideOpen(b.id)}>
+                (b) => html`<button class="side-list" data-resultado data-caminho=${`/bloco/${b.id}`} aria-current=${view.name === "block" && view.id === b.id ? "page" : "false"} style=${this._cv(b)} @click=${() => this._sideOpen(b.id)}>
                   <span class="side-tile">${icon("notebook")}</span><span class="sl-name">${b.name}</span><span class="sl-num">${this._pagesOf(b.id).length || ""}</span>
                 </button>`,
               )}
@@ -4452,7 +4479,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
 
   /** The covers of some blocks (and, with add, Novo bloco at the end: only while the house has no block yet; then the + of the bar creates). */
   _renderCovers(blocks, add = true) {
-    return html`<div class="shelf">
+    return html`<div class="shelf" data-resultados>
       ${repeat(
         blocks,
         (b) => b.id,
@@ -4460,7 +4487,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
           const n = this._pagesOf(b.id).length;
           // 1.81.0 (o dono, com o print das capas: "Essa de ícone de sem horário e 4 trechos pode tirar, coloca no lugar quantas
           // folhas"): embaixo, quantas folhas o bloco tem; na etiqueta, o nome e de quem é (o quando abre fica no Ajustes)
-          return html`<div class="capa" style=${this._cv(b)}>
+          return html`<div class="capa" data-resultado style=${this._cv(b)}>
             <button class="cover" @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name}">
               <div class="sticker"><b>${b.name}</b>${this._owner(b) ? html`<small><span class="owner">de ${clip(this._owner(b), 16)}</span></small>` : nothing}</div>
               <div class="when"><span>${icon("notebook-text")}${plural(n, "folha", "folhas")}</span></div>
@@ -4475,14 +4502,14 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
   /** Blocos em lista: one line each (the color, the name, the folhas, whose and when it opens), then Novo bloco. */
   _renderShelfList(blocks, add = true) {
     if (!blocks.length && !add) return nothing;
-    return html`<div class="panel shelf-list">
+    return html`<div class="panel shelf-list" data-resultados>
       ${repeat(
         blocks,
         (b) => b.id,
         (b) => {
           const parts = this._whenParts(b);
           const hint = [plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", this._equipNames(b).join(", "), parts.length ? parts.map((p) => p.label).join(" · ") : "Sem horário"].filter(Boolean).join(" · ");
-          return html`<div class="bl-linha" style=${this._cv(b)}>
+          return html`<div class="bl-linha" data-resultado style=${this._cv(b)}>
             <button class="row block-row" @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name}">
               <span class="tile">${icon("notebook")}</span>
               <span class="grow"><span class="label">${b.name}</span><span class="hint">${hint}</span></span>
@@ -4499,7 +4526,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
   /** Blocos › Arquivados (N): folded at the end of the shelf; tap to see them, tap one to open it. */
   _renderArchived(list) {
     const open = this._archOpen;
-    return html`<div class="panel arch-panel">
+    return html`<div class="panel arch-panel" data-resultados>
       <button class="row arch-head ${open ? "open" : ""}" aria-expanded=${open ? "true" : "false"} @click=${() => {
         this._haptic("light");
         this._archOpen = !open;
@@ -4513,7 +4540,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         ? repeat(
             list,
             (b) => b.id,
-            (b) => html`<button class="row arch-row" style=${this._cv(b)} @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name} (arquivado)">
+            (b) => html`<button class="row arch-row" data-resultado style=${this._cv(b)} @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name} (arquivado)">
               <span class="tile">${icon("notebook")}</span>
               <span class="grow"><span class="label">${b.name}</span><span class="hint">${[plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", `arquivado ${this._day(b.archived)}`].filter(Boolean).join(" · ")}</span></span>
               ${icon("chevron-right", "chev")}
@@ -4793,7 +4820,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
           <span class="sel-n">${plural(blocks.length, "bloco", "blocos")}</span>
           ${can ? html`<button class="text-btn" data-sel-start @click=${() => this._selStart()}>${icon("list-checks")}Selecionar</button>` : nothing}
         </div>`;
-    const lista = (bs) => html`<div class="panel shelf-list search-blocks">
+    const lista = (bs) => html`<div class="panel shelf-list search-blocks" data-resultados>
         ${repeat(
           bs,
           (b) => b.id,
@@ -4802,15 +4829,15 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
             const hint = [cat ? cat.name : "", plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", b.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
             const on = sel && sel.has(b.id);
             // 1.73.2 (o dono, com o print do Selecionar: "modo selecionar não está mostrando a opção de checkbox de seleção"):
-            // a caixinha na ponta esquerda de cada linha, vazia, e marcada na cor do app (o PADROES.md, «Selecionar»; 1.77.0,
+            // a marca na ponta esquerda de cada linha, vazia, e marcada na cor do app (o PADROES.md, «Selecionar»; 1.77.0,
             // o dono: "o check de seleção de cada linha fique em um lugar só na esquerda"); antes, no fim da linha
             return sel
-              ? html`<button class="row block-row selr ${on ? "on" : ""}" style=${this._cv(b)} role="checkbox" aria-checked=${on ? "true" : "false"} @click=${() => this._selToggle(b.id)}>
-                  <span class="sel-mark" aria-hidden="true">${icon("check")}</span>
+              ? html`<button class="row block-row selr ${on ? "on" : ""}" data-resultado style=${this._cv(b)} role="checkbox" aria-checked=${on ? "true" : "false"} @click=${() => this._selToggle(b.id)}>
+                  <span class="sel-mark ${on ? "on" : ""}" aria-hidden="true">${icon("check")}</span>
                   <span class="tile">${icon("notebook")}</span>
                   <span class="grow"><span class="label">${this._highlight(b.name, q)}</span><span class="hint">${hint}</span></span>
                 </button>`
-              : html`<div class="bl-linha" style=${this._cv(b)}><button class="row block-row" @click=${() => this._openPage(b.id)} @contextmenu=${(e) => {
+              : html`<div class="bl-linha" data-resultado style=${this._cv(b)}><button class="row block-row" @click=${() => this._openPage(b.id)} @contextmenu=${(e) => {
                   if (!can) return;
                   e.preventDefault(); // holding a finger: starts Selecionar with this one, like the ResolvIA
                   this._selStart(b.id);
@@ -5384,7 +5411,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       const mine = blocks.filter((b) => b.category === c.id);
       const arch = this._data.blocks.filter((b) => b.archived && b.category === c.id).length;
       const hint = [mine.length ? `${plural(mine.length, "bloco", "blocos")}: ${mine.map((b) => b.name).join(", ")}` : arch ? "" : "Nenhum bloco", arch ? plural(arch, "arquivado", "arquivados") : ""].filter(Boolean).join(" · ");
-      return html`<button class="row cat-row" style=${colorVars(colorById(c.color) || colorById("grafite"), this._dark)} @click=${() => this._openCategorySheet(c)}>
+      return html`<button class="row cat-row" data-resultado style=${colorVars(colorById(c.color) || colorById("grafite"), this._dark)} @click=${() => this._openCategorySheet(c)}>
         <span class="tile">${icon("tag")}</span>
         <div class="grow"><div class="label">${c.name}</div><div class="hint">${hint}</div></div>
         ${icon("chevron-right", "chev")}
@@ -5394,7 +5421,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       ${this._renderHead("Categorias", null, true)}
       ${cats.length > 1 ? this._buscaCampo("cats", "Procurar categoria", !ativas.length && !inativas.length, dobrar) : cats.length ? html`<div class="dobrar-linha">${dobrar}</div>` : nothing}
       ${ativas.length || !buscando
-        ? html`<section class="panel cats-panel" id="cats-ativas">
+        ? html`<section class="panel cats-panel" id="cats-ativas" data-resultados>
             ${cats.length ? cab("tag", "Ativas", ativas.length) : nothing}
             ${cats.length
               ? ativas.length
@@ -5405,7 +5432,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
           </section>`
         : nothing}
       ${inativas.length
-        ? html`<section class="panel cats-panel inativas ${buscando ? "buscando" : ""}" id="cats-inativas" data-inicio-fechado>${cab("eye-off", "Inativas", inativas.length)}${repeat(inativas, (c) => c.id, linha)}</section>`
+        ? html`<section class="panel cats-panel inativas ${buscando ? "buscando" : ""}" id="cats-inativas" data-inicio-fechado data-resultados>${cab("eye-off", "Inativas", inativas.length)}${repeat(inativas, (c) => c.id, linha)}</section>`
         : nothing}
     </section>`;
   }

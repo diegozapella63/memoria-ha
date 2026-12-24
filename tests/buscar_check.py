@@ -259,6 +259,49 @@ with sync_playwright() as p:
         check(a.locator(".sheet").count() == 0, f"{tag}: Back closes it")
         check(not errs, f"{tag}: no page errors {errs}")
         ctx.close()
+
+    # ---- 1.118.0 (o dono: "quando eu escrevo tipo balança e aperto para seta para baixo, deveria navegar entre os itens, o
+    # tab não pode navegar dentro deles e sim somente ir para a próxima"): no computador, os achados pelo teclado
+    ctx = b.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light")
+    pg = ctx.new_page()
+    pg.set_default_timeout(8000)
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(PREVIEW)
+    a = pg.locator("memoria-app")
+    a.locator(".page").first.wait_for()
+    a.evaluate("(el) => el._go('/buscar')")
+    pg.wait_for_timeout(500)
+    campo = a.locator(".page .search-box input")
+    ONDE = """() => { let x = document.activeElement;
+      while (x && x.shadowRoot && x.shadowRoot.activeElement) x = x.shadowRoot.activeElement;
+      const l = x.closest('.bl-linha, .result');
+      const nome = l && l.querySelector('.label, .r-title');
+      return [x.matches('.page .search-box input') ? 'busca' : x.classList.contains('lapis') ? 'lápis' : x.classList.contains('result') ? 'folha' : x.classList.contains('block-row') ? 'bloco' : x.localName, nome ? nome.textContent.trim() : '']; }"""
+
+    def aperta(*teclas):
+        for t in teclas:
+            pg.keyboard.press(t)
+            pg.wait_for_timeout(60)
+        return pg.evaluate(ONDE)
+
+    campo.fill("i")
+    pg.wait_for_timeout(400)
+    tudo = [["bloco", t.strip()] for t in a.locator(".page .search-blocks .label").all_text_contents()] + [["folha", t.strip()] for t in a.locator(".page .result .r-title").all_text_contents()]
+    check(len({k for k, _ in tudo}) == 2, f"o Buscar achou blocos e folhas ({len(tudo)})")
+    campo.focus()
+    check([aperta("ArrowDown") for _ in tudo] == tudo, "da busca, a seta para baixo passa por todos os achados, dos blocos para as folhas")
+    pg.screenshot(path=str(SHOTS / "buscar-setas.png"))
+    check(aperta("Home") == tudo[0] and aperta("ArrowRight") == ["lápis", tudo[0][1]] and aperta("ArrowLeft") == tudo[0], "para o lado, o lápis do mesmo bloco, e de volta")
+    check(aperta("ArrowUp") == ["busca", ""], "para cima no primeiro, a busca")
+    depois = aperta("Tab")
+    check(depois[1] == "" and depois[0] != "busca", f"o Tab pula os achados ({depois})")
+    campo.focus()
+    aperta("ArrowDown", "Enter")
+    pg.wait_for_timeout(500)
+    check(a.locator(".page .search-box input").count() == 0 and tudo[0][1] in a.locator(".page").first.inner_text(), "o Enter abre o bloco")
+    check(not errs, f"setas: no page errors {errs}")
+    ctx.close()
     b.close()
 
 print(f"{n_ok} checks passed" if not failed else f"{len(failed)} FAILED, {n_ok} passed")

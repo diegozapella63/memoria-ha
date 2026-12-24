@@ -172,12 +172,13 @@ with sync_playwright() as p:
         # notas de onde ver numa dobra fechada de início, antes dos Últimos pedidos
         pos = uso.evaluate("""(p) => { const y = (s) => { const e = p.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; };
             const o = p.querySelector('.uso-onde');
-            return { ordem: ['.uso-cap', '.uso-onde', '.uso-ult:not(.uso-onde)'].map(y).filter((v) => v >= 0), kinds: !!p.querySelector('.uso-kinds'),
+            return { ordem: ['.uso-days', '.uso-onde', '.uso-ult:not(.uso-onde)'].map(y).filter((v) => v >= 0), cap: p.querySelectorAll('.uso-cap').length, kinds: !!p.querySelector('.uso-kinds'),
               em7: p.innerText.includes('Em 7 dias'), onde: o ? [o.open, o.querySelector('summary').textContent.trim(), o.querySelectorAll('.uso-note').length] : null }; }""")
         # no computador, os Últimos pedidos no alto da coluna da direita: a ordem do histórico, e eles acima do dia
         ordem = pos["ordem"] if w < 1000 or len(pos["ordem"]) < 3 else pos["ordem"][:2]
         alto = w < 1000 or len(pos["ordem"]) < 3 or pos["ordem"][2] < pos["ordem"][0]
-        check(all(x < y for x, y in zip(ordem, ordem[1:])) and alto and not pos["kinds"] and not pos["em7"]
+        # 1.118.0: a frase do dia só com outro dia escolhido: o de hoje já está no quadrinho
+        check(all(x < y for x, y in zip(ordem, ordem[1:])) and alto and pos["cap"] == 0 and not pos["kinds"] and not pos["em7"]
               and (pos["onde"] is None or (pos["onde"][0] is False and pos["onde"][1] == "Onde ver o consumo e o saldo" and pos["onde"][2] >= 1)),
               f"{tag}: Uso da IA: o dia, sem o Em 7 dias, a dobra Onde ver o consumo e o saldo fechada e os Últimos pedidos no fim ({pos})")
         if w == 390:

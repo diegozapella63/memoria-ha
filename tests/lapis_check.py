@@ -128,11 +128,14 @@ with sync_playwright() as p:
         pg.go_back()
         pg.wait_for_timeout(500)
         if not movel:
-            # o Tab: da linha para o lápis dela
+            # 1.118.0: com o Procurar à vista, a lista sai do Tab (o dono: "o tab não pode navegar dentro deles e sim somente ir para a próxima"); a seta do lado vai da linha para o lápis dela
             a.locator(".shelf-list .bl-linha").first.locator(".block-row").focus()
-            pg.keyboard.press("Tab")
+            pg.keyboard.press("ArrowRight")
             foco = a.evaluate("(el) => { const f = el.renderRoot.activeElement; return f ? f.className : ''; }")
-            check("lapis" in foco, f"{tag}: o Tab para no lápis ({foco})")
+            check("lapis" in foco, f"{tag}: a seta do lado vai da linha para o lápis dela ({foco})")
+            pg.keyboard.press("Tab")
+            foco = a.evaluate("(el) => { const f = el.renderRoot.activeElement; return f && f.closest('.bl-linha') ? f.className : ''; }")
+            check(not foco, f"{tag}: e o Tab sai da lista ({foco})")
         a.locator(".agrupar .ver-seg button", has_text="Capas").click()
         pg.wait_for_timeout(300)
 

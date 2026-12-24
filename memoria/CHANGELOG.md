@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.118.0
+
+- **Procurar pelo teclado**: no computador, a seta para baixo vai do **Procurar** ao primeiro bloco e passa por todos, até as folhas encontradas. As setas para o lado andam entre o nome e os botões da linha, e o **Enter** abre. O **Tab** pula a lista e vai para o que vem depois.
+- **Relatório** sem conexão: a tela diz o que houve e tem o **Tentar de novo**. Quando a conexão volta, o **Relatório** e os **Gráficos** aparecem sozinhos.
+- **Selecionar**: a marca é um círculo, como nos outros apps, e o **Alterar** fica encostado na barra de baixo.
+- **Falar**: quando o Home Assistant não responde ou recusa o áudio, o aviso diz o que fazer. Antes, mostrava o erro técnico.
+- **Uso da IA**: o número de hoje aparece uma vez só. Toque em outro dia do gráfico para ver o dele.
+
 ## 1.117.0
 
 - **Nomes inteiros**: blocos, categorias, cômodos e pessoas aparecem com o nome todo nos botões. Antes, o nome era cortado mesmo com espaço sobrando.
