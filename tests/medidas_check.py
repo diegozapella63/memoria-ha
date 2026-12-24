@@ -11,6 +11,7 @@
 # Usa a prévia (sem servidor): cd frontend && npm run build, e então
 #   python3 tests/medidas_check.py [pasta das fotos]
 import os, sys, tempfile
+from datetime import datetime
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -74,6 +75,7 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={"width": w, "height": 844}, color_scheme=tema, has_touch=fone, is_mobile=fone)
         ctx.set_default_timeout(8000)
         pg = ctx.new_page()
+        pg.clock.set_fixed_time(datetime(2026, 11, 9, 14, 0))  # o Agora mostra a folha da hora: depois das 19h, era outra, sem as caixinhas
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(PREVIEW)
