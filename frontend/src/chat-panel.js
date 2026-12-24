@@ -81,10 +81,7 @@ export const ChatMixin = (Base) =>
       }
       this._openSheet("chat", {});
       this._chatScroll = true;
-      this.updateComplete.then(() => {
-        const ta = this.renderRoot.querySelector(".chat-input textarea");
-        if (ta && window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) ta.focus();
-      });
+      if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) this._cursorNo(".chat-input textarea");
     }
 
     _renderChatSheet() {

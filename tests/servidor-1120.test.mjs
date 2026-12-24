@@ -56,7 +56,8 @@ async function ligar(dados, fakeEnv = {}) {
   fs.mkdirSync(path.join(dir, "media"));
   fs.writeFileSync(path.join(dir, "memoria.json"), dados);
   const [ha, port] = [await porta(), await porta()];
-  await abrir("dev/fake-ha.mjs", { FAKE_HA_PORT: String(ha), FAKE_HA_TOKEN: "dev", FAKE_MEDIA_DIR: path.join(dir, "media"), ...fakeEnv }, /fake Home Assistant on/);
+  const ligarHa = () => abrir("dev/fake-ha.mjs", { FAKE_HA_PORT: String(ha), FAKE_HA_TOKEN: "dev", FAKE_MEDIA_DIR: path.join(dir, "media"), ...fakeEnv }, /fake Home Assistant on/);
+  let casaHa = await ligarHa();
   await abrir(
     "memoria/rootfs/app/server.js",
     {
@@ -72,6 +73,27 @@ async function ligar(dados, fakeEnv = {}) {
     /ouvindo na porta/,
   );
   const s = { dir, port, url: `http://127.0.0.1:${port}`, telas: [] };
+  /** O Home Assistant cai (e o app já sabe) e volta (e o app já o achou). */
+  s.haCai = async () => {
+    casaHa.kill("SIGKILL");
+    await s.avisado(false);
+  };
+  s.haVolta = async () => {
+    casaHa = await ligarHa();
+    await s.avisado(true);
+  };
+  /** Uma tela ouve que o Home Assistant está fora (up: false) ou voltou. */
+  s.avisado = (up) =>
+    new Promise((ok) => {
+      const ws = s.telas[0];
+      const ler = (m) => {
+        const msg = JSON.parse(m.data);
+        if (msg.type !== "ha" || msg.up !== up) return;
+        ws.removeEventListener("message", ler);
+        ok();
+      };
+      ws.addEventListener("message", ler);
+    });
   s.tela = async (usuario = "") => {
     const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, usuario ? { headers: { "x-remote-user-id": usuario } } : undefined);
     await new Promise((ok, falhou) => ((ws.onopen = ok), (ws.onerror = falhou)));
@@ -210,6 +232,43 @@ describe("só quem administra, sem a resposta do Home Assistant", () => {
       await assert.rejects(ana(tipo, dados), { code: "unavailable", message: NAO_SEI }, tipo);
     assert.deepEqual(await s.importar("u-ana"), { status: 503, error: NAO_SEI, code: "unavailable" });
     assert.deepEqual(await s.retrato(), antes);
+  });
+});
+
+describe("com o Home Assistant fora, nada fica esperando para gravar quando ele voltar (1.121.0)", () => {
+  let s;
+  before(async () => {
+    s = await comCopias();
+  });
+  after(() => fechar(s));
+  /** A resposta, ou "esperou" quando ela não vem antes da volta do Home Assistant. */
+  const jaResponde = (p) => Promise.race([p.then((v) => ({ ok: v }), (e) => ({ code: e.code, message: e.message })), new Promise((ok) => setTimeout(() => ok("esperou"), 3000))]);
+
+  it("dois toques no Restaurar, no Apagar tudo e no Importar dizem na hora que não deu; ele volta, e nada acontece sozinho", async () => {
+    const ana = await s.tela("u-ana");
+    const antes = await s.retrato();
+    await s.haCai();
+    const nao = { code: "unavailable", message: NAO_SEI };
+    const pedidos = [0, 1].flatMap(() => [ana("versions/restore", { name: s.versao.name }), ana("backups/restore", { name: s.backup.name }), ana("data/erase")]);
+    const imports = [0, 1].map(() => s.importar("u-ana"));
+    const r = await Promise.all([...pedidos.map(jaResponde), ...imports.map(jaResponde)]);
+    await s.haVolta();
+    assert.deepEqual(r, [...pedidos.map(() => nao), ...imports.map(() => ({ ok: { status: 503, error: NAO_SEI, code: "unavailable" } }))]);
+    assert.deepEqual(await s.retrato(), antes);
+  });
+
+  it("o que se escreve não depende dele: salva na hora, uma vez só", async () => {
+    const ana = await s.tela("u-ana");
+    const antes = await s.retrato();
+    await s.haCai();
+    const bloco = await jaResponde(ana("block/save", { block: { name: "Feira" } }));
+    const cat = await jaResponde(ana("category/save", { category: { name: "Compras" } }));
+    const folha = await jaResponde(ana("page/save", { page: { id: "pgsemha00001", block: bloco.ok.id, text: "Pão" } }));
+    assert.deepEqual([bloco.ok.name, cat.ok.name, folha.ok.text], ["Feira", "Compras", "Pão"]);
+    await s.haVolta();
+    const depois = await s.retrato();
+    assert.deepEqual(depois.blocos.filter(([, nome]) => nome === "Feira").length, 1);
+    assert.deepEqual([depois.blocos.length, depois.folhas.length], [antes.blocos.length + 1, antes.folhas.length + 1]);
   });
 });
 

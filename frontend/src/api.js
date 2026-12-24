@@ -3,10 +3,15 @@
 
 import { SEM_CONEXAO } from "./util.js";
 
-const SEM_RESPOSTA = "O MemorIA não respondeu. Espere um pouco e tente de novo.";
-const POR_STATUS = { 401: "A sessão do Home Assistant expirou. Recarregue a página.", 413: "O arquivo é grande demais." };
-
 const falha = (texto, code) => Object.assign(new Error(texto), { code });
+
+/** Uma resposta por HTTP sem a frase do servidor: quem respondeu está no caminho. 1.121.0, como no ResolvIA: a sessão que acabou
+ *  (401, 403 ou a página de entrar no lugar dos dados), o arquivo que não passa (413) ou o app parado. */
+export function semFrase(res) {
+  if (res.ok || [401, 403].includes(res.status)) return falha("A sessão do Home Assistant expirou. Recarregue a página.", "sessao");
+  if (res.status === 413) return falha("O arquivo é grande demais. Escolha um menor.", "too_big");
+  return falha("O MemorIA não respondeu. Espere um pouco e tente de novo.", "app_fora");
+}
 
 /**
  * 1.119.0: um pedido por HTTP (o que leva um arquivo ou a voz). O que deu errado: o que o servidor disse ou, sem ele, a frase da
@@ -19,9 +24,9 @@ async function pedir(caminho, opts) {
   } catch (e) {
     throw falha(SEM_CONEXAO, "disconnected");
   }
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw falha(body.error || POR_STATUS[res.status] || SEM_RESPOSTA, body.code);
-  return body;
+  const body = await res.json().catch(() => null);
+  if (res.ok && body) return body;
+  throw body && body.error ? falha(body.error, body.code) : semFrase(res);
 }
 
 /** Home Assistant away from the app for this long, the screen says so (a short drop is not noticed). */
@@ -140,7 +145,7 @@ class AppConnection {
     const text = JSON.stringify(obj);
     if (this.open) this.ws.send(text);
     else {
-      this.queue.push({ id: obj.id, text });
+      this.queue.push({ id: obj.id, type: obj.type, text });
       if (this._volta && this._voltaMs > VOLTA_MS) this._espera(VOLTA_MS);
     }
   }
@@ -157,11 +162,17 @@ class AppConnection {
   }
 
   /** A tela ouve que não foi: o pedido sai também da fila (nunca vai depois). */
-  _desiste(id) {
+  _desiste(id, code = "disconnected") {
     const p = this.pending.get(id);
+    clearTimeout(p.t);
     this.pending.delete(id);
     this.queue = this.queue.filter((q) => q.id !== id);
-    p.reject(falha(SEM_CONEXAO, "disconnected"));
+    p.reject(falha(SEM_CONEXAO, code));
+  }
+
+  /** 1.121.0: a pessoa fechou a janela sem salvar: o que ela tinha mandado e ainda espera a conexão não vai depois. */
+  larga(tipos) {
+    for (const q of this.queue) if (tipos.includes(q.type)) this._desiste(q.id, "largado");
   }
 
   subscribeMessage(cb, msg) {
@@ -233,13 +244,26 @@ function detectDark() {
   return !!(mql && mql.matches);
 }
 
+/** The window with the Home Assistant around us: the page around the app or, in a window of the CorrerIA, the top one (1.121.0);
+ *  without any, the page around. */
+function haWindow() {
+  for (const w of [window.parent, window.top]) {
+    try {
+      if (w && w !== window && w.document.querySelector("home-assistant")) return w;
+    } catch (e) {
+      /* another origin */
+    }
+  }
+  return window.parent;
+}
+
 export function appEnv() {
   const embedded = window.parent !== window;
   return {
     topbar: !embedded,
     haptic(type) {
       try {
-        const p = window.parent;
+        const p = haWindow();
         if (p !== window) p.dispatchEvent(new p.CustomEvent("haptic", { detail: type }));
       } catch (e) {
         /* not same origin */
@@ -247,7 +271,7 @@ export function appEnv() {
     },
     openInHA(path) {
       try {
-        const p = window.parent;
+        const p = haWindow();
         if (p !== window && p.document) {
           p.history.pushState(null, "", path);
           p.dispatchEvent(new p.CustomEvent("location-changed", { detail: { replace: false } }));
@@ -299,6 +323,11 @@ export class Api {
 
   call(type, payload = {}) {
     return this.conn.sendMessagePromise({ type, ...payload });
+  }
+
+  /** O Salvar do bloco ou da categoria, da janela que fechou sem ele ter ido. */
+  largaSalvar() {
+    this.conn.larga(["memoria/block/save", "memoria/category/save"]);
   }
 
   /** Memória da IA (uma só, de todos os apps): get, add {texto}, del {frase} -> {lista, max}. */

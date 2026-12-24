@@ -8,6 +8,7 @@ import { novaPagina } from "./_pagina.mjs";
 novaPagina(); // o lit procura o navegador quando carrega
 const { naoVeio } = await import("../frontend/src/busca.js");
 const { temFolha } = await import("../frontend/src/util.js");
+const { semFrase } = await import("../frontend/src/api.js");
 
 const src = readFileSync(new URL("../frontend/src/memoria-app.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 /** Um método da classe do app, para rodar com um this de mentira. */
@@ -34,14 +35,14 @@ function tela(respostas) {
     requestUpdate: () => t.desenhos++,
     api: { reportUrl: (k) => `relatorio?${k}` },
     _repEmojis() {},
-    _repLoad: metodo("_repLoad", { naoVeio, temFolha, dadosDaParte: () => ({ escolhas: null, faltam: [] }) }),
+    _repLoad: metodo("_repLoad", { naoVeio, temFolha, semFrase, dadosDaParte: () => ({ escolhas: null, faltam: [] }) }),
     _repDeNovo: metodo("_repDeNovo"),
     _voltou: metodo("_voltou"),
   };
   globalThis.fetch = async () => {
     const r = respostas[Math.min(t.pedidos++, respostas.length - 1)];
     if (r instanceof Error) throw r;
-    return { ok: r.ok !== false, status: r.ok === false ? 502 : 200, text: async () => r.texto };
+    return { ok: r.ok !== false, status: r.ok === false ? r.status || 502 : 200, text: async () => r.texto };
   };
   return t;
 }
@@ -70,6 +71,15 @@ describe("o relatório que não carrega", () => {
     t._repLoad();
     await vez();
     assert.equal(t._repErro, "O MemorIA não respondeu.");
+  });
+
+  it("1.121.0: a sessão do Home Assistant que acabou diz isso, e não que o app parou", async () => {
+    for (const status of [401, 403]) {
+      const t = tela([{ ok: false, status, texto: "" }]);
+      t._repLoad();
+      await vez();
+      assert.equal(t._repErro, "A sessão do Home Assistant expirou. Recarregue a página.");
+    }
   });
 
   it("a conexão voltou: só o que tinha falhado abre de novo", async () => {

@@ -29,7 +29,7 @@ import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, co
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
 import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marcas, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey, temFolha, naoDeu, tempoDoAviso, daquiA } from "./util.js";
-import { parentHass, administra, detectDark } from "./api.js";
+import { parentHass, administra, detectDark, semFrase } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
 import { hasFormat, parseFormat, formatText, formatAt, markRuns, codigosDoCursor, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
@@ -360,6 +360,8 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   willUpdate(changed) {
     if (changed.has("api") && this.api && !this._started && this.isConnected) this._start();
     if (this._data && this._cache.data !== this._data) this._reindex();
+    // 1.121.0: a janela fechou com o Salvar dela ainda esperando a conexão: ele não vai depois
+    if (["block", "category"].includes(changed.get("_sheet")) && !this._parentSheet && this.api.largaSalvar) this.api.largaSalvar();
   }
 
   /** When the tabs don't fit, the end where there are more fades, with an arrow. */
@@ -707,7 +709,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       }
       this._tick();
     } catch (err) {
-      if (!this._ready) this._bootError = err.message || String(err);
+      if (!this._ready) this._bootError = err.code === "disconnected" ? ["wifi-off", "Sem conexão com o Home Assistant. Reconectando…"] : ["circle-alert", "Não consegui abrir o MemorIA. Tentando de novo…"];
       // sem conexão, a volta dela tenta de novo; outro motivo, daqui a pouco (nada é salvo sem ler os dados de novo)
       if (!again || err.code !== "disconnected") setTimeout(() => this._boot(again), 3000);
     }
@@ -1351,7 +1353,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     this._repKey = key;
     if (!this._repHtml) this._repHtml = aviso("Abrindo o relatório…");
     fetch(this.api.reportUrl(key))
-      .then((res) => (res.ok ? res.text() : Promise.reject(new Error(String(res.status)))))
+      .then((res) => (res.ok ? res.text() : Promise.reject(semFrase(res))))
       .then((t) => {
         if (this._repKey !== key) return;
         const d = dadosDaParte(t);
@@ -1364,7 +1366,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       .catch((e) => {
         if (this._repKey !== key) return;
         // 1.118.0: a chave fica (sem ela, cada desenho da tela pedia o relatório outra vez, sem parar)
-        this._repErro = naoVeio(e, "MemorIA");
+        this._repErro = e.code === "sessao" ? e.message : naoVeio(e, "MemorIA");
         this.requestUpdate();
       });
   }
@@ -2194,12 +2196,19 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       eqAdding: false,
     });
     this._loadPeople();
-    if (!b) {
-      this.updateComplete.then(() => {
-        const input = this.renderRoot.querySelector(".sheet input[type=text]");
-        if (input) input.focus();
-      });
-    }
+    if (!b) this._cursorNo(".sheet input[type=text]");
+  }
+
+  /**
+   * 1.121.0: the cursor in a field, once the window is drawn. Who is already in another field of that window stays there: on a slow
+   * machine this can come late, and what the person typed went to the wrong field.
+   */
+  _cursorNo(seletor) {
+    this.updateComplete.then(() => {
+      const campo = this.renderRoot.querySelector(seletor), em = this.renderRoot.activeElement;
+      if (!campo || (em && em !== campo && em.matches("input, textarea, select") && em.closest(".sheet") === campo.closest(".sheet"))) return;
+      campo.focus();
+    });
   }
 
   /** De quem é: the people of the house, fresh from Home Assistant (the sheet shows them as they come). */
@@ -2228,6 +2237,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const f = this._form;
     // salvando: o Enter de novo, o F4 ou outro toque no botão não criam o bloco (e a categoria nova) em dobro
     if (f.busy) return;
+    const janela = this._guarda; // 1.121.0: a resposta que demora e acha outra janela aberta não fecha nem muda essa outra
     // 1.119.0: o que mudou é contado desde que a janela abriu: o que outra pessoa mudou no meio, nos ajustes do mesmo bloco, fica
     const de = f.de || this._block(f.id) || {};
     if (f.id && !("archived" in extra) && !!f.archived !== !!de.archived) extra = { ...extra, archived: !!f.archived };
@@ -2266,6 +2276,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       const nada = (v) => !v || v.length === 0;
       if (f.id && f.de) for (const k of Object.keys(block)) if (k !== "id" && (JSON.stringify(block[k]) === JSON.stringify(de[k]) || (nada(block[k]) && nada(de[k])))) delete block[k];
       const saved = await this.api.saveBlock(block);
+      if (this._guarda !== janela) return this._onEvent({ kind: "block", block: saved });
       if (outro && !f.id) {
         this._onEvent({ kind: "block", block: saved });
         this._openBlockSheet(null);
@@ -2290,7 +2301,8 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       } else this._showToast("Bloco salvo");
       if (nbLigou) await this._nbMandar(saved.id);
     } catch (err) {
-      if (this._sheet === "block") this._setForm({ busy: false });
+      if (err.code === "largado") return;
+      if (this._sheet === "block" && this._guarda === janela) this._setForm({ busy: false });
       this._showToast(naoDeu("Não consegui salvar o bloco", err));
     }
   }
@@ -2361,12 +2373,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   _openCategorySheet(cat) {
     this._openSheet("category", { id: cat ? cat.id : null, name: cat ? cat.name : "", color: cat ? cat.color : this._freeCatColor(), inactive: !!(cat && cat.inactive) });
-    if (!cat) {
-      this.updateComplete.then(() => {
-        const input = this.renderRoot.querySelector(".sheet input[type=text]");
-        if (input) input.focus();
-      });
-    }
+    if (!cat) this._cursorNo(".sheet input[type=text]");
   }
 
   _putCategory(c) {
@@ -2378,10 +2385,12 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const name = (f.name || "").trim();
     if (f.busy) return;
     if (!name) return this._recusar("name");
+    const janela = this._guarda;
     this._setForm({ busy: true });
     try {
       const saved = await this.api.saveCategory({ ...(f.id ? { id: f.id, inactive: !!f.inactive } : {}), name, color: f.color });
       this._putCategory(saved);
+      if (this._guarda !== janela) return;
       if (outro && !f.id) {
         // 1.103.0: a categoria nova gravada e a janela limpa, com a próxima cor livre
         this._openCategorySheet(null);
@@ -2393,7 +2402,8 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       this._haptic("success");
       this._showToast(f.id ? "Categoria salva" : "Categoria criada");
     } catch (err) {
-      if (this._sheet === "category") this._setForm({ busy: false });
+      if (err.code === "largado") return;
+      if (this._sheet === "category" && this._guarda === janela) this._setForm({ busy: false });
       this._showToast(err.message);
     }
   }
@@ -2588,10 +2598,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   _openLinkSheet(pageId) {
     this._openSubSheet("link", { page: pageId, url: "", name: "", error: "" });
-    this.updateComplete.then(() => {
-      const input = this.renderRoot.querySelector('.sheet textarea[aria-label="Link"]');
-      if (input) input.focus();
-    });
+    this._cursorNo('.sheet textarea[aria-label="Link"]');
   }
 
   _renderLinkSheet() {
@@ -2707,10 +2714,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   }
 
   _focusSheetText() {
-    this.updateComplete.then(() => {
-      const ta = this.renderRoot.querySelector(".sheet textarea");
-      if (ta) ta.focus();
-    });
+    this._cursorNo(".sheet textarea");
   }
 
   _pickFiles(kind) {
@@ -2973,7 +2977,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   render() {
     if (!this._ready) {
-      return html`<div class="root"><div class="app"><main><div class="boot-msg">${this._bootError ? html`${icon("circle-alert")}<span>Não consegui abrir o MemorIA: ${this._bootError}. Tentando de novo…</span>` : html`<span class="spin">${icon("loader-circle")}</span><span>Abrindo o caderno…</span>`}</div></main></div></div>`;
+      return html`<div class="root"><div class="app"><main><div class="boot-msg">${this._bootError ? html`${icon(this._bootError[0])}<span>${this._bootError[1]}</span>` : html`<span class="spin">${icon("loader-circle")}</span><span>Abrindo o caderno…</span>`}</div></main></div></div>`;
     }
     const view = this._view();
     // 1.111.0 (o dono: "o tema é o que prevalece, as cores das categorias, listas, etc.. serve somente para o botão"): o
@@ -5657,10 +5661,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
           e.target.value = "";
           this._tpTyping = label;
           this.requestUpdate();
-          this.updateComplete.then(() => {
-            const input = this.renderRoot.querySelector(".tp-input");
-            if (input) input.focus();
-          });
+          this._cursorNo(".tp-input");
           return;
         }
         this._tpHour = e.target.value;
@@ -5742,10 +5743,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
           )}
           <button class="pick ${f.newCat != null ? "on" : ""}" @click=${() => {
             this._setForm({ newCat: f.newCat == null ? "" : f.newCat });
-            this.updateComplete.then(() => {
-              const input = this.renderRoot.querySelector(".new-cat input");
-              if (input) input.focus();
-            });
+            this._cursorNo(".new-cat input");
           }}>${icon("plus")}<span>Nova</span></button>
         </div>
         ${f.newCat != null

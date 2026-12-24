@@ -158,6 +158,43 @@ describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
     assert.deepEqual(status, [true, false, true]);
   });
 
+  it("1.121.0: a janela fechou sem salvar com o Salvar ainda na fila: ele não vai quando a conexão abre, e o resto vai", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    WsDeMentira.todas.length = 0;
+    const api = new A.Api();
+    WsDeMentira.todas[0].onopen();
+    WsDeMentira.todas[0].onclose();
+    const bloco = assert.rejects(api.saveBlock({ name: "Feira de sábado" }), { code: "largado" });
+    const categoria = assert.rejects(api.saveCategory({ name: "Compras" }), { code: "largado" });
+    const folha = api.savePage({ id: "pg000000001", text: "Feira da Ana" });
+    t.mock.timers.tick(1000); // a tentativa que demora a abrir
+    api.largaSalvar();
+    await bloco;
+    await categoria;
+    const outro = api.saveBlock({ name: "Feira de domingo" });
+    t.mock.timers.tick(3000);
+    const ws = WsDeMentira.todas[1];
+    ws.onopen();
+    assert.deepEqual(ws.enviadas.map((m) => [m.type, (m.block || m.page).name || m.page.id]), [["memoria/page/save", "pg000000001"], ["memoria/block/save", "Feira de domingo"]]);
+    api.largaSalvar(); // o que já foi não volta
+    t.mock.timers.tick(10000); // nem os 5 s dos que saíram fazem nada
+    ws.resposta(ws.enviadas[0].id, 1);
+    ws.resposta(ws.enviadas[1].id, 2);
+    assert.deepEqual([await folha, await outro], [1, 2]);
+  });
+
+  it("1.121.0: é o fechar da janela do bloco ou da categoria que larga; uma confirmação aberta por cima, não", () => {
+    const m = metodo("willUpdate(changed)");
+    const largou = (antes, extra = {}) => {
+      let n = 0;
+      m.willUpdate.call({ _cache: {}, api: { largaSalvar: () => n++ }, ...extra }, new Map([["_sheet", antes]]));
+      return n;
+    };
+    assert.deepEqual([largou("block"), largou("category"), largou("chat"), largou(null)], [1, 1, 0, 0]);
+    assert.equal(largou("block", { _parentSheet: { sheet: "block" } }), 0, "a janela continua embaixo da pergunta");
+    m.willUpdate.call({ _cache: {}, api: {} }, new Map([["_sheet", "block"]])); // a prévia, sem conexão nenhuma
+  });
+
   it("1.120.0: a conexão que volta a tempo leva o que esperava, e a resposta não tem os 5 s", async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     WsDeMentira.todas.length = 0;
@@ -346,14 +383,15 @@ describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
     assert.deepEqual(await api.importFile({ name: "memória.zip" }), { ok: true });
     assert.equal(pedidos.at(-1).op.headers["x-file-name"], "mem%C3%B3ria.zip");
     await assert.rejects(api.importFile({}), { message: "Arquivo inválido" });
-    await assert.rejects(api.importFile({ name: "x" }), { message: "O arquivo é grande demais." });
+    await assert.rejects(api.importFile({ name: "x" }), { message: "O arquivo é grande demais. Escolha um menor.", code: "too_big" });
     respostas.push({ status: 200, body: { text: "lido" } }, { status: 400, body: { error: "Use uma foto", code: "invalid_format" } }, { status: 502 });
     assert.deepEqual(await api.extract({ text: "Reunião" }), { text: "lido" });
     await assert.rejects(api.extract({ images: foto }), { code: "invalid_format" });
     await assert.rejects(api.extract({}), SEM_APP);
     // a sessão do Home Assistant que expirou, e a rede que caiu (o texto do navegador nunca vai para a tela)
-    respostas.push({ status: 401 }, new TypeError("Failed to fetch"));
-    await assert.rejects(api.importFile({ name: "x" }), { message: "A sessão do Home Assistant expirou. Recarregue a página." });
+    // 1.121.0: também com o 403 e com a página de entrar no lugar da resposta (antes, um «importado» sem nada)
+    respostas.push({ status: 401 }, { status: 403 }, { status: 200 }, new TypeError("Failed to fetch"));
+    for (let i = 0; i < 3; i++) await assert.rejects(api.importFile({ name: "x" }), { message: "A sessão do Home Assistant expirou. Recarregue a página.", code: "sessao" });
     await assert.rejects(api.voiceText(pcm), { message: "Sem conexão com o Home Assistant. Tente de novo.", code: "disconnected" });
   });
 
@@ -393,6 +431,15 @@ describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
     dentro.haptic("success");
     dentro.openInHA("/memoria/agora");
     assert.deepEqual(avisos, [["haptic", "success"], ["push", "/memoria/agora"], ["location-changed", { replace: false }]]);
+    // 1.121.0: na janela de cadastro do CorrerIA, o Home Assistant é a janela de cima (a de fora é a do CorrerIA)
+    avisos.length = 0;
+    globalThis.top = pai;
+    globalThis.parent = { document: { querySelector: () => null }, dispatchEvent: () => avisos.push("no CorrerIA"), history: { pushState: () => avisos.push("no CorrerIA") } };
+    const noCorreria = A.appEnv();
+    noCorreria.haptic("light");
+    noCorreria.openInHA("/config");
+    assert.deepEqual(avisos, [["haptic", "light"], ["push", "/config"], ["location-changed", { replace: false }]]);
+    delete globalThis.top;
     // outra origem: nada quebra, e o caminho abre por cima
     globalThis.parent = {
       get document() {

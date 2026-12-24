@@ -27,7 +27,7 @@ export const styles = css`
     --rv-text: #1f1a26;
     --rv-text-2: #453d4f;
     --rv-muted: #5f5869; /* a auditoria UX de 9/12: 4,5:1 também sobre o cinza dos campos */
-    --rv-faint: #a69eb2;
+    --rv-faint: #a69eb2; /* só ícones e traços: como letra não se lê (2,2 de contraste) */
     --rv-nav: var(--rv-surface);
     --rv-scrim: rgba(24, 18, 34, 0.42);
     --rv-shadow: 0 18px 50px rgba(45, 30, 80, 0.18);
@@ -718,7 +718,7 @@ export const styles = css`
     padding: 10px 0;
   }
   .quick input::placeholder {
-    color: var(--rv-faint);
+    color: var(--rv-muted);
   }
   .add-btn {
     width: 42px;
@@ -821,7 +821,7 @@ export const styles = css`
     transition: color 0.2s;
   }
   .item.done .it-text {
-    color: var(--rv-faint);
+    color: var(--rv-muted);
     text-decoration: line-through;
     text-decoration-thickness: 1.5px;
   }
@@ -2461,7 +2461,7 @@ export const styles = css`
     padding: 10px 0;
   }
   .imp-row.off input {
-    color: var(--rv-faint);
+    color: var(--rv-muted);
     text-decoration: line-through;
   }
   .icon-btn.mini {
@@ -4087,7 +4087,7 @@ export const notebookStyles = css`
   .chk-line.done .chk ~ * {
     text-decoration: line-through;
     text-decoration-thickness: 2px;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   .chk:focus-visible {
     outline: 2px solid var(--rv-accent-ink);
@@ -5249,7 +5249,7 @@ export const notebookStyles = css`
   .day-row.passou > b,
   .day-row.passou > .dot,
   .day-row.passou .grow {
-    opacity: 0.5;
+    opacity: 0.7;
   }
   .day-row.passou .label {
     text-decoration: line-through;

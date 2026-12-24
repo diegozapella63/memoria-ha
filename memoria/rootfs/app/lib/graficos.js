@@ -285,6 +285,12 @@ export function numerosMemoria(st) {
   ];
 }
 
+/** «1.234,5». 1.121.0: o Node da imagem (Alpine) só tem o inglês, e o toLocaleString("pt-BR") dizia «3.8 por mês». */
+const decimal = (n) => {
+  const [inteiro, resto] = String(Math.round(n * 10) / 10).split(".");
+  return `${inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}${resto ? `,${resto}` : ""}`;
+};
+
 /** Como o Ritmo de escrita está: o mês passado com a média dos 4 de antes. */
 function ritmoSinal(ritmo) {
   const antes = ritmo.slice(0, 4).map((m) => m.folhas);
@@ -292,7 +298,7 @@ function ritmoSinal(ritmo) {
   const passado = ritmo[4].folhas;
   // com menos de uma folha por mês, a média não diz nada
   if (media < 1) return { sinal: "neutro", sub: "Folhas novas por mês" };
-  const m = `${(Math.round(media * 10) / 10).toLocaleString("pt-BR")} por mês`;
+  const m = `${decimal(media)} por mês`;
   if (passado >= media) return { sinal: "bom", sub: `${ritmo[4].label}: na média ou acima (${m})` };
   if (passado < media / 2) return { sinal: "ruim", sub: `${ritmo[4].label}: menos da metade da média (${m})` };
   return { sinal: "neutro", sub: `${ritmo[4].label}: abaixo da média (${m})` };

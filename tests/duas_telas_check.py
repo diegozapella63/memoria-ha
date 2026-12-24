@@ -271,6 +271,27 @@ try:
         check(ate(lambda: textos(beto, viagem) == ["Lista da viagem\nMalas e mochilas novas", "Documentos"]), f"ela abre de novo: o texto vai, junto com o que mudou no meio ({textos(beto, viagem)})")
         check(ate(lambda: limpo(ana)), "e o aparelho não guarda mais nada")
 
+        # ---------- 1.121.0: Adicionar sem conexão, e a janela descartada antes de ela voltar: esse bloco não nasce depois
+        def novo_bloco(nome):
+            el(ana, "(el) => el._openBlockSheet(null)")
+            a.locator(".sheet input[type=text]").first.fill(nome)
+            a.locator(".sheet .btn.primary").click()
+
+        para()
+        a.locator(".offline").wait_for()
+        novo_bloco("Feira de sábado")
+        a.locator(".sheet .btn.primary").click(force=True)  # outro toque, enquanto espera
+        el(ana, "(el) => el._fechar()")
+        a.locator(".sair-descartar").click()
+        a.locator(".sheet").wait_for(state="detached")
+        novo_bloco("Feira de domingo")
+        sobe()
+        feiras = lambda: el(beto, "async (el) => (await el.api.bootstrap()).data.blocks.map((b) => b.name).filter((n) => n.startsWith('Feira de'))")
+        ate(lambda: el(beto, "(el) => el._online") and feiras(), 25)
+        ana.wait_for_timeout(1500)
+        check(feiras() == ["Feira de domingo"], f"Adicionar sem conexão e Descartar: só nasce o bloco que ela quis ({feiras()})")
+        check(ate(lambda: el(ana, "(el) => !el._sheet && el._block(el._view().id)?.name") == "Feira de domingo"), "e a tela abre nele")
+
         # ---------- ME-F06: um texto maior que uma folha
         ata = bloco("Ata", "Ata da reunião\n", "A folha seguinte")[0]
         comprido = "\n".join(f"linha {i}" for i in range(12000))

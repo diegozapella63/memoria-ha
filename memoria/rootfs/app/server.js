@@ -216,8 +216,11 @@ const usuarioDe = (headers) => headers["x-remote-user-id"] || (DEV && process.en
  * (lib/administra.js), with the Importar of handleImport. A child or a guest with a user there opened the app and erased it all.
  */
 const SO_QUEM_ADMINISTRA = { "memoria/versions/restore": "restaurar", "memoria/backups/restore": "restaurar", "memoria/data/erase": "zerar" };
-/** null when they may; else what to answer: {code, status, message}. */
-const soQuemAdministra = (userId, acao) => recusa(ha, userId, acao, DEV);
+/**
+ * null when they may; else what to answer: {code, status, message}. 1.121.0: with Home Assistant away it says so at once. It
+ * waited up to 8 s for it, and two taps on Restaurar did it twice when it came back, over what had been written meanwhile.
+ */
+const soQuemAdministra = (userId, acao) => recusa({ send: (msg) => ha.sendNow(msg) }, userId, acao, DEV);
 
 class Session {
   constructor(ws, headers) {

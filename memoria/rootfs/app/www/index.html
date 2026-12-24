@@ -18,18 +18,23 @@
         background: var(--ha-bg-dark, #111111);
         overflow: hidden;
       }
-      @media (prefers-color-scheme: light) {
-        body {
-          background: var(--ha-bg-light, #fafafa);
-        }
-      }
       #boot {
         position: fixed;
         inset: 0;
         display: grid;
         place-items: center;
+        padding: 0 24px;
+        text-align: center;
         font: 600 15px system-ui, sans-serif;
         color: #a097ab;
+      }
+      @media (prefers-color-scheme: light) {
+        body {
+          background: var(--ha-bg-light, #fafafa);
+        }
+        #boot {
+          color: #5f5869;
+        }
       }
       /* 1.70.2 (o PADROES.md, «Rolagem fina»): no computador, a rolagem fina também no documento (as caixas de
          seleção abrem aqui, fora do app); no celular, a do aparelho */
