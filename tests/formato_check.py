@@ -55,6 +55,8 @@ with sync_playwright() as p:
     for scheme, w in (("light", 390), ("dark", 390), ("light", 320)):
         tag = f"{scheme} {w}px"
         ctx = b.new_context(viewport={"width": w, "height": 844}, device_scale_factor=2, color_scheme=scheme, has_touch=True, is_mobile=True)
+        # 1.117.0: na primeira vez, no celular, os Filtros, o Agrupar por e o Ver como começam fechados: aqui, abertos
+        ctx.add_init_script("try{for(const k of ['blocos.filtros','buscar.filtros','blocos.agrupar-fechado','blocos.ver-fechado','buscar.agrupar.fechado'])if(localStorage.getItem('memoria.'+k)===null)localStorage.setItem('memoria.'+k,'false')}catch(e){}")
         ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         errs = []
@@ -190,6 +192,8 @@ with sync_playwright() as p:
     html_preview = (REPO / "preview" / "memoria-preview.html").read_bytes()
     outer = b"<!doctype html><meta name='viewport' content='width=device-width, initial-scale=1'><body style='margin:0;height:100vh;overflow:hidden'><iframe src='/memoria.html' style='display:block;border:0;width:100%;height:calc(100vh + 120px)'></iframe></body>"
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    # 1.117.0: na primeira vez, no celular, os Filtros, o Agrupar por e o Ver como começam fechados: aqui, abertos
+    ctx.add_init_script("try{for(const k of ['blocos.filtros','buscar.filtros','blocos.agrupar-fechado','blocos.ver-fechado','buscar.agrupar.fechado'])if(localStorage.getItem('memoria.'+k)===null)localStorage.setItem('memoria.'+k,'false')}catch(e){}")
     ctx.set_default_timeout(8000)
     ctx.route("https://casa.test/**", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=html_preview if r.request.url.endswith("/memoria.html") else outer))
     pg = ctx.new_page()
@@ -217,6 +221,8 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, color_scheme="dark", has_touch=True, is_mobile=True)
+    # 1.117.0: na primeira vez, no celular, os Filtros, o Agrupar por e o Ver como começam fechados: aqui, abertos
+    ctx.add_init_script("try{for(const k of ['blocos.filtros','buscar.filtros','blocos.agrupar-fechado','blocos.ver-fechado','buscar.agrupar.fechado'])if(localStorage.getItem('memoria.'+k)===null)localStorage.setItem('memoria.'+k,'false')}catch(e){}")
     ctx.set_default_timeout(8000)
     pg = ctx.new_page()
     pg.goto(PREVIEW)

@@ -53,6 +53,8 @@ with sync_playwright() as p:
     for scheme, w in (("light", 390), ("dark", 390), ("light", 320)):
         tag = f"{scheme} {w}px"
         ctx = b.new_context(viewport={"width": w, "height": 844}, device_scale_factor=2, color_scheme=scheme, has_touch=True, is_mobile=True, permissions=["microphone"])
+        # 1.117.0: na primeira vez, no celular, os Filtros, o Agrupar por e o Ver como começam fechados: aqui, abertos
+        ctx.add_init_script("try{for(const k of ['blocos.filtros','buscar.filtros','blocos.agrupar-fechado','blocos.ver-fechado','buscar.agrupar.fechado'])if(localStorage.getItem('memoria.'+k)===null)localStorage.setItem('memoria.'+k,'false')}catch(e){}")
         ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         errs = []
@@ -298,6 +300,8 @@ with sync_playwright() as p:
     # ---- 1.108.2, no computador: o Falar pequeno (o dono: "a tela do falar pode ficar bem menor, para todos os apps") e o
     # F3 que fecha a Conversa (o dono: "quando aperto f3 de novo ele não fecha a conversa, ajustar, para todos os apps")
     ctx = b.new_context(viewport={"width": 1280, "height": 800}, permissions=["microphone"])
+    # 1.117.0: na primeira vez, no celular, os Filtros, o Agrupar por e o Ver como começam fechados: aqui, abertos
+    ctx.add_init_script("try{for(const k of ['blocos.filtros','buscar.filtros','blocos.agrupar-fechado','blocos.ver-fechado','buscar.agrupar.fechado'])if(localStorage.getItem('memoria.'+k)===null)localStorage.setItem('memoria.'+k,'false')}catch(e){}")
     ctx.set_default_timeout(8000)
     pg = ctx.new_page()
     errs = []
@@ -329,6 +333,8 @@ with sync_playwright() as p:
 
     # ---- without https: no microphone; Falar explains
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    # 1.117.0: na primeira vez, no celular, os Filtros, o Agrupar por e o Ver como começam fechados: aqui, abertos
+    ctx.add_init_script("try{for(const k of ['blocos.filtros','buscar.filtros','blocos.agrupar-fechado','blocos.ver-fechado','buscar.agrupar.fechado'])if(localStorage.getItem('memoria.'+k)===null)localStorage.setItem('memoria.'+k,'false')}catch(e){}")
     ctx.set_default_timeout(8000)
     ctx.add_init_script("Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true }); Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });")
     pg = ctx.new_page()

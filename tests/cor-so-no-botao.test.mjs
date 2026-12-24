@@ -18,6 +18,8 @@ describe("1.110.9: a cor do bloco só no botão, a janela com a cor do app", () 
   it("os botões dos blocos e das categorias e as amostras continuam na cor de cada um", () => {
     assert.match(src, /<button class="pick list \$\{f\.target === b\.id \? "on" : ""\}" style=\$\{this\._cv\(b\)\} @click/);
     assert.match(src, /style=\$\{colorVars\(colorById\(c\.color\) \|\| colorById\("grafite"\), this\._dark\)\}/);
-    assert.match(src, /class="sw \$\{f\.color === c\.id \? "on" : ""\}" style="--c:\$\{c\.fill\}"/);
+    // 1.117.0: as cores em botões com o nome (o colorPicker do look.js), cada um com a sua
+    assert.match(src, /\$\{colorPicker\(\{ palette: PALETTE, value: f\.color, rotulo: "Cor da capa", /);
+    assert.match(src, /\$\{colorPicker\(\{ palette: PALETTE, value: f\.color, rotulo: "Cor", /);
   });
 });

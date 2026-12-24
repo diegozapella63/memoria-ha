@@ -53,6 +53,8 @@ with sync_playwright() as p:
         tag = f"{scheme} {w}px"
         dark = scheme == "dark"
         ctx = b.new_context(viewport={"width": w, "height": 900}, device_scale_factor=2, color_scheme=scheme)
+        # 1.117.0: na primeira vez, no celular, os Filtros, o Agrupar por e o Ver como começam fechados: aqui, abertos
+        ctx.add_init_script("try{for(const k of ['blocos.filtros','buscar.filtros','blocos.agrupar-fechado','blocos.ver-fechado','buscar.agrupar.fechado'])if(localStorage.getItem('memoria.'+k)===null)localStorage.setItem('memoria.'+k,'false')}catch(e){}")
         ctx.set_default_timeout(8000)
         pg = ctx.new_page()
         errs = []

@@ -72,6 +72,14 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         sheet = a.locator(".sheet")
 
+        # ---- 1.117.0 (o PADROES.md, «O alto das listas»): na primeira vez, no celular, o Filtros e o Agrupar por começam
+        # fechados, com o que vale ao lado; um toque abre
+        topo = [a.locator(".filters-label"), a.locator("#buscar-agrupar")]
+        check([x.get_attribute("aria-expanded") for x in topo] == ["false", "false"] and all("·" in x.inner_text() for x in topo) and a.locator(".who-filter").count() == 0, f"{tag}: na primeira vez, o Filtros e o Agrupar por fechados, com o que vale ao lado")
+        for x in topo:
+            x.click()
+            pg.wait_for_timeout(200)
+
         # ---- the blocks come already
         # 1.66.0: Buscar › Agrupar por Categoria de início: os blocos na ordem dos grupos (Pessoal, Trabalho, sem categoria)
         check(a.evaluate(NAMES) == ["Diário", "Trabalho", "Ideias"], f"{tag}: Buscar shows Ana's blocks and everyone's ({a.evaluate(NAMES)})")

@@ -102,7 +102,7 @@ Em **Mais › Categorias**, crie categorias para agrupar os blocos (por exemplo 
 Nos ajustes do bloco, escolha **Sem categoria**, uma das categorias ou **Nova** (escreva o nome ali mesmo; ela é criada ao salvar o bloco).
 
 
-No alto de **Blocos**, o **Filtros** (De quem e a categoria) fecha e abre num toque no título; fechado, mostra ao lado o que está valendo («Filtros · Ana, Trabalho»). O aparelho lembra. O **Filtros** do **Folhas** é igual.
+No alto de **Blocos**, o **Filtros** (De quem e a categoria) fecha e abre num toque no título; fechado, mostra ao lado o que está valendo («Filtros · Ana, Trabalho»). Na primeira vez, vem fechado no celular e aberto no computador; depois, o aparelho lembra como você deixou. O **Filtros** do **Folhas** é igual.
 
 **Agrupar** (logo embaixo do Filtros) junta duas escolhas. **Por**: **Categoria** (de início, com categorias), **De quem é**, **Horário** (Manhã, Tarde, Noite e Sem horário; o bloco que abre em mais de um período aparece em cada um) ou **Nenhum**. **Ver como**: **Capas** (na etiqueta, o nome e de quem é; embaixo, quantas folhas o bloco tem) ou **Lista** (uma linha por bloco: a cor, o nome, as folhas, de quem é e quando abre). Cada grupo mostra quantos blocos e fecha num toque no título; o título **Agrupar** fecha o bloco e mostra ao lado os escolhidos (**Categoria · Lista**). O aparelho lembra.
 

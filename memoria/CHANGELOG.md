@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.117.0
+
+- **Nomes inteiros**: blocos, categorias, cômodos e pessoas aparecem com o nome todo nos botões. Antes, o nome era cortado mesmo com espaço sobrando.
+- **Agora e a seguir**: o nome do bloco usa o lugar que há na linha.
+- **Cor da capa** e cor da categoria: cada cor é um botão com o nome dela.
+- **No celular**: os **Filtros**, o **Agrupar por** e o **Ver como** começam fechados, com o escolhido ao lado. O aparelho lembra se você abrir.
+- **Nova folha**: o botão verde diz só **Adicionar**. O bloco já está escolhido logo acima.
+- **Ícones nos botões**: no celular pequeno, o **Ver como** e o **Tema** mostram o ícone de cada opção.
+
 ## 1.116.1
 
 - **InventarIA**: quando os apps abrem juntos, depois de uma queda de luz, os cômodos aparecem em segundos. Antes, podia levar 10 minutos.

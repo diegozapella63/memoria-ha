@@ -62,6 +62,13 @@ with sync_playwright() as p:
         a.locator("nav .tab", has_text="Blocos").click()
         pg.wait_for_timeout(500)
         n_blocos = a.locator(".shelf .cover:not(.add)").count()
+        # 1.117.0 (o PADROES.md, «O alto das listas»): na primeira vez, no celular, os três começam fechados, com o que vale ao
+        # lado, e um toque abre
+        topo = [a.locator(s) for s in ("#blocos-filtros", "#blocos-agrupar", "#blocos-ver")]
+        check([x.get_attribute("aria-expanded") for x in topo] == ["false"] * 3 and all("·" in x.inner_text() for x in topo) and a.locator(".agrupar-seg").count() == 0, f"{tag}: na primeira vez, Filtros, Agrupar por e Ver como fechados, com o que vale ao lado")
+        for x in topo:
+            x.click()
+            pg.wait_for_timeout(200)
         ops = texts(a.locator(".agrupar-seg:not(.ver-seg) button"))
         # 1.52.0 (PADROES.md): de início, a que mais ajuda (Categoria); o Nenhum por último
         check(ops[0] == "Categoria" and ops[-2] == "Horário" and ops[-1] == "Nenhum", f"{tag}: Categoria (de início)… Horário e Nenhum ({ops})")

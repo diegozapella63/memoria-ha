@@ -262,10 +262,6 @@ export const styles = css`
   .hint.view-hint {
     white-space: normal;
   }
-  /* os horários embaixo dos períodos do Quando abrir sozinho */
-  .periods-pick + .time-list {
-    margin-top: 10px;
-  }
   .overline {
     font-size: 14px;
     font-weight: 500;
@@ -1339,11 +1335,6 @@ export const styles = css`
       min-height: 50px;
     }
   }
-  @media (max-width: 380px) {
-    .seg.agrupar-seg:not([style*="--n:4"]):not([style*="--n:5"]):not([style*="--n:6"]) button .i {
-      display: none;
-    }
-  }
   .shelf-grp > .grp-h {
     display: flex;
     align-items: center;
@@ -1474,30 +1465,6 @@ export const styles = css`
   .switch input:focus-visible + .track {
     outline: 2px solid var(--rv-accent-ink);
     outline-offset: 2px;
-  }
-  .swatches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .sw {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: var(--c);
-    display: grid;
-    place-items: center;
-    color: var(--rv-on-accent);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-    transition: transform 0.12s;
-  }
-  .sw.on {
-    box-shadow: 0 0 0 3px var(--rv-surface), 0 0 0 5px var(--c);
-  }
-  .sw .i {
-    width: 19px;
-    height: 19px;
-    stroke-width: 3;
   }
   .icon-grid {
     display: grid;
@@ -2824,7 +2791,7 @@ export const styles = css`
     flex: none;
   }
   /* De quem and the categories: every button the same size, 3 to a line (more go down to the next line); in a wide row,
-     as many of at least 170 px as fit; a long name ends in «…» */
+     as many of at least 170 px as fit; a long name goes to a second line */
   .chip-row.who-filter,
   .chip-row.cat-filter {
     display: block;
@@ -2858,9 +2825,11 @@ export const styles = css`
   }
   .chip-track .pick > span:not(.dot) {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+    overflow-wrap: break-word;
   }
   /* Buscar: Incluir arquivados embaixo, com a largura toda (alinhado com o De quem) */
   .chip-row.search-opts .pick {
@@ -3785,6 +3754,13 @@ export const notebookStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* o nome do bloco usa o lugar que há (o --n é quantos cartões a linha tem) e só aí termina em «…» */
+  .tchip .t-nome {
+    max-width: max(9.5em, calc((100vw - 400px) / var(--n, 4) - 130px));
+  }
+  .tchip .t-mais {
+    flex: none;
   }
   .tchip .dot {
     width: 9px;
@@ -5514,7 +5490,8 @@ export const notebookStyles = css`
   .chip-row.grid .pick {
     min-height: 50px;
   }
-  .chip-row.grid .pick {
+  .chip-row.grid .pick,
+  .chip-track .pick {
     padding-top: 6px;
     padding-bottom: 6px;
   }

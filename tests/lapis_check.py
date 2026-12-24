@@ -64,6 +64,8 @@ with sync_playwright() as p:
         tag = f"{scheme} {w}px"
         movel = w < 1000
         ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if movel else 1, color_scheme=scheme, has_touch=movel, is_mobile=movel)
+        # 1.117.0: na primeira vez, no celular, os Filtros, o Agrupar por e o Ver como começam fechados: aqui, abertos
+        ctx.add_init_script("try{for(const k of ['blocos.filtros','buscar.filtros','blocos.agrupar-fechado','blocos.ver-fechado','buscar.agrupar.fechado'])if(localStorage.getItem('memoria.'+k)===null)localStorage.setItem('memoria.'+k,'false')}catch(e){}")
         ctx.set_default_timeout(8000)
         # Blocos sem grupos (Nenhum), em Capas
         ctx.add_init_script("try{localStorage.setItem('memoria.blocos.agrupar','\"nenhum\"')}catch(e){}")
@@ -150,6 +152,8 @@ with sync_playwright() as p:
 
     # ---- na Tela cheia não há lápis (como os três pontinhos da folha)
     ctx = b.new_context(viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    # 1.117.0: na primeira vez, no celular, os Filtros, o Agrupar por e o Ver como começam fechados: aqui, abertos
+    ctx.add_init_script("try{for(const k of ['blocos.filtros','buscar.filtros','blocos.agrupar-fechado','blocos.ver-fechado','buscar.agrupar.fechado'])if(localStorage.getItem('memoria.'+k)===null)localStorage.setItem('memoria.'+k,'false')}catch(e){}")
     ctx.set_default_timeout(8000)
     ctx.add_init_script("try{localStorage.setItem('memoria.blocos.agrupar','\"nenhum\"')}catch(e){}")
     pg = ctx.new_page()

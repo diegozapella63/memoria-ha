@@ -89,7 +89,7 @@ describe("1.113.0: na tela, os botões de cômodo e de pessoa na cor deles", () 
     assert.ok(app.includes('${cor ? html`<span class="dot"></span>` : icon(n === "*" ? "users" : "user-round")}'));
     assert.ok(app.includes('const cor = n ? this._pessoaCor(n) : "";'));
     assert.ok(app.includes('${cor ? html`<span class="dot"></span>` : icon(n ? "user-round" : "users")}'));
-    assert.ok(app.includes('pick("owner", p, clip(p, 18), this._pessoaCor(p) ? null : "user-round", this._pessoaCor(p) || null)'));
+    assert.ok(app.includes('pick("owner", p, p, this._pessoaCor(p) ? null : "user-round", this._pessoaCor(p) || null)'));
   });
   it("Agrupar por › Cômodo e › De quem é: o ícone do grupo na cor (como as categorias)", () => {
     assert.ok(app.includes('ic: "door-open", cor: c.cor })'));

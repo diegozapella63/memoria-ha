@@ -94,7 +94,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     t = dict((x[0], x[2]) for x in a.evaluate(TITULOS))
     check(t["Cor da capa"] and t["Folha"] and t["Quando abrir sozinho"] and not t["Categoria"] and not t["De quem é"], f"um toque no título fecha ({t})")
-    vis = a.evaluate("(el) => ['.swatches', '.papers', '.periods-pick', '.time-list'].map((s) => { const e = el.renderRoot.querySelector('.sheet ' + s); return !!e && e.getClientRects().length > 0; })")
+    vis = a.evaluate("(el) => ['.tag-swatches', '.papers', '.periods-pick', '.time-list'].map((s) => { const e = el.renderRoot.querySelector('.sheet ' + s); return !!e && e.getClientRects().length > 0; })")
     check(vis == [False, False, False, False], f"fechado, só o título ({vis})")
     lab = a.locator(".sheet .field > .flabel", has_text="Folha")
     check(lab.get_attribute("aria-expanded") == "false" and lab.get_attribute("role") == "button", "o título diz que está fechado")

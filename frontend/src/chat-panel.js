@@ -190,7 +190,7 @@ export const ChatMixin = (Base) =>
 
     _chatExamples() {
       const b = this._chatOpenBlock();
-      const at = b ? [`Resuma o bloco ${clip(b.name, 24)}`, "O que eu anotei de mais importante?"] : [];
+      const at = b ? [`Resuma o bloco ${b.name}`, "O que eu anotei de mais importante?"] : [];
       return [...new Set([...at, ...this._chatPool()])].slice(0, 6);
     }
 

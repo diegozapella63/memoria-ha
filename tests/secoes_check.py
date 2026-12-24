@@ -31,7 +31,7 @@ NO_ICON = """(el) => {
   const root = el.renderRoot, out = [];
   const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   for (const b of root.querySelectorAll('button')) {
-    if (!vis(b) || b.closest('.day-row, .block-row, .row, .cover, .shelf, .leaf, .pad, .uso-chart, .swatches, .tags, .sw-paper, .now-pick, .cat-pick .pick.list, .cat-filter .pick.list')) continue;
+    if (!vis(b) || b.closest('.day-row, .block-row, .row, .cover, .shelf, .leaf, .pad, .uso-chart, .tags, .sw-paper, .now-pick, .cat-pick .pick.list, .cat-filter .pick.list')) continue;
     const t = b.textContent.trim().replace(/\\s+/g, ' ');
     if (t && !b.querySelector('svg, img, .dot, .sw-paper')) out.push('botão: ' + t.slice(0, 30));
   }

@@ -8,7 +8,7 @@ import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 
 import { renderMemoriaGraficos, renderGraficosOrdem, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
-import { BUSCA_NADA, BuscaMixin, buscaStyles } from "./busca.js";
+import { BUSCA_NADA, BuscaMixin, altoFechado, buscaStyles } from "./busca.js";
 import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório recusado (o foco só no computador)
 import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
@@ -410,7 +410,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       // 1.74.2 (o dono, com o print do Alterar 1 bloco: "deixar opção de abrir/retrair tudo"): os do Alterar vários blocos
       // (.bulk-pick) também, e com dois o dobrartudo.js põe o Abrir tudo e o Fechar tudo no alto da janela
       // 1.86.3 (o dono: o Equipamento também fecha pelo título): o equip-picker.js (.eq-pick, ou o .eq-sel de um só)
-      if (!lab || !field.querySelector(":scope > .chip-row, :scope > .swatches, :scope > .papers, :scope > .time-list, :scope > .opt-rows, :scope > .eq-pick, :scope > .eq-sel, :scope > .seg.where")) continue;
+      if (!lab || !field.querySelector(":scope > .chip-row, :scope > .tag-swatches, :scope > .papers, :scope > .time-list, :scope > .opt-rows, :scope > .eq-pick, :scope > .eq-sel, :scope > .seg.where")) continue;
       const key = fieldKeyOf(field);
       if (!key) continue;
       const off = shut.has(key);
@@ -3432,7 +3432,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
                 const eb = this._block(e.block);
                 if (!eb) return nothing;
                 const on = this._keyOf(this._pickIn(active)) === this._keyOf(e);
-                return html`<button class="pick list ${on ? "on" : ""}" style=${this._cv(eb)} @click=${() => this._choose(e)}><span class="dot"></span><span>${clip(eb.name, 20)}${e.page ? " · trecho" : ""}</span></button>`;
+                return html`<button class="pick list ${on ? "on" : ""}" style=${this._cv(eb)} @click=${() => this._choose(e)}><span class="dot"></span><span>${eb.name}${e.page ? " · trecho" : ""}</span></button>`;
               })}
             </div>`
           : nothing}
@@ -3450,14 +3450,14 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
   _renderTline(groups, cur) {
     const gs = groups.filter((g) => this._block(g.main.block));
     if (!gs.length) return nothing;
-    return html`<div class="tline" role="list" aria-label="Agora e a seguir">
+    return html`<div class="tline" role="list" aria-label="Agora e a seguir" style="--n:${gs.length}">
       ${gs.map((g, i) => {
         const gb = this._block(g.main.block);
         const on = cur && g.min === cur.min && !this._peek;
         const peek = this._peek && this._peek.min === g.min;
         const kind = g.main.kind === "page" ? "pin" : g.main.kind === "period" ? periodOf(g.main.period).icon : "clock";
         return html`${i ? html`<span class="tseta" aria-hidden="true">${icon("chevron-right")}</span>` : nothing}<button class="tchip ${on ? "on" : ""} ${peek ? "peek" : ""}" role="listitem" style=${this._cv(gb)} @click=${() => this._peekAt(g)} aria-label="${fmtMin(g.min)} ${gb.name}">
-          ${icon(kind)}<b>${fmtMin(g.min)}</b><span class="dot"></span><span>${clip(gb.name, 18)}${g.entries.length > 1 ? ` +${g.entries.length - 1}` : ""}</span>
+          ${icon(kind)}<b>${fmtMin(g.min)}</b><span class="dot"></span><span class="t-nome">${gb.name}</span>${g.entries.length > 1 ? html`<span class="t-mais">+${g.entries.length - 1}</span>` : nothing}
         </button>`;
       })}
     </div>`;
@@ -4159,7 +4159,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     const none = this._allBlocks().some((b) => !this._cat(b.category));
     const chip = (v, label, c = null, ic = "") => html`<button class="pick ${c ? "list" : ""} ${fcat === v ? "on" : ""}" style=${c ? colorVars(colorById(c.color) || colorById("grafite"), this._dark) : ""} aria-pressed=${fcat === v ? "true" : "false"} @click=${() => this._setShelfCat(v, key)}>${c ? html`<span class="dot"></span>` : icon(ic)}<span>${label}</span></button>`;
     return html`<div class="chip-row cat-filter" role="group" aria-label="Categoria"><div class="chip-track" style=${colunas(1 + cats.length + (none ? 1 : 0))}>
-        ${chip("", "Todos", null, "layers")} ${cats.map((c) => chip(c.id, clip(c.name, 22), c))} ${none ? chip("sem", "Sem categoria", null, "x") : nothing}
+        ${chip("", "Todos", null, "layers")} ${cats.map((c) => chip(c.id, c.name, c))} ${none ? chip("sem", "Sem categoria", null, "x") : nothing}
       </div></div>`;
   }
 
@@ -4213,7 +4213,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       ${[...this._whoNames(), "*"].map((n) => {
         const on = n === "*" ? who === "*" : who !== "*" && sameName(who, n);
         const cor = n === "*" ? "" : this._pessoaCor(n); // 1.113.0: a pessoa na cor dela (a da CronologIA), com o pontinho
-        return html`<button class="pick ${cor ? "list" : ""} ${on ? "on" : ""}" style=${cor} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setShelfWho(n, key)}>${cor ? html`<span class="dot"></span>` : icon(n === "*" ? "users" : "user-round")}<span>${n === "*" ? "Todos" : clip(n, 18)}</span></button>`;
+        return html`<button class="pick ${cor ? "list" : ""} ${on ? "on" : ""}" style=${cor} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setShelfWho(n, key)}>${cor ? html`<span class="dot"></span>` : icon(n === "*" ? "users" : "user-round")}<span>${n === "*" ? "Todos" : n}</span></button>`;
       })}
     </div></div>`;
   }
@@ -4349,7 +4349,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       this.requestUpdate();
     };
     const linha = (id, chave, ic, titulo, val, corpo) => {
-      const shut = local.get(chave, false) === true;
+      const shut = altoFechado(local.get(chave));
       return html`<div class="agrupar ${shut ? "fechado" : ""}">
         <button type="button" class="agrupar-l" id=${id} tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => (local.set(chave, !shut), this.requestUpdate())}>${icon(ic, "lbl-ic")}<span>${titulo}</span>${shut ? html`<span class="agrupar-val">· ${val}</span>` : nothing}${icon("chevron-down", "seta")}</button>
         ${shut ? nothing : corpo(id)}
@@ -4756,7 +4756,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
   /** 1.52.0 (PADROES.md, "O alto das listas"): the Filtros row, that folds what is under it (the device remembers); folded,
    *  what is on goes beside the name. Blocos and Buscar. */
   _renderFiltros(id, key, val, body) {
-    const shut = local.get(key, false) === true;
+    const shut = altoFechado(local.get(key));
     return html`<button type="button" class="filters-label" id=${id} tabindex="-1" aria-expanded=${shut ? "false" : "true"} @click=${() => {
         this._haptic("light");
         local.set(key, !shut);
@@ -4862,7 +4862,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
   /** The Agrupar por line of Buscar (inside the card of Filtros), only with two choices or more. */
   _renderBuscaAgrupar(ags, como) {
     if (ags.length < 2) return nothing;
-    const shut = local.get(BUSCA_AGRUPAR_FECHADO_KEY, false) === true;
+    const shut = altoFechado(local.get(BUSCA_AGRUPAR_FECHADO_KEY));
     const cur = como || "nenhum";
     const nome = (ags.find(([k]) => k === cur) || ags[0])[1];
     return html`<div class="agrupar ${shut ? "fechado" : ""}">
@@ -4936,7 +4936,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         ? html`<div class="field">
             <span class="flabel" id="bk-cat">${icon("tag", "lbl-ic")}Categoria</span>
             <div class="chip-row grid bulk-pick" role="radiogroup" aria-labelledby="bk-cat">
-              ${pick("category", null, "Manter")}${cats.map((c) => pick("category", c.id, clip(c.name, 22), null, this._cv(c)))}${pick("category", "", "Sem categoria")}
+              ${pick("category", null, "Manter")}${cats.map((c) => pick("category", c.id, c.name, null, this._cv(c)))}${pick("category", "", "Sem categoria")}
             </div>
           </div>`
         : nothing}
@@ -4944,7 +4944,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         ? html`<div class="field">
             <span class="flabel" id="bk-owner">${icon("user-round", "lbl-ic")}De quem é</span>
             <div class="chip-row grid bulk-pick" role="radiogroup" aria-labelledby="bk-owner">
-              ${pick("owner", null, "Manter")}${pick("owner", "", "Todos", "users")}${people.map((p) => pick("owner", p, clip(p, 18), this._pessoaCor(p) ? null : "user-round", this._pessoaCor(p) || null))}
+              ${pick("owner", null, "Manter")}${pick("owner", "", "Todos", "users")}${people.map((p) => pick("owner", p, p, this._pessoaCor(p) ? null : "user-round", this._pessoaCor(p) || null))}
             </div>
           </div>`
         : nothing}
@@ -5715,7 +5715,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         <div class="chip-row grid cat-pick">
           <button class="pick ${!f.category && f.newCat == null ? "on" : ""}" @click=${() => this._setForm({ category: "", newCat: null })}>${icon("x")}<span>Sem categoria</span></button>
           ${this._cats().filter((c) => !c.inactive || c.id === f.category).map(
-            (c) => html`<button class="pick list ${f.category === c.id && f.newCat == null ? "on" : ""}" style=${colorVars(colorById(c.color) || colorById("grafite"), this._dark)} @click=${() => this._setForm({ category: c.id, newCat: null })}><span class="dot"></span><span>${clip(c.name, 22)}</span></button>`,
+            (c) => html`<button class="pick list ${f.category === c.id && f.newCat == null ? "on" : ""}" style=${colorVars(colorById(c.color) || colorById("grafite"), this._dark)} @click=${() => this._setForm({ category: c.id, newCat: null })}><span class="dot"></span><span>${c.name}</span></button>`,
           )}
           <button class="pick ${f.newCat != null ? "on" : ""}" @click=${() => {
             this._setForm({ newCat: f.newCat == null ? "" : f.newCat });
@@ -5733,9 +5733,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       ${this._renderInvFields(f)}
       <div class="field">
         <span class="flabel">${icon("palette", "lbl-ic")}Cor da capa</span>
-        <div class="swatches">
-          ${PALETTE.map((c) => html`<button class="sw ${f.color === c.id ? "on" : ""}" style="--c:${c.fill}" aria-label=${c.label} @click=${() => this._setForm({ color: c.id })}>${f.color === c.id ? icon("check") : nothing}</button>`)}
-        </div>
+        ${colorPicker({ palette: PALETTE, value: f.color, rotulo: "Cor da capa", onPick: (id) => this._setForm({ color: id }) })}
       </div>
       <div class="field">
         <span class="flabel">${icon("notebook-text", "lbl-ic")}Folha</span>
@@ -5823,7 +5821,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
             : nothing}
           ${rooms.map((c) => {
             const cor = this._comodoCor(c.id); // 1.113.0: o cômodo na cor dele (a do InventarIA), com o pontinho
-            return html`<button class="pick ${cor ? "list" : ""} ${sel.includes(c.id) ? "on" : ""}" style=${cor} aria-pressed=${sel.includes(c.id) ? "true" : "false"} @click=${() => toggle(c.id)}>${cor ? html`<span class="dot"></span>` : icon("door-open")}<span>${clip(c.nome, 22)}</span></button>`;
+            return html`<button class="pick ${cor ? "list" : ""} ${sel.includes(c.id) ? "on" : ""}" style=${cor} aria-pressed=${sel.includes(c.id) ? "true" : "false"} @click=${() => toggle(c.id)}>${cor ? html`<span class="dot"></span>` : icon("door-open")}<span>${c.nome}</span></button>`;
           })}
         </div>
       </div>`;
@@ -5893,9 +5891,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
       </label>
       <div class="field">
         <span class="flabel">${icon("palette", "lbl-ic")}Cor</span>
-        <div class="swatches">
-          ${PALETTE.map((c) => html`<button class="sw ${f.color === c.id ? "on" : ""}" style="--c:${c.fill}" aria-label=${c.label} @click=${() => this._setForm({ color: c.id })}>${f.color === c.id ? icon("check") : nothing}</button>`)}
-        </div>
+        ${colorPicker({ palette: PALETTE, value: f.color, rotulo: "Cor", onPick: (id) => this._setForm({ color: id }) })}
       </div>
       ${'' /* 1.100.0: a chave Inativa no campo Opções (como o Arquivar do bloco), com a frase do que faz; vale ao Salvar */}
       ${f.id
@@ -5948,7 +5944,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         ? html`<div class="field">
             <span class="flabel">${icon("notebook", "lbl-ic")}Bloco</span>
             <div class="chip-row grid block-pick">
-              ${blocks.map((b) => html`<button class="pick list ${f.block === b.id ? "on" : ""}" style=${this._cv(b)} @click=${() => this._setForm({ block: b.id })}><span class="dot"></span><span>${clip(b.name, 22)}</span></button>`)}
+              ${blocks.map((b) => html`<button class="pick list ${f.block === b.id ? "on" : ""}" style=${this._cv(b)} @click=${() => this._setForm({ block: b.id })}><span class="dot"></span><span>${b.name}</span></button>`)}
             </div>
           </div>`
         : nothing}
@@ -5982,7 +5978,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
     const error = f.error ? html`<div class="imp-error">${icon("circle-alert")}<span>${f.error}</span></div>` : nothing;
     const thumbs = f.images && f.images.length ? html`<div class="thumbs">${f.images.map((img) => (img.pdf ? html`<span class="thumb-pdf" title=${img.nome || "PDF"}>${icon("file-text")}</span>` : html`<img src=${img.url} alt="" width="72" height="72" loading="lazy" decoding="async" />`))}</div>` : nothing;
     const writeBtn = html`<div class="new-strip">
-      <button class="main" @click=${() => this._write()}>${icon("pen-line")}<span>Escrever${target && blocks.length <= 1 ? ` em ${clip(target.name, 20)}` : ""}</span></button>
+      <button class="main" @click=${() => this._write()}>${icon("pen-line")}<span>Escrever${target && blocks.length <= 1 ? ` em ${target.name}` : ""}</span></button>
     </div>`;
     // 1.95.1 (o dono: "no memoria o botão ESCREVER do nova folha deve ficar dentro da parte retraivel 'no bloco'"): na
     // escolha da Nova folha, o Escrever vai dentro do campo dobrável No bloco (com um bloco só, não há No bloco e ele fica só)
@@ -5991,7 +5987,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         ? html`<div class="field">
             <span class="flabel">${icon("notebook", "lbl-ic")}No bloco</span>
             <div class="chip-row grid block-pick">
-              ${blocks.map((b) => html`<button class="pick list ${f.target === b.id ? "on" : ""}" style=${this._cv(b)} @click=${() => this._setForm({ target: b.id })}><span class="dot"></span><span>${clip(b.name, 22)}</span></button>`)}
+              ${blocks.map((b) => html`<button class="pick list ${f.target === b.id ? "on" : ""}" style=${this._cv(b)} @click=${() => this._setForm({ target: b.id })}><span class="dot"></span><span>${b.name}</span></button>`)}
             </div>
             ${extra}
           </div>`
@@ -6024,7 +6020,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         ${targets()}
         <div class="sheet-actions">
           <button class="btn outline outro" ?disabled=${!(f.result || "").trim() || f.busy} @click=${() => this._createFromText(f.result, true)}>${icon("plus")}Adicionar e abrir outro</button>
-          <button class="btn primary" ?disabled=${!(f.result || "").trim() || f.busy} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar${target ? ` em ${clip(target.name, 18)}` : ""}</button>
+          <button class="btn primary" ?disabled=${!(f.result || "").trim() || f.busy} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar</button>
         </div>
       `;
     }
@@ -6061,7 +6057,7 @@ class MemoriaApp extends DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(C
         ${targets()}
         <div class="sheet-actions">
           <button class="btn outline outro" ?disabled=${!(f.result || "").trim()} @click=${() => this._createFromText(f.result, true)}>${icon("plus")}Adicionar e abrir outro</button>
-          <button class="btn primary" ?disabled=${!(f.result || "").trim()} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar${target ? ` em ${clip(target.name, 18)}` : ""}</button>
+          <button class="btn primary" ?disabled=${!(f.result || "").trim()} @click=${() => this._createFromText(f.result)}>${icon("plus")}Adicionar</button>
         </div>
       `;
     }

@@ -13,7 +13,8 @@ describe("1.89.1: Adicionar when creating, Salvar when changing", () => {
   });
   it("the sheet from a message or from speech: Adicionar", () => {
     assert.match(app, /html`\$\{icon\("plus"\)\}Adicionar`\}<\/button>/);
-    assert.equal(app.split('${icon("plus")}Adicionar${target ? ` em ${clip(target.name, 18)}` : ""}</button>').length - 1, 2);
+    // 1.117.0: o bloco já está escolhido logo acima (No bloco): o botão diz só Adicionar
+    assert.equal(app.split('this._createFromText(f.result)}>${icon("plus")}Adicionar</button>').length - 1, 2);
   });
   it("no green button that creates says Criar …, Cadastrar or Salvar …", () => {
     const botoes = [...app.matchAll(/<button class="btn primary[^"]*"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
