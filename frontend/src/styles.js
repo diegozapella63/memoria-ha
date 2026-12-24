@@ -3607,7 +3607,7 @@ export const styles = css`
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin: -6px 0 18px;
+    margin: 0 0 18px;
   }
 
   /* ---------- toast ---------- */
@@ -4943,8 +4943,10 @@ export const notebookStyles = css`
     height: 44px;
   }
   .review-text {
+    display: block;
     width: 100%;
     min-height: 220px;
+    margin-bottom: 18px;
     border: 1.5px solid var(--rv-line-strong);
     border-radius: 14px;
     padding: 4px 14px 14px 18px;

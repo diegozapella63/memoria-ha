@@ -1166,9 +1166,10 @@ export async function lerArquivo(args, anexo, ler, anexos = null) {
   } catch (err) {
     throw new ToolError(`O MemorIA não conseguiu ler o arquivo: ${err.message} Diga isso à pessoa, sem inventar o que há nele.`);
   }
-  const text = String((out && out.text) || "").trim().slice(0, MAX_TEXT);
+  const inteiro = String((out && out.text) || "").trim();
+  const text = inteiro.slice(0, MAX_TEXT);
   if (!text) return "A IA do MemorIA leu o arquivo e não achou texto nele. Diga isso à pessoa e pergunte o que ela quer fazer.";
-  return `O texto ${files.length > 1 ? `dos ${files.length} arquivos` : "do arquivo"} (lido pela IA do MemorIA${out.provider ? `, ${out.provider}` : ""}):\n${text}\nNada foi escrito. Mostre à pessoa e guarde com memoria_nova_folha ou memoria_acrescentar no bloco que ela disser.`;
+  return `O texto ${files.length > 1 ? `dos ${files.length} arquivos` : "do arquivo"} (lido pela IA do MemorIA${out.provider ? `, ${out.provider}` : ""}):\n${text}\n${inteiro.length > MAX_TEXT ? "O arquivo tem mais texto: veio só o que cabe numa folha. Diga isso à pessoa.\n" : ""}Nada foi escrito. Mostre à pessoa e guarde com memoria_nova_folha ou memoria_acrescentar no bloco que ela disser.`;
 }
 
 export function callTool(name, args, { store, now = new Date(), pessoa = "", people = null, aplicar = null, backup = null, inv = null, hist = null, notebook = null }) {

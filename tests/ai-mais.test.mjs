@@ -101,6 +101,20 @@ describe("Ler com IA: uma mensagem colada", () => {
     await assert.rejects(nova(casaHA(null, { ready: false, mediaDir: media }), media).extract({ text: "oi" }), { code: "no_ai", message: "Sem conexão com o Home Assistant." });
   });
 
+  it("1.119.0: uma mensagem maior que a IA lê de uma vez não vai (antes, ia só o começo, e o fim sumia da folha)", async () => {
+    const media = tmpDir();
+    const ha = casaHA({ response: { data: { text: "Resumo" } } }, { mediaDir: media });
+    const linhas = (n) => Array.from({ length: n }, (_, i) => `linha ${i}`).join("\n");
+    const comprida = linhas(3000); // umas 32 mil letras
+    assert.ok(comprida.length > 30000);
+    await assert.rejects(nova(ha, media).extract({ text: comprida }), { code: "grande", message: "Mensagem grande demais para a IA. Ela fica como veio." });
+    assert.equal(ha.pedidos.length, 0);
+    // a maior que cabe vai inteira, até a última linha
+    const cabe = `${linhas(1900)}\nfim`.padEnd(20000, "!");
+    assert.equal((await nova(ha, media).extract({ text: cabe })).text, "Resumo");
+    assert.ok(ha.pedidos.find((m) => m.type === "call_service").service_data.instructions.includes(cabe));
+  });
+
   it("a IA que não devolve nada: o texto vazio", async () => {
     const media = tmpDir();
     for (const resposta of [null, {}, { response: null }, { response: { data: 7 } }]) {
@@ -170,7 +184,7 @@ describe("Ler com IA: fotos e PDF", () => {
 });
 
 describe("o texto que volta da IA", () => {
-  it("de um objeto (também uma lista dentro dele) ou de um texto; o resto vira vazio; no máximo 50 mil letras", () => {
+  it("de um objeto (também uma lista dentro dele) ou de um texto; o resto vira vazio; inteiro, por mais comprido", () => {
     assert.equal(cleanText({ text: "a" }), "a");
     assert.equal(cleanText({ body: "b" }), "b");
     assert.equal(cleanText({ content: "c" }), "c");
@@ -180,7 +194,7 @@ describe("o texto que volta da IA", () => {
     assert.equal(cleanText(null), "");
     assert.equal(cleanText(12), "");
     assert.equal(cleanText("  um\r\ndois\n\n\n\ntrês  "), "um\ndois\n\ntrês");
-    assert.equal(cleanText("x".repeat(60000)).length, 50000);
+    assert.equal(cleanText("x".repeat(60000)).length, 60000); // 1.119.0: não corta: o que passa de uma folha segue na outra
   });
 });
 

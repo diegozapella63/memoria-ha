@@ -39,6 +39,10 @@ test("1.44.0: ler_arquivo: the AI of the app reads the photo or the PDF of the c
   assert.equal(await lerArquivo({ dica: "a página do caderno" }, arq(), ler), "O texto do arquivo (lido pela IA do MemorIA, IA de teste):\nComprar tinta\nLigar para o pintor\nNada foi escrito. Mostre à pessoa e guarde com memoria_nova_folha ou memoria_acrescentar no bloco que ela disser.");
   assert.deepEqual(got, { text: "a página do caderno", images: [{ data: "/9j/AAAA", mime: "image/jpeg" }] });
   assert.match(await lerArquivo(null, arq("application/pdf", "JVBERi0="), async () => ({ text: "  " })), /não achou texto/);
+  // 1.119.0: mais texto do que cabe numa folha: a resposta diz que veio só uma parte
+  const comprido = await lerArquivo({}, arq(), async () => ({ text: "a".repeat(50001) }));
+  assert.match(comprido, /\na{50000}\nO arquivo tem mais texto: veio só o que cabe numa folha\. Diga isso à pessoa\.\nNada foi escrito/);
+  assert.doesNotMatch(await lerArquivo({}, arq(), async () => ({ text: "a".repeat(50000) })), /mais texto/);
   const bad = (p, re) => assert.rejects(p, (err) => err instanceof ToolError && re.test(err.message));
   await bad(lerArquivo({}, null, ler), /Falta o arquivo/);
   await bad(lerArquivo({}, arq("image/heic"), ler), /lê foto \(JPG, PNG ou WebP\) ou PDF/);

@@ -126,12 +126,12 @@ Sem usar categorias, desligue **Usar categorias** em **Mais › Configurações 
 No botão **Adicionar** (o do meio, embaixo):
 
 - **Escrever**: abre uma folha nova no bloco escolhido.
-- **Colar mensagem**: cole uma mensagem do WhatsApp, e-mail ou anotação. A IA tira horários, nomes e saudações e deixa como uma anotação limpa. Também dá para usar **Como está**. O Voltar do celular, como a seta, volta para as opções.
+- **Colar mensagem**: cole uma mensagem do WhatsApp, e-mail ou anotação. A IA tira horários, nomes e saudações e deixa como uma anotação limpa. Também dá para usar **Como está**. Uma mensagem com mais de 20 mil letras é grande demais para a IA e fica inteira, como veio. O Voltar do celular, como a seta, volta para as opções.
 - **Escolher fotos ou PDF**: prints ou fotos da galeria, até 6, ou um PDF (uma ata, um texto): a IA passa o texto para a folha. No app Android do Home Assistant é uma foto por vez (limitação da versão atual do app); use **Mais fotos** na revisão para juntar outras.
 - **Digitalizar com IA**: abre a câmera dentro do MemorIA para fotografar uma anotação em papel, mesmo escrita à mão. Dá para tirar várias páginas e usar a lanterna. Sem https, abre a câmera do próprio celular, uma foto por vez.
 Na tela **Blocos**, o **+** da barra de baixo é o **Novo bloco** (um caderno novo, com nome, cor, papel e horário); em **Mais › Categorias**, a **Nova categoria**.
 
-Você revisa e corrige o texto antes de criar a folha.
+Você revisa e corrige o texto antes de criar a folha. Se fechar a janela com um texto nela, o app pergunta se você quer salvar.
 
 ### IA
 

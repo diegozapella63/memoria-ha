@@ -274,6 +274,9 @@ test("1.17.0: Uso da IA counts the calls to the AI (the conversation and the rea
   await assert.rejects(a.call("memoria/ai/chat", { messages: [], context: {} }), /Escreva alguma coisa/);
   const res = await fetch(`${base}/api/extract`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "Reunião sexta 10h" }) });
   assert.equal(res.status, 200);
+  // 1.119.0: a mensagem grande demais nem vai: a tela fica com ela como veio, e não conta como uso
+  const grande = await fetch(`${base}/api/extract`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "Reunião sexta 10h\n".repeat(2000) }) });
+  assert.deepEqual([grande.status, await grande.json()], [413, { error: "Mensagem grande demais para a IA. Ela fica como veio.", code: "grande" }]);
   const u = await a.call("memoria/usage");
   assert.equal(u.hoje.chamadas, before.hoje.chamadas + 2);
   assert.equal(u.hoje.tipos.conversa, (before.hoje.tipos.conversa || 0) + 1);

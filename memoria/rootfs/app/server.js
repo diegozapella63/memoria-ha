@@ -620,7 +620,7 @@ function handleExtract(req, res) {
       try {
         out = await ai.extract({ text: body.text, images: body.images });
       } catch (err) {
-        if (!["invalid_format", "no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code)) countAi(kind, { input, images, started, err });
+        if (!["invalid_format", "grande", "no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code)) countAi(kind, { input, images, started, err });
         throw err;
       }
       if (out.provider) countAi(kind, { entity: out.entity, input, output: out.text.length, images, started, uso: out.uso });
@@ -630,7 +630,7 @@ function handleExtract(req, res) {
       log.warn(`Leitura por IA falhou: ${err.message}`);
       const setup = ["no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code);
       // um arquivo que não é foto nem PDF (o cleanFiles): 400, como na Conversa
-      sendJson(res, err.code === "invalid_format" ? 400 : setup ? 409 : 502, { error: err.message, code: err.code || "failed" });
+      sendJson(res, err.code === "invalid_format" ? 400 : err.code === "grande" ? 413 : setup ? 409 : 502, { error: err.message, code: err.code || "failed" });
     }
   });
 }

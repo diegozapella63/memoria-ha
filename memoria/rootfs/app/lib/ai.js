@@ -40,6 +40,8 @@ const ATTACHMENTS = 2;
 // Photos wait here (inside /media, Home Assistant's "local" media source) only
 // while the AI reads them.
 const TMP_REL = "memoria/ia-temp";
+// 1.119.0: a mensagem que a IA lê de uma vez. Acima disto não vai: antes ia só o começo, e o fim da mensagem sumia da folha
+const MAX_MENSAGEM = 20000;
 export const ENTITY_RE = /^ai_task\.[a-z0-9_]+$/;
 
 const coded = (code, message) => Object.assign(new Error(message), { code });
@@ -70,7 +72,7 @@ function instructions({ text, images }) {
     "- Mantenha todo o conteúdo útil, na ordem. Use \"- \" para listas.",
     "- Tire horários e nomes de quem mandou a mensagem, saudações e assinaturas.",
     "- Não invente nada.",
-    `\nMensagem:\n"""\n${(text || "").slice(0, 20000)}\n"""`,
+    `\nMensagem:\n"""\n${text}\n"""`,
   ].join("\n");
 }
 
@@ -79,7 +81,7 @@ export function cleanText(raw) {
   if (t && typeof t === "object") t = t.text || t.body || t.content || "";
   if (Array.isArray(t)) t = t.join("\n");
   if (typeof t !== "string") return "";
-  return t.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 50000);
+  return t.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(); // inteiro: o que não cabe numa folha segue na outra
 }
 
 export class AI {
@@ -219,6 +221,7 @@ export class AI {
     images = cleanFiles(Array.isArray(images) ? images.slice(0, 6) : []);
     text = typeof text === "string" ? text.trim() : "";
     if (!text && !images.length) return { text: "", provider: null };
+    if (!images.length && text.length > MAX_MENSAGEM) throw coded("grande", "Mensagem grande demais para a IA. Ela fica como veio.");
     if (!this.ha.ready) throw coded("no_ai", "Sem conexão com o Home Assistant.");
     const entity = await this.resolve(images.length > 0);
     if (images.length && !entity.central && !this.mediaWritable()) throw coded("no_media", "O app não consegue gravar na pasta de mídia do Home Assistant, por onde os arquivos vão à IA. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.");

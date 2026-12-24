@@ -521,6 +521,7 @@ export class MockApi {
         text: "Receita do bolo de cenoura da vó\n\n3 cenouras médias\n4 ovos\n1 xícara de óleo\n2 xícaras de açúcar\n2 xícaras de farinha\n1 colher de fermento\n\nBater tudo no liquidificador, menos a farinha e o fermento. Forno 180° por 40 min.",
       };
     }
+    if (String(text || "").trim().length > 20000) throw Object.assign(new Error("Mensagem grande demais para a IA. Ela fica como veio."), { code: "grande" });
     const lines = String(text || "")
       .split(/\n+/)
       .map((l) => l.replace(/^\[[^\]]*\]\s*[^:]+:\s*/, "").trim())

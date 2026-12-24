@@ -1550,6 +1550,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     if (this._passo && !(history.state && history.state.rvStep)) {
       this._passo = false;
       if (this._sheet === "new" && history.state && history.state.rvSheet && !this._cam) {
+        if (this._sair) return this._sairDescartar(); // o Voltar com a pergunta aberta fecha sem salvar, como nas outras janelas
         this._stopVoice();
         this._importToken = 0;
         this._setForm({ step: "pick", error: null, note: null, rec: "off" });
@@ -1690,7 +1691,24 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   /** 1.58.0: as janelas com Salvar e o que salva cada uma (o GuardaMixin pergunta antes de fechar sem salvar). */
   _guardaSalvar(sheet) {
-    return { block: "_saveBlockSheet", category: "_saveCategorySheet", bulk: "_applyBulk", pagemenu: "_savePageMenu" }[sheet] || null;
+    return { block: "_saveBlockSheet", category: "_saveCategorySheet", bulk: "_applyBulk", pagemenu: "_savePageMenu", new: "_salvarNova" }[sheet] || null;
+  }
+
+  /** 1.119.0: na Nova folha, a mudança é o texto (o colado, o que a IA leu, o escrito); o bloco e as fotos, não. */
+  _mudou() {
+    return this._sheet === "new" ? !!this._guarda && !!this._textoDaNova().trim() : super._mudou();
+  }
+
+  /** O texto da Nova folha no passo em que ela está: o já lido pela IA e corrigido ou, sem ele, o colado. */
+  _textoDaNova() {
+    const { result, text } = this._form || {};
+    return result || text || "";
+  }
+
+  /** O Salvar da pergunta, ao fechar a Nova folha: a folha, no bloco escolhido. */
+  _salvarNova() {
+    this._importToken = 0; // a leitura que ainda vinha não vale mais
+    return this._createFromText(this._textoDaNova());
   }
 
   _openConfirm(form) {
@@ -1822,7 +1840,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       const r = await this.api.voiceText(pcm);
       if (this._importToken !== token || this._sheet !== "new") return;
       // what was said is read like a pasted message: the AI organizes it, you review
-      this._setForm({ text: r.text, heard: r.text });
+      this._setForm({ text: r.text, heard: r.text, result: "" });
       this._readText(true);
     } catch (err) {
       if (this._importToken !== token || this._sheet !== "new") return;
@@ -2703,7 +2721,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     } catch (err) {
       if (!live()) return;
       if (text) {
-        this._setForm({ step: "review", result: text.trim(), provider: "local", note: "A IA não respondeu, então mantive o texto como veio." });
+        this._setForm({ step: "review", result: text.trim(), provider: "local", note: err.code === "grande" ? err.message : "A IA não respondeu, então mantive o texto como veio." });
         return;
       }
       if (appending) this._setForm({ step: "review", note: err.message || "Algo deu errado" });
@@ -2729,7 +2747,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     try {
       const t = await navigator.clipboard.readText();
       if (!t) throw new Error("empty");
-      this._setForm({ text: t, error: null });
+      this._setForm({ text: t, result: "", error: null });
     } catch (e) {
       this._focusSheetText();
       this._showToast("Toque e segure no campo para colar");
@@ -2737,8 +2755,9 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   }
 
   _createFromText(text, outro = false) {
-    const target = this._form.target;
-    if (!this._block(target) || !text.trim()) return;
+    // o bloco escolhido pode ter sido apagado em outro aparelho com a janela aberta: vai para o de sempre
+    const target = this._block(this._form.target) ? this._form.target : this._defaultTarget();
+    if (!target || !text.trim()) return;
     if (this.janela) return this._janelaCriarFolha(target, text, outro);
     const now = Date.now();
     const page = { id: newId(), block: target, text: text.trim(), times: [], created: now, updated: now };
@@ -2748,7 +2767,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     this._haptic("success");
     this._closeSheet();
     this._openPage(target, page.id);
-    this._showToast("Folha criada");
+    if (this._page(page.id).text === page.text) this._showToast("Folha criada"); // repartida em várias: fica o aviso disso
   }
 
   // ------------------------------------------------------------ camera ("Digitalizar com IA")
@@ -5856,7 +5875,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
         ${this._sheetHead("Colar mensagem", toPick)}
         <label class="field">
           <span class="flabel">${icon("message-square-text", "lbl-ic")}Mensagem</span>
-          <textarea rows="7" .value=${f.text} placeholder="Cole aqui a mensagem do WhatsApp, e-mail ou anotação…" @input=${(e) => this._setForm({ text: e.target.value, error: null })}></textarea>
+          <textarea rows="7" .value=${f.text} placeholder="Cole aqui a mensagem do WhatsApp, e-mail ou anotação…" @input=${(e) => this._setForm({ text: e.target.value, result: "", error: null })}></textarea>
         </label>
         ${error} ${targets()}
         <div class="sheet-actions ${ai.ready ? "tri" : ""}">
@@ -5898,11 +5917,12 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     }
 
     if (f.step === "review") {
-      const from = f.provider === "local" ? "texto original" : f.provider ? `lido por ${f.provider}` : "";
+      const leu = f.images && f.images.length ? "Lido" : "Organizado"; // as fotos e o PDF ela lê; a mensagem e a fala, organiza
+      const from = f.provider === "local" ? "Texto original." : f.provider ? `${leu} por ${f.provider}.` : "";
       return html`
         ${this._sheetHead("Revisar folha", toPick)}
         ${thumbs}
-        ${from ? html`<p class="sheet-note top">${from[0].toUpperCase()}${from.slice(1)}.</p>` : nothing}
+        ${from ? html`<p class="sheet-note top">${from}</p>` : nothing}
         ${f.heard ? html`<div class="heard">${icon("mic")}<span>${f.heard}</span></div>` : nothing}
         ${f.note ? html`<div class="imp-error soft">${icon("sparkles")}<span>${f.note}</span></div>` : nothing}
         <textarea class="review-text" .value=${f.result} aria-label="Texto da folha" @input=${(e) => this._setForm({ result: e.target.value })}></textarea>

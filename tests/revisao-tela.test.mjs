@@ -656,6 +656,58 @@ describe("1.103.0: Adicionar e abrir outro também na Nova categoria, no Adicion
   });
 });
 
+describe("1.119.0: a Nova folha não perde o texto", () => {
+  const nova = (form) => {
+    const criadas = [];
+    const a = { _sheet: "new", _guarda: {}, _form: { target: "b1", step: "text", text: "", images: [], result: "", ...form }, _createFromText: (x) => criadas.push(x), criadas };
+    for (const nome of ["_textoDaNova()", "_salvarNova()"]) Object.assign(a, metodo(nome));
+    const mudou = metodo("_mudou()");
+    Object.setPrototypeOf(mudou, { _mudou: () => "a conta das outras janelas" });
+    return Object.assign(a, { _mudou: mudou._mudou });
+  };
+
+  it("o texto colado ou corrigido conta como mudança (a pergunta ao fechar); o bloco escolhido e as fotos, não", () => {
+    assert.equal(nova({})._mudou(), false);
+    assert.equal(nova({ step: "pick", target: "b2", images: [{ data: "AQ==" }], provider: "IA", note: "x" })._mudou(), false);
+    assert.equal(nova({ text: "  \n" })._mudou(), false);
+    for (const f of [{ text: "Reunião" }, { step: "pick", text: "Reunião" }, { step: "loading", text: "Reunião" }, { step: "review", result: "Lista" }, { step: "escrever", result: "Lista" }]) assert.equal(nova(f)._mudou(), true, JSON.stringify(f));
+    const outra = nova({});
+    outra._sheet = "block";
+    assert.equal(outra._mudou(), "a conta das outras janelas");
+    assert.match(appSrc, /pagemenu: "_savePageMenu", new: "_salvarNova" \}\[sheet\]/);
+  });
+
+  it("o Salvar da pergunta cria a folha com o texto do passo: o corrigido ou, sem ele, o colado; a leitura no meio não vale mais", () => {
+    for (const [f, texto] of [[{ text: "Colado", result: "Corrigido" }, "Corrigido"], [{ text: "Colado", step: "loading" }, "Colado"]]) {
+      const a = nova(f);
+      a._importToken = 7;
+      a._salvarNova();
+      assert.deepEqual([a.criadas, a._importToken], [[texto], 0]);
+    }
+    // colar outra mensagem não deixa para trás o que a IA fez da de antes
+    assert.match(appSrc, /this\._setForm\(\{ text: e\.target\.value, result: "", error: null \}\)/);
+    assert.match(appSrc, /this\._setForm\(\{ text: t, result: "", error: null \}\)/);
+  });
+
+  it("a mensagem que não coube na IA (ou a IA que não respondeu) fica inteira na revisão, com o motivo", async () => {
+    const comprida = "Reunião sexta 10h\n".repeat(2000);
+    for (const [err, note] of [
+      [Object.assign(new Error("Mensagem grande demais para a IA. Ela fica como veio."), { code: "grande" }), "Mensagem grande demais para a IA. Ela fica como veio."],
+      [new Error("timeout"), "A IA não respondeu, então mantive o texto como veio."],
+    ]) {
+      const a = nova({ text: comprida });
+      Object.assign(a, { _setForm: (x) => Object.assign(a._form, x), api: { extract: async () => { throw err; } } }, metodo("async _runExtract({ text, images, appending = false })"));
+      await a._runExtract({ text: comprida });
+      assert.deepEqual([a._form.step, a._form.result, a._form.note, a._form.provider], ["review", comprida.trim(), note, "local"]);
+    }
+  });
+
+  it("a mensagem é organizada, e as fotos, lidas: a linha de quem fez diz a palavra certa", () => {
+    assert.match(appSrc, /const leu = f\.images && f\.images\.length \? "Lido" : "Organizado";/);
+    assert.match(appSrc, /f\.provider === "local" \? "Texto original\." : f\.provider \? `\$\{leu\} por \$\{f\.provider\}\.` : ""/);
+  });
+});
+
 describe("1.103.3: Adicionar e abrir outro também no Escrever e no Revisar folha", () => {
   // o dono: "Já falei 200x que vale pra tudo"
   const comFolha = (cabeca) => {
@@ -671,7 +723,13 @@ describe("1.103.3: Adicionar e abrir outro também no Escrever e no Revisar folh
     janela: false,
     _block: () => ({ id: "b1" }),
     _setForm(x) { this._form = { ...this._form, ...x }; },
-    _putPage: (p) => ditos.push(`folha ${p.text.split("\n")[0]}`),
+    _putPage(p) {
+      this.folha = p;
+      ditos.push(`folha ${p.text.split("\n")[0]}`);
+    },
+    _page() {
+      return this.folha;
+    },
     _queueSave: () => ditos.push("salvar"),
     _releaseImages: () => ditos.push("soltou"),
     _abriuOutro: (n) => ditos.push(`outro ${n}`),
@@ -701,6 +759,24 @@ describe("1.103.3: Adicionar e abrir outro também no Escrever e no Revisar folh
     const d2 = [], b = app("review", d2);
     comFolha("_createFromText(text, outro = false)")._createFromText.call(b, b._form.result);
     assert.deepEqual(d2, ["folha Lista da Ana", "salvar", "fechou", "abriu a folha", "Folha criada"]);
+  });
+
+  it("1.119.0: o texto repartido em várias folhas: fica o aviso disso, e não o Folha criada; o bloco apagado no meio: vai para o de sempre", () => {
+    const ditos = [], a = app("review", ditos);
+    a._queueSave = function () {
+      this.folha = { ...this.folha, text: "Lista da Ana" };
+      ditos.push("ficou em 2 folhas");
+    };
+    a._block = () => undefined;
+    a._defaultTarget = () => "b2";
+    a._openPage = (b) => ditos.push(`abriu ${b}`);
+    comFolha("_createFromText(text, outro = false)")._createFromText.call(a, a._form.result);
+    assert.deepEqual([ditos, a.folha.block], [["folha Lista da Ana", "ficou em 2 folhas", "fechou", "abriu b2"], "b2"]);
+    // sem bloco nenhum, a janela fica com o texto
+    a._defaultTarget = () => null;
+    ditos.length = 0;
+    comFolha("_createFromText(text, outro = false)")._createFromText.call(a, a._form.result);
+    assert.deepEqual(ditos, []);
   });
 
   it("na janela de outro app, a folha gravada pelo outro avisa adicionado e a janela fica", () => {
