@@ -1,5 +1,15 @@
 # Mudanças
 
+## 1.120.0
+
+- **Folhas compridas**: a folha abre, salva e acompanha a escrita bem mais rápido. Antes, uma lista com mil caixas travava a tela do celular por segundos.
+- **Avisos**: o aviso que aparece embaixo fica na tela o tempo de ler. Antes, com a tela ocupada, podia sumir antes de aparecer.
+- **Bloco no computador**: o caderno cabe na tela, sem sobrar um pouco para rolar.
+- **Dados**: **Importar**, **Versões anteriores**, **Ver backups** e **Começar do zero** aparecem só para quem administra o Home Assistant. Exportar e criar backup continuam para todos.
+- **Se os dados não abrirem**: **Blocos**, **Folhas**, **Gráficos** e **Relatório** dizem isso, e o PDF não sai. Antes, pareciam os de uma casa vazia.
+- **Sem conexão**: quando uma mudança não vai, o aviso aparece em até 5 segundos. Antes, podia levar 15.
+- **Limites**: com 200 blocos, 50 categorias ou 20 mil folhas, o aviso diz o que apagar para criar outro. Antes, dizia só «blocos demais».
+
 ## 1.119.0
 
 - **Duas pessoas na mesma folha**: o que cada pessoa escreve se junta. Só quando as duas mudam a mesma linha ficam as duas versões. Antes, o bloco podia encher de cópias.

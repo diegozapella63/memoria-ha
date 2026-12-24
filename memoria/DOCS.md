@@ -335,16 +335,17 @@ O relatório vem no tema e na cor do app; o PDF é sempre branco, com os mesmos 
 
 - Blocos, folhas e ajustes ficam em `/data/memoria.json` dentro do app e entram nos backups do Home Assistant.
 - Tudo sincroniza na hora entre os aparelhos abertos. Duas pessoas podem escrever na mesma folha ao mesmo tempo: o que cada uma mudou em linhas diferentes se junta. Quando as duas mudam a mesma linha, ficam as duas versões: a sua vira uma folha nova.
-- Sem conexão, o que você escreve fica guardado neste aparelho. Vai sozinho quando a conexão volta, mesmo se você fechar o app.
+- Sem conexão, o que você escreve fica guardado neste aparelho. Vai sozinho quando a conexão volta, mesmo se você fechar o app. As outras mudanças, como criar um bloco ou apagar uma folha, precisam da conexão: sem ela, o aviso aparece em até 5 segundos.
 - Se alguém apagar em outro aparelho a folha em que você está escrevendo, o que você escreveu vira uma folha nova.
+- O app guarda até 200 blocos (contando os arquivados), 50 categorias e 20 mil folhas. No limite, o aviso diz o que apagar para criar outro.
 
-Em **Mais › Configurações › Dados**:
+Em **Mais › Configurações › Dados**, todos podem exportar e criar um backup. **Ver backups**, **Importar**, **Versões anteriores** e **Começar do zero** aparecem só para quem administra o Home Assistant:
 
 - **Exportar**: **Tudo (ZIP)** com o `memoria.json`, uma planilha e um arquivo de texto (Markdown) por bloco; **Planilha (CSV)**, que abre no Excel (separado por ponto e vírgula, com a categoria, de quem é e quando foi arquivado cada bloco); e **Dados completos (JSON)**.
 - **Backup na pasta share**: **Criar backup** salva um `.zip` em `share/memoria`, que você acessa pela rede (por exemplo `\\homeassistant.local\share\memoria` com o app Samba). O **Ver backups** abre a lista, com o **Restaurar** de cada um.
 - **Importar**: traz os blocos e folhas de um `.zip` ou `.json` exportado pelo app (também funciona pelo celular).
 - **Versões anteriores**: o app guarda sozinho uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero em `/data/versoes`; ficam as 3 automáticas e as 3 de antes mais recentes (uma automática nunca tira a de antes). Toque em **Restaurar** para voltar a uma delas.
-- **Se o arquivo dos dados estragar** (a luz que caiu no meio de uma gravação, o cartão com defeito): o app guarda uma cópia dele ao lado (`memoria.json.ilegivel-20261222-221000`, que ele nunca apaga), volta sozinho à versão anterior mais nova que abre e avisa no alto do **Agora**: **Os dados não abriram**, com o **Ver versões** e o **Entendi**, que tira o aviso para a casa toda. Sem nenhuma versão que abra, nada é gravado por cima até você restaurar um backup, importar um arquivo ou começar do zero; até lá, o Exportar e o Criar backup ficam desligados.
+- **Se o arquivo dos dados estragar** (a luz que caiu no meio de uma gravação, o cartão com defeito): o app guarda uma cópia dele ao lado (`memoria.json.ilegivel-20261222-221000`, que ele nunca apaga), volta sozinho à versão anterior mais nova que abre e avisa no alto do **Agora**: **Os dados não abriram**, com o **Ver versões** e o **Entendi**, que tira o aviso para a casa toda. Sem nenhuma versão que abra, nada é gravado por cima até você restaurar um backup, importar um arquivo ou começar do zero; até lá, o Exportar e o Criar backup ficam desligados, e **Blocos**, **Folhas**, **Gráficos** e **Relatório** mostram esse aviso, sem o PDF. Para quem não administra o Home Assistant, o aviso diz quem pode restaurar.
 - **Com o disco cheio**, uma faixa no alto de toda tela avisa que o que você mudar não fica guardado. O app tenta guardar de novo sozinho, a cada 30 segundos.
 - **Onde ficam os dados**: os blocos, as folhas e os ajustes em `/data/memoria.json`, que entra no backup do Home Assistant; as versões em `/data/versoes`.
 - **Começar do zero**: o **Apagar tudo** apaga tudo, menos as configurações: os blocos e as folhas. As categorias, os horários e os ajustes continuam, e uma cópia vai para **Versões anteriores**.
