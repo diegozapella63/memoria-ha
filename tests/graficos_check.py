@@ -4,6 +4,8 @@
 # gráficos": sem o Abrem sozinhos, sem escrita), Abrir e Arquivar num bloco parado (com Desfazer), um item velho que abre a
 # folha, o diário parado em vermelho e o Quem escreve juntando dados. 390 e 320 px, claro e escuro, e 1280 px (1.108.2, o
 # dono: "e essas bordas fora do padrão no memoria?", "no resolvia tá lindo": os cartões de uma linha com a altura do maior).
+# 1.119.0: o Filtros igual ao de Folhas (o cartão, o título e os botões com as mesmas medidas; fechado no celular, com o que
+# vale ao lado do nome), nenhuma palavra do Resumo partida em 320 px, a linha dos números sem vão e as telas sem folha.
 #
 # Usa a prévia (sem servidor), com blocos velhos inventados postos pela página: cd frontend && npm run build, depois
 #   python3 tests/graficos_check.py [pasta das capturas]
@@ -46,6 +48,21 @@ BLOCO = "(el, id) => { const b = el._data.blocks.find((x) => x.id === id); retur
 TOAST = "(el) => { const t = el.renderRoot.querySelector('.toast'); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : ''; }"
 OVER = "(el) => { const p = el.renderRoot.querySelector('.graf-page'); return [document.documentElement.scrollWidth - innerWidth, p.scrollWidth - p.clientWidth]; }"
 CUT = "(el) => [...el.renderRoot.querySelectorAll('.graf-acoes .btn')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim())"
+
+
+# 1.119.0: as medidas do cartão do Filtros (o de Folhas e o dos Gráficos têm de dar o mesmo)
+CAIXA = """(el) => { const p = el.renderRoot.querySelector('.panel.alto-lista'); if (!p) return null;
+  const m = (s, ks) => { const e = s ? p.querySelector(s) : p; if (!e) return null; const c = getComputedStyle(e); return ks.map((k) => c[k]).concat(s ? Math.round(e.getBoundingClientRect().height) : []); };
+  const letra = ['fontSize', 'fontWeight', 'color'], bot = [...letra, 'borderTopWidth', 'borderRadius', 'backgroundColor', 'padding'];
+  return { painel: m('', ['padding', 'borderRadius', 'marginBottom', 'backgroundColor', 'borderTopWidth', 'width']), cabeca: m('.filters-label', letra), dentro: [getComputedStyle(p.querySelector('.filtros')).margin],
+    titulo: m('.filtros .field > .flabel', letra), pessoa: m('.who-filter .pick:not(.on)', bot), ligado: m('.who-filter .pick.on', bot), arquivados: m('.search-opts .pick', bot) }; }"""
+# as linhas de um grupo de botões ou de números: [quantos, a distância do último até a borda], de cada linha
+LINHA_CHEIA = """(el, [grupo, item]) => { const g = el.renderRoot.querySelector(grupo), r = g.getBoundingClientRect(), l = {};
+  for (const x of g.querySelectorAll(item)) { const b = x.getBoundingClientRect(); (l[Math.round(b.top)] ||= []).push(b.right); }
+  return Object.values(l).map((d) => [d.length, Math.round(r.right - Math.max(...d))]); }"""
+# as palavras que ficaram em duas linhas (partidas no meio)
+PARTIDAS = """(el, s) => { const out = []; for (const e of el.renderRoot.querySelectorAll(s)) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode()); ) for (const m of n.data.matchAll(/\\S+/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (r.getClientRects().length > 1) out.push(m[0]); } } return out; }"""
 
 
 def graficos(a, pg):
@@ -114,6 +131,36 @@ with sync_playwright() as p:
         check(quem == ["Ana", "Beto"], f"{tag}: quem escreve, do registro ({quem})")
         check(a.locator("#mg-ritmo .graf-col").count() == 6, f"{tag}: o ritmo dos 6 meses")
 
+        # ---- 1.119.0: o Resumo: a palavra inteira, a linha dos números sem vão
+        check(a.evaluate(PARTIDAS, ".graf-kpi-t, .graf-kpi small") == [], f"{tag}: nenhuma palavra do Resumo partida ({a.evaluate(PARTIDAS, '.graf-kpi-t, .graf-kpi small')})")
+        cheias = a.evaluate(LINHA_CHEIA, ["#mg-resumo .graf-kpis", ".graf-kpi"])
+        check([n for n, _ in cheias] == ([3] if w >= 640 else [2, 1]) and all(abs(d) <= 1 for _, d in cheias), f"{tag}: as linhas dos números vão até a borda ({cheias})")
+        # ---- 1.119.0: o Filtros: fechado no celular na primeira vez, aberto no computador; o que vale ao lado do nome
+        cab = a.locator(".graf-page .filters-label")
+        aberto = cab.get_attribute("aria-expanded") == "true"
+        check(cab.count() == 1 and aberto == (w >= 1000), f"{tag}: o Filtros {'aberto' if w >= 1000 else 'fechado'} na primeira vez")
+        if not aberto:
+            check(" ".join(cab.inner_text().split()) == "Filtros · Todos", f"{tag}: fechado, o que vale ao lado ({cab.inner_text()!r})")
+            cab.click()
+            pg.wait_for_timeout(300)
+        nomes = a.evaluate(Q, ".graf-page .alto-lista .pick")
+        check(nomes == ["Ana", "Beto", "Da casa", "Todos", "Incluir arquivados"], f"{tag}: De quem é e o Incluir arquivados ({nomes})")
+        cheias = a.evaluate(LINHA_CHEIA, [".graf-page .who-filter .chip-track", ".pick"]) + a.evaluate(LINHA_CHEIA, [".graf-page .search-opts", ".pick"])
+        check(all(abs(d) <= 1 for _, d in cheias), f"{tag}: as linhas de botões vão até a borda ({cheias})")
+        vao = a.evaluate("(el) => { const r = (s) => el.renderRoot.querySelector(s).getBoundingClientRect(); return Math.round(r('.graf-grid').top - r('.alto-lista').bottom); }")
+        check(vao == 18, f"{tag}: 18 px até o primeiro cartão ({vao})")
+        daqui = a.evaluate(CAIXA)
+        a.evaluate("(el) => el._go('/buscar')")
+        pg.wait_for_timeout(600)
+        if a.locator(".filters-label[aria-expanded=false]").count():
+            a.locator(".filters-label[aria-expanded=false]").first.click()
+            pg.wait_for_timeout(300)
+        a.locator(".who-filter .pick", has_text="Todos").click()
+        pg.wait_for_timeout(300)
+        de_folhas = a.evaluate(CAIXA)
+        check(daqui == de_folhas and None not in daqui.values(), f"{tag}: a caixa Filtros igual à de Folhas ({ {k: (daqui[k], de_folhas[k]) for k in daqui if daqui[k] != de_folhas[k]} })")
+        graficos(a, pg)
+
         over = a.evaluate(OVER)
         check(over[0] <= 0 and over[1] <= 0, f"{tag}: nada passa da borda ({over})")
         check(not errs, f"{tag}: sem erros {errs}")
@@ -143,6 +190,39 @@ with sync_playwright() as p:
         pg.wait_for_timeout(700)
         v = a.evaluate("(el) => el._view()")
         check(v.get("name") == "block" and v.get("id") == "receitas001", f"o item velho abre a folha dele ({v})")
+        graficos(a, pg)
+
+        # ---- 1.119.0: o Filtros muda os números; o que não deixa folha diz isso e tem o botão
+        resumo = lambda: a.evaluate(Q, "#mg-resumo .panel-lead")
+        todos = resumo()
+        a.locator(".who-filter .pick", has_text="Beto").click()
+        pg.wait_for_timeout(300)
+        check(resumo() != todos and a.evaluate(Q, ".who-filter .pick.on") == ["Beto"], f"o Beto: só os blocos dele ({todos} {resumo()})")
+        a.locator(".graf-page .filters-label").click()
+        pg.wait_for_timeout(300)
+        check(" ".join(a.locator(".graf-page .filters-label").inner_text().split()) == "Filtros · Beto", "fechado: Filtros · Beto")
+        a.locator(".graf-page .filters-label").click()
+        a.evaluate("(el) => { el._guardaDados = structuredClone(el.api.data); const d = structuredClone(el.api.data); d.pages = d.pages.filter((p) => (d.blocks.find((b) => b.id === p.block) || {}).owner !== 'Beto'); el._applyReset(d); }")
+        pg.wait_for_timeout(400)
+        nada = a.locator(".graf-page .busca-nada")
+        check(nada.count() == 1 and " ".join(nada.inner_text().split()) == "Nenhuma folha com esses filtros. Limpar filtros" and a.locator(".graf-page .graf-grid").count() == 0, "sem folha do Beto: a frase e o Limpar filtros")
+        pg.screenshot(path=str(SHOTS / "graficos-sem-folha-dele.png"))
+        nada.locator(".btn").click()
+        pg.wait_for_timeout(300)
+        check(a.evaluate(Q, ".who-filter .pick.on") == ["Todos"] and a.locator(".graf-page .graf-grid").count() == 1, "o Limpar filtros traz tudo de volta")
+        a.evaluate("(el) => { const d = structuredClone(el.api.data); d.pages = []; el._applyReset(d); }")
+        pg.wait_for_timeout(400)
+        lido = " ".join(a.locator(".graf-page").inner_text().split())
+        check("Os gráficos aparecem quando houver folhas escritas." in lido and a.locator(".graf-page .panel").count() == 1 and a.locator(".graf-page .now-order").count() == 0, f"a casa sem folha: um cartão só ({lido[:160]!r})")
+        larg = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.graf-page .sheet-actions .btn')].map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)])")
+        check([x[0] for x in larg] == ["Ver blocos", "Adicionar"] and len({tuple(x[1:]) for x in larg}) == 1, f"os botões do mesmo tamanho ({larg})")
+        pg.screenshot(path=str(SHOTS / "graficos-sem-folhas.png"))
+        a.locator(".graf-page .sheet-actions .btn", has_text="Adicionar").click()
+        pg.wait_for_timeout(500)
+        check(a.locator(".sheet").count() == 1, "o Adicionar abre a janela de sempre")
+        a.evaluate("(el) => el._closeSheet()")
+        pg.wait_for_timeout(400)
+        a.evaluate("(el) => el._applyReset(el._guardaDados)")
         graficos(a, pg)
 
         # ---- o diário parado: 20 dias depois, em vermelho

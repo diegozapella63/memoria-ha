@@ -8,6 +8,10 @@
 # resolvia ele faz totalmente diferente?"; "Igual ao InventarIA"): a screen of the app (/relatorio), with the top of
 # every screen (‹ Mais) and the side bar on the computer; the report is the part the server makes (relatorio?parte=1)
 # in the <rel-corpo>; the category, the block and Baixar PDF on top; Voltar returns to where it was.
+#
+# 1.119.0: the choices in the Filtros of Blocos (the title and the icon of each one; folded on the phone the first time,
+# with what is on beside the name), Baixar PDF always in sight; the title only on top of the screen; the months in small
+# letters; the bars on the same grey as the Gráficos; no word of the numbers cut at 320 px; the house without sheets.
 # Starts dev/fake-ha.mjs and the server (Node 22) on free ports:
 #   python3 tests/relatorio_check.py [folder for the screenshots]
 import json, os, shutil, socket, subprocess, sys, tempfile, time
@@ -59,6 +63,17 @@ OVER = """() => {
   return bad.slice(0, 4);
 }"""
 
+# 1.119.0: the words of the numbers cut in two lines, and how far the last number of each line is from the edge
+PARTIDAS = """(el) => { const r = el.renderRoot.querySelector('rel-corpo').shadowRoot, out = [];
+  for (const e of r.querySelectorAll('.resumo .rt, .resumo small')) for (const n of e.childNodes) for (const m of n.data.matchAll(/\\S+/g)) {
+    const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); if (g.getClientRects().length > 1) out.push(m[0]); }
+  return out; }"""
+LINHAS = """(el) => { const g = el.renderRoot.querySelector('rel-corpo').shadowRoot.querySelector('.resumo'), r = g.getBoundingClientRect(), l = {};
+  for (const x of g.children) { const b = x.getBoundingClientRect(); (l[Math.round(b.top)] ||= []).push(b.right); }
+  return Object.values(l).map((d) => [d.length, Math.round(r.right - Math.max(...d))]); }"""
+CAMPOS = "(el) => [...el.renderRoot.querySelectorAll('.rep-tools .field')].map((f) => [f.querySelector('.flabel').textContent.trim(), f.querySelectorAll('.flabel svg').length, f.querySelector('select').getAttribute('aria-label')])"
+MEDIDA = "(el) => [...el.renderRoot.querySelectorAll('.rep-tools .select, .rep-tools a.btn')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(r.bottom)]; })"
+
 tmp = Path(tempfile.mkdtemp(prefix="memoria-rel-"))
 (tmp / "media").mkdir()
 subprocess.run(["node", "-e", "import('./tests/fixtures/casa.mjs').then((m) => require('fs').writeFileSync(process.argv[1], JSON.stringify(m.casa(Date.now()))))", str(tmp / "memoria.json")], cwd=REPO, check=True)
@@ -108,10 +123,17 @@ try:
             check(ia[0] == "IA" and ia[1] != ia[2], f"{tag}: the IA in the color of the app")
             stripe = a.evaluate(f"(el) => {{ const c = ({corpo})(el).shadowRoot.querySelector('.cab'); return [getComputedStyle(c).borderLeftWidth, getComputedStyle(c).borderLeftColor]; }}")
             check(stripe[0] == "6px", f"{tag}: the stripe ({stripe})")
-            check(cab.locator("h1").inner_text().strip() == "Relatório", f"{tag}: the title")
+            check(cab.locator("h1").count() == 0, f"{tag}: 1.119.0: the title is the one of the screen, once")
             sub = cab.locator("p").inner_text().strip()
             check(sub.startswith("4 blocos · 5 folhas · ") and " às " in sub, f"{tag}: the count and when ({sub})")
             check(cab.locator("svg.ic").count() == 1, f"{tag}: the icon")
+            # 1.119.0: the Filtros of Blocos: folded the first time on the phone, with what is on; Baixar PDF in sight
+            fl = a.locator(".rep-tools .filters-label")
+            check(fl.get_attribute("aria-expanded") == "false" and " ".join(fl.inner_text().split()) == "Filtros · Todos os blocos" and a.locator(".rep-tools select").count() == 0 and a.locator(".rep-tools a.btn").is_visible(), f"{tag}: 1.119.0: Filtros folded, Baixar PDF in sight ({fl.inner_text()!r})")
+            fl.tap()
+            pg.wait_for_timeout(300)
+            campos = a.evaluate(CAMPOS)
+            check(campos == [["Categoria", 1, "Categoria"], ["Bloco", 1, "Bloco"]], f"{tag}: 1.119.0: each choice with its title and icon ({campos})")
             # on top: the category, the block and Baixar PDF, the same width
             bx = [a.locator(s).bounding_box() for s in (".rep-tools select[aria-label=Categoria]", ".rep-tools select[aria-label=Bloco]", ".rep-tools a.btn")]
             check(len({round(x["width"]) for x in bx}) == 1 and (a.locator(".rep-tools a.btn").inner_text()).strip() == "Baixar PDF", f"{tag}: the category, the block and Baixar PDF on top ({[round(x['width']) for x in bx]})")
@@ -121,7 +143,12 @@ try:
             check(heads == ["Blocos parados", "Hábito de escrita", "Listas por marcar há muito tempo", "Ritmo de escrita", "Quem escreve"], f"{tag}: 1.104.0: the charts of Gráficos ({heads})")
             nums = [" ".join(t.split()) for t in pg.locator("rel-corpo .resumo > div").all_inner_texts()]
             check(len(nums) == 3 and nums[0].startswith("Parados") and not any("Abrem" in n for n in nums), f"{tag}: 1.104.0: the 3 numbers ({nums})")
+            check(a.evaluate(PARTIDAS) == [] and a.evaluate(LINHAS) == [[2, 0], [1, 0]], f"{tag}: 1.119.0: no word cut in the numbers, no gap in the lines ({a.evaluate(PARTIDAS)} {a.evaluate(LINHAS)})")
             check(pg.locator("rel-corpo .g[data-g=habito] .cal").count() == 1, f"{tag}: 1.104.0: the calendar of the habit")
+            meses = pg.locator("rel-corpo .cols small").all_inner_texts()
+            check(len(meses) == 6 and all(m == m.lower() for m in meses), f"{tag}: 1.119.0: the months in small letters ({meses})")
+            fundo = a.evaluate(f"(el) => {{ const r = ({corpo})(el).shadowRoot, d = document.createElement('i'); el.renderRoot.append(d); d.style.background = 'color-mix(in srgb, var(--rv-text) 8%, transparent)'; const c = getComputedStyle(d).backgroundColor; d.remove(); return [c, ...['.cal .n0', '.cols .ct'].map((s) => getComputedStyle(r.querySelector(s)).backgroundColor)]; }}")
+            check(len(set(fundo)) == 1, f"{tag}: 1.119.0: the back of the bars is the text, very light, as in the Gráficos ({fundo})")
             blocks = [h.strip() for h in pg.locator("rel-corpo .bloco h2 > span:first-child").all_inner_texts()]
             check(blocks == ["Mercado", "Reforma da cozinha", "Inglês", "Ideias soltas"], f"{tag}: the blocks ({blocks})")
             check(pg.locator("rel-corpo .folha").count() == 5, f"{tag}: the sheets with text")
@@ -189,7 +216,17 @@ try:
         check(a.locator(".side").is_visible() and cur == "Relatório", f"computer: the side bar stays, with Relatório marked ({cur!r})")
         # 1.86.2 (o dono: "pq o gráfico mostra o mais, se ele não veio da sessão mais?"): pela barra lateral, sem o ‹ Mais
         check(a.locator(".brand-head .uplink").count() == 0 and a.locator(".brand-head h1.page-title").inner_text().strip() == "Relatório", "computer: o título, sem o ‹ Mais")
+        # 1.119.0: open on the computer; the two choices and Baixar PDF in a line, the same size; folded, the button in the whole line
+        campos, m = a.evaluate(CAMPOS), a.evaluate(MEDIDA)
+        check([c[0] for c in campos] == ["Categoria", "Bloco"] and len(m) == 3 and max(x[0] for x in m) - min(x[0] for x in m) <= 1 and len({tuple(x[1:]) for x in m}) == 1, f"computer: 1.119.0: Categoria, Bloco and Baixar PDF in a line ({campos} {m})")
+        check(a.evaluate(LINHAS) == [[3, 0]], f"computer: the 3 numbers in a line ({a.evaluate(LINHAS)})")
         pg.screenshot(path=str(SHOTS / "relatorio-computador.png"))
+        a.locator(".rep-tools .filters-label").click()
+        pg.wait_for_timeout(300)
+        larg = a.evaluate("(el) => { const p = el.renderRoot.querySelector('.rep-tools'), c = getComputedStyle(p); return [Math.round(p.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)), Math.round(p.querySelector('a.btn').getBoundingClientRect().width)]; }")
+        check(abs(larg[0] - larg[1]) <= 1, f"computer: folded, Baixar PDF in the whole line ({larg})")
+        a.locator(".rep-tools .filters-label").click()
+        pg.wait_for_timeout(300)
         pg.go_back()
         pg.wait_for_timeout(800)
         check(a.evaluate("(el) => el._view().name") == "now", f"computer: Voltar goes back to Agora ({a.evaluate('(el) => el._view().name')})")
@@ -205,6 +242,16 @@ try:
         procs[1] = subprocess.Popen(["node", "memoria/rootfs/app/server.js"], cwd=REPO, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         pg.locator("rel-corpo .cab").wait_for(timeout=40000)
         check(falta.count() == 0, "back: the Relatório opens by itself")
+        # 1.119.0: the house without sheets: when the report shows up, and Adicionar
+        a.evaluate("(el) => { const d = structuredClone(el._data); d.pages = []; el._applyReset(d); }")
+        pg.wait_for_timeout(400)
+        lido = " ".join(a.locator(".relatorio-tela").inner_text().split())
+        check("O relatório aparece quando houver folhas escritas." in lido and [x.strip() for x in a.locator(".relatorio-tela .sheet-actions .btn").all_inner_texts()] == ["Ver blocos", "Adicionar"] and a.locator("rel-corpo").count() == 0, f"without sheets: the sentence and the buttons ({lido!r})")
+        pg.screenshot(path=str(SHOTS / "relatorio-sem-folhas.png"))
+        # the first sheet comes (from another device): the report opens, asked again
+        a.evaluate("(el) => { el._repHtml = ''; const d = structuredClone(el._data); d.pages = [{ id: 'pgprimeira1', block: d.blocks[0].id, text: 'A primeira', times: [], order: 0, created: Date.now(), updated: Date.now() }]; el._applyReset(d); }")
+        pg.locator("rel-corpo .cab").wait_for()
+        check(a.locator(".rep-tools .filters-label").count() == 1, "the first sheet: the report opens by itself")
         check(not errs, f"computer: no page errors {errs}")
         ctx.close()
         b.close()

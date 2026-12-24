@@ -4,7 +4,11 @@
 // nos parados. 1.108.2 (o dono: "pode tirar essa info dos relatórios e gráficos"): sem o Abrem sozinhos, sem escrita.
 import { html, nothing, css } from "../vendor/lit-all.min.js";
 import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia } from "../../memoria/rootfs/app/lib/graficos.js";
-import { colorById, plural } from "./util.js";
+import { sameName } from "../../memoria/rootfs/app/lib/schedule.js";
+import { colorById, plural, temFolha } from "./util.js";
+
+const FILTROS_KEY = "memoria.graficos.filtros"; // o Filtros fechado ou aberto, no aparelho
+const DA_CASA = "__casa__"; // no De quem é, os blocos sem dono (o who do lib/graficos.js)
 
 /**
  * 1.110.0 (o dono: «em todos os apps na parte de gráficos ter a opção de ordem dos cards»; «no mesmo padrão do agora do
@@ -187,47 +191,6 @@ export const graficosStyles = css`
   .now-cards .nc-row.shifting {
     transition: transform 0.16s ease;
   }
-  .graf-page .graf-filtros {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
-    margin-bottom: 14px;
-  }
-  .graf-page .graf-filtros .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    flex: 1 1 220px;
-  }
-  .graf-page .graf-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 1px solid var(--rv-line);
-    background: var(--rv-surface);
-    color: var(--rv-text-2);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .graf-page .graf-chip.on {
-    border-color: var(--rv-accent-ink);
-    background: var(--rv-accent-soft);
-    color: var(--rv-accent-ink);
-    font-weight: 600;
-  }
-  .graf-page .graf-arq-lbl {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    color: var(--rv-text-2);
-  }
   /* 1.98.0 (o dono: "o espaçamento no final entre o final do card e o texto está fora do padrão"): o fim do cartão com o
      mesmo respiro do alto (22 px: os 6 do cartão e os 16 do título), e os dois cartões de uma linha com a altura do maior
      (o fechado fica só com o título) */
@@ -262,14 +225,22 @@ export const graficosStyles = css`
     gap: 10px;
     margin-top: 10px;
   }
+  /* 1.119.0: em duas colunas, o que sobra ocupa a linha */
+  .graf-kpis > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   /* 1.108.2: todos os números numa linha, quantos forem (o --k, como os .g-kpis do ResolvIA) */
   @media (min-width: 640px) {
     .graf-kpis {
       grid-template-columns: repeat(var(--k, 4), minmax(0, 1fr));
     }
+    .graf-kpis > :last-child:nth-child(odd) {
+      grid-column: auto;
+    }
   }
   /* 1.99.0: o ícone e o nome em cima, o número embaixo (1.104.0: o nome quebra a linha, nunca cortado) */
   .graf-kpi {
+    container: kpi / inline-size;
     min-width: 0;
     padding: 12px 14px;
     border-radius: 14px;
@@ -305,7 +276,6 @@ export const graficosStyles = css`
     font-weight: 600;
     line-height: 1.2;
     color: var(--rv-text);
-    overflow-wrap: anywhere;
   }
   .graf-kpi > b {
     grid-column: 1 / 3;
@@ -323,6 +293,20 @@ export const graficosStyles = css`
     font-size: 12px;
     color: var(--rv-text-2);
     opacity: 0.85;
+  }
+  /* 1.119.0: onde o nome não cabe ao lado do ícone, ele vai para a linha de baixo, como no ResolvIA (em 320 px, a palavra
+     quebrava no meio: «Parado», «s») */
+  @container kpi (max-width: 115.98px) {
+    .graf-kpi > .graf-kpi-t {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .graf-kpi > b {
+      grid-row: 3;
+    }
+    .graf-kpi > small {
+      grid-row: 4;
+    }
   }
   .graf-bars {
     display: grid;
@@ -529,19 +513,49 @@ export const graficosStyles = css`
   }
 `;
 
+/**
+ * O alto dos Gráficos (1.119.0, igual ao de Blocos e de Folhas): o Filtros com o De quem é (as pessoas com algum bloco, quem
+ * usa primeiro, o Da casa e o Todos) e o Incluir arquivados, só com o que há para filtrar. As escolhas valem até sair do
+ * app, como antes. muda(o que mudou) guarda e desenha de novo.
+ */
+function filtrosDosGraficos(host, donos, temArq, who, arq, muda) {
+  if (!donos.length && !temArq) return nothing;
+  const nome = { "*": "Todos", [DA_CASA]: "Da casa" }[who] || who;
+  const val = [donos.length ? nome : "", arq ? "Com arquivados" : ""].filter(Boolean).join(", ") || "Todos os blocos";
+  const opcoes = [...donos.map((n) => [n, n, "user-round", host._pessoaCor(n)]), [DA_CASA, "Da casa", "house", ""], ["*", "Todos", "users", ""]];
+  return html`<div class="panel alto-lista">${host._renderFiltros(
+    "filtros",
+    FILTROS_KEY,
+    val,
+    html`${donos.length ? host._whoField(opcoes, who, (v) => muda({ _grafWho: v })) : nothing}
+      ${temArq ? host._renderArquivados(arq, () => muda({ _grafArq: !arq })) : nothing}`,
+  )}</div>`;
+}
+
 export function renderMemoriaGraficos(host, icon) {
+  const blocos = (host._data && host._data.blocks) || [];
+  const cabeca = host._renderHead("Gráficos", null, !host._sideOn());
+  // 1.119.0: sem folha nenhuma, um cartão só, com o próximo passo (eram seis, cada um dizendo que não tinha nada)
+  if (!temFolha(host._data))
+    return html`<section class="page graf-page">
+      ${cabeca}${host._vazia("chart-column", "Nenhuma folha", html`<p>Os gráficos aparecem quando houver folhas escritas.</p>`, !blocos.length, true)}
+    </section>`;
   const ownersOn = host._ownersOn();
-  const who = host._grafWho || "*";
-  const includeArchived = !!host._grafArq;
+  const eu = host._me();
+  const donos = ownersOn ? [...new Set(blocos.map((b) => b.owner).filter(Boolean))].sort((a, b) => sameName(b, eu) - sameName(a, eu) || a.localeCompare(b, "pt-BR")) : [];
+  const temArq = blocos.some((b) => b.archived);
+  // a pessoa que não tem mais bloco nenhum e o Incluir arquivados sem nenhum arquivado não ficam valendo escondidos
+  const who = donos.length && [...donos, DA_CASA].includes(host._grafWho) ? host._grafWho : "*";
+  const includeArchived = temArq && !!host._grafArq;
   const st = memoriaGraficosStats(host._data, { now: host._now || Date.now(), ownersOn, who, includeArchived, hist: host._hist || null });
   const r = st.resumo;
   const corHex = (id) => (colorById(id) || {}).fill || "var(--rv-accent-ink)";
-  const blocoDe = (id) => ((host._data && host._data.blocks) || []).find((b) => b.id === id);
-
-  const donos = ownersOn
-    ? [...new Set(((host._data && host._data.blocks) || []).map((b) => b.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"))
-    : [];
-  const temFiltros = (ownersOn && donos.length > 0) || r.arquivados > 0;
+  const blocoDe = (id) => blocos.find((b) => b.id === id);
+  const muda = (x) => {
+    host._haptic("light");
+    Object.assign(host, x);
+    host.requestUpdate();
+  };
 
   const lead = (c) => (c.sub ? html`<p class="panel-lead ${c.sinal === "ruim" ? "ruim" : ""}">${c.sub}</p>` : nothing);
   const valor = (l) => html`<span class="graf-bar-val ${l.ruim ? "ruim" : ""}"><b>${l.valor}</b> ${l.texto.replace(/^\d+\s*/, "")}</span>`;
@@ -600,25 +614,20 @@ export function renderMemoriaGraficos(host, icon) {
     ${lead(c)}
     ${corpoDe(c)}
   </div>`;
+  const alto = html`${cabeca}
+      <div class="dobrar-linha"><button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".graf-page" hidden></button></div>
+      ${filtrosDosGraficos(host, donos, temArq, who, includeArchived, muda)}`;
+  // 1.119.0: os filtros que não deixam folha nenhuma: a frase e o botão, como em Blocos e em Folhas
+  if (!r.folhas)
+    return html`<section class="page graf-page">
+      ${alto}
+      ${who === "*" && !includeArchived
+        ? host._semBlocos("As folhas escritas estão em blocos arquivados.", "Incluir arquivados", "archive", () => muda({ _grafArq: true }))
+        : host._semBlocos("Nenhuma folha com esses filtros.", "Limpar filtros", "x", () => muda({ _grafWho: "*", _grafArq: false }))}
+    </section>`;
   return html`
     <section class="page graf-page">
-      ${host._renderHead("Gráficos", null, !host._sideOn())}
-      <div class="dobrar-linha"><button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".graf-page" hidden></button></div>
-      ${temFiltros
-        ? html`<div class="panel graf-filtros">
-            ${ownersOn && donos.length
-              ? html`<div class="chips" role="group" aria-label="Filtrar por pessoa">
-                  <button type="button" class="graf-chip ${who === "*" ? "on" : ""}" @click=${() => { host._grafWho = "*"; host.requestUpdate(); }}>${icon("users")}Todos</button>
-                  <button type="button" class="graf-chip ${who === "__casa__" ? "on" : ""}" @click=${() => { host._grafWho = "__casa__"; host.requestUpdate(); }}>${icon("house")}Da casa</button>
-                  ${donos.map((d) => html`<button type="button" class="graf-chip ${who === d ? "on" : ""}" @click=${() => { host._grafWho = d; host.requestUpdate(); }}>${icon("user-round")}${d}</button>`)}
-                </div>`
-              : nothing}
-            ${r.arquivados > 0
-              ? html`<label class="graf-arq-lbl"><span>Incluir arquivados (${r.arquivados})</span>${host._switch(includeArchived, "Incluir arquivados", (e) => { host._grafArq = e.target.checked; host.requestUpdate(); })}</label>`
-              : nothing}
-          </div>`
-        : nothing}
-
+      ${alto}
       <div class="graf-grid">${ordemGraficos(host._app("charts_order", null))
         .filter((id) => !ocultos.has(id))
         .map((id) => (id === "resumo" ? resumo() : cartoes.has(id) ? cartao(cartoes.get(id)) : nothing))}</div>

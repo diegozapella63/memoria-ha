@@ -7,6 +7,7 @@ import { novaPagina } from "./_pagina.mjs";
 
 novaPagina(); // o lit procura o navegador quando carrega
 const { naoVeio } = await import("../frontend/src/busca.js");
+const { temFolha } = await import("../frontend/src/util.js");
 
 const src = readFileSync(new URL("../frontend/src/memoria-app.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 /** Um método da classe do app, para rodar com um this de mentira. */
@@ -25,12 +26,13 @@ function tela(respostas) {
     pedidos: 0,
     desenhos: 0,
     nome: "relatorio",
+    _data: { pages: [{ id: "p1", text: "Bolo de fubá" }] },
     _view: () => ({ name: t.nome }),
     _repQuery: () => "parte=1",
     requestUpdate: () => t.desenhos++,
     api: { reportUrl: (k) => `relatorio?${k}` },
     _repEmojis() {},
-    _repLoad: metodo("_repLoad", { naoVeio, dadosDaParte: () => ({ escolhas: null, faltam: [] }) }),
+    _repLoad: metodo("_repLoad", { naoVeio, temFolha, dadosDaParte: () => ({ escolhas: null, faltam: [] }) }),
     _repDeNovo: metodo("_repDeNovo"),
     _voltou: metodo("_voltou"),
   };
@@ -82,6 +84,19 @@ describe("o relatório que não carrega", () => {
     t._repLoad();
     assert.equal(t.pedidos, 2, "com o relatório na tela, nada é pedido");
     assert.equal(t.desenhos, antes);
+  });
+
+  it("1.119.0: na casa sem folha nenhuma, nada é pedido; com a primeira, o relatório vem", async () => {
+    const t = tela([{ texto: "<main>com a folha</main>" }]);
+    t._data = { pages: [{ id: "p1", text: " " }] };
+    t._repLoad();
+    await vez();
+    assert.deepEqual([t.pedidos, t._repHtml], [0, undefined]);
+    t._data = { pages: [{ id: "p1", text: "Bolo de fubá" }] };
+    t._repLoad();
+    t._repLoad();
+    await vez();
+    assert.deepEqual([t.pedidos, t._repHtml], [1, "<main>com a folha</main>"]);
   });
 
   it("sair da tela esquece o erro; a tela mostra o cartão no lugar do relatório", async () => {

@@ -304,7 +304,7 @@ O **CronologIA** (o calendário da família) pode mostrar no **Agora** dele a fo
 
 ## Gráficos
 
-Em **Mais › Gráficos** (no computador, também na barra lateral), só os gráficos que dizem se algo vai bem ou mal; o que precisa de atenção fica em vermelho. No alto, os filtros (**Todos**, **Da casa** ou uma pessoa, e **Incluir arquivados**) e três números: **Parados** (blocos sem escrita há mais de 60 dias), **Sem escrever** (dias desde a última folha escrita ou mudada) e **Itens abertos** (caixas sem marcar há 30 dias ou mais). Depois, na ordem:
+Em **Mais › Gráficos** (no computador, também na barra lateral), só os gráficos que dizem se algo vai bem ou mal; o que precisa de atenção fica em vermelho. No alto, o **Filtros**, igual ao de Blocos e de Folhas: **De quem é** (uma pessoa, **Da casa** ou **Todos**) e **Incluir arquivados**; fechado, o que está valendo fica ao lado do nome. Embaixo, três números: **Parados** (blocos sem escrita há mais de 60 dias), **Sem escrever** (dias desde a última folha escrita ou mudada) e **Itens abertos** (caixas sem marcar há 30 dias ou mais). Depois, na ordem:
 
 - **Blocos parados**: os blocos sem escrita há 30 dias ou mais, do mais parado ao menos; mais de 60 dias, em vermelho. Em cada um, **Abrir** e **Arquivar** (com **Desfazer**).
 - **Hábito de escrita**: um calendário das últimas 16 semanas, cada quadrado um dia, mais forte quanto mais folhas escritas ou mudadas. Sem escrever há 14 dias, **Diário parado**, em vermelho.
@@ -314,14 +314,16 @@ Em **Mais › Gráficos** (no computador, também na barra lateral), só os grá
 
 No fim dos Gráficos, **Ordem dos cartões** abre a lista dos cartões: arraste um cartão pela alça para mudar a ordem e desligue o **Mostrar** dele para escondê-lo; vale para a casa toda, no celular e no computador.
 
+Sem nenhuma folha escrita, a tela diz quando os gráficos aparecem e tem o **Adicionar**. O Relatório também.
+
 Para saber quem escreveu e quando, o app guarda um histórico pequeno em `/data`: `historico_edicoes.json` (por dia, o bloco, a pessoa e quantas folhas mudaram, e os blocos usados no Agora) e `historico_checks.json` (desde quando cada item com caixa está aberto e o dia em que foi marcado, sem o texto do item). Ficam os últimos 400 dias, entram no backup do Home Assistant e o **Começar do zero** apaga os dois. Os itens que já estavam abertos antes da 1.104.0 contam desde a última mudança da folha.
 
 ## Relatório
 
 Em **Mais › Relatório** (no computador, também na barra lateral), os blocos e as folhas escritas numa tela do app, como as outras: a barra lateral continua à vista no computador, o **‹ Mais** fica no alto e o Voltar volta para a tela de onde você veio:
 
-- no alto, a **categoria** e o **bloco** (só os da categoria escolhida); a escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora de "Todos os blocos", mas aparecem no fim da lista, em **Arquivados (N)**, para escolher um deles;
-- o **Baixar PDF**, ao lado da escolha, num cartão na largura toda. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
+- no alto, o **Filtros** com a **Categoria** e o **Bloco** (só os da categoria escolhida); fechado, o que está escolhido fica ao lado do nome. A escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora de "Todos os blocos", mas aparecem no fim da lista, em **Arquivados (N)**, para escolher um deles;
+- o **Baixar PDF**, no mesmo cartão, sempre à vista, também com o Filtros fechado. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
 - o cabeçalho, igual ao dos relatórios dos outros apps da família: o ícone, **MemorIA · anotações**, quantos blocos e folhas e quando foi gerado;
 - os três números e os gráficos de **Mais › Gráficos** (os mesmos, só dos blocos escolhidos; no PDF, iguais);
 - cada bloco com a categoria, de quem é, quantas folhas e quando abre sozinho, e cada folha com o número, o dia em que foi escrita, o horário próprio (se tiver) e o texto, com o negrito, o maior e as cores de cada parte;
@@ -369,7 +371,7 @@ Em **Mais › Configurações › Aparência**:
 
 ## Mais
 
-O **Mais** é um menu, como nos outros apps da família: **Categorias**, **Relatório**, **Configurações** e, por último, **Sobre**. Cada linha abre a sua tela. **Configurações** tem as abas **Integrações** (CorrerIA, IA do Home Assistant, Falar, Uso da IA e Sensores), **Dados**, **Aparência** e **Opções** (os períodos do dia); a aba escolhida fica guardada. O Voltar do celular, o **‹ Mais** no alto e arrastar o dedo para a direita voltam ao menu.
+O **Mais** é um menu, como nos outros apps da família: **Categorias**, **Gráficos**, **Relatório**, **Configurações** e, por último, **Sobre**. Cada linha abre a sua tela. **Configurações** tem as abas **Integrações** (CorrerIA, IA do Home Assistant, Falar, Uso da IA e Sensores), **Dados**, **Aparência** e **Opções** (os períodos do dia); a aba escolhida fica guardada. O Voltar do celular, o **‹ Mais** no alto e arrastar o dedo para a direita voltam ao menu.
 
 Embaixo ficam **Agora**, **Folhas**, **Adicionar** (o do meio), **Blocos** e **Mais** (os três pontos), na ordem dos outros apps. Arrastar o dedo para os lados (fora da folha) troca de aba, nessa ordem. Na folha, arrastar continua virando a página; dentro de um bloco, arrastar para a direita volta.
 

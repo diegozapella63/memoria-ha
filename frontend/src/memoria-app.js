@@ -28,7 +28,7 @@ import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.8
 import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, como na CronologIA e no ResolvIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
-import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marcas, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey } from "./util.js";
+import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marcas, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey, temFolha } from "./util.js";
 import { parentHass, detectDark } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
@@ -63,6 +63,7 @@ const VER_FECHADO_KEY = "memoria.blocos.ver-fechado";  // 1.85.0: o Ver como, um
 const GRUPOS_KEY = "memoria.blocos.grupos-fechados";
 const SEARCH_WHO_KEY = "memoria.buscar.pessoa";
 const REPORT_KEY = "memoria.relatorio";
+const REPORT_FOLD_KEY = "memoria.relatorio.filtros"; // o Filtros do Relatório, fechado ou aberto
 const SEARCH_ARCH_KEY = "memoria.buscar.arquivados";
 // 1.25.0: Buscar › Filtros fechado (guardado no aparelho)
 const SEARCH_FOLD_KEY = "memoria.buscar.filtros";
@@ -1323,9 +1324,10 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     this.requestUpdate();
   }
 
-  /** Busca a parte do relatório quando a tela abre ou uma escolha, o tema ou a cor mudam (sair da tela esquece). */
+  /** Busca a parte do relatório quando a tela abre ou uma escolha, o tema ou a cor mudam (sair da tela esquece). 1.119.0: na
+   *  casa sem folha nenhuma não há o que pedir; com a primeira, de qualquer aparelho, ele vem. */
   _repLoad() {
-    if (this._view().name !== "relatorio") {
+    if (this._view().name !== "relatorio" || !temFolha(this._data)) {
       this._repKey = null;
       this._repErro = "";
       return;
@@ -1419,31 +1421,42 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
 
   /** A tela do relatório (como a do InventarIA): o alto de toda tela com o ‹ Mais, as escolhas e o Baixar PDF, e o relatório. */
   _renderReport() {
+    // 1.86.2 (o dono: "os relatórios também não mostram o titulo, devem mostrar igual as outras abas"; "pq o gráfico mostra
+    // o mais, se ele não veio da sessão mais?"): o alto de toda tela, com o título; o ‹ Mais só sem a barra lateral
+    const cabeca = this._renderHead("Relatório", null, !this._sideOn());
+    // 1.119.0: sem folha nenhuma, quando o relatório aparece e o próximo passo (dizia só «Nenhum bloco.»)
+    if (!temFolha(this._data)) return html`<section class="page relatorio-tela">${cabeca}${this._vazia("clipboard-list", "Nenhuma folha", html`<p>O relatório aparece quando houver folhas escritas.</p>`, !this._allBlocks().length, true)}</section>`;
     const esc = this._repEscolhas;
     const pdf = this.api.reportUrl ? this.api.reportUrl(this._repQuery(false)).replace(/\/relatorio\?/, "/relatorio.pdf?") : "#";
     const opt = (b) => html`<option value=${b.id} ?selected=${esc.bloco === b.id}>${b.nome}</option>`;
     const arq = esc ? esc.blocos.filter((b) => b.arquivado) : [];
-    const sels = esc
-      ? html`${esc.categorias.length
-            ? html`<select class="select" aria-label="Categoria" @change=${(e) => this._repEscolher("categoria", e.target.value)}>
+    const nome = (lista, id) => (lista.find((x) => x.id === id) || {}).nome;
+    const val = esc && ([esc.categoria === "sem" ? "Sem categoria" : nome(esc.categorias, esc.categoria), nome(esc.blocos, esc.bloco)].filter(Boolean).join(", ") || "Todos os blocos");
+    // 1.119.0: no Filtros de Blocos, cada escolha com o título e o ícone (eram duas caixas sem nome)
+    const filtros = esc
+      ? this._renderFiltros(
+          "filtros",
+          REPORT_FOLD_KEY,
+          val,
+          html`${esc.categorias.length
+            ? html`<div class="field"><span class="flabel">${icon("tag", "lbl-ic")}Categoria</span><select class="select" aria-label="Categoria" @change=${(e) => this._repEscolher("categoria", e.target.value)}>
                 <option value="" ?selected=${!esc.categoria}>Todas as categorias</option>
                 ${esc.categorias.map((c) => html`<option value=${c.id} ?selected=${esc.categoria === c.id}>${c.nome}</option>`)}
                 ${esc.sem ? html`<option value="sem" ?selected=${esc.categoria === "sem"}>Sem categoria</option>` : nothing}
-              </select>`
+              </select></div>`
             : nothing}
-          <select class="select" aria-label="Bloco" @change=${(e) => this._repEscolher("bloco", e.target.value)}>
+          <div class="field"><span class="flabel">${icon("notebook", "lbl-ic")}Bloco</span><select class="select" aria-label="Bloco" @change=${(e) => this._repEscolher("bloco", e.target.value)}>
             <option value="" ?selected=${!esc.bloco}>${esc.categoria ? "Todos os blocos dela" : "Todos os blocos"}</option>
             ${esc.blocos.filter((b) => !b.arquivado).map(opt)}
             ${arq.length ? html`<optgroup label=${`Arquivados (${arq.length})`}>${arq.map(opt)}</optgroup>` : nothing}
-          </select>`
+          </select></div>`,
+        )
       : nothing;
     const n = esc ? (esc.categorias.length ? 3 : 2) : 1;
-    // 1.86.2 (o dono: "os relatórios também não mostram o titulo, devem mostrar igual as outras abas"; "pq o gráfico mostra
-    // o mais, se ele não veio da sessão mais?"): o alto de toda tela, com o título; o ‹ Mais só sem a barra lateral
     return html`<section class="page relatorio-tela">
-      ${this._renderHead("Relatório", null, !this._sideOn())}
-      <div class="panel rep-tools" style=${`--n:${n}`}>
-        ${sels}
+      ${cabeca}
+      <div class="panel alto-lista rep-tools" style=${`--n:${n}`}>
+        ${filtros}
         <a class="btn primary" href=${pdf} download=${(esc && esc.pdf) || "anotacoes.pdf"} aria-disabled=${this._repEsperando ? "true" : "false"} @click=${(e) => this._baixarPdf(e)}>${icon("download")}Baixar PDF</a>
       </div>
       ${this._repErro
@@ -3286,14 +3299,17 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   }
 
   /** Uma tela sem nada: o desenho, o que houve, o que fazer e os botões (first: a casa sem nenhum bloco, no Agora, em Blocos e em
-   *  Folhas, com o Importar backup; senão, o Ver blocos). */
-  _vazia(ic, h3, text, first = false) {
+   *  Folhas, com o Importar backup; senão, o Ver blocos). folha: nos Gráficos e no Relatório falta a primeira folha, e o
+   *  botão é o Adicionar do alto. */
+  _vazia(ic, h3, text, first = false, folha = false) {
     return html`<div class="panel now-empty"><div class="empty"><div class="em-icon">${icon(ic)}</div><h3>${h3}</h3>${text}</div></div>
       <div class="sheet-actions" style="padding:0">
         ${first
           ? html`<button class="btn outline" @click=${() => this._pickImport()}>${icon("upload")}Importar backup</button>`
           : html`<button class="btn outline" @click=${() => this._goTab("/blocos")}>${icon("library")}Ver blocos</button>`}
-        <button class="btn nova" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button>
+        ${folha && !first
+          ? html`<button class="btn nova" @click=${() => this._openNew()}>${icon("plus")}Adicionar</button>`
+          : html`<button class="btn nova" @click=${() => this._openBlockSheet(null)}>${icon("plus")}Novo bloco</button>`}
       </div>`;
   }
 
@@ -4163,13 +4179,23 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   /** The chips de quem: each person (the one using it first), then Todos. */
   _renderWhoChips(who, key) {
     if (!this._whoOn()) return nothing;
+    // 1.113.0: a pessoa na cor dela (a da CronologIA), com o pontinho
+    return this._whoField([...this._whoNames().map((n) => [n, n, "user-round", this._pessoaCor(n)]), ["*", "Todos", "users", ""]], who, (v) => this._setShelfWho(v, key));
+  }
+
+  /** O De quem é de um Filtros (Blocos, Folhas e, desde a 1.119.0, os Gráficos): [valor, nome, ícone, cor] de cada botão. */
+  _whoField(opcoes, who, escolher) {
     return html`<div class="field"><span class="flabel" id="filtro-quem">${icon("user-round", "lbl-ic")}De quem é</span><div class="chip-row who-filter" role="radiogroup" aria-labelledby="filtro-quem"><div class="chip-track">
-      ${[...this._whoNames(), "*"].map((n) => {
-        const on = n === "*" ? who === "*" : who !== "*" && sameName(who, n);
-        const cor = n === "*" ? "" : this._pessoaCor(n); // 1.113.0: a pessoa na cor dela (a da CronologIA), com o pontinho
-        return html`<button class="pick ${cor ? "list" : ""} ${on ? "on" : ""}" style=${cor} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setShelfWho(n, key)}>${cor ? html`<span class="dot"></span>` : icon(n === "*" ? "users" : "user-round")}<span>${n === "*" ? "Todos" : n}</span></button>`;
+      ${opcoes.map(([v, nome, ic, cor]) => {
+        const on = sameName(v, who);
+        return html`<button class="pick ${cor ? "list" : ""} ${on ? "on" : ""}" style=${cor} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => escolher(v)}>${cor ? html`<span class="dot"></span>` : icon(ic)}<span>${nome}</span></button>`;
       })}
     </div></div></div>`;
+  }
+
+  /** O Incluir arquivados de um Filtros (Folhas e Gráficos). */
+  _renderArquivados(on, mudar) {
+    return html`<div class="chip-row search-opts"><button class="pick ${on ? "on" : ""}" aria-pressed=${on ? "true" : "false"} @click=${mudar}>${icon("archive")}<span>Incluir arquivados</span></button></div>`;
   }
 
   /** Blocos in a list instead of the covers (the quick choice at the top, kept on this device). */
@@ -4389,9 +4415,11 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     return list ? html`${grupos}` : html`<div class="shelf-grps">${grupos}</div>`;
   }
 
-  /** A lista que os filtros deixaram sem nenhum bloco: a frase e o botão que muda as escolhas guardadas no aparelho (chaves). */
+  /** A lista que os filtros deixaram sem nenhum bloco: a frase e o botão que muda as escolhas guardadas no aparelho (chaves)
+   *  ou, nos Gráficos, as da tela (a função). */
   _semBlocos(frase, rotulo, ic, chaves) {
     return html`<div class="busca-nada" role="status"><p>${frase}</p><button type="button" class="btn outline" @click=${() => {
+      if (typeof chaves === "function") return chaves();
       this._haptic("light");
       for (const [k, v] of Object.entries(chaves)) local.set(k, v);
       this.requestUpdate();
@@ -4721,11 +4749,11 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
           html`${this._renderWhoChips(who, SEARCH_WHO_KEY)}
         ${this._renderCatChips(cats, fcat, SEARCH_CAT_KEY)}
         ${temArq
-          ? html`<div class="chip-row search-opts"><button class="pick ${withArch ? "on" : ""}" aria-pressed=${withArch ? "true" : "false"} @click=${() => {
+          ? this._renderArquivados(withArch, () => {
               this._haptic("light");
               local.set(SEARCH_ARCH_KEY, !withArch);
               this.requestUpdate();
-            }}>${icon("archive")}<span>Incluir arquivados</span></button></div>`
+            })
           : nothing}`,
         )}${agrupar}</div>`;
   }

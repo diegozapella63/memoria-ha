@@ -5967,15 +5967,35 @@ export const notebookStyles = css`
   /* 1.98.1 (o dono, com os prints do Relatório do ResolvIA e do CorrerIA: "veja o relatório do correria os campos se
      expandem na largura… faz igual do correria que ficou top"): as escolhas num cartão (.panel.rep-tools), na largura toda
      dele, sem o limite de 280 px de cada uma */
+  /* 1.119.0: as escolhas no Filtros de Blocos, cada uma com o título; o Baixar PDF na linha delas, do mesmo tamanho (no
+     celular, embaixo), e com o Filtros fechado, na linha toda */
   .rep-tools {
     display: grid;
     grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
-    gap: 10px;
-    margin: 0;
+    align-items: end;
+    gap: 0 10px;
   }
   .panel.rep-tools {
-    padding: 14px;
     margin: 0;
+  }
+  .rep-tools > .filters-label {
+    grid-column: 1 / -1;
+  }
+  .rep-tools > .filtros {
+    grid-column: 1 / -2;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 18px 10px;
+  }
+  .rep-tools > .filtros > .field {
+    margin: 0;
+  }
+  .rep-tools > .btn {
+    margin: 4px 0 8px;
+  }
+  .rep-tools > .filters-label[aria-expanded="false"] ~ .btn {
+    grid-column: 1 / -1;
   }
   .rep-tools .btn {
     justify-content: center;
@@ -5993,6 +6013,11 @@ export const notebookStyles = css`
   @media (max-width: 560px) {
     .rep-tools {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .rep-tools > .filtros {
+      grid-column: auto;
+      grid-auto-flow: row;
+      margin-bottom: 14px;
     }
   }
   rel-corpo {

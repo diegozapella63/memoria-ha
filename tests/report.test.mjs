@@ -148,7 +148,7 @@ test("the PDF: a file with the header, the sheets and the page at the foot", () 
   assert.match(s, /\(Ingl\\352s \\\(continua\\347\\343o\\\)\)/);
   // empty
   const empty = reportPdf(anotacoes({ ...data, blocks: [], pages: [] }, { now: NOW })).toString("latin1");
-  assert.match(empty, /\(Nenhum bloco\.\)/);
+  assert.match(empty, /\(O relat\\363rio aparece quando houver folhas escritas\.\)/); // 1.119.0: era «Nenhum bloco.»
   assert.doesNotMatch(empty, /p\\341gina 1 de/);
 });
 

@@ -233,7 +233,7 @@ export function anotacoes(data, { categoria = "", bloco = "", now = Date.now(), 
 }
 
 /** Nothing to show: no block at all, or only archived ones (each can still be chosen at the top). */
-const emptyText = (rep) => (rep.blocks.length ? "Só blocos arquivados: escolha um no alto." : "Nenhum bloco.");
+const emptyText = (rep) => (rep.blocks.length ? "Só blocos arquivados: escolha um no alto." : "O relatório aparece quando houver folhas escritas.");
 
 /** "Casa · de Ana · 2 folhas · abre de manhã (05:00)" (under the name of a block; "arquivado" when it is). */
 export const sectionMeta = (s) => [s.category, s.owner ? `de ${s.owner}` : "", plural(s.pages.length, "folha", "folhas"), s.opens, s.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
@@ -386,7 +386,9 @@ const query = (rep, extra = {}) => {
  * nome da página, os títulos e os números saíam na letra larga do sistema), e o texto e os cinzas dele.
  */
 const letraDoApp = (css) => css.replaceAll('"Barlow Condensed",Barlow', '"MM Barlow Condensed","MM Barlow"').replaceAll(" Barlow,sans-serif", ' "MM Barlow",sans-serif');
-const DO_APP = "--bg:var(--rv-bg);--card:var(--rv-surface);--fg:var(--rv-text);--mut:var(--rv-muted);--linha:var(--rv-line);--linha2:var(--rv-surface-2);--borda:var(--rv-line-strong);--late:var(--rv-late);--at:var(--rv-accent-ink)";
+const DO_APP = "--bg:var(--rv-bg);--card:var(--rv-surface);--fg:var(--rv-text);--mut:var(--rv-muted);--linha:var(--rv-line);--borda:var(--rv-line-strong);--late:var(--rv-late);--at:var(--rv-accent-ink)";
+/** 1.119.0: o fundo das barras e dos dias sem escrita: o texto bem claro, como nos Gráficos do app (era um azulado). */
+const FUNDO = "--linha2:color-mix(in srgb,var(--fg) 8%,transparent)";
 
 /** The look of the report (the header, the charts, the blocks and the mark), the same on the page and on the screen of
  * the app (1.73.0: the report is a screen of the app, the part of the page inside it); the colors of the text between. */
@@ -415,13 +417,16 @@ const CSS_B = `.folha a{color:inherit;text-decoration-color:var(--a);text-decora
 .hic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--b,var(--a)) 22%,transparent);color:var(--fg)}
 .hic .i{width:17px;height:17px}
 h2 > span:first-child{display:inline-flex;align-items:center;gap:10px}
-.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin-bottom:0}
-.resumo div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:10px 12px}
+.resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:0}
+.resumo div:last-child:nth-child(odd){grid-column:1/-1}
+@media (min-width:560px){.resumo{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.resumo div:last-child:nth-child(odd){grid-column:auto}}
+.resumo div{container:kpi/inline-size;display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:10px 12px}
 .resumo b{grid-column:1/-1;display:block;font:700 26px/1.1 "Barlow Condensed",Barlow,sans-serif}
 .resumo small{grid-column:1/-1;margin-top:-4px;color:var(--mut);font-size:12px}
 .resumo .late b{color:var(--late)}
 .resumo .late .hic,.g .ruim .hic{--b:var(--late)}
-.resumo .rt{min-width:0;font-size:14px;font-weight:600;line-height:1.2;color:var(--fg);overflow-wrap:anywhere}
+.resumo .rt{min-width:0;font-size:14px;font-weight:600;line-height:1.2;color:var(--fg)}
+@container kpi (max-width:115.98px){.resumo .rt{grid-column:1/-1;grid-row:2}.resumo b{grid-row:3}.resumo small{grid-row:4}}
 .gsub{margin:-4px 0 8px;color:var(--mut);font-size:13px}
 .gsub.ruim{color:var(--late);font-weight:600}
 .gl.ruim .v{color:var(--late)}
@@ -438,7 +443,7 @@ h2 > span:first-child{display:inline-flex;align-items:center;gap:10px}
 .cols b{font-size:13px;font-variant-numeric:tabular-nums}
 .cols .ct{display:flex;align-items:flex-end;width:100%;max-width:34px;border-radius:8px;background:var(--linha2);overflow:hidden}
 .cols .ct i{display:block;width:100%;border-radius:8px;background:var(--a)}
-.cols small{color:var(--mut);font-size:12px;text-transform:uppercase}
+.cols small{color:var(--mut);font-size:12px}
 .gl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;align-items:center;padding:7px 0}
 .nm{display:flex;flex-direction:column;gap:1px;min-width:0;overflow:hidden}
 .nm b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -485,9 +490,10 @@ export function reportHtml(rep, { tema = null, cor = DEFAULT_COLOR, faltam = [],
     return `<section class="bloco" style="--b:${s.color}"><h2><span><span class="hic">${svg("notebook")}</span>${esc(s.name)}</span><small>${esc(sub)}</small></h2>${s.pages.length ? s.pages.map(page).join("") : `<p class="vazio">Nenhuma folha escrita neste bloco.</p>`}</section>`;
   };
   const charts = graficos(rep);
-  const claro = "--bg:var(--ha-bg-light,#fafafa);--card:var(--ha-card-light,#fff);--fg:#141a22;--mut:#5b6573;--linha:#e3e7ec;--linha2:#eef1f4;--borda:#d6dbe2;--g2:#aab3bd;--late:#d92d20;--at:" + tintaDe(accent);
-  const escuro = "--bg:var(--ha-bg-dark,#111111);--card:var(--ha-card-dark,#1c1c1c);--fg:#e8edf3;--mut:#9aa6b4;--linha:#2a3340;--linha2:#1f2732;--borda:#334051;--g2:#66727f;--late:#ff6b5e;--at:var(--a)";
-  const conteudo = `<header class="cab">${ICON(accent)}<div><div class="app"><span class="wm">Memor<b>IA</b></span> · anotações</div><h1>Relatório</h1><p>${esc(countText(rep))} · ${whenGenerated(rep.at)}</p></div></header>
+  const claro = `--bg:var(--ha-bg-light,#fafafa);--card:var(--ha-card-light,#fff);--fg:#141a22;--mut:#5b6573;--linha:#e3e7ec;${FUNDO};--borda:#d6dbe2;--g2:#aab3bd;--late:#d92d20;--at:${tintaDe(accent)}`;
+  const escuro = `--bg:var(--ha-bg-dark,#111111);--card:var(--ha-card-dark,#1c1c1c);--fg:#e8edf3;--mut:#9aa6b4;--linha:#2a3340;${FUNDO};--borda:#334051;--g2:#66727f;--late:#ff6b5e;--at:var(--a)`;
+  // 1.119.0: dentro do app, o título fica só no alto da tela (saía escrito duas vezes); na página e no PDF, no cabeçalho
+  const conteudo = `<header class="cab">${ICON(accent)}<div><div class="app"><span class="wm">Memor<b>IA</b></span> · anotações</div>${parte ? "" : "<h1>Relatório</h1>"}<p>${esc(countText(rep))} · ${whenGenerated(rep.at)}</p></div></header>
 ${numerosHtml(rep)}
 ${charts.length ? `<div class="graficos">${charts.map(chartHtml).join("")}</div>` : ""}
 ${rep.sections.length ? rep.sections.map(section).join("") : `<p class="vazio">${emptyText(rep)}</p>`}
@@ -574,7 +580,7 @@ const circle = (cx, cy, r, k = 20) => Array.from({ length: k }, (_, i) => [cx + 
 export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
   const A = okColor(cor);
   const AT = tintaDe(A);
-  const C = { fg: "#141a22", mut: "#5b6573", line: "#e3e7ec", line2: "#eef1f4", card: "#f6f7f9", late: "#d92d20" };
+  const C = { fg: "#141a22", mut: "#5b6573", line: "#e3e7ec", line2: mixWhite("#141a22", 0.08), card: "#f6f7f9", late: "#d92d20" };
   const pdf = new Pdf({ title: "Relatório · MemorIA", producer: "MemorIA" });
   // 1.41.0: emojis: Map(emoji -> {w, h, rgba}), the pictures the screen sent; each one used gets a character of its own
   const chars = new Map();
@@ -685,7 +691,7 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
         pdf.rect(cx - 9, cy + 18, 18, 56, { fill: C.line2, r: 4 });
         if (bh) pdf.rect(cx - 9, cy + 18 + 56 - bh, 18, bh, { fill: A, r: 4 });
         if (m.n) pdf.text(cx, cy + 12, String(m.n), { size: 9, bold: true, color: C.fg, align: "center" });
-        pdf.text(cx, cy + 86, m.label.toUpperCase(), { size: 8, color: C.mut, align: "center" });
+        pdf.text(cx, cy + 86, m.label, { size: 8, color: C.mut, align: "center" });
       });
       return;
     }

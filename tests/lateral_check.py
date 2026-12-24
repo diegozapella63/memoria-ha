@@ -155,11 +155,17 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         grupos_ok("Blocos")
         pg.screenshot(path=str(SHOTS / f"lateral-blocos-{scheme}.png"), full_page=True)
-        # em Capas, cada grupo na largura toda, com as capas na grade delas (mais de duas por linha)
+        # em Capas, 1.119.0: os grupos com até três capas lado a lado (o dono, na 1.70.0: "em telas grandes também quebrar em 2
+        # colunas"), as capas de cada um numa linha só e todas do mesmo tamanho; a Lista continua com um grupo por linha
         a.locator(".agrupar .ver-seg button", has_text="Capas").click()
         pg.wait_for_timeout(400)
-        cols = a.evaluate("(el) => { const s = el.renderRoot.querySelector('.shelf-grp > .shelf'); return s ? getComputedStyle(s).gridTemplateColumns.split(' ').length : 0; }")
-        check(cols >= 3, f"{tag}: 1.70.1: em Capas, a grade das capas de sempre ({cols} colunas)")
+        capas = a.evaluate("""(el) => [...el.renderRoot.querySelectorAll('.shelf-grps > .shelf-grp')].map((g) => {
+          const c = [...g.querySelectorAll('.shelf > *')].map((x) => x.getBoundingClientRect()), r = g.getBoundingClientRect();
+          return { n: c.length, alto: Math.round(r.top), largura: Math.round(r.width), linhas: new Set(c.map((x) => Math.round(x.top))).size, capas: c.map((x) => Math.round(x.width)) }; })""")
+        lado = [x for x in capas if sum(1 for y in capas if y["alto"] == x["alto"]) > 1]
+        larguras = [w for x in capas for w in x["capas"]]
+        check(len(capas) >= 2 and len(lado) >= 2 and all(x["n"] <= 3 and x["linhas"] == 1 for x in lado) and max(larguras) - min(larguras) <= 1 and max(larguras) <= 165,
+              f"{tag}: 1.119.0: em Capas, os grupos pequenos lado a lado, as capas todas iguais ({capas})")
         # o Buscar também
         a.locator('.side-link:has-text("Folhas")').click()
         pg.wait_for_timeout(500)

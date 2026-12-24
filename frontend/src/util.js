@@ -96,6 +96,9 @@ export function marcas(text, q) {
   return out;
 }
 
+/** Alguma folha escrita na casa: sem nenhuma, os Gráficos e o Relatório não têm o que mostrar. */
+export const temFolha = (data) => ((data && data.pages) || []).some((p) => String(p.text || "").trim());
+
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export const clip = (s, n = 38) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);

@@ -19,7 +19,11 @@ const icon = (n) => html`<i data-ic=${n}></i>`;
 const host = (app = {}, extra = {}) => {
   const h = {
     saved: [],
-    _data: { blocks: [{ id: "b1", name: "Receitas", color: "rosa", periods: [], times: [], created: 1, updated: 1 }], pages: [], app: { ...app } },
+    _data: {
+      blocks: [{ id: "b1", name: "Receitas", color: "rosa", periods: [], times: [], created: 1, updated: 1 }],
+      pages: [{ id: "p1", block: "b1", text: "Bolo", times: [], order: 0, created: new Date(2026, 11, 14, 9, 0).getTime(), updated: new Date(2026, 11, 14, 9, 0).getTime() }],
+      app: { ...app },
+    },
     _now: new Date(2026, 11, 15, 10, 0).getTime(),
     _app(k, d) {
       const v = this._data.app[k];
@@ -37,6 +41,13 @@ const host = (app = {}, extra = {}) => {
     _openSheet(name) {
       this.opened = name;
     },
+    // 1.119.0: o Filtros de Blocos e de Folhas (os de verdade, no graficos-relatorio.test.mjs)
+    _me: () => "",
+    _pessoaCor: () => "",
+    _haptic() {},
+    _renderFiltros: (id, key, val, body) => html`<div class="filtros">${body}</div>`,
+    _whoField: (opcoes) => opcoes.map(([, nome, ic]) => html`<button class="pick">${icon(ic)}${nome}</button>`),
+    _renderArquivados: () => html`<button class="pick">Incluir arquivados</button>`,
     _switch: (on, label, ev) => html`<input type="checkbox" aria-label=${label} .checked=${on} @change=${ev} />`,
     _renderHead: (t) => html`<h1>${t}</h1>`,
     _sideOn: () => false,
@@ -232,8 +243,9 @@ describe("1.110.5 o filtro de pessoa com o ícone", () => {
       { id: "b2", name: "Treino", color: "azul", owner: "Beto", periods: [], times: [], created: 1, updated: 1 },
     ];
     const t = render(renderMemoriaGraficos(h, icon)).html;
-    const chips = [...t.matchAll(/<button type="button" class="graf-chip[^"]*"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<!--[^>]*-->/g, "").trim());
-    assert.deepEqual(chips, ['<i data-ic="users"></i>Todos', '<i data-ic="house"></i>Da casa', '<i data-ic="user-round"></i>Ana', '<i data-ic="user-round"></i>Beto']);
+    const chips = [...t.matchAll(/<button class="pick">([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<!--[^>]*-->/g, "").trim());
+    // 1.119.0: na ordem de Blocos e de Folhas, com o Todos no fim
+    assert.deepEqual(chips, ['<i data-ic="user-round"></i>Ana', '<i data-ic="user-round"></i>Beto', '<i data-ic="house"></i>Da casa', '<i data-ic="users"></i>Todos']);
     for (const n of ["users", "house", "user-round"]) assert.ok(ICONS[n], n);
   });
 });

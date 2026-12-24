@@ -68,7 +68,8 @@ test("1.73.0: o relatório é uma tela do app (o /relatorio, a barra lateral, o 
   assert.ok(!p.includes("location.href = this.api.reportUrl"), "sem sair do app");
   const tela = p.slice(p.indexOf("  _renderReport() {"), p.indexOf("  /** A screen of Mais opened from its menu"));
   // 1.86.2: o alto de toda tela, com o título; o ‹ Mais só sem a barra lateral
-  assert.ok(tela.includes('${this._renderHead("Relatório", null, !this._sideOn())}'));
+  assert.ok(tela.includes('const cabeca = this._renderHead("Relatório", null, !this._sideOn());'));
+  assert.equal(tela.split("${cabeca}").length, 3, "o mesmo alto com e sem folhas (1.119.0)");
   assert.ok(tela.indexOf("Baixar PDF") < tela.indexOf("<rel-corpo"), "o Baixar PDF em cima");
 });
 
@@ -83,7 +84,8 @@ test("1.73.0: a parte do relatório, sem a página em volta, com as escolhas e o
   const parte = reportHtml(rep, { tema: "escuro", cor: "#3b82f6", parte: true, faltam: ["🌱"] });
   assert.ok(parte.startsWith("<style>:host{display:block;--a:#3b82f6;--bg:var(--ha-bg-dark"));
   assert.ok(!/<html|<body|class="barra"|Voltar|@font-face|<script/.test(parte), "só a parte: o app desenha o alto, as escolhas e o Baixar PDF");
-  for (const pedaco of ['<header class="cab">', "Relatório", "Regar as plantas", '<footer class="marca">']) assert.ok(parte.includes(pedaco), pedaco);
+  for (const pedaco of ['<header class="cab">', "anotações", "Regar as plantas", '<footer class="marca">']) assert.ok(parte.includes(pedaco), pedaco);
+  assert.ok(!parte.includes("<h1"), "1.119.0: o título é o da tela, uma vez só");
   const d = dadosDaParte(parte);
   assert.deepEqual(d.faltam, ["🌱"]);
   assert.deepEqual(d.escolhas.categorias, [{ id: "c1", nome: "Casa" }]);

@@ -85,8 +85,8 @@ describe("1.113.0: na tela, os botões de cômodo e de pessoa na cor deles", () 
     assert.ok(app.includes('return html`<button class="pick ${cor ? "list" : ""} ${sel.includes(c.id) ? "on" : ""}" style=${cor} aria-pressed=${sel.includes(c.id) ? "true" : "false"} @click=${() => toggle(c.id)}>${cor ? html`<span class="dot"></span>` : icon("door-open")}'));
   });
   it("De quem (Blocos e Buscar), o De quem é do bloco e o do Alterar: a pessoa na cor dela; Todos neutro", () => {
-    assert.ok(app.includes('const cor = n === "*" ? "" : this._pessoaCor(n);'));
-    assert.ok(app.includes('${cor ? html`<span class="dot"></span>` : icon(n === "*" ? "users" : "user-round")}'));
+    assert.ok(app.includes('[...this._whoNames().map((n) => [n, n, "user-round", this._pessoaCor(n)]), ["*", "Todos", "users", ""]]'));
+    assert.ok(app.includes('style=${cor} role="radio"') && app.includes('${cor ? html`<span class="dot"></span>` : icon(ic)}<span>${nome}</span>'));
     assert.ok(app.includes('const cor = n ? this._pessoaCor(n) : "";'));
     assert.ok(app.includes('${cor ? html`<span class="dot"></span>` : icon(n ? "user-round" : "users")}'));
     assert.ok(app.includes('pick("owner", p, p, this._pessoaCor(p) ? null : "user-round", this._pessoaCor(p) || null)'));
