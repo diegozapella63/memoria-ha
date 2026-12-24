@@ -703,7 +703,7 @@ export const styles = css`
     gap: 8px;
     background: var(--rv-surface);
     border: 1.5px solid var(--rv-line-strong);
-    border-radius: 18px;
+    border-radius: var(--rv-r-ctl);
     padding: 6px 6px 6px 16px;
     transition: border-color 0.15s;
   }
@@ -725,7 +725,7 @@ export const styles = css`
   .add-btn {
     width: 42px;
     height: 42px;
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-accent);
     color: var(--rv-on-accent);
     display: grid;
@@ -1496,7 +1496,7 @@ export const styles = css`
   }
   .ig {
     aspect-ratio: 1;
-    border-radius: 13px;
+    border-radius: var(--rv-r-ctl);
     display: grid;
     place-items: center;
     color: var(--rv-muted);
@@ -1595,7 +1595,7 @@ export const styles = css`
   .tab.fab .pill {
     width: 62px;
     height: 44px;
-    border-radius: var(--rv-r-ctl);
+    border-radius: 15px;
     background: var(--rv-accent);
     color: var(--rv-on-accent);
     display: grid;
@@ -2274,7 +2274,7 @@ export const styles = css`
   .imp-btn {
     width: 42px;
     height: 42px;
-    border-radius: 13px;
+    border-radius: var(--rv-r-ctl);
     display: grid;
     place-items: center;
     flex: none;
@@ -2297,7 +2297,7 @@ export const styles = css`
     align-items: center;
     gap: 6px;
     padding: 11px 6px;
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-surface-2);
     font-size: 13px;
     font-weight: 500;

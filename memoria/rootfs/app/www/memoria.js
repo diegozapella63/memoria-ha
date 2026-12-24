@@ -1386,7 +1386,7 @@ ${t}`:String(t)}var Rs=(i,t,e="")=>Bo(i,Ps(t,e)),Ds=/^([ \t]*)(☐|☑|\[ \]|\[[
     gap: 8px;
     background: var(--rv-surface);
     border: 1.5px solid var(--rv-line-strong);
-    border-radius: 18px;
+    border-radius: var(--rv-r-ctl);
     padding: 6px 6px 6px 16px;
     transition: border-color 0.15s;
   }
@@ -1408,7 +1408,7 @@ ${t}`:String(t)}var Rs=(i,t,e="")=>Bo(i,Ps(t,e)),Ds=/^([ \t]*)(☐|☑|\[ \]|\[[
   .add-btn {
     width: 42px;
     height: 42px;
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-accent);
     color: var(--rv-on-accent);
     display: grid;
@@ -2179,7 +2179,7 @@ ${t}`:String(t)}var Rs=(i,t,e="")=>Bo(i,Ps(t,e)),Ds=/^([ \t]*)(☐|☑|\[ \]|\[[
   }
   .ig {
     aspect-ratio: 1;
-    border-radius: 13px;
+    border-radius: var(--rv-r-ctl);
     display: grid;
     place-items: center;
     color: var(--rv-muted);
@@ -2278,7 +2278,7 @@ ${t}`:String(t)}var Rs=(i,t,e="")=>Bo(i,Ps(t,e)),Ds=/^([ \t]*)(☐|☑|\[ \]|\[[
   .tab.fab .pill {
     width: 62px;
     height: 44px;
-    border-radius: var(--rv-r-ctl);
+    border-radius: 15px;
     background: var(--rv-accent);
     color: var(--rv-on-accent);
     display: grid;
@@ -2957,7 +2957,7 @@ ${t}`:String(t)}var Rs=(i,t,e="")=>Bo(i,Ps(t,e)),Ds=/^([ \t]*)(☐|☑|\[ \]|\[[
   .imp-btn {
     width: 42px;
     height: 42px;
-    border-radius: 13px;
+    border-radius: var(--rv-r-ctl);
     display: grid;
     place-items: center;
     flex: none;
@@ -2980,7 +2980,7 @@ ${t}`:String(t)}var Rs=(i,t,e="")=>Bo(i,Ps(t,e)),Ds=/^([ \t]*)(☐|☑|\[ \]|\[[
     align-items: center;
     gap: 6px;
     padding: 11px 6px;
-    border-radius: 14px;
+    border-radius: var(--rv-r-ctl);
     background: var(--rv-surface-2);
     font-size: 13px;
     font-weight: 500;
