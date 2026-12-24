@@ -35,7 +35,7 @@ describe("AI: what the screen is told when something is missing", () => {
   it("no connection, a Home Assistant that does not answer, no AI at all", async () => {
     assert.equal((await withHa({ ready: false }).status()).reason, "Sem conexão com o Home Assistant.");
     const broken = await withHa({ ready: true, send: async () => { throw new Error("tempo esgotado"); } }).status();
-    assert.deepEqual([broken.ready, broken.reason], [false, "Não deu para consultar o Home Assistant: tempo esgotado"]);
+    assert.deepEqual([broken.ready, broken.reason], [false, "O Home Assistant não respondeu. Espere um pouco e tente de novo."]);
     const none = await withHa(states([])).status();
     assert.deepEqual([none.ready, none.entities, none.sem_ia, none.reason], [false, [], true, "Sem IA configurada."], "os passos ficam no cartão IA; as outras telas têm o Ver IA");
   });

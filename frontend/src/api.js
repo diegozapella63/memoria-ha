@@ -1,6 +1,29 @@
 // Connection to the MemorIA app server (/ws) plus helpers to talk to the
 // Home Assistant frontend around us (theme, user, haptics, navigation).
 
+import { SEM_CONEXAO } from "./util.js";
+
+const SEM_RESPOSTA = "O MemorIA não respondeu. Espere um pouco e tente de novo.";
+const POR_STATUS = { 401: "A sessão do Home Assistant expirou. Recarregue a página.", 413: "O arquivo é grande demais." };
+
+const falha = (texto, code) => Object.assign(new Error(texto), { code });
+
+/**
+ * 1.119.0: um pedido por HTTP (o que leva um arquivo ou a voz). O que deu errado: o que o servidor disse ou, sem ele, a frase da
+ * família (sem a rede, a sessão que expirou no Home Assistant, o app fora do ar).
+ */
+async function pedir(caminho, opts) {
+  let res;
+  try {
+    res = await fetch(new URL(caminho, location.href), { method: "POST", ...opts });
+  } catch (e) {
+    throw falha(SEM_CONEXAO, "disconnected");
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw falha(body.error || POR_STATUS[res.status] || SEM_RESPOSTA, body.code);
+  return body;
+}
+
 /** Home Assistant away from the app for this long, the screen says so (a short drop is not noticed). */
 const HA_FORA_MS = 3000;
 
@@ -72,9 +95,7 @@ class AppConnection {
       // (o Apagar bloco, o Restaurar ou o Começar do zero minutos depois; tentar de novo criava em dobro)
       this.queue = this.queue.filter((q) => !this.pending.has(q.id));
       for (const [, p] of this.pending) {
-        const err = new Error("Sem conexão com o MemorIA");
-        err.code = "disconnected";
-        p.reject(err);
+        p.reject(falha(SEM_CONEXAO, "disconnected"));
       }
       this.pending.clear();
       if (was && this.onStatus) this.onStatus(false);
@@ -334,36 +355,17 @@ export class Api {
   }
 
   /** Falar: raw PCM (16 kHz, 16-bit, mono) -> {text, engine}. */
-  async voiceText(pcm) {
-    const res = await fetch(new URL("api/voice", location.href), {
-      method: "POST",
+  voiceText(pcm) {
+    return pedir("api/voice", {
       headers: { "content-type": "application/octet-stream" },
       body: pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength),
     });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(body.error || `Erro ${res.status}`);
-      err.code = body.code;
-      throw err;
-    }
-    return body;
   }
 
   /** Conversa: one turn -> {reply, actions, provider}. With files (1.26.0, the clip), by POST: too big for the WebSocket. */
-  async chat(messages, context, files = []) {
+  chat(messages, context, files = []) {
     if (!files.length) return this.call("memoria/ai/chat", { messages, context });
-    const res = await fetch(new URL("api/chat", location.href), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ messages, context, files }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(body.error || `Erro ${res.status}`);
-      err.code = body.code;
-      throw err;
-    }
-    return body;
+    return pedir("api/chat", { headers: { "content-type": "application/json" }, body: JSON.stringify({ messages, context, files }) });
   }
 
   /** Mais › Relatório: a page of the server (with Baixar PDF). */
@@ -381,15 +383,8 @@ export class Api {
     return new URL(`api/export/${fmt}`, location.href).href;
   }
 
-  async importFile(file) {
-    const res = await fetch(new URL("api/import", location.href), {
-      method: "POST",
-      headers: { "content-type": "application/octet-stream", "x-file-name": encodeURIComponent(file.name || "") },
-      body: file,
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error || `Erro ${res.status}`);
-    return body;
+  importFile(file) {
+    return pedir("api/import", { headers: { "content-type": "application/octet-stream", "x-file-name": encodeURIComponent(file.name || "") }, body: file });
   }
 
   versions() {
@@ -416,18 +411,7 @@ export class Api {
     return this.call("memoria/data/erase");
   }
 
-  async extract(payload) {
-    const res = await fetch(new URL("api/extract", location.href), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(body.error || `Erro ${res.status}`);
-      err.code = body.code;
-      throw err;
-    }
-    return body;
+  extract(payload) {
+    return pedir("api/extract", { headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
   }
 }

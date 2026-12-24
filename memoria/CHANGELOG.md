@@ -18,7 +18,10 @@
 - **Escrevendo**: os códigos do negrito e da cor quase somem e voltam com o cursor no trecho. No modo **Rolar**, o texto não encosta mais na linha da margem.
 - **Mais fácil de tocar e de ler**: o lápis, o **X** do horário, as setas e a caixa de marcar têm uma área maior para o dedo. No tema claro, os textos em cor clara ficaram mais fortes.
 - **No celular pequeno**: os botões que perdem o ícone por falta de lugar ficam com a letra maior.
-- **Avisos**: o erro da **Memória da IA** diz só o que houve, e o motivo fica no **Registro** do app. Nas caixas de escolher, o ícone e o certo da opção marcada se leem bem no tema claro.
+- **IA** e **Falar** nas Integrações: quando o Home Assistant não responde, o cartão diz isso. Antes, mandava instalar o que a casa já tem.
+- **PDF grande**: um PDF de até 15 MB vai inteiro para a IA. Antes, o Home Assistant recusava os maiores que 12 MB.
+- **Sobre**: os cartões ficam sempre abertos, como nos outros apps.
+- **Avisos**: sem conexão, o aviso diz o que houve e o que fazer, em vez de um código. O erro da **Memória da IA** diz só o que houve, e o motivo fica no **Registro** do app. Nas caixas de escolher, o ícone e o certo da opção marcada se leem bem no tema claro.
 
 ## 1.118.0
 

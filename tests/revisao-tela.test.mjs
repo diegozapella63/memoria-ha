@@ -51,6 +51,7 @@ before(async () => {
   globalThis.fetch = async (url, op) => {
     pedidos.push({ url: String(url), op });
     const r = respostas.shift();
+    if (r instanceof Error) throw r;
     return { ok: r.status < 400, status: r.status, json: async () => (r.body === undefined ? Promise.reject(new Error("não é JSON")) : r.body) };
   };
   A = await import("../frontend/src/api.js");
@@ -73,7 +74,7 @@ describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
     api.conn._send(solta);
     assert.equal(api.conn.queue.length, 3);
     ws1.onclose(); // não abriu: cai
-    await assert.rejects(apagar, { code: "disconnected", message: "Sem conexão com o MemorIA" });
+    await assert.rejects(apagar, { code: "disconnected", message: "Sem conexão com o Home Assistant. Tente de novo." });
     await assert.rejects(salvar, { code: "disconnected" });
     assert.deepEqual(api.conn.queue.map((q) => q.id), [999]);
     t.mock.timers.tick(1000);
@@ -275,22 +276,28 @@ describe("revisão: api.js, a fila enquanto a conexão não abre", () => {
     assert.deepEqual(await api.voiceText(pcm), { text: "Feira da Ana" });
     assert.equal(pedidos.at(-1).op.body.byteLength, 4, "só o pedaço do áudio");
     await assert.rejects(api.voiceText(pcm), { message: "Sem fala para texto", code: "no_stt" });
-    await assert.rejects(api.voiceText(pcm), { message: "Erro 500" });
+    // 1.119.0: sem o porquê do servidor, a frase da família (antes, «Erro 500»)
+    const SEM_APP = { message: "O MemorIA não respondeu. Espere um pouco e tente de novo." };
+    await assert.rejects(api.voiceText(pcm), SEM_APP);
     const foto = [{ data: "eA==", mime: "image/png" }];
     respostas.push({ status: 200, body: { reply: "oi" } }, { status: 400, body: { error: "Um dos arquivos não abriu.", code: "invalid_format" } }, { status: 502 });
     assert.deepEqual(await api.chat([], {}, foto), { reply: "oi" });
     assert.equal(pedidos.at(-1).url, "http://casa.local:8123/api/hassio_ingress/abc/api/chat");
     await assert.rejects(api.chat([], {}, foto), { code: "invalid_format" });
-    await assert.rejects(api.chat([], {}, foto), { message: "Erro 502" });
+    await assert.rejects(api.chat([], {}, foto), SEM_APP);
     respostas.push({ status: 200, body: { ok: true } }, { status: 400, body: { error: "Arquivo inválido" } }, { status: 413 });
     assert.deepEqual(await api.importFile({ name: "memória.zip" }), { ok: true });
     assert.equal(pedidos.at(-1).op.headers["x-file-name"], "mem%C3%B3ria.zip");
     await assert.rejects(api.importFile({}), { message: "Arquivo inválido" });
-    await assert.rejects(api.importFile({ name: "x" }), { message: "Erro 413" });
+    await assert.rejects(api.importFile({ name: "x" }), { message: "O arquivo é grande demais." });
     respostas.push({ status: 200, body: { text: "lido" } }, { status: 400, body: { error: "Use uma foto", code: "invalid_format" } }, { status: 502 });
     assert.deepEqual(await api.extract({ text: "Reunião" }), { text: "lido" });
     await assert.rejects(api.extract({ images: foto }), { code: "invalid_format" });
-    await assert.rejects(api.extract({}), { message: "Erro 502" });
+    await assert.rejects(api.extract({}), SEM_APP);
+    // a sessão do Home Assistant que expirou, e a rede que caiu (o texto do navegador nunca vai para a tela)
+    respostas.push({ status: 401 }, new TypeError("Failed to fetch"));
+    await assert.rejects(api.importFile({ name: "x" }), { message: "A sessão do Home Assistant expirou. Recarregue a página." });
+    await assert.rejects(api.voiceText(pcm), { message: "Sem conexão com o Home Assistant. Tente de novo.", code: "disconnected" });
   });
 
   it("o Home Assistant em volta: o tema, a vibração e abrir um caminho", () => {
@@ -420,12 +427,12 @@ describe("revisão: o Novo bloco salvando não salva duas vezes", () => {
     const m = metodo("async _saveBlockSheet(extra = {}, outro = false)");
     let falha = true;
     const { app, ditos } = casaDeMentira(async (b) => {
-      if (falha) throw new Error("Sem conexão com o MemorIA");
+      if (falha) throw new Error("Sem conexão com o Home Assistant. Tente de novo.");
       return { ...b, id: "remedios001" };
     });
     await m._saveBlockSheet.call(app);
     assert.equal(app._form.busy, false);
-    assert.deepEqual(ditos, ["Não consegui salvar o bloco: Sem conexão com o MemorIA"]);
+    assert.deepEqual(ditos, ["Não consegui salvar o bloco: Sem conexão com o Home Assistant. Tente de novo."]);
     falha = false;
     await m._saveBlockSheet.call(app);
     assert.equal(ditos.at(-1), "abriu remedios001");
@@ -593,11 +600,11 @@ describe("revisão: Marcar no Agora manda só a linha que mudou", () => {
   it("deu erro: as marcas voltam como estavam, e a tela diz", async () => {
     const m = metodo("async _markLine(page, n)");
     const { app, ditos } = tela(async () => {
-      throw new Error("Sem conexão com o MemorIA");
+      throw new Error("Sem conexão com o Home Assistant. Tente de novo.");
     });
     await m._markLine.call(app, folha, 2);
     assert.deepEqual(app._data.marks.pg000000002.lines, ["Carvão"]);
-    assert.deepEqual(ditos, ["Não consegui marcar: Sem conexão com o MemorIA"]);
+    assert.deepEqual(ditos, ["Não consegui marcar: Sem conexão com o Home Assistant. Tente de novo."]);
   });
 });
 

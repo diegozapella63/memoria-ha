@@ -394,6 +394,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const shut = this._closedCards();
     for (const head of root.querySelectorAll(".panel > .mais-head")) {
       const card = head.parentElement;
+      if (card.closest(".about")) continue; // 1.119.0 (o combinado dos 8 apps): os cartões do Sobre não dobram
       const key = foldKeyOf(card);
       if (!key) continue;
       // 1.100.0: um cartão com o data-inicio-fechado (as Inativas de Categorias) começa fechado, e a chave guardada diz que a
@@ -1830,7 +1831,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     try {
       this._voice = await this.api.voiceStatus(fresh);
     } catch (err) {
-      this._voice = { ready: false, reason: err.message };
+      this._voice = { ready: false, fora: true, reason: err.message }; // não se sabe se há fala para texto
     }
     this.requestUpdate();
   }
@@ -1955,7 +1956,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
           </label>`
         : nothing}
       <div class="ai-actions"><button class="btn outline" ?disabled=${checking} @click=${again}>${icon("rotate-ccw")}Verificar de novo</button></div>
-      ${v && !v.ready
+      ${v && !v.ready && !v.fora
         ? html`<div class="steps-box">
             <b>Como configurar</b>
             <ol class="steps">
@@ -5469,7 +5470,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const sel = this._app("ai_entity", "");
     const selPhotos = this._app("ai_photos", "");
     const tone = this._aiChecking ? "off" : ai.ready && ai.images ? "ok" : ai.ready ? "warn" : "bad";
-    const title = this._aiChecking ? "Verificando…" : ai.ready && ai.images ? "Pronta para ler fotos" : ai.ready ? "Só lê mensagens" : "Não configurada";
+    const title = this._aiChecking ? "Verificando…" : ai.ready && ai.images ? "Pronta para ler fotos" : ai.ready ? "Só lê mensagens" : ai.sem_ia ? "Não configurada" : "A IA não está pronta";
     let detail = "";
     if (ai.ready) {
       detail = `Usando ${ai.using.name}${sel ? "" : ", a IA padrão do Home Assistant"}.`;
@@ -5507,7 +5508,8 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
               </select>
             </label>`
         : nothing}
-      ${ai.ready && ai.images
+      ${/* 1.119.0: os passos são para quem não tem IA (ou uma que leia fotos): com ela fora do ar, o motivo já diz o que fazer */ ""}
+      ${!ai.sem_ia && !(ai.ready && !ai.images)
         ? nothing
         : html`<div class="steps-box">
             <b>Como configurar</b>

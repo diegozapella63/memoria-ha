@@ -1,9 +1,12 @@
 // O ZIP da exportação e do Importar (memoria/rootfs/app/lib/zip.js, igual nos apps em Node): o que ele escreve volta
 // igual, e um .zip de fora que o app não lê dá uma mensagem que a pessoa entende.
-import { test } from "node:test";
+import { test, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import zlib from "node:zlib";
-import { makeZip, readZip, crc32 } from "../memoria/rootfs/app/lib/zip.js";
+import { makeZip, readZip, crc32, openZip, zipStream } from "../memoria/rootfs/app/lib/zip.js";
+import { local, tmpDir } from "./_helpers.mjs";
 
 /** O começo do diretório central (a 1ª entrada) de um zip. */
 const central = (buf) => buf.readUInt32LE(buf.length - 22 + 16);
@@ -65,12 +68,15 @@ test("um .zip que o app não lê: não é zip, danificado, com senha, grande dem
 });
 
 test("revisão: zip bomb: o que diz um tamanho pequeno e abre muito mais é recusado, sem abrir tudo na memória", () => {
-  // 50 MB de zeros cabem em ~50 KB comprimidos; o cabeçalho diz 100 bytes (passa do limite do total declarado)
+  // 50 MB de zeros cabem em ~50 KB comprimidos; o cabeçalho diz 100 KB (passa do limite do total declarado)
   const bomba = makeZip([{ name: "memoria.json", data: Buffer.alloc(50 * 1024 * 1024) }]);
-  assert.ok(bomba.length < 200 * 1024);
+  assert.ok(bomba.length < 100 * 1024);
   const p = central(bomba);
-  bomba.writeUInt32LE(100, p + 24);
+  bomba.writeUInt32LE(100 * 1024, p + 24);
   assert.throws(() => readZip(bomba), /^Error: O arquivo passa de 200 MB, o máximo para importar\.$/);
+  // 1.119.0: o que diz abrir menor que comprimido nem é aberto
+  bomba.writeUInt32LE(100, p + 24);
+  assert.throws(() => readZip(bomba), /^Error: O arquivo está danificado\. Exporte de novo e tente outra vez\.$/);
   // e o total: muitas entradas pequenas que, somadas, passam do limite
   const varias = makeZip(Array.from({ length: 5 }, (_, i) => ({ name: `f${i}.txt`, data: "Ana ".repeat(100) })));
   assert.equal(readZip(varias, { maxTotal: 2000 }).length, 5);
@@ -119,4 +125,129 @@ test("um .zip feito por outro programa, com campos extras e comentário, também
   assert.deepEqual(out.map((e) => [e.name, e.data.toString()]), [["memoria.json", '{"blocks":[]}']]);
   // e o que o zlib comprime, o app descomprime
   assert.equal(zlib.inflateRawSync(zlib.deflateRawSync(dado)).toString(), '{"blocks":[]}');
+});
+
+// ---------- 1.119.0: o zip.js mais novo da família (o que o ResolvIA usa para os anexos), com os testes dele
+
+/** Deterministic bytes that do not compress. */
+function noise(n, seed = 12345) {
+  const b = Buffer.alloc(n);
+  let x = seed;
+  for (let i = 0; i < n; i++) {
+    x = (x * 1103515245 + 12345) >>> 0;
+    b[i] = x >>> 24;
+  }
+  return b;
+}
+
+/** Offsets of the structures of a zip made here. */
+function layout(zip) {
+  const eocd = zip.length - 22;
+  assert.equal(zip.readUInt32LE(eocd), 0x06054b50);
+  return { eocd, count: zip.readUInt16LE(eocd + 10), cdSize: zip.readUInt32LE(eocd + 12), cdAt: zip.readUInt32LE(eocd + 16) };
+}
+
+describe("readZip: broken files", () => {
+  it("1.119.0: a file cut in the middle, or that says a size it does not have, is damaged (never half of it)", () => {
+    const zip = makeZip([{ name: "a.bin", data: noise(400) }, { name: "b.txt", data: "b".repeat(300) }]);
+    const { cdAt, eocd } = layout(zip);
+    // the index points past the end of the file
+    const fora = Buffer.from(zip);
+    fora.writeUInt32LE(zip.length + 10, eocd + 16);
+    assert.throws(() => readZip(fora), /danificado/);
+    // the beginning of a file is past the end
+    const longe = Buffer.from(zip);
+    longe.writeUInt32LE(zip.length - 5, cdAt + 42);
+    assert.throws(() => readZip(longe), /danificado/);
+    // stored: more bytes than there are; packed: many times the size it opens to
+    const maior = Buffer.from(zip);
+    maior.writeUInt32LE(1_000_000, cdAt + 20);
+    maior.writeUInt32LE(1_000_000, cdAt + 24);
+    assert.throws(() => readZip(maior), /danificado/);
+    const inchado = Buffer.from(zip);
+    inchado.writeUInt32LE(5000, cdAt + 46 + 5 + 20);
+    assert.throws(() => readZip(inchado), /danificado/);
+  });
+});
+
+// 1.119.0: o .zip com os anexos sai e entra aos poucos: um arquivo de cada vez na memória (um Raspberry Pi)
+describe("1.119.0: zipStream and openZip (a .zip of hundreds of MB, one file at a time)", () => {
+  const inteiro = async (z) => {
+    const partes = [];
+    await z.write((b) => void partes.push(Buffer.from(b)));
+    return Buffer.concat(partes);
+  };
+  const quando = local(2026, 11, 2, 13, 45, 31);
+  const textos = [{ name: "memoria.json", data: JSON.stringify({ a: "ção".repeat(50) }) }, { name: "bin.dat", data: noise(3000) }, { name: "vazio.txt", data: "" }];
+
+  it("writes the same bytes as makeZip, and knows the size before writing", async () => {
+    const z = zipStream(textos, quando);
+    const buf = await inteiro(z);
+    assert.ok(buf.equals(makeZip(textos, quando)));
+    assert.equal(z.size, buf.length);
+    assert.ok((await inteiro(zipStream([], quando))).equals(makeZip([], quando)));
+  });
+
+  it("a file of the disk goes as it is, read when its turn comes, and the slow side is waited for", async () => {
+    const dir = tmpDir("memoria-zip-");
+    const foto = noise(200_000);
+    fs.writeFileSync(path.join(dir, "a.jpg"), foto);
+    const z = zipStream([textos[0], { name: "fotos/a.jpg", path: path.join(dir, "a.jpg"), size: foto.length }, { name: "fim.txt", data: "fim" }], quando);
+    let aberto = 0;
+    let juntos = 0;
+    const partes = [];
+    await z.write(async (b) => {
+      juntos = Math.max(juntos, ++aberto);
+      await new Promise((r) => setTimeout(r, 1));
+      partes.push(Buffer.from(b));
+      aberto--;
+    });
+    const buf = Buffer.concat(partes);
+    assert.equal(juntos, 1, "one piece at a time");
+    assert.equal(buf.length, z.size);
+    const out = readZip(buf);
+    assert.deepEqual(out.map((f) => f.name), ["memoria.json", "fotos/a.jpg", "fim.txt"]);
+    assert.ok(out[1].data.equals(foto));
+  });
+
+  it("a file that changed or left meanwhile stops it (the size was already said), and so does the other side", async () => {
+    const dir = tmpDir("memoria-zip-");
+    const f = path.join(dir, "a.jpg");
+    fs.writeFileSync(f, noise(100));
+    const z = zipStream([{ name: "a.jpg", path: f, size: 100 }]);
+    fs.writeFileSync(f, noise(90));
+    await assert.rejects(inteiro(z), /mudou enquanto/);
+    fs.rmSync(f);
+    await assert.rejects(inteiro(z), { code: "ENOENT" });
+    await assert.rejects(zipStream(textos).write(() => { throw new Error("a tela fechou"); }), /a tela fechou/);
+  });
+
+  it("more than a .zip holds (4 GB) is refused before anything is written", () => {
+    const gb = (n) => ({ name: `${n}.pdf`, path: "nada", size: 1024 ** 3 });
+    assert.throws(() => zipStream([1, 2, 3, 4].map(gb)), /passam de 4 GB/);
+  });
+
+  it("openZip: the index of a file of the disk; each file is read only when asked, and its beginning without opening it all", () => {
+    const dir = tmpDir("memoria-zip-");
+    const f = path.join(dir, "x.zip");
+    const texto = "linha de texto\n".repeat(5000);
+    fs.writeFileSync(f, makeZip([{ name: "pasta/", data: "" }, { name: "a.txt", data: texto }, { name: "b.bin", data: noise(3000) }, { name: "c.txt", data: "" }]));
+    const es = openZip(f);
+    assert.deepEqual(es.map((e) => [e.name, e.size]), [["a.txt", texto.length], ["b.bin", 3000], ["c.txt", 0]]);
+    assert.equal(es[0].data().toString(), texto);
+    assert.equal(es[0].comeco(20).toString(), texto.slice(0, 20));
+    assert.ok(es[1].comeco(16).equals(noise(3000).subarray(0, 16)));
+    assert.deepEqual([es[2].comeco(16).length, es[2].data().length], [0, 0]);
+    // in the memory too, with the same answers
+    assert.equal(openZip(makeZip([{ name: "a.txt", data: texto }]))[0].comeco(5).toString(), "linha");
+  });
+
+  it("openZip: the beginning of a broken or unknown file is empty, without an error (the others still come)", () => {
+    const zip = makeZip([{ name: "a.txt", data: "abc".repeat(1000) }, { name: "b", data: "b" }]);
+    zip.fill(0xff, 35, 43);
+    const { cdAt } = layout(zip);
+    zip.writeUInt16LE(12, cdAt + 46 + 5 + 10);
+    assert.deepEqual(openZip(zip).map((e) => e.comeco(8).length), [0, 0]);
+    assert.throws(() => openZip(zip)[1].data(), /compactado de um jeito/);
+  });
 });

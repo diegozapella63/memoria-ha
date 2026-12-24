@@ -99,6 +99,9 @@ export function marcas(text, q) {
 /** Alguma folha escrita na casa: sem nenhuma, os Gráficos e o Relatório não têm o que mostrar. */
 export const temFolha = (data) => ((data && data.pages) || []).some((p) => String(p.text || "").trim());
 
+/** Sem a rede ou com o Home Assistant fora, a mesma frase em toda a família. */
+export const SEM_CONEXAO = "Sem conexão com o Home Assistant. Tente de novo.";
+
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export const clip = (s, n = 38) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);

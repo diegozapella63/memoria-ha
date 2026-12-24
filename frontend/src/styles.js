@@ -2717,23 +2717,19 @@ export const styles = css`
       padding-right: 4px;
     }
   }
-  /* Dados: one line per file, what it is and its button; every button the same width */
+  /* Dados: one line per file, what it is and its button; every button the same width (as in the GerencIA: no line between
+     the options of a card) */
   .opts {
     list-style: none;
-    margin: 0 0 6px;
+    margin: 0 0 4px;
     padding: 0;
-    border-top: 1px solid var(--rv-line);
   }
   .opts > li {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--rv-line);
-  }
-  .opts > li:last-child {
-    border-bottom: 0;
+    gap: 10px 14px;
+    padding: 10px 0;
   }
   .opts .ot {
     flex: 1;
