@@ -367,7 +367,7 @@ with sync_playwright() as p:
     # outra busca recomeça do alto
     a.locator(".search-box input").fill("folha 7")
     pg.wait_for_timeout(500)
-    check(a.locator(".folha").count() <= 200 and "encontradas" in a.locator(".sel-head .sel-n").inner_text(), f"a busca vale para todas ({a.locator('.sel-head .sel-n').inner_text()})")
+    check(a.locator(".sel-head .sel-n").inner_text() == "312 folhas encontradas", f"a busca vale para todas ({a.locator('.sel-head .sel-n').inner_text()})")
     a.locator(".search-box input").fill("folha 1233")
     pg.wait_for_timeout(500)
     check(a.evaluate(FOLHAS) == ["Folha 1233"], f"e acha a última ({a.evaluate(FOLHAS)})")
@@ -436,8 +436,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     campo.focus()
     aperta("ArrowDown")
-    for _ in range(224):
+    for i in range(224):
         pg.keyboard.press("ArrowDown")
+        if i == 180:  # com a rolagem suave, a lista chega um pouco depois das setas: espera entrarem as seguintes
+            a.locator(".folha").nth(230).wait_for(state="attached")
     pg.wait_for_timeout(400)
     onde = pg.evaluate(ONDE)
     check(onde == ["folha", "Folha 224"], f"a seta para baixo segue além das 200 primeiras ({onde})")
