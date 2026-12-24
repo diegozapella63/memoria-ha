@@ -15,6 +15,11 @@ export const PALETTE = {
   vermelho: "#FF5A4F", coral: "#FF8A65", laranja: "#FFA23E", ouro: "#F2C14E", verde: "#8BD45F", menta: "#4ED3A6",
   turquesa: "#3CCBDA", azul: "#62B5FF", indigo: "#8F9BFF", lilas: "#B99BFF", rosa: "#FF77A9", grafite: "#B5B9C2",
 };
+// a tinta de cada uma, para letra no papel claro (o ink da mesma PALETTE da tela)
+const TINTA = {
+  vermelho: "#C42A1F", coral: "#C2410C", laranja: "#B45309", ouro: "#8A6100", verde: "#3F7A17", menta: "#0E7A57",
+  turquesa: "#0B7285", azul: "#0B67A8", indigo: "#3D4BC2", lilas: "#6D3FD6", rosa: "#BE185D", grafite: "#4E5560",
+};
 const PERIOD_LABEL = { manha: "manhã", tarde: "tarde", noite: "noite" };
 const DEFAULT_COLOR = "#B99BFF";
 
@@ -22,6 +27,15 @@ const pad = (n) => String(n).padStart(2, "0");
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const okColor = (c, fallback = DEFAULT_COLOR) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : fallback);
+/**
+ * 1.119.0 (como no ResolvIA): a cor do app como letra no papel claro, com 4,5:1 (a de encher, o lilás, tem 2,2): a tinta dela
+ * na paleta; de uma cor de fora, a mesma mais escura.
+ */
+export const tintaDe = (cor) => {
+  const c = okColor(cor).toUpperCase();
+  const id = Object.keys(PALETTE).find((k) => PALETTE[k] === c);
+  return id ? TINTA[id] : `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, "0")).join("")}`;
+};
 const day = (ms) => {
   const d = new Date(ms);
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
@@ -372,7 +386,7 @@ const query = (rep, extra = {}) => {
  * nome da página, os títulos e os números saíam na letra larga do sistema), e o texto e os cinzas dele.
  */
 const letraDoApp = (css) => css.replaceAll('"Barlow Condensed",Barlow', '"MM Barlow Condensed","MM Barlow"').replaceAll(" Barlow,sans-serif", ' "MM Barlow",sans-serif');
-const DO_APP = "--bg:var(--rv-bg);--card:var(--rv-surface);--fg:var(--rv-text);--mut:var(--rv-muted);--linha:var(--rv-line);--linha2:var(--rv-surface-2);--borda:var(--rv-line-strong);--late:var(--rv-late)";
+const DO_APP = "--bg:var(--rv-bg);--card:var(--rv-surface);--fg:var(--rv-text);--mut:var(--rv-muted);--linha:var(--rv-line);--linha2:var(--rv-surface-2);--borda:var(--rv-line-strong);--late:var(--rv-late);--at:var(--rv-accent-ink)";
 
 /** The look of the report (the header, the charts, the blocks and the mark), the same on the page and on the screen of
  * the app (1.73.0: the report is a screen of the app, the part of the page inside it); the colors of the text between. */
@@ -380,7 +394,7 @@ const CSS_A = `.cab{display:flex;gap:14px;align-items:center;background:var(--ca
 .cab .ic{width:52px;height:52px;flex:none;color:var(--fg)}
 .cab .app{font:600 13.5px/1.2 Barlow,sans-serif;color:var(--mut)}
 .cab .app .wm{font:700 19px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--fg);letter-spacing:.01em}
-.cab .app .wm b{color:var(--a)}
+.cab .app .wm b{color:var(--at)}
 .cab h1{font:700 30px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:4px 0 4px;letter-spacing:-.01em}
 .cab p{margin:0;color:var(--mut);font-size:13.5px}
 section{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:6px 16px 10px;margin-top:18px}
@@ -437,7 +451,7 @@ h2 > span:first-child{display:inline-flex;align-items:center;gap:10px}
 .raio{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;background:var(--a);transform:rotate(-8deg);box-shadow:0 8px 18px -10px var(--a)}
 .raio svg{width:19px;height:19px;fill:#1a1210}
 .marca .nome{display:block;font:700 20px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--fg)}
-.marca .nome i{font-style:normal;color:var(--a)}
+.marca .nome i{font-style:normal;color:var(--at)}
 .marca small{display:block;margin-top:4px;color:var(--mut);font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}`;
 
 /**
@@ -471,8 +485,8 @@ export function reportHtml(rep, { tema = null, cor = DEFAULT_COLOR, faltam = [],
     return `<section class="bloco" style="--b:${s.color}"><h2><span><span class="hic">${svg("notebook")}</span>${esc(s.name)}</span><small>${esc(sub)}</small></h2>${s.pages.length ? s.pages.map(page).join("") : `<p class="vazio">Nenhuma folha escrita neste bloco.</p>`}</section>`;
   };
   const charts = graficos(rep);
-  const claro = "--bg:var(--ha-bg-light,#fafafa);--card:var(--ha-card-light,#fff);--fg:#141a22;--mut:#5b6573;--linha:#e3e7ec;--linha2:#eef1f4;--borda:#d6dbe2;--g2:#aab3bd;--late:#d92d20";
-  const escuro = "--bg:var(--ha-bg-dark,#111111);--card:var(--ha-card-dark,#1c1c1c);--fg:#e8edf3;--mut:#9aa6b4;--linha:#2a3340;--linha2:#1f2732;--borda:#334051;--g2:#66727f;--late:#ff6b5e";
+  const claro = "--bg:var(--ha-bg-light,#fafafa);--card:var(--ha-card-light,#fff);--fg:#141a22;--mut:#5b6573;--linha:#e3e7ec;--linha2:#eef1f4;--borda:#d6dbe2;--g2:#aab3bd;--late:#d92d20;--at:" + tintaDe(accent);
+  const escuro = "--bg:var(--ha-bg-dark,#111111);--card:var(--ha-card-dark,#1c1c1c);--fg:#e8edf3;--mut:#9aa6b4;--linha:#2a3340;--linha2:#1f2732;--borda:#334051;--g2:#66727f;--late:#ff6b5e;--at:var(--a)";
   const conteudo = `<header class="cab">${ICON(accent)}<div><div class="app"><span class="wm">Memor<b>IA</b></span> · anotações</div><h1>Relatório</h1><p>${esc(countText(rep))} · ${whenGenerated(rep.at)}</p></div></header>
 ${numerosHtml(rep)}
 ${charts.length ? `<div class="graficos">${charts.map(chartHtml).join("")}</div>` : ""}
@@ -559,6 +573,7 @@ const circle = (cx, cy, r, k = 20) => Array.from({ length: k }, (_, i) => [cx + 
 /** The report as a PDF (A4, always light). cor: the color of the app. */
 export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
   const A = okColor(cor);
+  const AT = tintaDe(A);
   const C = { fg: "#141a22", mut: "#5b6573", line: "#e3e7ec", line2: "#eef1f4", card: "#f6f7f9", late: "#d92d20" };
   const pdf = new Pdf({ title: "Relatório · MemorIA", producer: "MemorIA" });
   // 1.41.0: emojis: Map(emoji -> {w, h, rgba}), the pictures the screen sent; each one used gets a character of its own
@@ -599,7 +614,7 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
   const tx = M + 84;
   pdf.text(tx, y + 24, "Memor", { size: 15, bold: true, color: C.fg });
   const w1 = textWidth("Memor", 15, true);
-  pdf.text(tx + w1, y + 24, "IA", { size: 15, bold: true, color: A });
+  pdf.text(tx + w1, y + 24, "IA", { size: 15, bold: true, color: AT });
   pdf.text(tx + w1 + textWidth("IA", 15, true) + 6, y + 24, "· anotações", { size: 10, color: C.mut });
   pdf.text(tx, y + 52, "Relatório", { size: 22, bold: true, color: C.fg });
   pdf.text(tx, y + 72, `${countText(rep)} · ${whenGenerated(rep.at)}`, { size: 10, color: C.mut });
@@ -779,7 +794,7 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
     }), { fill: "#1a1210", close: true });
     const x0 = bx + 24;
     pdf.text(x0, fy, "Correr", { size: 10.5, bold: true, color: C.fg });
-    pdf.text(x0 + textWidth("Correr", 10.5, true), fy, "IA", { size: 10.5, bold: true, color: A });
+    pdf.text(x0 + textWidth("Correr", 10.5, true), fy, "IA", { size: 10.5, bold: true, color: AT });
     pdf.text(x0 + textWidth("CorrerIA", 10.5, true), fy, " Code", { size: 10.5, bold: true, color: C.fg });
     pdf.text(x0, fy + 9, what, { size: 6, bold: true, color: C.mut, spacing: 0.9 });
     if (total > 1) pdf.text(M + W, fy + 4, `página ${i + 1} de ${total}`, { size: 8, color: C.mut, align: "right" });

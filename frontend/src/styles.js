@@ -1,5 +1,6 @@
 import { css, unsafeCSS } from "../vendor/lit-all.min.js";
 import { FONT_BODY, FONT_DISPLAY, FONT_HAND } from "./fonts.js";
+import { ESCOLHAS_CSS } from "./util.js";
 
 export const styles = css`
   :host {
@@ -33,6 +34,7 @@ export const styles = css`
     --rv-on-accent: #17111f;
     --rv-late: #d92d20;
     --rv-on-late: #fff;
+    --rv-late-ink: #b42318; /* 1.119.0: o vermelho como letra sobre o fundo vermelho claro (o de encher dava 4,0) */
     --rv-late-soft: rgba(217, 45, 32, 0.1);
     --rv-today: #b45309;
     --rv-today-soft: rgba(245, 158, 11, 0.14);
@@ -62,6 +64,7 @@ export const styles = css`
     --rv-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
     --rv-late: #ff6b5e;
     --rv-on-late: #1a0806; /* branco sobre o coral claro dá 2,8:1 */
+    --rv-late-ink: #ff6b5e;
     --rv-late-soft: rgba(255, 107, 94, 0.14);
     --rv-today: #ffb547;
     --rv-today-soft: rgba(255, 181, 71, 0.14);
@@ -539,7 +542,7 @@ export const styles = css`
   .tag.late {
     border-color: transparent;
     background: var(--rv-late-soft);
-    color: var(--rv-late);
+    color: var(--rv-late-ink);
   }
   .tag.today {
     border-color: transparent;
@@ -593,7 +596,7 @@ export const styles = css`
     font-size: 15px;
     font-weight: 500;
     background: var(--rv-late-soft);
-    color: var(--rv-late);
+    color: var(--rv-late-ink);
   }
   .offline .i {
     width: 17px;
@@ -1334,6 +1337,10 @@ export const styles = css`
     .seg.agrupar-seg[style*="--n:6"] button {
       min-height: 50px;
     }
+    /* 1.119.0: com cinco, a última fica com a linha toda, sem vão */
+    .seg.agrupar-seg[style*="--n:5"] > :last-child {
+      grid-column: 1 / -1;
+    }
   }
   .shelf-grp > .grp-h {
     display: flex;
@@ -1833,6 +1840,50 @@ export const styles = css`
       bottom: 24px;
     }
   }
+  /* 1.119.0: em Capas, os grupos de poucas capas ficam lado a lado, em duas colunas (três numa tela larga), em vez de um cartão
+     da largura toda para uma capa só; o que sobra sozinho fica com a linha. A ordem é a de sempre, e a capa tem até 165 px,
+     como nos grupos grandes */
+  @media (min-width: 1100px) {
+    :host(:not([full])) .shelf-grps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    :host(:not([full])) .shelf-grps > .shelf-grp {
+      flex: 1 1 100%;
+      min-width: 0;
+      margin: 0;
+    }
+    :host(:not([full])) .shelf-grps .shelf {
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+    :host(:not([full])) .shelf-grps > .shelf-grp:is([data-capas="1"], [data-capas="2"]) {
+      flex-basis: calc(50% - 9px);
+    }
+    :host(:not([full])) .shelf-grps > .shelf-grp[data-capas] .shelf {
+      grid-template-columns: repeat(2, minmax(0, 165px));
+    }
+    :host(:not([full])) .shelf-grps > .shelf-grp[data-capas="3"] .shelf {
+      grid-template-columns: repeat(3, minmax(0, 165px));
+    }
+  }
+  /* daqui em diante cabem três capas em metade da tela; de 1880 px, em um terço dela. As mesmas três colunas em todos os grupos
+     pequenos, para as capas de uma linha saírem iguais */
+  @media (min-width: 1360px) {
+    :host(:not([full])) .shelf-grps > .shelf-grp[data-capas] {
+      flex-basis: calc(50% - 9px);
+    }
+    :host(:not([full])) .shelf-grps > .shelf-grp[data-capas] .shelf {
+      grid-template-columns: repeat(3, minmax(0, 165px));
+    }
+  }
+  @media (min-width: 1880px) {
+    :host(:not([full])) .shelf-grps > .shelf-grp[data-capas] {
+      flex-basis: calc(100% / 3 - 13px);
+    }
+  }
   @keyframes rv-win {
     from {
       opacity: 0;
@@ -2125,6 +2176,7 @@ export const styles = css`
   /* o Abrir tudo e o Fechar tudo da janela no cabeçalho, antes do X (o dono, com as duas linhas no alto: "gostei da ideia 1,
      pode seguir"); numa tela estreita, só o ícone */
   .sheet-head > .dobrar-tudo.dt-cab {
+    position: relative;
     flex: none;
     margin-left: auto;
   }
@@ -2304,7 +2356,7 @@ export const styles = css`
     padding: 11px 13px;
     border-radius: 13px;
     background: var(--rv-late-soft);
-    color: var(--rv-late);
+    color: var(--rv-late-ink);
     font-size: 13px;
     line-height: 1.45;
     margin-bottom: 14px;
@@ -2791,32 +2843,22 @@ export const styles = css`
     flex: none;
   }
   /* De quem and the categories: every button the same size, 3 to a line (more go down to the next line); in a wide row,
-     as many of at least 170 px as fit; a long name goes to a second line */
+     as many of at least 170 px as fit; a long name goes to a second line, and a long word is left to the semcorte.js
+     (1.119.0: ela quebrava no meio, «Trabal/ho», antes de a letra diminuir) */
   .chip-row.who-filter,
   .chip-row.cat-filter {
     display: block;
-    container-type: inline-size;
+    container: escolhas / inline-size;
   }
   /* 1.86.1 (o dono: "deixar os botões atendendo a largura da tela, igual nos outros botoões ali"): a grade estica até a
-     borda, sem vão no fim da linha, como o Agrupar por: com menos botões que colunas, só as colunas deles (o --c3 e o
-     --c2, do colunas()); no cartão largo, auto-fit (as colunas vazias somem e os botões crescem) */
+     borda, sem vão no fim da linha, como o Agrupar por. 1.85.0 (o dono: "organizar melhor essas sub opções igual dos outros
+     apps"): no celular, duas por linha, com o nome inteiro («Sem categoria» e «Todos» cortavam em três colunas). 1.119.0: as
+     colunas de cada largura e a linha que sobra vêm do ESCOLHAS_CSS (util.js), como nas janelas */
   .chip-track {
     display: grid;
-    grid-template-columns: repeat(var(--c3, 3), minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     width: 100%;
-  }
-  @container (min-width: 560px) {
-    .chip-track {
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    }
-  }
-  /* 1.85.0 (o dono: "organizar melhor essas sub opções igual dos outros apps"): no celular, duas por linha, com o nome inteiro
-     («Sem categoria» e «Todos» cortavam em três colunas) */
-  @container (max-width: 380px) {
-    .chip-track {
-      grid-template-columns: repeat(var(--c2, 2), minmax(0, 1fr));
-    }
   }
   .chip-track .pick {
     justify-content: center;
@@ -2829,7 +2871,6 @@ export const styles = css`
     white-space: normal;
     text-align: center;
     line-height: 1.2;
-    overflow-wrap: break-word;
   }
   /* Buscar: Incluir arquivados embaixo, com a largura toda (alinhado com o De quem) */
   .chip-row.search-opts .pick {
@@ -2925,6 +2966,10 @@ export const styles = css`
   }
   .block-row.selr.on + .block-row {
     border-top-color: transparent;
+  }
+  /* 1.119.0: sobre o fundo da linha marcada, o cinza do que vem embaixo do nome ficava fraco (4,35) */
+  .block-row.selr.on .hint {
+    color: var(--rv-text-2);
   }
   /* a marca do Selecionar (busca.js) na cor do app: dentro da linha, a --rv-accent é a do bloco */
   .block-row.selr .sel-mark.on {
@@ -3091,7 +3136,6 @@ export const styles = css`
   .chip-row.grid .pick > span {
     overflow: visible;
     text-overflow: clip;
-    overflow-wrap: break-word;
     min-width: 0;
   }
   /* Manhã, Tarde and Noite always side by side, the hour under the name */
@@ -3113,8 +3157,22 @@ export const styles = css`
   .chip-row.grid.owner-pick {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* 1.119.0 (o PADROES.md, «Escolhas em botões», sem vão no fim): quantas colunas cabem na largura do campo, e a linha que sobra
+     dividida entre as escolhas dela (o emColunas, util.js). Sem as @container, valem as regras de cima. A fileira que o
+     semcorte.js põe numa linha só tem as colunas dele */
+  .field:has(> .chip-row.grid) {
+    container: escolhas / inline-size;
+  }
+  ${unsafeCSS(ESCOLHAS_CSS)}
+  .chip-row.grid.sc-linha > .pick,
+  .chip-track.sc-linha > .pick {
+    grid-column: auto !important;
+  }
   /* Blocos: whose the block is, on its sticker */
   .cover .sticker .owner {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   /* os botões embaixo de uma tela vazia: do mesmo tamanho e na largura do cartão, também em 320 px (passavam 8 px da borda; o
@@ -3691,9 +3749,13 @@ export const notebookStyles = css`
     display: flex;
     gap: 4px;
     overflow-x: auto;
-    margin: -2px -18px 12px;  /* o PADROES.md, «Espaçamentos»: os cartões a 18 px do alto e da folha (o respiro de 2 e 6 px é da sombra) */
-    padding: 2px 18px 6px;
+    margin: 0 -18px 18px; /* o PADROES.md, «Espaçamentos»: 18 px entre um bloco e o seguinte */
+    padding: 0 18px;
     scrollbar-width: none;
+  }
+  /* a linha que rola corta o que passa dela: o foco, por dentro do cartão */
+  .tchip:focus-visible {
+    outline-offset: -4px;
   }
   .tline::-webkit-scrollbar {
     display: none;
@@ -3795,7 +3857,7 @@ export const notebookStyles = css`
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin: -6px 0 14px;
+    margin: 0 0 18px;
   }
 
   /* ---------- the notepad ---------- */
@@ -3814,7 +3876,7 @@ export const notebookStyles = css`
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 18px;
   }
   .pad.roll .leaf {
     height: auto;
@@ -3842,6 +3904,10 @@ export const notebookStyles = css`
   }
   .pad.roll .leaf-top {
     padding-left: 20px;
+  }
+  /* 1.119.0: a linha vermelha antes do texto, que aqui começa a 20 px (passava por cima da primeira letra de cada linha) */
+  .pad.roll .leaf.pautado::before {
+    left: 12px;
   }
   .roll-new {
     align-self: stretch;
@@ -3992,6 +4058,7 @@ export const notebookStyles = css`
   }
   /* Caixas de marcar: ☐ a fazer, ☑ feito; na vista da folha, um toque marca (e o texto fica riscado) */
   .chk {
+    position: relative;
     display: inline-grid;
     place-items: center;
     width: 22px;
@@ -4362,8 +4429,15 @@ export const notebookStyles = css`
     background: none;
     color: var(--ink);
   }
+  /* 1.119.0: os códigos quase somem, para a frase se ler como na folha; os da parte em que o cursor está (o _codigos) aparecem, na
+     cor de texto secundário do papel. O lugar deles fica: as letras do espelho são as do editor, uma por cima da outra */
   .ink-mirror .mk {
-    opacity: 0.3;
+    opacity: 0.12;
+  }
+  .ink-mirror .mk[data-no] {
+    opacity: 1;
+    color: var(--ink-soft);
+    -webkit-text-stroke: 0;
   }
   .ink-mirror .lb {
     -webkit-text-stroke: 0.04em currentColor;
@@ -4390,11 +4464,19 @@ export const notebookStyles = css`
     .leaf.pautado::before {
       left: 34px;
     }
+    /* 1.119.0: as setas no mesmo lugar, com 42 px para o dedo: a de voltar vai até o começo do texto; a de seguir, até a
+       borda da tela, por fora da folha */
     .edge.prev {
-      width: 32px;
+      width: 42px;
+      padding-right: 10px;
     }
     .edge.next {
-      width: 24px;
+      right: -18px;
+      width: 42px;
+      padding-right: 18px;
+    }
+    .leaf .edge.next::after {
+      right: 18px;
     }
   }
   /* 1.30.0: Tela cheia (telas largas): só o caderno. Somem a linha dos botões e a de quando abre sozinho; a barra de
@@ -4621,6 +4703,7 @@ export const notebookStyles = css`
   .cover {
     position: relative;
     aspect-ratio: 3 / 4;
+    min-height: 0; /* 1.119.0: sempre do mesmo tamanho: um nome comprido esticava a capa, e ela encostava na do lado */
     border-radius: 5px 14px 14px 5px;
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), transparent 50%), linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0 14px, transparent 14px), var(--c);
     box-shadow: 3px 3px 0 var(--paper-edge), 0 12px 26px rgba(0, 0, 0, 0.28);
@@ -4651,13 +4734,19 @@ export const notebookStyles = css`
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     transform: rotate(-1.5deg);
   }
+  /* 1.119.0: quem cede é a letra do nome (25, 22, 20 px; o _fitCapas), até a maior palavra caber inteira; depois de três linhas,
+     «…». Os 3 px dos lados e os 2 de baixo são das pernas das letras, que o corte comia */
   .cover .sticker b {
-    display: block;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0 -3px -2px;
+    padding: 0 3px 2px;
     font-family: var(--mm-hand);
     font-size: 25px;
     font-weight: 700;
     line-height: 1.05;
-    overflow-wrap: anywhere;
   }
   .cover .sticker small {
     display: block;
@@ -4677,6 +4766,7 @@ export const notebookStyles = css`
     gap: 3px;
     font-size: 12px;
     font-weight: 600;
+    white-space: nowrap;
     background: rgba(0, 0, 0, 0.16);
     color: var(--rv-on-accent);
     border-radius: 7px;
@@ -4696,6 +4786,7 @@ export const notebookStyles = css`
   }
   .capa {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .capa > .cover .when {
     padding-right: 34px;
@@ -4717,6 +4808,28 @@ export const notebookStyles = css`
   .lapis.na-capa .i {
     width: 15px;
     height: 15px;
+  }
+  /* 1.119.0: 44 × 44 para o dedo, sem mudar o desenho (a área passa da borda do botão): o lápis, o × de um horário, a caixa de
+     marcar (na altura da linha) e o Abrir tudo das janelas */
+  .lapis::after,
+  .time-chip button::after,
+  .chk::after,
+  .sheet-head > .dobrar-tudo.dt-cab::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
+  .lapis.na-linha::after {
+    inset: -3px;
+  }
+  .time-chip button::after {
+    inset: -9px;
+  }
+  .chk::after {
+    inset: -7px -13px;
+  }
+  .sheet-head > .dobrar-tudo.dt-cab::after {
+    inset: -2px -11px;
   }
   .lapis.na-linha {
     right: 34px;
@@ -4803,14 +4916,15 @@ export const notebookStyles = css`
   }
   .result .r-meta {
     font-size: 13px;
-    color: var(--rv-faint);
+    color: var(--rv-muted);
     margin-top: 4px;
   }
 
   /* paper choice previews */
+  /* 1.119.0: do mesmo tamanho e com até 120 px (no computador eram quadros de 224), a partir da esquerda, como as cores */
   .papers {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 120px));
     gap: 8px;
   }
   .paper-opt {
@@ -4837,6 +4951,15 @@ export const notebookStyles = css`
     color: var(--rv-text);
     font-weight: 600;
   }
+  /* 1.119.0: «Quadriculado» passava do papel dele */
+  @media (max-width: 360px) {
+    .papers {
+      gap: 4px;
+    }
+    .paper-opt {
+      font-size: 12px;
+    }
+  }
   .sw-paper.pautado {
     background-image: repeating-linear-gradient(to bottom, transparent 0 9px, var(--rule) 9px 10px), linear-gradient(90deg, transparent 12px, var(--margin) 12px 13px, transparent 13px);
   }
@@ -4848,33 +4971,27 @@ export const notebookStyles = css`
     background-image: radial-gradient(circle at 1px 1px, var(--rule-dot) 1.2px, transparent 1.6px);
     background-size: 10px 10px;
   }
-  /* the times and Escolher horário: the grid of the choices, as in the other apps (1.23.0) */
+  /* the times and Escolher horário, as in the other apps (1.23.0). 1.119.0: três por linha, na mesma grade de Manhã, Tarde e
+     Noite (50 px, 8 px de vão); os da linha que sobra dividem a linha, e o Horário exato sozinho fica com ela toda. O campo de
+     digitar o horário vai numa linha só dele */
   .time-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    align-items: stretch;
+  }
+  .time-list > * {
+    flex: 1 1 calc((100% - 17px) / 3);
+    min-width: 0;
+  }
+  .time-list > .add-time-wrap:has(> .tp-digitar) {
+    flex-basis: 100%;
   }
   .time-list .add-time {
     justify-content: center;
-  }
-  /* Quando abrir sozinho: Horário exato and the times the same size as Manhã, Tarde and Noite */
-  .chip-row.grid.periods-pick .pick {
-    min-height: 58px;
-  }
-  .periods-pick + .time-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .periods-pick + .time-list .add-time,
-  .periods-pick + .time-list .time-chip {
-    min-height: 58px;
-  }
-  .periods-pick + .time-list .add-time {
-    min-width: 0;
+    width: 100%;
     padding: 6px 8px;
-    gap: 6px;
   }
-  .periods-pick + .time-list .add-time > span {
+  .time-list .add-time > span {
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
@@ -4899,6 +5016,7 @@ export const notebookStyles = css`
     font-variant-numeric: tabular-nums;
   }
   .time-chip button {
+    position: relative;
     width: 26px;
     height: 26px;
     border-radius: 50%;
@@ -4912,14 +5030,15 @@ export const notebookStyles = css`
   }
   /* + Horário: the hour and the minutes in the sheets of selectsheet.js; their two boxes never show */
   .add-time-wrap {
-    display: contents;
+    display: flex;
   }
   .tp-box {
     display: none;
+    font-family: var(--rv-body); /* 1.119.0: a janela (selectsheet.js) copia a letra da caixa: saía em Arial */
   }
   /* 1.50.0: Digitar o horário, no lugar do + Horário */
   .tp-digitar {
-    grid-column: 1 / -1;
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 6px;

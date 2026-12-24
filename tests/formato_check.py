@@ -85,12 +85,20 @@ with sync_playwright() as p:
         check(a.evaluate(VALUE) == "Café **forte** e leite", f"{tag}: Negrito põe as marcas ({a.evaluate(VALUE)!r})")
         check(a.evaluate(FOCUSED), f"{tag}: e o foco continua na folha (o teclado fica aberto)")
         # 1.28.0: escrevendo, o negrito já aparece: o texto desenhado por cima do editor, no mesmo lugar, as marcas apagadas
-        mir = a.evaluate("""(el) => { const ta = el.renderRoot.querySelector('textarea.ink'); const m = el.renderRoot.querySelector('.ink-mirror');
+        # (1.119.0: inteiras com o cursor nelas, quase sumidas com o cursor em outro lugar)
+        MIRROR = """(el) => { const ta = el.renderRoot.querySelector('textarea.ink'); const m = el.renderRoot.querySelector('.ink-mirror');
           if (!m) return null; const r1 = ta.getBoundingClientRect(), r2 = m.getBoundingClientRect(), b = m.querySelector('.lb:not(.mk)'), k = m.querySelector('.mk');
           return { same: [r1.left, r1.top, r1.width, r1.height].every((v, i) => Math.abs(v - [r2.left, r2.top, r2.width, r2.height][i]) < 0.5), text: m.textContent === ta.value,
-            live: ta.classList.contains('live') && getComputedStyle(ta).webkitTextFillColor, bold: b && b.textContent, stroke: b && getComputedStyle(b).webkitTextStrokeWidth, faint: k && +getComputedStyle(k).opacity }; }""")
-        check(mir and mir["same"] and mir["text"] and mir["live"] == "rgba(0, 0, 0, 0)" and mir["bold"] == "forte" and mir["stroke"] != "0px" and mir["faint"] < 0.5, f"{tag}: escrevendo, o negrito já aparece, no lugar das letras do editor ({mir})")
+            live: ta.classList.contains('live') && getComputedStyle(ta).webkitTextFillColor, bold: b && b.textContent, stroke: b && getComputedStyle(b).webkitTextStrokeWidth, faint: k && +getComputedStyle(k).opacity }; }"""
+        mir = a.evaluate(MIRROR)
+        check(mir and mir["same"] and mir["text"] and mir["live"] == "rgba(0, 0, 0, 0)" and mir["bold"] == "forte" and mir["stroke"] != "0px" and mir["faint"] == 1, f"{tag}: escrevendo, o negrito já aparece, no lugar das letras do editor ({mir})")
+        sel = a.evaluate("(el) => { const t = el.renderRoot.querySelector('textarea.ink'); return [t.selectionStart, t.selectionEnd]; }")
+        a.evaluate(SELECT, [0, 0])
+        pg.wait_for_timeout(150)
+        mir = a.evaluate(MIRROR)
+        check(mir and mir["same"] and mir["bold"] == "forte" and mir["faint"] < 0.2, f"{tag}: com o cursor em outro lugar, as marcas quase somem ({mir})")
         pg.screenshot(path=str(SHOTS / f"formato-{scheme}-{w}-escrevendo.png"))
+        a.evaluate(SELECT, sel)
         tap(pg, neg)
         check(a.evaluate(VALUE) == "Café forte e leite" and a.locator(".ink-mirror").count() == 0, f"{tag}: outro toque tira o negrito (e o texto volta a ser o do editor)")
         # sem selecionar: a palavra do cursor

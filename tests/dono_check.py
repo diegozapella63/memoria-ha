@@ -106,15 +106,16 @@ with sync_playwright() as p:
         rows = a.evaluate("""(el) => ['.who-filter', '.cat-filter'].map((s) => { const row = el.renderRoot.querySelector(s); if (!row) return null;
           const bs = [...row.querySelectorAll('.pick')].map((b) => b.getBoundingClientRect());
           const tops = [...new Set(bs.map((b) => Math.round(b.top)))];
-          return { w: [...new Set(bs.map((b) => Math.round(b.width)))], h: [...new Set(bs.map((b) => Math.round(b.height)))], top: tops,
+          return { w: tops.map((t) => [...new Set(bs.filter((b) => Math.round(b.top) === t).map((b) => Math.round(b.width)))]), h: [...new Set(bs.map((b) => Math.round(b.height)))], top: tops,
             line: tops.map((t) => bs.filter((b) => Math.round(b.top) === t).length),
             cut: [...row.querySelectorAll('.pick span:not(.dot)')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).textOverflow !== 'ellipsis').length,
-            fill: Math.round(Math.max(...bs.map((b) => b.right)) - Math.min(...bs.map((b) => b.left))), room: Math.round(row.clientWidth), scroll: row.scrollWidth > row.clientWidth + 1 }; })""")
+            fill: tops.map((t) => { const l = bs.filter((b) => Math.round(b.top) === t); return Math.round(Math.max(...l.map((b) => b.right)) - Math.min(...l.map((b) => b.left))); }), room: Math.round(row.clientWidth), scroll: row.scrollWidth > row.clientWidth + 1 }; })""")
         for name, r in zip(("de quem", "categorias"), rows):
             if r:
-                check(len(r["w"]) == 1 and len(r["h"]) == 1 and all(n == 2 for n in r["line"][:-1]) and r["line"][-1] <= 2 and r["cut"] == 0 and not r["scroll"],
+                check(all(len(w) == 1 for w in r["w"]) and len(r["h"]) == 1 and all(n == 2 for n in r["line"][:-1]) and r["line"][-1] <= 2 and r["cut"] == 0 and not r["scroll"],
                       f"{tag}: {name}: the buttons the same size, two to a line, a long name ends in «…» ({r})")
-                check(abs(r["fill"] - r["room"]) <= 2 or sum(r["line"]) < 3, f"{tag}: {name}: they fill the row ({r})")
+                # 1.119.0: every line to the edge, the last one too (the one left alone takes the whole line)
+                check(all(abs(f - r["room"]) <= 2 for f in r["fill"]), f"{tag}: {name}: they fill the row ({r})")
         check(rows[0] and rows[1] and rows[0]["h"] == rows[1]["h"], f"{tag}: both rows the same height")
         who.nth(1).click()
         pg.wait_for_timeout(300)
@@ -142,7 +143,8 @@ with sync_playwright() as p:
           const arch = r(el.renderRoot.querySelector('.search-opts .pick'));
           return { w: who.map((b) => Math.round(b.width)), h: [...who.map((b) => Math.round(b.height)), Math.round(arch.height)],
             left: Math.round(who[0].left) - Math.round(arch.left), right: Math.round(Math.max(...who.map((b) => b.right))) - Math.round(arch.right) }; }""")
-        check(max(geo["w"]) - min(geo["w"]) <= 1 and max(geo["h"]) - min(geo["h"]) <= 1, f"{tag}: Buscar: os botões do mesmo tamanho ({geo})")
+        # 1.119.0: o que sobra sozinho (Todos) ocupa a linha toda
+        check(abs(geo["w"][0] - geo["w"][1]) <= 1 and abs(geo["w"][2] - (2 * geo["w"][0] + 8)) <= 2 and max(geo["h"]) - min(geo["h"]) <= 1, f"{tag}: Buscar: os botões do mesmo tamanho ({geo})")
         check(abs(geo["left"]) <= 1 and abs(geo["right"]) <= 1, f"{tag}: Buscar: Incluir arquivados alinhado com o De quem ({geo})")
         pg.screenshot(path=str(SHOTS / f"dono-buscar-{scheme}-{w}.png"))
         a.locator(".search-box input").fill("supino")
@@ -172,8 +174,8 @@ with sync_playwright() as p:
         pick = a.locator(".sheet .owner-pick .pick")
         check(texts(pick) == ["Todos", "Ana", "Beto"], f"{tag}: De quem é: Todos and the people of the house ({texts(pick)})")
         check(pick.nth(2).get_attribute("aria-checked") == "true", f"{tag}: Beto chosen")
-        widths = {round(x["width"]) for x in pick.evaluate_all("(els) => els.map((e) => e.getBoundingClientRect().toJSON())")}
-        check(len(widths) == 1, f"{tag}: the choices with the same width ({widths})")
+        widths = [round(x["width"]) for x in pick.evaluate_all("(els) => els.map((e) => e.getBoundingClientRect().toJSON())")]
+        check(abs(widths[0] - widths[1]) <= 1 and abs(widths[2] - (2 * widths[0] + 8)) <= 2, f"{tag}: the choices with the same width, the last one the whole line ({widths})")
         check(a.locator(".sheet .owner-pick + .field-hint").count() == 0 and "Só aparece no Agora" not in a.locator(".sheet").inner_text(), f"{tag}: 1.23.0: without the note Só aparece no Agora de …")
         check(a.evaluate(OVER) == [], f"{tag}: nothing out of the screen in the sheet {a.evaluate(OVER)}")
         a.locator(".sheet .owner-pick").scroll_into_view_if_needed()

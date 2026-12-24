@@ -43,6 +43,7 @@
 | `tests/janela_check.py` | o Adicionar pelo CorrerIA (1.74.0): o `?novo=<tipo>&janela=1` num quadro da mesma origem, só a janela de cadastro, os avisos pronto, salvo e fechou, e a ordem fechar |
 | `tests/lapis_check.py` | o lápis (Editar bloco) em cada caderno e em cada linha da Lista e do Buscar: abre o Ajustes do bloco sem abrir o bloco |
 | `tests/lateral_check.py` | a barra lateral do computador (1000 px ou mais): o Adicionar, as telas, os blocos com o Procurar e a versão; sem ela na Tela cheia e abaixo de 1000 px |
+| `tests/medidas_check.py` | as medidas da 1.119.0: as capas do mesmo tamanho com o nome inteiro, nenhuma linha de escolhas com vão (o botão que sobra ocupa a linha), os alvos do dedo, os 18 px entre os cartões do Agora, o papel do Rolar e os códigos do negrito e da cor só com o cursor neles |
 | `tests/nova_check.py` | a Nova folha não perde o texto (1.119.0): a pergunta ao fechar com algo colado ou corrigido, a mensagem grande demais para a IA, a maior que uma folha, e os vãos do Revisar folha |
 | `tests/tema_ha_check.py` | o fundo e os cartões do tema do Home Assistant (`hatema.js`, igual em todos os apps), no claro e no escuro, também mudando com o app aberto |
 

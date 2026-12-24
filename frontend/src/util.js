@@ -28,6 +28,36 @@ export function colorVars(color, dark, prefix = "c") {
   return `--${prefix}:${color.fill};--${prefix}i:${dark ? color.fill : color.ink};--${prefix}s:${hexToRgba(color.fill, dark ? 0.17 : 0.15)};`;
 }
 
+// ---------- as escolhas em colunas (o CSS)
+/**
+ * 1.119.0 (o dono: "botões devem ocupar a largura inteira da tela"; o mesmo do ResolvIA): as escolhas de `sel` em n colunas,
+ * sem vão no fim. As que sobram na última linha dividem a linha toda, e a que sobra sozinha fica com ela, como o .sc-duas do
+ * semcorte.js. As trilhas são o número que se divide certo por todas as sobras: 2 para duas colunas, 6 para três, 12 para
+ * quatro e 60 para cinco e para seis.
+ */
+export function emColunas(sel, n) {
+  const trilhas = { 1: 1, 2: 2, 3: 6, 4: 12, 5: 60, 6: 60 }[n];
+  const regras = [`${sel} { grid-template-columns: repeat(${trilhas}, minmax(0, 1fr)); }`, `${sel} > .pick { grid-column: span ${trilhas / n}; }`];
+  for (let k = n - 1; k > 0; k--) {
+    const sobram = Array.from({ length: k }, (_, j) => `${sel} > .pick:nth-child(${n}n + ${j + 1}):nth-last-child(${k - j})`);
+    regras.push(`${sobram.join(", ")} { grid-column: span ${trilhas / k}; }`);
+  }
+  return regras.join(" ");
+}
+/** A partir de que largura do campo (em px) cabe cada número de colunas: [largura, colunas]. */
+const faixas = (sel, de) =>
+  de.map(([px, n], i) => `@container escolhas (min-width: ${px}px)${de[i + 1] ? ` and (max-width: ${de[i + 1][0] - 0.02}px)` : ""} { ${emColunas(sel, n)} }`).join("\n");
+/**
+ * Nas janelas, 136 px por escolha (128 com duas), com 8 px entre elas; as pessoas, duas por linha; o Fica no Agora, que tem
+ * sempre oito, em duas colunas ou em quatro. Nos Filtros, duas por linha no celular, três num cartão maior e daí 170 px por
+ * escolha.
+ */
+export const ESCOLHAS_CSS = [
+  faixas(".chip-row.grid:not(.periods-pick, .owner-pick, .dur-pick, .two)", [[0, 1], [264, 2], [424, 3], [568, 4], [712, 5], [856, 6]]),
+  faixas(".chip-row.grid.owner-pick", [[0, 2]]),
+  faixas(".chip-row.grid.dur-pick", [[0, 2], [568, 4]]),
+  faixas(".chip-track", [[0, 2], [381, 3], [704, 4], [882, 5], [1060, 6]]),
+].join("\n");
 
 // ---------- text ----------
 

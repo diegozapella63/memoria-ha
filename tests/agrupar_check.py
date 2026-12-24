@@ -34,11 +34,12 @@ def texts(loc):
 HORAS = ["Manhã", "Tarde", "Noite", "Sem horário"]
 
 # 1.86.1 (o dono: "deixar os botões atendendo a largura da tela, igual nos outros botoões ali"): em cada linha de botões
-# dos filtros, os botões do mesmo tamanho e a primeira linha até a borda da grade, sem vão no fim
+# dos filtros, os botões do mesmo tamanho e a linha até a borda da grade, sem vão no fim (1.119.0: toda linha, também a
+# última: o botão que sobra sozinho ocupa a linha toda)
 FILL = """(app) => [...app.shadowRoot.querySelectorAll('.alto-lista .chip-track')].map((t) => {
   const b = t.getBoundingClientRect(), ps = [...t.querySelectorAll('.pick')].map((p) => p.getBoundingClientRect());
-  const top = Math.min(...ps.map((p) => p.top)), linha = ps.filter((p) => Math.abs(p.top - top) < 2);
-  return { vao: Math.round(b.right - Math.max(...linha.map((p) => p.right))), largs: [...new Set(ps.map((p) => Math.round(p.width)))] }; })"""
+  const tops = [...new Set(ps.map((p) => Math.round(p.top)))], linhas = tops.map((y) => ps.filter((p) => Math.round(p.top) === y));
+  return linhas.map((l) => ({ vao: Math.round(b.right - Math.max(...l.map((p) => p.right))), largs: [...new Set(l.map((p) => Math.round(p.width)))] })); }).flat()"""
 
 
 def fill_ok(pg, a, tag):

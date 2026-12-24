@@ -166,9 +166,12 @@ with sync_playwright() as p:
         # ---- the block's sheet: the choices in a grid of the same size
         a.evaluate("(el) => el._openBlockSheet(el._block(el._view().id))")  # 1.74.2: sem a linha do Abre sozinho, o Ajustes do bloco (o lápis de Blocos)
         pg.wait_for_timeout(500)
-        for sel, what in ((".cat-pick .pick", "Categoria"), (".owner-pick .pick", "De quem é"), (".periods-pick .pick", "Manhã, Tarde, Noite")):
+        # 1.119.0 (o dono: "botões devem ocupar a largura inteira da tela"): the one left alone takes the whole last line
+        for sel, what, alone in ((".cat-pick .pick", "Categoria", True), (".owner-pick .pick", "De quem é", True), (".periods-pick .pick", "Manhã, Tarde, Noite", False)):
             ws = a.locator(f".sheet {sel}").evaluate_all(WIDTHS)
-            check(len(ws) >= 3 and max(ws) - min(ws) <= 1, f"{tag}: {what} with the same width ({ws})")
+            same = ws[:-1] if alone else ws
+            check(len(ws) >= 3 and max(same) - min(same) <= 1, f"{tag}: {what} with the same width ({ws})")
+            check(not alone or abs(ws[-1] - (2 * ws[0] + 8)) <= 2, f"{tag}: {what}: the last one, alone, takes the whole line ({ws})")
         cats = texts(a.locator(".sheet .cat-pick .pick"))
         check(cats == ["Sem categoria", "Pessoal", "Trabalho", "Casa", "Hobbies", "Saúde", "Nova"], f"{tag}: the categories ({cats})")
         cols = a.locator(".sheet .cat-pick").evaluate("(e) => getComputedStyle(e).gridTemplateColumns.split(' ').length")

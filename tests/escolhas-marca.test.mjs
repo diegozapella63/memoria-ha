@@ -34,7 +34,7 @@ describe("1.75.0: the choices as buttons with a border", () => {
   });
   it("the grids of choices stretch to the edge (auto-fit); the people two per line; the tabs fade into the page", () => {
     assert.match(regra(".chip-row.grid"), /repeat\(auto-fit,/);
-    assert.match(regra(".time-list"), /repeat\(auto-fit,/);
+    assert.match(regra(".time-list"), /flex-wrap: wrap;/); // 1.119.0: três por linha, e as que sobram dividem a última
     assert.match(regra(".chip-row.grid.owner-pick"), /repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(regra(".tabs-fim.esq"), /var\(--rv-bg\) 62%/);
   });

@@ -32,7 +32,7 @@ import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, ondeAchou, marca
 import { parentHass, detectDark } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
-import { hasFormat, parseFormat, formatText, formatAt, markRuns, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
+import { hasFormat, parseFormat, formatText, formatAt, markRuns, codigosDoCursor, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
 import { appendLink, dividirTexto, freeColor, checkOf, hasChecks, CHECK_TODO } from "../../memoria/rootfs/app/lib/writing.js";
 import { PERIODS, PAPERS, DURATIONS, fmtDur, buildSchedule, currentAt, abertasAgora, nextAfter, timeline, ahead, occurrence, minutesOf, fmtMin, periodAt, periodTimes, normTime, opensFor, sameName, ownerName, toMin } from "../../memoria/rootfs/app/lib/schedule.js";
 
@@ -100,6 +100,12 @@ function keyboardOver() {
 const icon = (name, cls = "") =>
   html`<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${unsafeSVG(ICONS[name] || ICONS.notebook)}</svg>`;
 
+// 1.119.0: a caixa de escolher um horário fora de um campo (os Períodos do dia) abre com o relógio; a de dentro de um campo já
+// vem com o ícone dele (sem isso, o selectsheet.js punha o de uma lista)
+if (window.__selectSheet)
+  window.__selectSheet.icon = (sel) =>
+    sel.matches(".time-select") ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.clock}</svg>` : null;
+
 const local = {
   get(key, fallback) {
     try {
@@ -158,8 +164,6 @@ export const typedTime = (v) => {
   return d.length > 2 ? `${d.slice(0, d.length - 2)}:${d.slice(-2)}` : d;
 };
 const pad2 = (n) => String(n).padStart(2, "0");
-// 1.86.1: as colunas da grade de botões (o .chip-track): três (duas no celular estreito), ou menos com menos botões
-const colunas = (n) => `--c3:${Math.max(1, Math.min(3, n))};--c2:${Math.max(1, Math.min(2, n))}`;
 const periodOf = (id) => PERIODS.find((p) => p.id === id);
 // 1.29.0: from this width (the app's, without the sidebar of the Home Assistant), two sheets side by side
 const WIDE_MIN = 1100;
@@ -247,7 +251,18 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     this._cache = { data: null, pages: new Map(), schedule: [] };
     this._onPopState = this._onPopState.bind(this);
     this._onVisible = this._onVisible.bind(this);
-    this._onResize = () => (this._fitTitles(), this._fitPad(), this._measureSplit());
+    this._onResize = () => (this._fitTitles(), this._fitCapas(), this._fitPad(), this._measureSplit());
+    // 1.119.0: a letra do app chega depois do primeiro desenho: os nomes medidos com a do aparelho, de novo
+    this._onLetras = () => {
+      for (const el of this.renderRoot.querySelectorAll("[data-fit]")) delete el.dataset.fit;
+      this._fitTitles();
+      this._fitCapas();
+    };
+    // 1.119.0: o cursor andou na folha (o aviso chega no documento num navegador e no próprio campo em outro)
+    this._onCursor = () => {
+      const t = this.renderRoot && this.renderRoot.activeElement;
+      if (t && t.matches("textarea.ink.live")) this._codigos(t);
+    };
     this._mql = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
     // 1.29.0: a wide screen (a computer): two sheets side by side, like an open notebook
     this._wideMq = window.matchMedia ? window.matchMedia(`(min-width: ${WIDE_MIN}px)`) : null;
@@ -291,7 +306,9 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     ensureFonts();
     window.addEventListener("popstate", this._onPopState);
     document.addEventListener("visibilitychange", this._onVisible);
+    document.addEventListener("selectionchange", this._onCursor);
     window.addEventListener("resize", this._onResize);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", this._onLetras);
     if (this._mql && this._mql.addEventListener) this._mql.addEventListener("change", this._onScheme);
     if (this._wideMq && this._wideMq.addEventListener) this._wideMq.addEventListener("change", this._onWide);
     if (this._spreadMq && this._spreadMq.addEventListener) this._spreadMq.addEventListener("change", this._onWide);
@@ -314,7 +331,9 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     if (this._stopTeclas) this._stopTeclas();
     window.removeEventListener("popstate", this._onPopState);
     document.removeEventListener("visibilitychange", this._onVisible);
+    document.removeEventListener("selectionchange", this._onCursor);
     window.removeEventListener("resize", this._onResize);
+    if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener("loadingdone", this._onLetras);
     if (this._mql && this._mql.removeEventListener) this._mql.removeEventListener("change", this._onScheme);
     if (this._wideMq && this._wideMq.removeEventListener) this._wideMq.removeEventListener("change", this._onWide);
     if (this._spreadMq && this._spreadMq.removeEventListener) this._spreadMq.removeEventListener("change", this._onWide);
@@ -513,7 +532,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     this._realcarDepois(this._query); // o termo marcado depois de a tela parar de mudar (busca.js)
     this._overSync();
     this.toggleAttribute("full", this._fullOn());
-    for (const t of this.renderRoot.querySelectorAll("textarea.ink.live")) this._syncMirror(t);
+    for (const t of this.renderRoot.querySelectorAll("textarea.ink.live")) this._syncMirror(t), this._codigos(t);
     this._fitPad();
     this._measureSplit();
     this._markTabs();
@@ -533,6 +552,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     // 1.46.5 (o dono: "faz igual o ResolvIA e não foca no buscar na hora de abrir a aba"): a aba Buscar abre sem o foco
     // no campo, para o teclado não subir sozinho
     this._fitTitles();
+    this._fitCapas();
     if (this._scrollChip) {
       this._scrollChip = false;
       const chip = this.renderRoot.querySelector(".tchip.on, .tchip.peek");
@@ -558,6 +578,25 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       }
       el.dataset.fit = key;
     }
+  }
+
+  /**
+   * 1.119.0: o nome na capa do caderno. A capa tem sempre o mesmo tamanho: quem cede é a letra (25, 22 e 20 px), até a maior
+   * palavra caber inteira e o nome ficar em três linhas; daí para baixo, só por uma palavra que ainda não cabe. O que passa das
+   * três linhas termina em «…» (o CSS). Só a palavra que nem em 14 px cabe quebra no meio.
+   */
+  _fitCapas() {
+    const passa = (b) => b.scrollWidth > b.clientWidth;
+    // todas de uma vez, primeiro lendo e depois mudando: uma por uma, a tela era medida de novo a cada capa
+    let nomes = [...this.renderRoot.querySelectorAll(".cover .sticker b")]
+      .map((b) => [b, b.clientWidth, `${b.textContent}|${b.clientWidth}`])
+      .filter(([b, larg, chave]) => larg && b.dataset.fit !== chave)
+      .map(([b, , chave]) => ((b.dataset.fit = chave), b.removeAttribute("style"), b));
+    for (const px of [22, 20, 18, 16, 14]) {
+      nomes = nomes.filter((b) => passa(b) || (px >= 20 && b.scrollHeight > b.clientHeight + 1));
+      for (const b of nomes) b.style.fontSize = `${px}px`;
+    }
+    for (const b of nomes.filter(passa)) b.style.cssText = "font-size: 20px; overflow-wrap: anywhere";
   }
 
   _onVisible() {
@@ -2448,7 +2487,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     // 1.50.0 (o dono: "Fica no Agora, ter opção de horário customizado"): Outro tempo: as horas e depois os minutos, nas
     // janelas do selectsheet.js, como o + Horário; escolhido, fica marcado com o tempo (1 h 30)
     const outro = value && !DURATIONS.includes(value);
-    const boxes = (el) => el.closest(".dur-pick").querySelectorAll("select.tp-box");
+    const boxes = (el) => el.closest(".field").querySelectorAll("select.tp-box");
     const open = (ev) => {
       const [h, m] = boxes(ev.currentTarget);
       h.value = "";
@@ -2459,23 +2498,23 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     const hour = Number(this._dpHour || 0);
     return html`<div class="field">
       <span class="flabel" id="dur-l">${icon("hourglass", "lbl-ic")}Fica no Agora</span>
-      <div class="chip-row grid dur-pick" role="radiogroup" aria-labelledby="dur-l">
+      <div class="chip-row grid dur-pick" data-sc-grade role="radiogroup" aria-labelledby="dur-l">
         ${DURATIONS.map((d) => html`<button class="pick ${value === d ? "on" : ""}" role="radio" aria-checked=${value === d ? "true" : "false"} @click=${() => onPick(d)}>${icon(d ? "hourglass" : "arrow-right-left")}<span>${d ? fmtDur(d) : "Até o próximo"}</span></button>`)}
         <button class="pick ${outro ? "on" : ""}" role="radio" aria-checked=${outro ? "true" : "false"} @click=${open}>${icon(outro ? "hourglass" : "plus")}<span>${outro ? fmtDur(value) : "Outro tempo"}</span></button>
-        <select class="tp-box" tabindex="-1" aria-label="Horas" @change=${(e) => {
-          this._dpHour = e.target.value;
-          this.requestUpdate();
-          const m = boxes(e.target)[1];
-          this.updateComplete.then(() => window.__selectSheet && window.__selectSheet.open(m));
-        }}><option value="" hidden selected></option>${Array.from({ length: 25 }, (_, k) => html`<option value=${k}>${k} h</option>`)}</select>
-        <select class="tp-box" tabindex="-1" aria-label="Minutos" @change=${(e) => {
-          const d = Number(this._dpHour || 0) * 60 + Number(e.target.value || 0);
-          const [h, m] = boxes(e.target);
-          h.value = "";
-          m.value = "";
-          if (d >= 5 && d <= 1440) onPick(d);
-        }}><option value="" hidden selected></option>${(hour === 24 ? [0] : Array.from({ length: 12 }, (_, k) => k * 5)).filter((k) => hour || k).map((k) => html`<option value=${k}>${fmtDur(hour * 60 + k)}</option>`)}</select>
       </div>
+      <select class="tp-box" tabindex="-1" aria-label="Horas" @change=${(e) => {
+        this._dpHour = e.target.value;
+        this.requestUpdate();
+        const m = boxes(e.target)[1];
+        this.updateComplete.then(() => window.__selectSheet && window.__selectSheet.open(m));
+      }}><option value="" hidden selected></option>${Array.from({ length: 25 }, (_, k) => html`<option value=${k}>${k} h</option>`)}</select>
+      <select class="tp-box" tabindex="-1" aria-label="Minutos" @change=${(e) => {
+        const d = Number(this._dpHour || 0) * 60 + Number(e.target.value || 0);
+        const [h, m] = boxes(e.target);
+        h.value = "";
+        m.value = "";
+        if (d >= 5 && d <= 1440) onPick(d);
+      }}><option value="" hidden selected></option>${(hour === 24 ? [0] : Array.from({ length: 12 }, (_, k) => k * 5)).filter((k) => hour || k).map((k) => html`<option value=${k}>${fmtDur(hour * 60 + k)}</option>`)}</select>
     </div>`;
   }
 
@@ -3400,6 +3439,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
         data-size="off"
         data-part=${part}
         @scroll=${(e) => this._syncMirror(e.target)}
+        @selectionchange=${this._onCursor}
         .value=${live(text)}
         placeholder=${page || part === "r" ? "" : idx === 0 ? "Escreva a primeira folha deste bloco…" : "Folha nova. Escreva aqui…"}
         spellcheck="true"
@@ -3693,6 +3733,14 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   _syncMirror(ta) {
     const m = ta && ta.parentElement && ta.parentElement.querySelector(".ink-mirror");
     if (m && m.scrollTop !== ta.scrollTop) m.scrollTop = ta.scrollTop;
+  }
+
+  /** 1.119.0: os códigos da parte em que o cursor está ficam à vista (data-no); os outros quase somem (o .mk do CSS). */
+  _codigos(ta) {
+    const m = ta && ta.parentElement && ta.parentElement.querySelector(".ink-mirror");
+    if (!m) return;
+    const perto = codigosDoCursor(ta.value, ta.selectionStart, ta.selectionEnd);
+    [...m.children].forEach((el, i) => el.toggleAttribute("data-no", perto.has(i)));
   }
 
   _renderInkView(page, hand, label, text = page.text, base = 0, n0 = 0) {
@@ -4064,7 +4112,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
     if (!cats.length) return nothing;
     const none = this._allBlocks().some((b) => !this._cat(b.category));
     const chip = (v, label, c = null, ic = "") => html`<button class="pick ${c ? "list" : ""} ${fcat === v ? "on" : ""}" style=${c ? colorVars(colorById(c.color) || colorById("grafite"), this._dark) : ""} aria-pressed=${fcat === v ? "true" : "false"} @click=${() => this._setShelfCat(v, key)}>${c ? html`<span class="dot"></span>` : icon(ic)}<span>${label}</span></button>`;
-    return html`<div class="field"><span class="flabel" id="filtro-cat">${icon("tag", "lbl-ic")}Categoria</span><div class="chip-row cat-filter" role="group" aria-labelledby="filtro-cat"><div class="chip-track" style=${colunas(1 + cats.length + (none ? 1 : 0))}>
+    return html`<div class="field"><span class="flabel" id="filtro-cat">${icon("tag", "lbl-ic")}Categoria</span><div class="chip-row cat-filter" role="group" aria-labelledby="filtro-cat"><div class="chip-track">
         ${chip("", "Todas", null, "layers")} ${cats.map((c) => chip(c.id, c.name, c))} ${none ? chip("sem", "Sem categoria", null, "x") : nothing}
       </div></div></div>`;
   }
@@ -4115,7 +4163,7 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   /** The chips de quem: each person (the one using it first), then Todos. */
   _renderWhoChips(who, key) {
     if (!this._whoOn()) return nothing;
-    return html`<div class="field"><span class="flabel" id="filtro-quem">${icon("user-round", "lbl-ic")}De quem é</span><div class="chip-row who-filter" role="radiogroup" aria-labelledby="filtro-quem"><div class="chip-track" style=${colunas(this._whoNames().length + 1)}>
+    return html`<div class="field"><span class="flabel" id="filtro-quem">${icon("user-round", "lbl-ic")}De quem é</span><div class="chip-row who-filter" role="radiogroup" aria-labelledby="filtro-quem"><div class="chip-track">
       ${[...this._whoNames(), "*"].map((n) => {
         const on = n === "*" ? who === "*" : who !== "*" && sameName(who, n);
         const cor = n === "*" ? "" : this._pessoaCor(n); // 1.113.0: a pessoa na cor dela (a da CronologIA), com o pontinho
@@ -4316,7 +4364,8 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
   /** Blocos grouped: each group with the icon, the name and how many, folding by its title. */
   /** 1.70.1 (o dono: "no memoria em telas grandes também quebrar em 2 colunas"; no ResolvIA: "o que é duas colunas é os
    *  itens dentro de cada lista"): cada grupo na largura toda e, em Lista, no computador (a partir de 1000 px, fora da Tela
-   *  cheia), os blocos dele em duas colunas (o CSS de .shelf-grp > .panel.shelf-list). */
+   *  cheia), os blocos dele em duas colunas (o CSS de .shelf-grp > .panel.shelf-list). 1.119.0: em Capas, no computador, os
+   *  grupos de até três capas (data-capas) ficam lado a lado (o .shelf-grps). */
   _renderShelfGroups(blocks, como) {
     const shut = new Set(local.get(GRUPOS_KEY, []) || []);
     const list = this._shelfList();
@@ -4325,17 +4374,19 @@ class MemoriaApp extends SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(Memo
       local.set(GRUPOS_KEY, [...shut]);
       this.requestUpdate();
     };
-    return html`${this._shelfGroups(blocks, como).map((g) => {
-        const id = `${como}:${g.k || "-"}`;
-        const off = shut.has(id);
-        const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
-        return html`<section class="shelf-grp ${off ? "shut" : ""}" data-grupo=${id}>
+    const grupos = this._shelfGroups(blocks, como).map((g) => {
+      const id = `${como}:${g.k || "-"}`;
+      const off = shut.has(id);
+      const n = g.blocks.length;
+      const cv = g.cor ? colorVars(colorById(g.cor) || colorById("grafite"), this._dark) : "";
+      return html`<section class="shelf-grp ${off ? "shut" : ""}" data-grupo=${id} data-capas=${!list && n <= 3 ? n : nothing}>
           <button type="button" class="grp-h" style=${cv} tabindex="-1" aria-expanded=${off ? "false" : "true"} @click=${() => toggle(id)}>
-            <span class="tile">${icon(g.ic)}</span><b>${g.nome}</b><span class="grp-n">${plural(g.blocks.length, "bloco", "blocos")}</span>${icon("chevron-down", "seta")}
+            <span class="tile">${icon(g.ic)}</span><b>${g.nome}</b><span class="grp-n">${plural(n, "bloco", "blocos")}</span>${icon("chevron-down", "seta")}
           </button>
           ${off ? nothing : list ? this._renderShelfList(g.blocks) : this._renderCovers(g.blocks)}
         </section>`;
-      })}`;  // 1.61.1 (o dono: "eliminar o botão de novo bloco ali, já tem o botão padrão lá embaixo"): o + da barra cria
+    }); // 1.61.1 (o dono: "eliminar o botão de novo bloco ali, já tem o botão padrão lá embaixo"): o + da barra cria
+    return list ? html`${grupos}` : html`<div class="shelf-grps">${grupos}</div>`;
   }
 
   /** A lista que os filtros deixaram sem nenhum bloco: a frase e o botão que muda as escolhas guardadas no aparelho (chaves). */
