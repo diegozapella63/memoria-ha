@@ -228,7 +228,7 @@ test("1.104.0: o que cada gráfico diz e os números do alto", () => {
   const nada = cartoesMemoria(memoriaGraficosStats({ blocks: [{ id: "x", name: "X" }], pages: [] }, { now: NOW }));
   assert.deepEqual(nada.map((x) => x.sinal), ["bom", "neutro", "bom", "neutro", "neutro"]);
   assert.equal(nada[1].sub, "Nenhuma folha escrita");
-  assert.equal(nada[4].vazio, "Ainda juntando dados: o gráfico aparece com 2 semanas de histórico.");
+  assert.equal(nada[4].vazio, "O gráfico aparece com 2 semanas de histórico.");
   assert.equal(nada[4].sub, "");
   // muitas linhas: as 8 primeiras e «e mais»
   const muitos = { blocks: Array.from({ length: 10 }, (_, i) => ({ id: `m${i}`, name: `Caderno ${i}`, created: NOW - (40 + i) * DIA, updated: NOW - (40 + i) * DIA })), pages: [] };
@@ -302,7 +302,7 @@ test("1.104.0: os indicadores do CorrerIA: os mesmos números, pequenos e sem o 
   const vazia = indicadoresMemoria({}, null, { now: NOW, graficos: true });
   assert.deepEqual(vazia.itens.find((i) => i.id === "dias_sem_escrever"), { id: "dias_sem_escrever", titulo: "Dias sem escrever", valor: 0, unidade: "dias", sinal: "neutro", detalhe: "nenhuma folha escrita" });
   assert.equal(vazia.mensal.length, 1);
-  assert.equal(vazia.graficos.find((x) => x.id === "pessoas").nota, "Ainda juntando dados: o gráfico aparece com 2 semanas de histórico.");
+  assert.equal(vazia.graficos.find((x) => x.id === "pessoas").nota, "O gráfico aparece com 2 semanas de histórico.");
   const menos = indicadoresMemoria(data, { ...histG(), edicoes: [["2026-11-28", "b4", "Ana", 9]] }, { now: NOW });
   assert.equal(menos.itens.find((i) => i.id === "edicoes_semana").sinal, "ruim");
   const igual = indicadoresMemoria({ blocks: [], pages: [] }, null, { now: NOW });
@@ -351,7 +351,7 @@ test("1.107.0: Quem escreve diz bom ou ruim: a escrita caiu, uma pessoa só escr
   const ninguem = quem([[dia(1), "q0", "", 3]]);
   assert.deepEqual([ninguem.sinal, ninguem.sub, ninguem.vazio], ["neutro", "", "Ninguém escreveu nas últimas 8 semanas."]);
   const juntando = cartoesMemoria(memoriaGraficosStats(casa(), { now: NOW, hist: { desde: dia(5), edicoes: [[dia(1), "q0", "Ana", 9]] } })).find((c) => c.id === "pessoas");
-  assert.deepEqual([juntando.sinal, juntando.sub, juntando.linhas], ["neutro", "", []], "o Ainda juntando fica como estava");
+  assert.deepEqual([juntando.sinal, juntando.sub, juntando.linhas], ["neutro", "", []], "sem histórico bastante, só a frase");
   assert.equal(memoriaGraficosStats(casa(), { now: NOW, ownersOn: false }).pessoasCasa, 0);
 });
 

@@ -383,7 +383,7 @@ export function cartoesMemoria(st, { ownersOn = true } = {}) {
       ...quemSinal(st),
       juntando: st.juntando,
       linhas: st.juntando ? [] : lista(st.pessoas, (p) => ({ nome: p.nome, valor: p.ultimas4, texto: `${p.ultimas4}`, detalhe: `antes, ${p.antes4}`, semanas: p.semanas, ruim: caiu(p.ultimas4, p.antes4) })),
-      vazio: st.juntando ? `Ainda juntando dados: o gráfico aparece com 2 semanas de histórico.` : "Ninguém escreveu nas últimas 8 semanas.",
+      vazio: st.juntando ? `O gráfico aparece com 2 semanas de histórico.` : "Ninguém escreveu nas últimas 8 semanas.",
     });
   return out;
 }

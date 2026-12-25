@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.129.5
+
+- **Relatório**: com todos os cartões escondidos, o **Baixar PDF** fica desligado.
+- **Quem escreve**: sem histórico bastante, o gráfico diz só quando aparece.
+
 ## 1.129.4
 
 - **Ver backups**, **Ver versões**, **Ver apagados** e **Versões desta folha**: sem conexão, a janela diz o motivo e tem o

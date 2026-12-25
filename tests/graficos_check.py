@@ -2,7 +2,7 @@
 # números do alto (o ruim em vermelho), os gráficos na ordem (Blocos parados primeiro, Hábito de escrita com o calendário,
 # Checklists abertos há muito tempo, Ritmo de escrita, Quem escreve; 1.108.2, o dono: "pode tirar essa info dos relatórios e
 # gráficos": sem o Abrem sozinhos, sem escrita), nada para clicar dentro dos cartões (1.121.1), o
-# diário parado em vermelho e o Quem escreve juntando dados. 390 e 320 px, claro e escuro, e 1280 px (1.108.2, o
+# diário parado em vermelho e o Quem escreve com a frase de quando aparece. 390 e 320 px, claro e escuro, e 1280 px (1.108.2, o
 # dono: "e essas bordas fora do padrão no memoria?", "no resolvia tá lindo": os cartões de uma linha com a altura do maior).
 # 1.119.0: o Filtros igual ao de Folhas (o cartão, o título e os botões com as mesmas medidas; fechado no celular, com o que
 # vale ao lado do nome), nenhuma palavra do Resumo partida em 320 px, a linha dos números sem vão e as telas sem folha.
@@ -209,7 +209,7 @@ with sync_playwright() as p:
         # ---- sem histórico ainda: o Quem escreve junta dados
         a.evaluate("async (el) => { el._now = Date.now(); el._hist = { desde: '', edicoes: [], marcas: [], checks: {} }; await el.updateComplete; }")
         vazio = a.evaluate(Q, "#mg-pessoas .graf-empty")
-        check(vazio == ["Ainda juntando dados: o gráfico aparece com 2 semanas de histórico."], f"Quem escreve juntando dados ({vazio})")
+        check(vazio == ["O gráfico aparece com 2 semanas de histórico."], f"Quem escreve com a frase de quando aparece ({vazio})")
         # ---- 1.110.2 (o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto na aba lá embaixo
         # num botão ordem dos cards»; «Tem que ficar na aba no botão lá debaixo»): o botão Ordem dos cartões no fim dos
         # Gráficos abre a janela, cada cartão com a alça e a chave Mostrar; arrastar o Ritmo de escrita para o alto e

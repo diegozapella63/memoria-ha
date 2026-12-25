@@ -1454,6 +1454,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (this._dadosNaoAbriu() || !temFolha(this._data)) return html`<section class="page relatorio-tela">${cabeca}${this._vazia("clipboard-list", "Nenhuma folha", html`<p>O relatório aparece quando houver folhas escritas.</p>`, !this._allBlocks().length, true)}</section>`;
     const esc = this._repEscolhas;
     const pdf = this.api.reportUrl ? this.api.reportUrl(this._repQuery(false)).replace(/\/relatorio\?/, "/relatorio.pdf?") : "#";
+    const nada = !cartoesDoRelatorio(this._data.app).length; // 1.129.5: todos os cartões escondidos, não há PDF
     // 1.127.0 (o dono, com o print da caixa fechada: "nao deveria ser assim a lsita, deveria aparecer todas na tela, conforme padrão"): um botão por categoria e por bloco, na cor
     // dele (eram duas caixas fechadas); os arquivados no fim, com a caixa de arquivo no lugar da cor
     const cor = (k, id) => {
@@ -1488,7 +1489,9 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       ${/* 1.121.1 (o dono, com o print do Relatório: "cade opção de retrair? só dos filtros no caso dos relatórios"; "e o baixar pdf deve estar fora do retrair"; "igual o gerencia"): só o Filtros no cartão, e o Baixar PDF fora */ ""}
       <div class="rep-tools">
         ${esc ? html`<div class="panel alto-lista">${filtros}</div>` : nothing}
-        <a class="btn primary" href=${pdf} download=${(esc && esc.pdf) || "anotacoes.pdf"} aria-disabled=${this._repEsperando ? "true" : "false"} @click=${(e) => this._baixarPdf(e)}>${icon("download")}Baixar PDF</a>
+        ${nada
+          ? html`<button type="button" class="btn primary" disabled>${icon("download")}Baixar PDF</button>`
+          : html`<a class="btn primary" href=${pdf} download=${(esc && esc.pdf) || "anotacoes.pdf"} aria-disabled=${this._repEsperando ? "true" : "false"} @click=${(e) => this._baixarPdf(e)}>${icon("download")}Baixar PDF</a>`}
       </div>
       ${this._repErro
         ? deNovo(this._repErro, () => this._repDeNovo())

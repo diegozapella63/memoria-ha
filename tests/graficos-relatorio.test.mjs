@@ -16,6 +16,7 @@ import { altoFechado } from "../frontend/src/busca.js";
 import * as util from "../frontend/src/util.js";
 import { sameName } from "../memoria/rootfs/app/lib/schedule.js";
 import { anotacoes, reportHtml, reportPdf } from "../memoria/rootfs/app/lib/report.js";
+import { cartoesDoRelatorio, CARTOES_DO_RELATORIO } from "../memoria/rootfs/app/lib/graficos.js";
 
 const ler = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const APP = ler("frontend/src/memoria-app.js");
@@ -24,7 +25,7 @@ const DIA = 86400000;
 const icon = (n, c = "") => html`<i data-ic=${n} class=${c}></i>`;
 const guardado = new Map();
 const local = { get: (k) => guardado.get(k) ?? null, set: (k, v) => guardado.set(k, v) };
-const USA = { html, nothing, icon, sameName, altoFechado, local, temFolha: util.temFolha, deNovo: (t) => html`<p>${t}</p>`, REPORT_FOLD_KEY: "memoria.relatorio.filtros", colorById: (id) => ({ id }), colorVars: (c) => `--c:${c.id}` };
+const USA = { html, nothing, icon, sameName, altoFechado, cartoesDoRelatorio, local, temFolha: util.temFolha, deNovo: (t) => html`<p>${t}</p>`, REPORT_FOLD_KEY: "memoria.relatorio.filtros", colorById: (id) => ({ id }), colorVars: (c) => `--c:${c.id}` };
 /** Um método da classe da tela, como está no arquivo. */
 function metodo(nome) {
   const i = APP.indexOf(`\n  ${nome}(`);
@@ -224,6 +225,13 @@ describe("1.119.0: a tela do Relatório", () => {
     assert.match(render(relatorio({ _repEscolhas: { ...ESC, categorias: [] } })._renderReport()).html, /<div class="filtros"[^>]*>\s*<div class="field"><span class="flabel" id="?rep-bloco"?><i data-ic="notebook"/);
     const h = render(relatorio({ _repEscolhas: null })._renderReport()).html;
     assert.ok(!/alto-lista|filters-label|radiogroup/.test(h) && /Baixar PDF/.test(h));
+  });
+  it("1.129.5: com todos os cartões escondidos na Ordem dos cartões, o Baixar PDF fica desligado; com um à vista, não", () => {
+    const nada = relatorio({}, { ...CASA(), app: { relatorio_ocultos: CARTOES_DO_RELATORIO } })._renderReport();
+    assert.match(render(nada).html, /<button type="button" class="btn primary" disabled(="")?><i data-ic="download"/);
+    assert.ok(!labels(nada).includes("Baixar PDF"), "o toque não baixa nada");
+    const um = relatorio({}, { ...CASA(), app: { relatorio_ocultos: CARTOES_DO_RELATORIO.slice(1) } })._renderReport();
+    assert.ok(labels(um).includes("Baixar PDF"));
   });
   it("a casa sem folha nenhuma: quando o relatório aparece e o Adicionar", () => {
     const t = relatorio({}, { ...CASA(), pages: [] });
