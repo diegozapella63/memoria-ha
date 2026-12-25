@@ -90,7 +90,7 @@ describe("1.129.0 a janela da Ordem dos cartões do Relatório", () => {
     assert.deepEqual(linhas(host({ owners_off: true })), TODOS.filter((id) => id !== "pessoas"));
   });
   it("o Voltar à ordem de sempre só vale com uma ordem própria", () => {
-    assert.match(render(renderRelatorioOrdem(host(), icon)).html, /class="now-reset" disabled/);
+    assert.match(render(renderRelatorioOrdem(host(), icon)).html, /<div class="sheet-actions"><button type="button" class="btn outline" disabled/);
     const h = host({ relatorio_ordem: ["blocos"] });
     assert.deepEqual(linhas(h).slice(0, 2), ["blocos", "resumo"]);
     fire(renderRelatorioOrdem(h, icon), "Voltar à ordem de sempre");

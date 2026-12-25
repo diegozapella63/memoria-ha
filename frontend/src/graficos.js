@@ -94,9 +94,9 @@ export function arrastarCartao(ev, soltar) {
  * Gráficos › Ordem dos cartões (1.110.2; o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto
  * na aba lá embaixo num botão ordem dos cards»; «E você tá jogando isso para dentro das configs?»): a janela da Ordem dos
  * cartões do Agora do ResolvIA e da Agora do CronologIA: o título, a frase, uma linha por cartão com o ícone, o nome, a
- * alça e a chave Mostrar e o Voltar à ordem de sempre (1.110.3, o dono: «também deve ter o botão voltar ao original, o
- * mesmo do resolvia»: sempre no fim; na ordem de sempre, desativado). Sem o Controle por pessoa, sem o Quem
- * escreve (que nem aparece nos Gráficos).
+ * alça e a chave Mostrar e, preso no pé, o Voltar à ordem de sempre (1.110.3, o dono: «também deve ter o botão voltar ao
+ * original, o mesmo do resolvia»: sempre; na ordem de sempre, desativado). Sem o Controle por pessoa, sem o Quem escreve
+ * (que nem aparece nos Gráficos).
  */
 export const renderGraficosOrdem = (host, icon) =>
   janelaDaOrdem(host, icon, { cartoes: CARTOES_GRAFICOS, k: ["charts_order", "charts_hidden"], nota: "A ordem dos Gráficos e quais cartões aparecem, para todos da casa." });
@@ -118,7 +118,7 @@ function janelaDaOrdem(host, icon, { cartoes, k: [ajuste, escondidos], nota }) {
   };
   const soltar = (id, para) => host._saveSettings({ app: { [ajuste]: moverGrafico(ordem, id, para) } });
   const propria = ordem.join() !== sempre.join();
-  return html`${host._sheetHead("Ordem dos cartões", null, "sliders-horizontal")}
+  return html`${host._sheetHead("Ordem dos cartões", null, "grip-vertical")}
     <p class="sheet-note top">${nota}</p>
     <ol class="now-cards">
       ${vis.map((id) => {
@@ -131,38 +131,26 @@ function janelaDaOrdem(host, icon, { cartoes, k: [ajuste, escondidos], nota }) {
         </li>`;
       })}
     </ol>
-    <button type="button" class="now-reset" ?disabled=${!propria} @click=${() => propria && host._saveSettings({ app: { [ajuste]: null } })}>${icon("rotate-ccw")}Voltar à ordem de sempre</button>`;
+    ${/* 1.129.1: no pé da janela, sempre à vista, como o Salvar das outras */ ""}
+    <div class="sheet-actions"><button type="button" class="btn outline" ?disabled=${!propria} @click=${() => propria && host._saveSettings({ app: { [ajuste]: null } })}>${icon("rotate-ccw")}Voltar à ordem de sempre</button></div>`;
 }
 
 export const graficosStyles = css`
   /* 1.110.2: Gráficos › Ordem dos cartões, o botão no fim da aba e a lista da janela (os do Agora do ResolvIA e da Agora do
-     CronologIA: o .now-order, o .now-cards e o .now-reset) */
-  .now-order,
-  .now-reset {
+     CronologIA: o .now-order e o .now-cards) */
+  .now-order {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     width: 100%;
-    font-weight: 600;
-    font-size: 14px;
-  }
-  .now-order {
     min-height: 50px;
     padding: 14px 4px 18px;
+    font-weight: 600;
+    font-size: 14px;
     color: var(--rv-muted);
   }
-  .now-reset {
-    padding: 14px 4px 6px;
-    color: var(--rv-accent-ink);
-  }
-  /* 1.110.3: na ordem de sempre, o Voltar à ordem de sempre fica apagado e sem toque */
-  .now-reset:disabled {
-    opacity: 0.45;
-    pointer-events: none;
-  }
-  .now-order .i,
-  .now-reset .i {
+  .now-order .i {
     width: 18px;
     height: 18px;
   }

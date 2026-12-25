@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.129.1
+
+- **Ordem dos cartões**: o **Voltar à ordem de sempre** fica sempre à vista, no fim da janela.
+
 ## 1.129.0
 
 - **Ordem dos cartões no Relatório**: no fim do Relatório, mude a ordem dos cartões e esconda os que você não usa. O PDF sai

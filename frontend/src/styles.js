@@ -2215,8 +2215,9 @@ export const styles = css`
       }
     }
   }
-  /* 1.129.0: depois de uma nota, de uma dica ou da lista do Importar textos, os mesmos 18 px de depois de um campo */
-  .sheet > :is(.sheet-note, .field-hint, .data-list) + .sheet-actions {
+  /* 1.129.0: depois de uma nota, de uma dica ou da lista do Importar textos (1.129.1: e da Ordem dos cartões), os mesmos 18 px
+     de depois de um campo */
+  .sheet > :is(.sheet-note, .field-hint, .data-list, .now-cards) + .sheet-actions {
     margin-top: 18px;
   }
   /* com o teclado aberto numa tela baixa, o pé deixa o lugar para o que se escreve */

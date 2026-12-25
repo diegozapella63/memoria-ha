@@ -18,7 +18,8 @@ JANELAS = [("Novo bloco", abre("el._openBlockSheet(null)")), ("Ajustes do bloco"
            ("Importar textos", abre("await el._confereTextos([1, 2, 3].map((n) => new File([`Folha ${n}\\n\\nTexto da folha ${n}`], `Bloco ${n}.md`)))")),
            ("Escrever", abre("el._openNew('pick'); el._setForm({ step: 'escrever', result: 'Lista de compras' })")),
            ("Colar mensagem", abre("el._openNew('text')")),
-           ("Revisar", abre("el._openNew('pick'); el._setForm({ step: 'review', result: 'Lista de compras' })"))]
+           ("Revisar", abre("el._openNew('pick'); el._setForm({ step: 'review', result: 'Lista de compras' })")),
+           ("Ordem dos cartões dos Gráficos", abre("el._openSheet('graficos')")), ("Ordem dos cartões do Relatório", abre("el._openSheet('relatorio')"))]
 regua = Pe(PREVIEW, JANELAS, pe=":scope > .sheet-actions", pronto="memoria-app .page-title")
 erros = regua.medir()
 rolam = sorted({n for (n, w), r in regua.vistos.items() if r.get("alto", 0) > 60})
