@@ -16,7 +16,7 @@ Na primeira vez já existem dois blocos de exemplo, **Diário** (abre à noite) 
 - **Borda direita** da folha: vira para a próxima. Na última folha, vira para uma folha nova, já pronta para escrever.
 - **Borda esquerda**: volta uma folha. Arrastar o dedo para os lados na folha também vira.
 - Folhas deixadas em branco somem sozinhas.
-- No **⋯** da folha: horário próprio, mover para outro bloco, **Adicionar link**, copiar o texto ou apagar a folha. O **Desfazer** traz a folha de volta inteira, com os horários.
+- No **⋯** da folha: horário próprio, mover para outro bloco, **Adicionar link**, copiar o texto ou apagar a folha. Com algum item marcado, também **Limpar marcados**: saem da folha os itens já marcados, e o **Desfazer** do aviso traz de volta. O **Desfazer** traz a folha de volta inteira, com os horários.
 
 ### Caderno aberto na tela grande
 
@@ -25,6 +25,8 @@ No computador (a partir de 1000 px de largura), a barra de baixo vira a barra la
 **Menu do lado**: no computador, o botão ao lado do nome do app recolhe o menu, e a tela ganha a largura. Ficam os ícones, com o número vermelho no canto; passe o mouse para ver o nome da tela. O mesmo botão abre de novo, e o aparelho lembra.
 
 **Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla. O **F1** põe o cursor no **Procurar** da janela aberta ou da tela; a tecla **/** faz o mesmo na tela e, sem o campo ali, abre as **Folhas**; o **F3** abre a Conversa; o **Ctrl+>** é o **Abrir tudo**, o **Ctrl+<** é o **Fechar tudo** e o **F6** faz o que o botão diz. No computador, o clique numa aba já põe o cursor no **Procurar** dela. O Tab passa pelos campos e botões, mas não pelo **Abrir tudo**, pelo **Fechar tudo**, pelo X das janelas (o **Esc** fecha) nem pela lixeira de uma linha. Com o **Procurar** na tela, a seta para baixo vai dele ao primeiro da lista e passa por todos; para cima, no primeiro, volta ao campo. As setas para o lado andam entre os botões da linha, e o **Enter** abre. O Tab pula a lista.
+
+**Continuar**: no **Adicionar**, a primeira escolha é a última folha que você escreveu hoje, em qualquer aparelho. Um toque abre a folha onde ela está. Sem nada escrito no dia, ou com essa folha já aberta, a escolha não aparece.
 
 **Adicionar e abrir outro**: no **Novo bloco**, na **Nova categoria**, no **Adicionar link**, no **Escrever** e no **Revisar folha** (o que a IA leu), este botão (com contorno, ao lado do **Adicionar**) cria e deixa a janela aberta, limpa, para o próximo (no bloco, com a mesma categoria, de quem é e o papel). Vale também na janela que o CorrerIA abre. Com o **Agrupar por Nenhum**, os blocos ficam num cartão só, **Blocos**, que fecha como os outros grupos.
 

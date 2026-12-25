@@ -246,6 +246,14 @@ class Session {
   result(id, result = null) {
     this.send({ id, type: "result", success: true, result });
   }
+  /** Grava uma folha e avisa as telas; `quem` (1.127.0) só quando o texto mudou: a última folha que a pessoa escreveu. */
+  salvaFolha(id, pageId, fn) {
+    const quem = quemEscreve(this.user);
+    const { updated } = store.page(pageId) || {};
+    const page = store.comAutor(quem, fn);
+    this.result(id, page);
+    broadcast({ kind: "page", page, ...(page.updated === updated ? {} : { quem }) });
+  }
   error(id, code, message, extra) {
     this.send({ id, type: "result", success: false, error: { code, message, ...(extra || {}) } });
   }
@@ -282,7 +290,7 @@ class Session {
         if (inventario.state.erro) inventario.refresh().catch(() => {});
         const [aiStatus, who] = await Promise.all([ai.status().catch((err) => ({ ready: false, images: false, entities: [], reason: err.message })), peopleFor(this.user)]);
         // atalho: Opções › Atalho no celular, the path of the panel (null outside Home Assistant)
-        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: store.data, correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela() });
+        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: store.data, escritas: historico.deHoje(quemEscreve(this.user)).slice(0, 10), correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela() });
       }
 
       // 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (refresh: lê de novo agora)
@@ -341,16 +349,13 @@ class Session {
       }
 
       case "memoria/page/save": {
-        const page = store.comAutor(quemEscreve(this.user), () => store.savePage(msg.page));
-        this.result(id, page);
-        return broadcast({ kind: "page", page });
+        return this.salvaFolha(id, (msg.page || {}).id, () => store.savePage(msg.page));
       }
 
       // 1.119.0: marcar uma caixa da folha, fora da escrita: só a linha
       case "memoria/page/check": {
-        const page = store.comAutor(quemEscreve(this.user), () => store.checkLine(String(msg.page_id || ""), msg.n, msg.text, msg.done !== false));
-        this.result(id, page);
-        return broadcast({ kind: "page", page });
+        const pageId = String(msg.page_id || "");
+        return this.salvaFolha(id, pageId, () => store.checkLine(pageId, msg.n, msg.text, msg.done !== false));
       }
 
       case "memoria/page/delete": {

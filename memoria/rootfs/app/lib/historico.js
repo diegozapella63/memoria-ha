@@ -17,6 +17,7 @@ export const GUARDA_DIAS = 400;
 const DIA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const dia = (v) => (typeof v === "string" && DIA_RE.test(v) ? v : "");
+const nomeCurto = (pessoa) => String(pessoa || "").replace(/[|\s]+/g, " ").trim().slice(0, 80);
 
 function ler(arq, log) {
   try {
@@ -62,12 +63,18 @@ export class Historico {
   escreveu(page, antes, pessoa = "") {
     if (!page || !page.id || !page.block) return;
     const hoje = this._hoje();
-    const quem = String(pessoa || "").replace(/[|\s]+/g, " ").trim().slice(0, 80);
+    const quem = nomeCurto(pessoa);
     if (String(page.text || "").trim() || (antes && String(antes.text || "").trim())) {
       const v = this.ed.vistos;
       if (v.dia !== hoje) Object.assign(v, { dia: hoje, lista: [] });
       const k = `${page.id}|${quem}`;
-      if (!v.lista.includes(k)) {
+      const i = v.lista.indexOf(k);
+      if (i >= 0 && i < v.lista.length - 1) {
+        // 1.127.0: a última escrita fica no fim da lista (o Continuar da Nova folha)
+        v.lista.push(...v.lista.splice(i, 1));
+        this._sujo(EDICOES);
+      }
+      if (i < 0) {
         v.lista.push(k);
         const d = (this.ed.dias[hoje] = obj(this.ed.dias[hoje]));
         const chave = `${page.block}|${quem}`;
@@ -76,6 +83,14 @@ export class Historico {
       }
     }
     this._checks(page, antes, hoje);
+  }
+
+  /** 1.127.0: as folhas que a pessoa escreveu hoje (os ids), da última para a primeira. */
+  deHoje(pessoa = "") {
+    const quem = nomeCurto(pessoa);
+    const v = this.ed.vistos;
+    if (v.dia !== this._hoje()) return [];
+    return v.lista.map((k) => [k.slice(0, k.indexOf("|")), k.slice(k.indexOf("|") + 1)]).filter(([, q]) => q === quem).map(([id]) => id).reverse();
   }
 
   /** As caixas de marcar da folha: o item novo aberto entra; o que virou ☑ ganha o dia; o que saiu da folha sai. */

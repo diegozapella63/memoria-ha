@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.127.0
+
+- **Continuar**: no **Adicionar**, a primeira escolha é a última folha que você escreveu hoje, como **Continuar: Lista da
+  semana**. Um toque abre a folha.
+- **Limpar marcados**: no **⋯** da folha, em **Opções**, tira de uma vez os itens já marcados. O **Desfazer** traz de volta.
+- **Salvar e Adicionar sempre à vista**: nas janelas, os botões ficam presos embaixo enquanto o resto rola.
+
 ## 1.126.0
 
 - **Proteção**: o Home Assistant só deixa o app abrir as pastas dele, e nenhum outro programa roda dentro dele.

@@ -2011,7 +2011,7 @@ export const styles = css`
     background: var(--rv-surface);
     border-radius: 28px 28px 0 0;
     padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px));
-    scroll-padding-top: 76px;
+    scroll-padding: 76px 0 96px; /* o campo com o cursor nunca fica atrás do título nem do pé, que são fixos */
     box-shadow: var(--rv-shadow);
     animation: rv-up 0.3s cubic-bezier(0.2, 0.9, 0.25, 1) both;
   }
@@ -2179,6 +2179,39 @@ export const styles = css`
     display: flex;
     gap: 10px;
     margin-top: 8px;
+  }
+  /* 1.127.0 (a ideia «Adicionar e Salvar sempre à vista»): o pé da janela fica preso embaixo, com o fundo dela, e o que rola
+     passa por trás. Os 22 px de baixo da janela vão para dentro dele: o grudado conta a partir deles, como no título */
+  .sheet > .sheet-actions {
+    position: sticky;
+    bottom: calc(-22px - env(safe-area-inset-bottom, 0px));
+    z-index: 3;
+    margin: -5px -20px calc(-22px - env(safe-area-inset-bottom, 0px));
+    padding: 12px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+    background: var(--rv-surface);
+    border-top: 1px solid transparent;
+  }
+  /* a linha em cima do pé, como a do título, só enquanto há mais coisa para baixo (onde o navegador sabe contar a rolagem) */
+  @supports (animation-timeline: scroll()) {
+    .sheet > .sheet-actions {
+      animation: pe-linha linear both;
+      animation-timeline: scroll(nearest block);
+    }
+    @keyframes pe-linha {
+      0%,
+      97% {
+        border-top-color: var(--rv-line);
+      }
+      100% {
+        border-top-color: transparent;
+      }
+    }
+  }
+  /* com o teclado aberto numa tela baixa, o pé deixa o lugar para o que se escreve */
+  @media (max-height: 420px) {
+    .sheet > .sheet-actions {
+      position: static;
+    }
   }
   /* o Adicionar e abrir outro (PADROES.md): o nome em duas linhas justas cabe nos 50 px da família, com o ícone (o dono:
      "Botões devem ter ícone"; onde nem assim cabe, o semcorte.js diminui a letra antes de tirar o ícone) */
@@ -3782,7 +3815,7 @@ export const styles = css`
     color: var(--rv-accent-ink-light);
   }
   .toast.has-sheet {
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(94px + env(safe-area-inset-bottom, 0px)); /* em cima do pé da janela, que fica sempre à vista */
   }
 
   @media (min-width: 700px) {

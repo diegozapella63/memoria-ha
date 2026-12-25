@@ -12,7 +12,7 @@ import { BUSCA_NADA, BuscaMixin, altoFechado, buscaStyles, deNovo, naoVeio } fro
 import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório recusado (o foco só no computador)
 import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { SalvarMixin, TUDO_TROCADO } from "./salvar.js"; // 1.119.0: escrever, salvar e não perder nada
-import { FolhasMixin } from "./folhas.js"; // 1.121.0: a tela Folhas
+import { FolhasMixin, nomeDe } from "./folhas.js"; // 1.121.0: a tela Folhas
 import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
 import { comeco, comecoStyles } from "./comeco.js"; // o «Vamos começar» da casa nova
 import { paintFieldVals } from "./campovalor.js";
@@ -30,12 +30,13 @@ import { renderEquipPicker, equipPickerStyles } from "./equip-picker.js"; // 1.8
 import { ondeDe, ondeVai } from "./onde.js"; // 1.87.0: Nenhum, Casa ou Bens, como na CronologIA e no ResolvIA
 import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadastro dentro do CorrerIA (?novo=<tipo>&janela=1)
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
-import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, local, plural, clip, writtenAt, hm, byCreated, newId, firstLine, prepareImage, enterKey, temFolha, naoDeu, tempoDoAviso, daquiA } from "./util.js";
+import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, local, plural, clip, writtenAt, hm, ymd, byCreated, newId, firstLine, prepareImage, enterKey, temFolha, naoDeu, tempoDoAviso, daquiA } from "./util.js";
 import { parentHass, administra, detectDark, semFrase } from "./api.js";
 import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
 import { hasFormat, parseFormat, formatText, formatAt, markRuns, codigosDoCursor, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
-import { appendLink, dividirTexto, freeColor, checkOf, hasChecks, CHECK_TODO } from "../../memoria/rootfs/app/lib/writing.js";
+import { appendLink, dividirTexto, freeColor, checkOf, hasChecks, semMarcados, CHECK_TODO } from "../../memoria/rootfs/app/lib/writing.js";
+import { juntar } from "../../memoria/rootfs/app/lib/juntar.js";
 import { PERIODS, PAPERS, DURATIONS, fmtDur, buildSchedule, currentAt, abertasAgora, nextAfter, timeline, ahead, occurrence, minutesOf, fmtMin, periodAt, periodTimes, normTime, opensFor, sameName, ownerName, toMin } from "../../memoria/rootfs/app/lib/schedule.js";
 
 const THEME_KEY = "memoria.theme";
@@ -698,6 +699,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       this._rooms = res.rooms || null; // 1.86.0: os cômodos e os equipamentos do InventarIA
       this._notebook = res.notebook || null; // 1.106.0
       this._recebe(res.data); // com o que falta salvar daqui por cima
+      this._escritas = { dia: ymd(new Date()), ids: Array.isArray(res.escritas) ? res.escritas : [] };
       this._ready = true;
       this._bootError = null;
       if (!this._guardadasForam && !this.janela) {
@@ -930,6 +932,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (ev.kind === "page") {
       const p = ev.page;
       if (this._dropped.has(p.id)) return;
+      if (ev.quem && ev.quem === (this._user.person || this._user.name)) this._escreveu(p.id);
       const mine = this._page(p.id);
       if (this._isDirty(p.id) && mine) {
         // Typing here: keep our text and take the rest (the times, the block), as the reconnection does. The same text
@@ -2660,6 +2663,29 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     this._showToast("Link adicionado");
   }
 
+  /** 1.127.0: o Limpar marcados do ⋯ da folha: saem as linhas já marcadas, com o Desfazer. */
+  _limpaMarcados(id) {
+    const page = this._page(id);
+    const antes = page ? page.text : "";
+    const { text, n } = semMarcados(antes);
+    this._closeSheet();
+    if (!n) return;
+    this._putPage({ ...page, text });
+    this._queueSave(id, 0);
+    this._haptic("success");
+    this._showToast(n === 1 ? "1 item tirado da folha" : `${n} itens tirados da folha`, { label: "Desfazer", run: () => this._voltaMarcados(id, antes, text) });
+  }
+
+  /** O Desfazer do Limpar marcados: as linhas voltam, com o que foi escrito depois. */
+  _voltaMarcados(id, antes, limpo) {
+    const page = this._page(id);
+    const text = page && (page.text === limpo ? antes : juntar(limpo, antes, page.text));
+    if (typeof text !== "string") return this._showToast("Não consegui desfazer. A folha mudou depois.");
+    this._putPage({ ...page, text });
+    this._queueSave(id, 0);
+    this._showToast("Itens de volta à folha");
+  }
+
   async _copyPage(id) {
     const page = this._page(id);
     if (!page) return;
@@ -2717,6 +2743,22 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (start === "scan") this._openCamera();
     if (start === "text") this._focusSheetText();
     return opening;
+  }
+
+  /** 1.127.0: esta pessoa escreveu a folha agora, aqui ou em outro aparelho (o Continuar da Nova folha). */
+  _escreveu(id) {
+    const dia = ymd(new Date());
+    const antes = this._escritas && this._escritas.dia === dia ? this._escritas.ids : [];
+    this._escritas = { dia, ids: [id, ...antes.filter((x) => x !== id)].slice(0, 10) };
+  }
+
+  /** A última folha que esta pessoa escreveu hoje; null: nenhuma, ou é a que está aberta na tela. */
+  _folhaDeHoje() {
+    const e = this._escritas;
+    if (this.janela || !e || e.dia !== ymd(new Date())) return null;
+    const p = e.ids.map((id) => this._page(id)).find((x) => x && x.text.trim() && !(this._block(x.block) || { archived: 1 }).archived);
+    const aberta = ["now", "block"].includes(this._view().name) && this._pad && this._pad.page === (p || {}).id;
+    return aberta ? null : p || null;
   }
 
   _write() {
@@ -5787,6 +5829,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     const blocks = here && here.archived ? [...this._blocks(), here] : this._blocks();
     const f = this._form;
     const times = f.times || [];
+    const marcados = semMarcados(page.text).n;
     const sorted = (xs) => [...new Set(xs.map(normTime).filter(Boolean))].sort();
     // 1.67.0 (o dono: "faltou botão de salvar aqui, igual os outros padrões, e o adicionar link, copiar texto deve ficar dentro
     // de uma sessão retraível chamado Opções, igual no resolvia e o apagar deve ser um botão menor do lado esquerdo do
@@ -5810,12 +5853,13 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
             </div>
           </div>`
         : nothing}
-      <div class="field page-opts" data-vazio="Adicionar link, Copiar texto">
+      <div class="field page-opts" data-vazio="Adicionar link, Copiar texto${marcados ? ", Limpar marcados" : ""}">
         <span class="flabel">${icon("sliders-horizontal", "lbl-ic")}Opções</span>
         <div class="opt-rows">
           ${/* 1.98.0 (o dono: "breve explicação das opções, igual tem no adicionar do resolvia"): o nome e, embaixo, o que faz */ ""}
           <button class="menu-row op-dica" @click=${() => this._openLinkSheet(page.id)}>${icon("link")}<span class="op-txt"><b>Adicionar link</b><small>Põe no fim da folha um site que abre num toque.</small></span></button>
           <button class="menu-row op-dica" @click=${() => this._copyPage(page.id)}>${icon("copy")}<span class="op-txt"><b>Copiar texto</b><small>Copia a folha inteira para colar em outro lugar.</small></span></button>
+          ${marcados ? html`<button class="menu-row op-dica" @click=${() => this._limpaMarcados(page.id)}>${icon("list-checks")}<span class="op-txt"><b>Limpar marcados</b><small>Tira da folha os itens já marcados.</small></span></button>` : nothing}
         </div>
       </div>
       ${/* 1.82.0 (o dono, com o print da janela da folha: "Escrita 8 nov editada Xxx pode tirar fora"): sem a linha de quando
@@ -5863,12 +5907,12 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
           <textarea rows="7" .value=${f.text} placeholder="Cole aqui a mensagem do WhatsApp, e-mail ou anotação…" @input=${(e) => this._setForm({ text: e.target.value, result: "", error: null })}></textarea>
         </label>
         ${error} ${targets()}
+        ${ai.ready || ai.off ? nothing : html`<p class="sheet-note">Sem IA configurada: a mensagem vira uma folha do jeito que está.</p>`}
         <div class="sheet-actions ${ai.ready ? "tri" : ""}">
           <button class="btn outline" @click=${() => this._pasteClipboard()}>${icon("clipboard-paste")}Colar</button>
           ${ai.ready ? html`<button class="btn outline" ?disabled=${!(f.text || "").trim()} @click=${() => this._readText(false)}>${icon("notebook-text")}Como está</button>` : nothing}
           <button class="btn primary" ?disabled=${!(f.text || "").trim()} @click=${() => this._readText(true)}>${ai.ready ? html`${icon("sparkles")}Organizar` : html`${icon("plus")}Adicionar`}</button>
         </div>
-        ${ai.ready || ai.off ? nothing : html`<p class="sheet-note">Sem IA configurada: a mensagem vira uma folha do jeito que está.</p>`}
       `;
     }
 
@@ -5926,8 +5970,20 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       `;
     }
 
+    // 1.127.0: quem volta à mesma folha várias vezes no dia (a lista do mercado, a reunião) não passa por Blocos
+    const ultima = this._folhaDeHoje();
+    const continuar = ultima
+      ? html`<div class="imp-options">
+          <button class="imp-opt" @click=${() => this._openPage(ultima.block, ultima.id)}>
+            <span class="imp-ic">${icon("notebook-text")}</span>
+            <span class="imp-tx"><b>Continuar: ${nomeDe(ultima).replace(/^[☐☑]\s*/, "")}</b><small>${this._block(ultima.block).name}</small></span>
+            ${icon("chevron-right")}
+          </button>
+        </div>`
+      : nothing;
     return html`
       ${this._sheetHead("Nova folha")}
+      ${continuar}
       ${targets(writeBtn)}
       <div class="imp-options">
         ${ai.ready && this._voice && this._voice.ready

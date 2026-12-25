@@ -91,6 +91,13 @@ export function setCheck(text, n, texto, done) {
   return checkOf(lines[at]).done === !!done ? lines.join("\n") : toggleCheck(text, at);
 }
 
+/** 1.127.0: a folha sem as linhas já marcadas (o Limpar marcados): {text, n (quantas saíram)}. */
+export function semMarcados(text) {
+  const linhas = String(text || "").split("\n");
+  const ficam = linhas.filter((l) => !(checkOf(l) || {}).done);
+  return { text: ficam.join("\n"), n: linhas.length - ficam.length };
+}
+
 /** O texto com todas as caixas por marcar: o que foi escrito, sem o que foi marcado. */
 export const uncheckAll = (text) =>
   String(text || "")

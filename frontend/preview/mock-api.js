@@ -188,7 +188,7 @@ export class MockApi {
       else delete p.dur;
     }
     if (novo || p.text !== antes) p.updated = Math.max(now, (p.updated || 0) + 1);
-    this.emit({ kind: "page", page: p });
+    this.emit({ kind: "page", page: p, ...(novo || p.text !== antes ? { quem: "Ana" } : {}) });
     return clone(p);
   }
 

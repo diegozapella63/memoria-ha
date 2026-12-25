@@ -17,7 +17,7 @@ describe("Nova folha: Escrever dentro do campo retraível «No bloco» (1.95.1)"
     const fim = app.indexOf("\n  _render", i + 20);
     const fn = app.slice(i, fim > i ? fim : undefined);
     assert.match(fn, /const targets = \(extra = nothing\) =>\s*blocks\.length > 1\s*\? html`<div class="field">\s*<span class="flabel">\$\{icon\("notebook", "lbl-ic"\)\}No bloco<\/span>\s*<div class="chip-row grid block-pick">[\s\S]*?<\/div>\s*\$\{extra\}\s*<\/div>`\s*: extra;/);
-    assert.match(fn, /\$\{this\._sheetHead\("Nova folha"\)\}\s*\$\{targets\(writeBtn\)\}\s*<div class="imp-options">/);
+    assert.match(fn, /\$\{this\._sheetHead\("Nova folha"\)\}\s*\$\{continuar\}\s*\$\{targets\(writeBtn\)\}\s*<div class="imp-options">/);
     assert.equal((fn.match(/\$\{targets\(\)\}/g) || []).length, 3, "Colar mensagem, Escrever (janela) e Revisar folha sem o botão dentro");
   });
 
