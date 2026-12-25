@@ -3005,7 +3005,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     // --mm-cor-app: a cor do app, também onde uma linha pinta o --rv-accent com a cor do bloco (a caixinha do Selecionar)
     const app = this._accent();
     const style =
-      `--rv-accent:${accent.fill};--rv-accent-ink:${dark ? accent.fill : accent.ink};` +
+      `--rv-accent:${accent.fill};--rv-accent-ink:${dark ? accent.claro || accent.fill : accent.ink};` +
       `--rv-accent-soft:${hexToRgba(accent.fill, dark ? 0.18 : 0.14)};--rv-accent-ink-light:${accent.ink};--mm-cor-app:${app.fill};`;
     // 1.74.0: no modo janela, só a janela de cadastro (e o que abre dela: a câmera, a pergunta, o aviso), na página toda
     if (this.janela) {

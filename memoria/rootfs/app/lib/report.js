@@ -17,7 +17,7 @@ export const PALETTE = {
 };
 // a tinta de cada uma, para letra no papel claro (o ink da mesma PALETTE da tela)
 const TINTA = {
-  vermelho: "#C42A1F", coral: "#C2410C", laranja: "#B45309", ouro: "#8A6100", verde: "#3F7A17", menta: "#0E7A57",
+  vermelho: "#C42A1F", coral: "#B23909", laranja: "#A34A07", ouro: "#8A6100", verde: "#3F7A17", menta: "#0E7A57",
   turquesa: "#0B7285", azul: "#0B67A8", indigo: "#3D4BC2", lilas: "#6D3FD6", rosa: "#BE185D", grafite: "#4E5560",
 };
 const PERIOD_LABEL = { manha: "manhã", tarde: "tarde", noite: "noite" };

@@ -3,9 +3,9 @@
 // The palette of the family (1.17.0): the same 12 colors, in this order and with these names, in every app (the
 // CronologIA's). The Cor do dia goes through the 11 without the Grafite.
 export const PALETTE = [
-  { id: "vermelho", label: "Vermelho", fill: "#FF5A4F", ink: "#C42A1F" },
-  { id: "coral", label: "Coral", fill: "#FF8A65", ink: "#C2410C" },
-  { id: "laranja", label: "Laranja", fill: "#FFA23E", ink: "#B45309" },
+  { id: "vermelho", label: "Vermelho", fill: "#FF5A4F", ink: "#C42A1F", claro: "#FF7268" }, // claro: a letra no tema escuro, que se lê também sobre o fundo clarinho da cor
+  { id: "coral", label: "Coral", fill: "#FF8A65", ink: "#B23909" },
+  { id: "laranja", label: "Laranja", fill: "#FFA23E", ink: "#A34A07" },
   { id: "ouro", label: "Ouro", fill: "#F2C14E", ink: "#8A6100" },
   { id: "verde", label: "Verde", fill: "#8BD45F", ink: "#3F7A17" },
   { id: "menta", label: "Menta", fill: "#4ED3A6", ink: "#0E7A57" },
@@ -25,7 +25,7 @@ export function hexToRgba(hex, alpha) {
 }
 
 export function colorVars(color, dark, prefix = "c") {
-  return `--${prefix}:${color.fill};--${prefix}i:${dark ? color.fill : color.ink};--${prefix}s:${hexToRgba(color.fill, dark ? 0.17 : 0.15)};`;
+  return `--${prefix}:${color.fill};--${prefix}i:${dark ? color.claro || color.fill : color.ink};--${prefix}s:${hexToRgba(color.fill, dark ? 0.17 : 0.15)};`;
 }
 
 // ---------- as escolhas em colunas (o CSS)
