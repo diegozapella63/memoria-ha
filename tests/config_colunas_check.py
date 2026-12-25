@@ -107,9 +107,9 @@ with sync_playwright() as p:
     BETO = """(el) => { const g = el.renderRoot.querySelector('.config-page .cfg-pares'), ps = [...g.querySelectorAll('.panel')].filter(p => p.getClientRects().length);
       const L = (x) => Math.round(x.getBoundingClientRect().width), bs = [...g.querySelectorAll('.btn')].filter(x => x.getClientRects().length);
       return [ps.map(p => p.querySelector('h2, h3').textContent.trim()).join(', '), bs.map(x => x.textContent.trim()).join(', '), L(ps.at(-1)) === L(g), new Set(bs.map(L)).size]; }"""
-    SO = ["Exportar, Backup na pasta share, Onde ficam os dados", "Baixar CSV, Baixar JSON, Baixar ZIP, Criar backup"]
+    SO = ["Exportar, Backup na pasta share, Apagados, Onde ficam os dados", "Baixar CSV, Baixar JSON, Baixar ZIP, Criar backup, Ver apagados"]
     r = a.evaluate(BETO)
-    check(r == [*SO, True, 1], f"someone who does not run the Home Assistant: only what is for everybody, in line ({r})")
+    check(r == [*SO, False, 1], f"someone who does not run the Home Assistant: only what is for everybody, in line ({r})")
     pg.screenshot(path=str(SHOTS / "config-colunas-beto.png"), full_page=True)
     achados = {}
     for termo in ("importar", "versões anteriores", "apagar tudo", "ver backups", "começar do zero"):

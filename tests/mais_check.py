@@ -188,7 +188,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(SHOTS / f"mais-config-integracoes-{scheme}-{w}.png"))
 
         expect = {
-            "Dados": ("config:dados", ["Exportar", "Backup na pasta share", "Importar", "Versões anteriores", "Onde ficam os dados", "Começar do zero"]),
+            "Dados": ("config:dados", ["Exportar", "Backup na pasta share", "Apagados", "Importar", "Versões anteriores", "Onde ficam os dados", "Começar do zero"]),
             "Aparência": ("config:aparencia", ["Tema", "Cor do app", "Letra de mão"]),
             "Opções": ("config:opcoes", ["Modo de ver", "Blocos", "Períodos do dia"]),
         }
@@ -224,7 +224,7 @@ with sync_playwright() as p:
             pg.screenshot(path=str(SHOTS / f"mais-config-{v.split(':')[1]}-{scheme}-{w}.png"))
             if t == "Dados":
                 widths = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('#dados .opts .btn, #dados .sec-actions:not(.two) .btn')].map((b) => Math.round(b.getBoundingClientRect().width))")
-                check(len(widths) == 6 and len(set(widths)) == 1, f"{tag}: Dados: every button the same width ({widths})")
+                check(len(widths) == 7 and len(set(widths)) == 1, f"{tag}: Dados: every button the same width ({widths})")
                 hs = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('#dados .opts .btn, #dados .sec-actions .btn')].map((b) => Math.round(b.getBoundingClientRect().height))")
                 check(min(hs) >= 48 and len(set(hs)) == 1 and (w >= 1000 or widths[0] >= w - 90), f"{tag}: Dados: like the GerencIA, the width of the card on the phone and the same height ({widths[0]}x{hs})")
         # the tab is in the address of the screen: it stays on a reload
