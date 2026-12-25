@@ -293,7 +293,9 @@ ordem, cada um com o ícone, o título, a seta e uma frase do que faz embaixo do
   backup (os últimos 10), a data «às» hora em negrito («28/11/2026 às 15:37»), embaixo o tamanho e o nome do arquivo, e
   o **Restaurar** com contorno; sem nenhum, «Ainda não há backups». Embaixo dos botões, a chave **Criar backup sozinho**
   (`calendar-clock`), com «Um por semana. Ficam os 10 últimos.», ligada de início: o app olha ao abrir e de hora em hora, e
-  cria um quando não há nenhum dos últimos 7 dias. É o mesmo arquivo do **Criar backup**.
+  cria um quando não há nenhum dos últimos 7 dias. É o mesmo arquivo do **Criar backup**. Ele nunca enche o disco: com
+  menos de 2 GB livres na pasta share, espera, e embaixo dos botões aparece «O backup sozinho está parado: há menos de
+  2 GB livres no Home Assistant. Libere espaço.» (o `sem_espaco` da lista dos backups). O botão continua valendo.
 - **Apagados** (`rotate-ccw`), nos apps que guardam o que a pessoa apaga: «Os itens apagados ficam aqui por 30 dias.», com o
   nome das coisas do app; o **Ver apagados**, com contorno, abre a janela com uma linha por item (o nome, de onde saiu e o
   dia) e o **Trazer de volta**, que põe cada um no lugar, com as fotos, os anexos e o que era dele.

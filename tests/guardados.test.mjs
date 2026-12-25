@@ -246,6 +246,18 @@ describe("no servidor", () => {
     await ligar(null, { dir: s.dir, env: { MEMORIA_BACKUP_MS: "20" } });
     await ate(() => zips().length === 2);
   });
+
+  it("1.129.2, Criar backup sozinho: com menos de 2 GB livres, espera e a lista diz; o botão cria", async () => {
+    const s = await ligar(casa(Date.now()), { env: { MEMORIA_BACKUP_MS: "20", MEMORIA_LIVRE: "1999999999" } });
+    const ana = await s.tela("u-ana");
+    const zips = () => (fs.existsSync(s.share) ? fs.readdirSync(s.share).filter((f) => f.endsWith(".zip")) : []);
+    await ana("settings/save", { app: { backup_auto: null } });
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(zips().length, 0, "nem ao abrir, nem ao ligar");
+    assert.equal((await ana("backups/list")).sem_espaco, true);
+    await ana("backups/create");
+    assert.equal(zips().length, 1);
+  });
 });
 
 describe("a pasta share", () => {
@@ -259,6 +271,19 @@ describe("a pasta share", () => {
     assert.equal(MAX_BACKUPS, 10);
     fs.writeFileSync(path.join(dir, "arquivo"), "");
     assert.equal(new Backups({ dir: path.join(dir, "arquivo") }).falta(), false);
+  });
+
+  it("1.129.2: menos de 2 GB livres é pouco espaço; sem resposta do sistema, vale que há", () => {
+    const dir = path.join(tmpDir(), "memoria");
+    const com = (livre) => new Backups({ dir, livre });
+    assert.equal(com(() => 2e9 - 1).semEspaco(), true);
+    assert.equal(com(() => 2e9 - 1).list().sem_espaco, true);
+    assert.equal(com(() => 2e9).semEspaco(), false);
+    assert.equal("sem_espaco" in com(() => 2e9).list(), false);
+    assert.equal(com(() => { throw new Error("ENOSYS"); }).semEspaco(), false);
+    assert.equal(new Backups({ dir: path.join(dir, "nao-existe") }).semEspaco(), false);
+    new Backups({ dir }).list();
+    assert.equal(typeof new Backups({ dir }).livre(dir), "number", "o espaço livre de verdade");
   });
 
   it("um backup de antes, restaurado, não muda o Criar backup sozinho", () => {

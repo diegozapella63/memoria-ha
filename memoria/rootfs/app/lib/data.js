@@ -8,6 +8,7 @@ import { linksToText } from "./links.js";
 const pad = (n) => String(n).padStart(2, "0");
 const BACKUP_RE = /^memoria-[\w-]+\.zip$/;
 export const MAX_BACKUPS = 10; // Backup na pasta share: os últimos 10 (o PADROES.md)
+const ESPACO_MIN = 2e9; // 1.129.2: com menos que isto livre, o Criar backup sozinho espera
 const VERSION_RE = /^memoria-(\d{8})-(\d{6})-?([\w-]*)\.json$/;
 
 /** "2026-10-19-0020", for file names. */
@@ -111,10 +112,27 @@ export function parseImport(buf, fileName = "") {
 
 // ------------------------------------------------------------------ share folder
 
+/** Quantos bytes livres há onde fica a pasta. */
+const livreEm = (dir) => {
+  const { bavail, bsize } = fs.statfsSync(dir);
+  return bavail * bsize;
+};
+
 export class Backups {
-  constructor({ dir, folderLabel = "share/memoria" }) {
+  /** livre: quantos bytes livres há na pasta (os testes trocam). */
+  constructor({ dir, folderLabel = "share/memoria", livre = livreEm }) {
     this.dir = dir;
     this.folderLabel = folderLabel;
+    this.livre = livre;
+  }
+
+  /** 1.129.2: há menos de 2 GB livres. Sem resposta do sistema, vale que há espaço. */
+  semEspaco() {
+    try {
+      return this.livre(this.dir) < ESPACO_MIN;
+    } catch (e) {
+      return false;
+    }
   }
 
   available() {
@@ -137,7 +155,7 @@ export class Backups {
         return { name, size: st.size, date: st.mtimeMs };
       })
       .sort((a, b) => b.date - a.date);
-    return { available: true, folder: this.folderLabel, backups };
+    return { available: true, folder: this.folderLabel, backups, ...(this.semEspaco() ? { sem_espaco: true } : {}) };
   }
 
   /** 1.128.0, o Criar backup sozinho: não há nenhum dos últimos 7 dias (o do botão também conta). */

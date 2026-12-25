@@ -88,7 +88,7 @@ const usage = new AiUsage({ dir: DATA_DIR, sensor: "sensor.memoria_ia_hoje", lab
 function countAi(kind, { entity = "", input = 0, output = 0, images = 0, started, err = null, uso = null }) {
   usage.record({ kind, entity: entity || store.data.app.ai_entity || "", input, output, images, seconds: (Date.now() - started) / 1000, result: resultOf(err), uso });
 }
-const backups = new Backups({ dir: SHARE_DIR });
+const backups = new Backups({ dir: SHARE_DIR, ...(DEV && process.env.MEMORIA_LIVRE ? { livre: () => Number(process.env.MEMORIA_LIVRE) } : {}) });
 // Mais › Configurações › Integrações › CorrerIA (off unless turned on; it doesn't need Usar IA: the AI is the CorrerIA's,
 // the Claude's or the Gemini's)
 // 1.74.0 («Adicionar pelo CorrerIA»; o dono: "não queria escrever as telas do zero no correria para inserir, ele deveria
@@ -526,11 +526,14 @@ function makeBackup() {
 }
 
 /** 1.128.0, Dados › Criar backup sozinho (1.129.0: ligado de início; guarda só o desligado): o mesmo ZIP, quando não há nenhum dos
- *  últimos 7 dias. A casa vazia e a que só tem os dois blocos de exemplo, sem ninguém ter mexido, não viram backup. */
+ *  últimos 7 dias. A casa vazia e a que só tem os dois blocos de exemplo, sem ninguém ter mexido, não viram backup. 1.129.2: nunca
+ *  enche o disco do Home Assistant: com pouco espaço livre, espera. */
 function backupSozinho() {
   if (store.data.app.backup_auto === false || store.arquivo.naoAbriu || intocada(store.data)) return;
   try {
-    if (backups.falta()) makeBackup();
+    if (!backups.falta()) return;
+    if (backups.semEspaco()) log.warn("Backup sozinho: há menos de 2 GB livres na pasta share");
+    else makeBackup();
   } catch (err) {
     log.warn(`Backup sozinho: ${err.message}`);
   }

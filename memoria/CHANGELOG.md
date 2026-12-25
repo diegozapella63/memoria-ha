@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.129.2
+
+- **Criar backup sozinho**: com pouco espaço livre no Home Assistant, espera, e a tela **Dados** avisa.
+
 ## 1.129.1
 
 - **Ordem dos cartões**: o **Voltar à ordem de sempre** fica sempre à vista, no fim da janela.

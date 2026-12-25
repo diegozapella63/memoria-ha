@@ -8062,6 +8062,7 @@ ${r.indent}${ne} `;this._inkSet(e,a.slice(0,o)+l+a.slice(o),o+l.length)}_inkDone
           ${e?d`<button class="btn outline sm" @click=${()=>this._openBackups()}>${m("archive-restore")}Ver backups</button>`:b}
         </div>
         ${t&&t.available===!1?d`<p class="data-note">O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</p>`:b}
+        ${t&&t.sem_espaco&&this._app("backup_auto",null)!==!1?d`<p class="data-note">O backup sozinho está parado: há menos de 2 GB livres no Home Assistant. Libere espaço.</p>`:b}
         <div class="row switch-row">
           <div class="grow"><div class="label">${m("calendar-clock","lbl-ic")}Criar backup sozinho</div><div class="hint" style="white-space:normal">Um por semana. Ficam os 10 últimos.</div></div>
           ${this._switch(this._app("backup_auto",null)!==!1,"Criar backup sozinho",r=>this._saveSettings({app:{backup_auto:r.target.checked?null:!1}}))}
