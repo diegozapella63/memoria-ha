@@ -190,6 +190,8 @@ try:
             ordem = lambda: a.evaluate("(el) => [...el.renderRoot.querySelector('rel-corpo').shadowRoot.querySelectorAll('main > .resumo, .g, .bloco')].map((x) => x.dataset.g || x.classList[0])")
             sempre = ["resumo", "parados", "habito", "checklists", "ritmo", "pessoas", "bloco"]
             check(ordem() == sempre and a.locator(".relatorio-tela > :last-child").get_attribute("class") == "now-order", f"{tag}: 1.129.0: the order of always, and the button at the end ({ordem()})")
+            vao = a.evaluate("(el) => Math.round(el.renderRoot.querySelector('.relatorio-tela .now-order').getBoundingClientRect().top - el.renderRoot.querySelector('rel-corpo').getBoundingClientRect().bottom)")
+            check(vao == 18, f"{tag}: 1.129.3: 18 px from the end of the report to the button ({vao})")
             a.locator(".relatorio-tela .now-order").tap()
             pg.wait_for_timeout(500)
             linhas = a.locator(".sheet .now-cards .row").all_inner_texts()

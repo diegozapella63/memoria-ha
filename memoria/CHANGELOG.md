@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.129.3
+
+- **Ordem dos cartões**: ao arrastar um cartão até a borda, a janela rola sozinha.
+
 ## 1.129.2
 
 - **Criar backup sozinho**: com pouco espaço livre no Home Assistant, espera, e a tela **Dados** avisa.

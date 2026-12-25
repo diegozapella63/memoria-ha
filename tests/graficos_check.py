@@ -259,6 +259,28 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         # 1.110.3 (o dono: «também deve ter o botão voltar ao original, o mesmo do resolvia»): it stays, disabled
         check(a.evaluate(Q, ".sheet .nc-row .label")[:2] == ["Resumo", "Blocos parados"] and a.locator(".sheet .sheet-actions .btn:disabled").count() == 1, "Voltar à ordem de sempre: the order of always, the button disabled")
+        # 1.129.3: a lista maior que a janela: a última linha vai ao alto num gesto só, porque perto do título a janela rola
+        pg.set_viewport_size({"width": 390, "height": 520})
+        pg.wait_for_timeout(400)
+        rola = "(el) => Math.round(el.renderRoot.querySelector('.sheet').scrollTop)"
+        fundo = a.evaluate("(el) => { const s = el.renderRoot.querySelector('.sheet'); s.scrollTop = 9999; return Math.round(s.scrollTop); }")
+        ultima, cab = box.locator(".nc-row .grip").last.bounding_box(), box.locator(".sheet-head").bounding_box()
+        x, y = ultima["x"] + ultima["width"] / 2, ultima["y"] + ultima["height"] / 2
+        pg.mouse.move(x, y)
+        pg.mouse.down()
+        pg.wait_for_timeout(250)
+        parada = a.evaluate(rola)
+        pg.mouse.move(x, cab["y"] + cab["height"] + 4, steps=6)
+        pg.wait_for_timeout(1200)
+        pg.screenshot(path=str(SHOTS / "graficos-ordem-rola-390.png"))
+        alto = a.evaluate(rola)
+        pg.mouse.up()
+        pg.wait_for_timeout(500)
+        nomes = a.evaluate(Q, ".sheet .nc-row .label")
+        check(fundo > 60 and parada == fundo and alto == 0 and nomes[:2] == ["Quem escreve", "Resumo"], f"arrastar até a borda rola a janela ({fundo}, {parada}, {alto}, {nomes[:2]})")
+        a.locator(".sheet .sheet-actions .btn").click()
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.wait_for_timeout(500)
         a.locator(".sheet .icon-btn[aria-label='Fechar']").click()
         pg.wait_for_timeout(400)
         a.evaluate("(el) => el._saveSettings({ app: { charts_order: null, charts_hidden: null } })")

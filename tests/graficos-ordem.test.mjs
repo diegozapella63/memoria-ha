@@ -3,7 +3,7 @@
 // 1.110.2 (o dono: «Tem que ficar na aba no botão lá debaixo»; «Igual o que falei do resolvia»): saiu de Configurações ›
 // Opções e foi para o botão Ordem dos cartões no fim dos Gráficos, numa janela como a do Agora do ResolvIA. Uma casa
 // inventada (Ana e Beto).
-import { describe, it } from "node:test";
+import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -160,16 +160,39 @@ describe("1.110.2 Gráficos › Ordem dos cartões (o botão no fim da aba, a ja
 });
 
 describe("1.110.0 arrastar pela alça", () => {
-  // uma lista de mentira: 4 linhas de 50 px, uma embaixo da outra
-  const lista = () => {
-    const ids = ["resumo", "parados", "habito", "ritmo"];
+  // os quadros da tela, à mão (o Node não tem): roda(n) roda n deles; espera() diz se há um esperando
+  const antes = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
+  let prox = null;
+  const espera = () => !!prox;
+  const roda = (n) => {
+    for (let i = 0; i < n && prox; i++) {
+      const f = prox;
+      prox = null;
+      f();
+    }
+  };
+  before(() => {
+    globalThis.requestAnimationFrame = (f) => ((prox = f), 1);
+    globalThis.cancelAnimationFrame = () => (prox = null);
+  });
+  after(() => ([globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = antes));
+  // uma lista de mentira: 4 linhas de 50 px (ou os altos), uma embaixo da outra, numa janela vista de topo (o título) a fundo (o pé)
+  const lista = ({ ids = ["resumo", "parados", "habito", "ritmo"], altos = ids.map(() => 50), topo = 0, fundo = altos.reduce((n, a) => n + a, 0) } = {}) => {
+    const sheet = {
+      scrollTop: 0,
+      clientHeight: fundo - topo,
+      scrollHeight: Math.max(fundo - topo, altos.reduce((n, a) => n + a, 0)),
+      getBoundingClientRect: () => ({ top: topo - 60, bottom: fundo + 80 }),
+      querySelector: (q) => ({ getBoundingClientRect: () => (/sheet-head/.test(q) ? { bottom: topo } : { top: fundo }) }),
+    };
     const rows = ids.map((id, i) => {
       const cls = new Set();
       return {
         dataset: { card: id },
         style: {},
+        closest: () => sheet,
         classList: { add: (...c) => c.forEach((x) => cls.add(x)), remove: (...c) => c.forEach((x) => cls.delete(x)), has: (c) => cls.has(c) },
-        getBoundingClientRect: () => ({ top: i * 50, height: 50 }),
+        getBoundingClientRect: () => ({ top: topo + altos.slice(0, i).reduce((n, a) => n + a, 0) - sheet.scrollTop, height: altos[i] }),
       };
     });
     const parent = { querySelectorAll: () => rows };
@@ -181,7 +204,7 @@ describe("1.110.0 arrastar pela alça", () => {
       addEventListener: (t, f) => (on[t] = f),
       removeEventListener: (t) => delete on[t],
     });
-    return { rows, on, alca };
+    return { rows, on, alca, sheet };
   };
   it("a linha do Ritmo levada ao alto: solta no lugar do Resumo", () => {
     const { rows, on, alca } = lista();
@@ -205,6 +228,44 @@ describe("1.110.0 arrastar pela alça", () => {
     on.pointermove({ clientY: 30 });
     on.pointercancel();
     assert.deepEqual(got, []);
+  });
+  it("1.129.3: perto do título ou do pé, a janela rola sozinha: a última linha chega ao alto num gesto só", () => {
+    const got = [];
+    const pega = (l, i, clientY) => arrastarCartao({ button: 0, preventDefault() {}, currentTarget: l.alca(l.rows[i]), clientY, pointerId: 1 }, (id, to) => got.push([id, to]));
+    // 12 linhas de 40 px numa janela que mostra 260 px delas, do título (em 160) ao pé (em 420)
+    const l = lista({ ids: [...Array(12).keys()].map((k) => `c${k}`), altos: Array(12).fill(40), topo: 160, fundo: 420 });
+    l.sheet.scrollTop = 220; // no fim
+    pega(l, 11, 400);
+    roda(3);
+    assert.deepEqual([l.sheet.scrollTop, l.rows[11].style.transform], [220, undefined], "pegar a que já está na borda não rola");
+    l.on.pointermove({ clientY: 300 });
+    roda(3);
+    assert.equal(l.sheet.scrollTop, 220, "no meio, nada rola");
+    l.on.pointermove({ clientY: 190 }); // 18 px para dentro da borda: 3 px por vez, e a linha continua embaixo do dedo
+    roda(1);
+    assert.deepEqual([l.sheet.scrollTop, l.rows[11].style.transform], [217, "translateY(-213px)"]);
+    l.on.pointermove({ clientY: 100 }); // em cima do título: no máximo 10 px por vez
+    roda(1);
+    assert.equal(l.sheet.scrollTop, 207);
+    roda(40);
+    assert.equal(l.sheet.scrollTop, 0, "até o começo");
+    l.on.pointerup();
+    assert.deepEqual([got, espera()], [[["c11", "c0"]], false], "solta no alto, e a janela para");
+    // para baixo, em cima do pé: até o fim, sem a janela crescer
+    pega(l, 0, 180);
+    l.on.pointermove({ clientY: 460 });
+    l.sheet.scrollHeight += 60;
+    roda(60);
+    assert.equal(l.sheet.scrollTop, 220);
+    l.on.pointercancel();
+    assert.deepEqual([got.at(-1), espera()], [["c0", "c11"], false]);
+    // linhas de alturas diferentes (um nome em duas linhas): as outras abrem o espaço da que é levada
+    const m = lista({ altos: [40, 64, 40, 64] });
+    pega(m, 3, 176);
+    m.on.pointermove({ clientY: 10 });
+    assert.deepEqual(m.rows.slice(0, 3).map((r) => r.style.transform), Array(3).fill("translateY(64px)"));
+    m.on.pointerup();
+    assert.deepEqual(got.at(-1), ["ritmo", "resumo"]);
   });
   it("o botão do meio ou o da direita não arrastam", () => {
     const { rows, alca } = lista();

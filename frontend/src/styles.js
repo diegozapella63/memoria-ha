@@ -6152,6 +6152,9 @@ export const notebookStyles = css`
     display: block;
     margin-top: 18px;
   }
+  rel-corpo + .now-order {
+    margin-top: 18px; /* 1.129.3: a 18 px da marca do fim, como do último cartão nos Gráficos */
+  }
 
   /* 1.79.1 (o dono, com o print do alto: "os botoes tem tamanhos diferentes (altura diferente)"): no computador, o
      Conversar, o Falar e os outros botões redondos do alto com 50 px, a altura do Adicionar (o PADROES.md, «uma altura

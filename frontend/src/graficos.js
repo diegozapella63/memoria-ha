@@ -43,7 +43,8 @@ export function moverGrafico(ordem, id, para) {
 
 /**
  * Arrastar pela alça (como a Ordem dos cartões do Agora do ResolvIA e do CronologIA): a linha segue o dedo, as outras abrem
- * espaço; ao soltar noutro lugar, soltar(id, noLugarDe).
+ * espaço; ao soltar noutro lugar, soltar(id, noLugarDe). 1.129.3: perto da borda (o título e o pé, que ficam presos), a
+ * janela rola sozinha, e os vizinhos abrem o espaço da altura da linha levada (era a do vizinho).
  */
 export function arrastarCartao(ev, soltar) {
   if (ev.button > 0) return;
@@ -53,9 +54,13 @@ export function arrastarCartao(ev, soltar) {
   const rows = [...row.parentElement.querySelectorAll(":scope > .nc-row")];
   const index = rows.indexOf(row);
   if (index < 0 || rows.length < 2) return;
+  const sheet = row.closest(".sheet");
+  const [head, foot] = [".sheet-head", ".sheet-actions"].map((q) => sheet.querySelector(`:scope > ${q}`));
+  const from = sheet.scrollTop;
+  const max = sheet.scrollHeight - sheet.clientHeight; // medido antes: a linha que passa do pé faria a janela crescer
   const rects = rows.map((r) => r.getBoundingClientRect());
   const mids = rects.map((r) => r.top + r.height / 2);
-  const st = { y: ev.clientY, target: index };
+  const st = { y: ev.clientY, lastY: ev.clientY, target: index, raf: 0 };
   try {
     alca.setPointerCapture(ev.pointerId);
   } catch (e) {
@@ -63,8 +68,8 @@ export function arrastarCartao(ev, soltar) {
   }
   row.classList.add("dragging");
   rows.forEach((r, i) => i !== index && r.classList.add("shifting"));
-  const move = (e) => {
-    const d = e.clientY - st.y;
+  const layout = () => {
+    const d = st.lastY - st.y + (sheet.scrollTop - from);
     row.style.transform = `translateY(${d}px)`;
     let t = 0;
     for (let i = 0; i < rows.length; i++) if (i !== index && mids[i] < mids[index] + d) t++;
@@ -72,10 +77,30 @@ export function arrastarCartao(ev, soltar) {
     rows.forEach((r, i) => {
       if (i === index) return;
       const vai = index < t && i > index && i <= t ? -1 : t < index && i >= t && i < index ? 1 : 0;
-      r.style.transform = vai ? `translateY(${rects[i + vai].top - rects[i].top}px)` : "";
+      r.style.transform = vai ? `translateY(${vai * rects[index].height}px)` : "";
     });
   };
+  const autoScroll = () => {
+    const box = sheet.getBoundingClientRect();
+    const edge = 48; // meia linha das mais altas: rola quando ela encosta no título ou no pé
+    const top = Math.max(box.top, head.getBoundingClientRect().bottom) + edge;
+    const bottom = Math.min(box.bottom, foot.getBoundingClientRect().top) - edge;
+    // só para o lado em que a linha foi: pegar a que já está na borda não rola nada
+    const over = st.lastY < Math.min(st.y, top) ? st.lastY - top : st.lastY > Math.max(st.y, bottom) ? st.lastY - bottom : 0;
+    const to = Math.max(0, Math.min(max, sheet.scrollTop + Math.sign(over) * Math.min(10, Math.ceil(Math.abs(over) / 6))));
+    if (over && to !== sheet.scrollTop) {
+      sheet.scrollTop = to;
+      layout();
+    }
+    st.raf = requestAnimationFrame(autoScroll);
+  };
+  st.raf = requestAnimationFrame(autoScroll);
+  const move = (e) => {
+    st.lastY = e.clientY;
+    layout();
+  };
   const end = () => {
+    cancelAnimationFrame(st.raf);
     alca.removeEventListener("pointermove", move);
     alca.removeEventListener("pointerup", end);
     alca.removeEventListener("pointercancel", end);
