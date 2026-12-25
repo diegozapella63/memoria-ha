@@ -45,11 +45,11 @@ describe("1.75.0: the icon of the app goes to the Agora", () => {
     // 1.86.2: o Relatório usa o _renderHead, o alto de toda tela: um só; 1.91.1: mais o do bloco (o .dh-brand)
     assert.equal((app.match(/<p class="eyebrow">\$\{this\._marca\("brand"\)\}/g) || []).length, 2);
     assert.match(app, /class="head-row dh-brand">\s*<p class="eyebrow">\$\{this\._marca\("brand"\)\}/);
-    assert.match(app, /\$\{this\._marca\("side-brand"\)\}/);
+    assert.match(app, /\$\{this\._marca\("side-brand", this\._ladoCurto\)\}/);
     assert.doesNotMatch(app, /<div class="side-brand">/);
   });
   it("the button: out of the Tab, named for the screen reader, and the tap is the tab of the Agora", () => {
-    const m = /_marca\(cls\) \{\s*return html`([^`]*)`;/.exec(app);
+    const m = /_marca\(cls, so = false\) \{\s*return html`([^`]*)`/.exec(app);
     assert.ok(m, "the _marca");
     assert.match(m[1], /^<button type="button" class="\$\{cls\} marca" tabindex="-1" aria-label="Ir para o Agora"/);
     assert.match(m[1], /@click=\$\{\(\) => this\._goTab\(""\)\}/);

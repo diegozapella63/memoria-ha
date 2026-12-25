@@ -119,6 +119,21 @@ export const confirmIc = (label = "") =>
   /^Apagar/.test(label) ? "trash" : /^Restaurar/.test(label) ? "archive-restore" : /^Importar/.test(label) ? "upload" : "circle-alert";
 /** Where the closed sections of this device are kept, and the name of each one: its id, its card or its title. */
 const FOLD_KEY = "memoria-fechadas";
+const LADO_CURTO = "memoria-lado-curto"; // 1.122.0: a barra lateral recolhida, em cada aparelho
+const ladoLido = () => {
+  try {
+    return localStorage.getItem(LADO_CURTO) === "1";
+  } catch (e) {
+    return false;
+  }
+};
+const ladoGravado = (curto) => {
+  try {
+    localStorage.setItem(LADO_CURTO, curto ? "1" : "0");
+  } catch (e) {
+    /* janela anônima: só por agora */
+  }
+};
 // 1.41.0: os campos de escolhas das janelas (Cor da capa, Folha, Quando abrir sozinho, De quem é, Categoria) fecham e
 // abrem num toque no título, como no ResolvIA; o aparelho lembra os fechados (a chave é o título)
 const FIELD_KEY = "memoria-campos";
@@ -151,6 +166,7 @@ const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-r
 
 class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement))))))) {
   static properties = {
+    _ladoCurto: { state: true }, // 1.122.0: a barra lateral recolhida
     janela: { attribute: false }, // 1.74.0: {tipo} no modo janela (o main.js lê o ?novo=<tipo>&janela=1), ou null
     _busca: { state: true }, // 1.58.0: a busca rápida ({chave: texto})
     _sair: { state: true }, // 1.58.0: «Salvar as mudanças?»
@@ -279,6 +295,8 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
 
   connectedCallback() {
     super.connectedCallback();
+    this._ladoCurto = ladoLido();
+    this.toggleAttribute("lado-curto", this._ladoCurto);
     ensureFonts();
     window.addEventListener("popstate", this._onPopState);
     document.addEventListener("visibilitychange", this._onVisible);
@@ -3008,8 +3026,25 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
    * 1.75.0 (o dono: "quando eu clicar no ícone (vale para todos apps) ir para a janela inicial"): o ícone e o nome do
    * app, no alto e na barra lateral, levam ao Agora.
    */
-  _marca(cls) {
-    return html`<button type="button" class="${cls} marca" tabindex="-1" aria-label="Ir para o Agora" title="Agora" @click=${() => this._goTab("")}>${appIcon()}Memor<span>IA</span></button>`;
+  _marca(cls, so = false) {
+    return html`<button type="button" class="${cls} marca" tabindex="-1" aria-label="Ir para o Agora" title="Agora" @click=${() => this._goTab("")}>${appIcon()}${so ? nothing : html`Memor<span>IA</span>`}</button>`;
+  }
+
+  /**
+   * 1.122.0 (o dono: "os menus dos 8 apps com opção de retrair o menu da direita quando aberto em tela grande"): o
+   * botão ao lado do nome recolhe a barra para só os ícones das telas, e a tela ganha a largura; o aparelho lembra. O
+   * lado-curto do elemento só vale com a barra à vista (styles.js).
+   */
+  _dobraLado() {
+    const nome = this._ladoCurto ? "Abrir o menu" : "Recolher o menu";
+    return html`<button type="button" class="side-dobra" tabindex="-1" aria-label=${nome} title=${nome} @click=${() => this._dobrarLado()}>${icon(this._ladoCurto ? "panel-left-open" : "panel-left-close")}</button>`;
+  }
+
+  _dobrarLado() {
+    this._ladoCurto = !this._ladoCurto;
+    ladoGravado(this._ladoCurto);
+    this.toggleAttribute("lado-curto", this._ladoCurto); // antes do desenho: as colunas já contam a largura nova
+    this.updateComplete.then(() => window.dispatchEvent(new Event("resize")));
   }
 
   _renderSide(view) {
@@ -3023,10 +3058,10 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     const listed = view.name === "block" && blocks.some((b) => b.id === view.id);
     const cur = view.name === "block" ? (listed ? "" : "shelf") : view.name === "graficos" ? "graficos" : view.name === "relatorio" ? "relatorio" : IN_MORE.includes(view.name) ? "more" : view.name;
     // 1.64.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
-    const item = (name, path, label, ic, badge = 0) => html`<button class="side-link" data-caminho=${path || "/"} aria-current=${cur === name ? "page" : "false"} aria-label=${badge ? this._nowLabel(badge) : nothing} @click=${() => this._goTab(path)}>${icon(ic)}<span>${label}</span>${badge ? html`<span class="side-badge">${badge > 99 ? "99+" : badge}</span>` : nothing}</button>`;
+    const item = (name, path, label, ic, badge = 0) => html`<button class="side-link" data-caminho=${path || "/"} aria-current=${cur === name ? "page" : "false"} aria-label=${badge ? this._nowLabel(badge) : nothing} @click=${() => this._goTab(path)} title=${this._ladoCurto ? label : nothing}>${icon(ic)}<span>${label}</span>${badge ? html`<span class="side-badge">${badge > 99 ? "99+" : badge}</span>` : nothing}</button>`;
     // 1.66.0: a tela do Mais que tem uma linha aqui (Gráficos e Relatório) sai do Mais com a lateral à vista (NA_LATERAL, _moreRows)
     return html`<aside class="side" aria-label="Navegação">
-      ${this._marca("side-brand")}
+      <div class="side-alto">${this._marca("side-brand", this._ladoCurto)}${this._dobraLado()}</div>
       <div class="side-nav">
         ${item("now", "", "Agora", "clock-3", this._openNow())} ${item("search", "/buscar", "Folhas", "file-text")}
         ${item("shelf", "/blocos", "Blocos", "library")}
