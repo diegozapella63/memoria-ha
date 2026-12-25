@@ -53,6 +53,7 @@ jobs:
     needs: app
     if: needs.app.outputs.falta == 'sim'
     strategy:
+      fail-fast: false
       matrix:
         include:
           - {arq: amd64, maquina: ubuntu-latest}
@@ -83,8 +84,14 @@ jobs:
         run: sudo bash .github/ligar.sh "$PASTA" "$IMAGEM:$VERSAO-$ARQ"
       - name: Guardar no registro
         run: |
-          docker push "$IMAGEM:$VERSAO-$ARQ"
-          docker push "$IMAGEM:ultima-$ARQ"
+          for marca in "$VERSAO" ultima; do
+            # o registro às vezes perde um pedaço no caminho («unknown blob»): o que já foi não vai de novo
+            for vez in 1 2 3 4; do
+              if docker push "$IMAGEM:$marca-$ARQ"; then break; fi
+              if [ "$vez" = 4 ]; then exit 1; fi
+              sleep $((vez * 10))
+            done
+          done
 
   publicar:
     name: Uma imagem só, e a versão no main
@@ -122,9 +129,8 @@ jobs:
       - name: Andar com o main
         if: github.ref_name == 'pronto'
         run: |
-          # o GitHub não deixa a ação levar ao main um commit que muda .github/workflows: esse vai por um push direto
           git push origin "HEAD:refs/heads/main" || {
-            echo "::error title=O main não andou::Alguém publicou antes (git pull --rebase e push no pronto de novo), ou o commit muda .github/workflows (push direto no main)."; exit 1; }
+            echo "::error title=O main não andou::Alguém publicou antes: git pull --rebase e push no pronto de novo."; exit 1; }
 
   fechar:
     name: Fechar o ramo pronto

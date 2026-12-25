@@ -24,7 +24,7 @@ Precisa do Home Assistant 2025.8 ou mais novo.
 2. Procure **MemorIA** na loja, toque em **Instalar** e depois em **Iniciar**.
 3. Ative **Mostrar na barra lateral**.
 
-A primeira instalação leva alguns minutos, porque o app é montado no próprio Home Assistant.
+O Home Assistant baixa o app já montado.
 
 ## O que tem
 

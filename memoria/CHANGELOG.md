@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.124.0
+
+- **Instalar e atualizar**: o app chega montado, e o seu Home Assistant só baixa. Atualizar fica mais rápido, e a
+  versão nova só aparece quando já dá para instalar.
+
 ## 1.123.0
 
 - **Vamos começar**: sem nenhum bloco, o Agora mostra um cartão só, igual nos 8 apps: criar um bloco ou importar um backup.
