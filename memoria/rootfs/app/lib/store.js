@@ -718,7 +718,7 @@ export class Store {
       // 1.87.0: Usar bens (a área Bens do InventarIA, e o Onde no Ajustes do bloco)
       if ("bens_on" in app) next.bens_on = app.bens_on === true ? true : undefined;
       // Falar: the speech-to-text ("" = the one of the voice assistant)
-      if ("voice_engine" in app) next.voice_engine = /^stt\.[a-z0-9_]+$/.test(app.voice_engine || "") ? app.voice_engine : undefined;
+      if ("voice_engine" in app) next.voice_engine = /^(stt\.[a-z0-9_]+|correria\.gemini)$/.test(app.voice_engine || "") ? app.voice_engine : undefined;
       // Integrações › CorrerIA (off unless turned on): the WhatsApp, the Claude and the Gemini read and change the blocks
       if ("correria" in app) next.correria = app.correria === true ? true : undefined;
       // 1.110.0: a ordem dos cartões dos Gráficos e os escondidos (1.110.2: Gráficos › Ordem dos cartões) (os ids de frontend/src/graficos.js)

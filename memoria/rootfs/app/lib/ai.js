@@ -18,6 +18,7 @@ import { ehCentral, centralSaiu, gerarDados } from "./correria.js";
 export const TAREFAS = {
   mensagem: "Ler mensagem colada",
   fotos: "Ler fotos e PDF",
+  voz: "Passar a fala para texto",
   conversa: "Conversa por chat",
 };
 export const tarefa = (kind) => `MemorIA: ${TAREFAS[kind] || TAREFAS.mensagem}`;

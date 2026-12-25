@@ -106,6 +106,8 @@ const correriaOn = () => store.data.app.correria === true;
 // 1.108.0 (o dono: «tem que ter como configurar os dois [Claude e Gemini] e em todos os apps… lá nas caixas de seleção das
 // IAs»): the Claude and the Gemini of the CorrerIA in the AI selects, with this option on (lib/correria.js)
 ai.correria = correria;
+// 1.125.0: the Gemini of the CorrerIA in the Falar too, for who chooses it (lib/voice.js)
+voice.gemini = correria.paraFalar(usage);
 // 1.106.0 (o dono: «Podem fazer o Gemini no memória também»): «Mandar ao Gemini Notebook», pela pasta de entrada do share
 // (lib/notebook.js); só com o CorrerIA ligado aqui e conectado ao Gemini Notebook lá (o estado.json dele)
 const notebook = new Notebook({ shareRoot: path.dirname(SHARE_DIR), appDir: SHARE_DIR, dataDir: DATA_DIR, log });

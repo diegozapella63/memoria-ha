@@ -6,5 +6,6 @@
 export const USO_NOMES = {
   mensagem: "Ler mensagem colada", // Colar mensagem
   fotos: "Ler fotos e PDF", // Escolher fotos ou PDF, Digitalizar com IA
+  voz: "Passar a fala para texto", // Falar, com o Gemini (pelo CorrerIA)
   conversa: "Conversa por chat", // a tela Conversa (o dono: "tudo é conversado por chat")
 };

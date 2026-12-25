@@ -983,9 +983,10 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       // 1.108.0: the CorrerIA option too (its Claude and Gemini come and go in the AI selects)
       const aiChanged = ["ai_entity", "ai_photos", "correria"].some((k) => (ev.app && ev.app[k]) !== this._app(k, undefined));
       const wasOn = this._aiOn();
+      const falaMudou = (ev.app && ev.app.correria) !== this._app("correria", undefined); // 1.125.0: the Gemini in the Falar too
       this._data = { ...this._data, periods: ev.periods, app: ev.app };
       if (aiChanged) this._refreshAi();
-      if (!wasOn && this._aiOn()) this._loadVoice();
+      if ((falaMudou || !wasOn) && this._aiOn()) this._loadVoice();
     }
     this._tick();
   }
@@ -1985,8 +1986,11 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
             <select class="select" aria-label="Fala para texto" @change=${(e) => this._chooseVoice(e.target.value)}>
               <option value="" ?selected=${!sel}>Automático${v && v.auto ? `: ${v.auto.name}` : ""}</option>
               ${opts.map((o) => html`<option value=${o.id} ?selected=${o.id === sel}>${o.name}</option>`)}
-              ${sel && !opts.some((o) => o.id === sel) ? html`<option value=${sel} selected>${sel} (não encontrado)</option>` : nothing}
+              ${sel && !opts.some((o) => o.id === sel) ? html`<option value=${sel} selected>${sel === "correria.gemini" ? "Gemini (pelo CorrerIA)" : sel} (não encontrado)</option>` : nothing}
             </select>
+            ${sel === "correria.gemini" && v && !v.missing
+              ? html`<span class="field-hint">${icon("info")}<span>O áudio vai para o Google. No nível grátis, o Google usa o áudio para melhorar os produtos dele.</span></span>`
+              : nothing}
           </label>`
         : nothing}
       <div class="ai-actions"><button class="btn outline" ?disabled=${checking} @click=${again}>${icon("rotate-ccw")}Verificar de novo</button></div>

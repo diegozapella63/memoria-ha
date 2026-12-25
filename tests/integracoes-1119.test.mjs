@@ -32,6 +32,15 @@ const tela = (o = {}) => ({
 });
 
 describe("Integrações: sem resposta do Home Assistant, os cartões dizem isso, sem os passos de instalar", () => {
+  it("o Falar com o Gemini do CorrerIA escolhido: para onde o áudio vai; sem ele lá, só que não foi encontrado", () => {
+    const lista = [{ id: "stt.w", name: "Whisper" }, { id: "correria.gemini", name: "Gemini (pelo CorrerIA)" }];
+    const v = tela({ _app: () => "correria.gemini", _voice: { ready: true, name: lista[1].name, missing: false, options: lista, auto: { name: "Whisper" } } });
+    assert.match(text(v._renderVoicePanel()), /Transcreve com Gemini \(pelo CorrerIA\)\. .*O áudio vai para o Google\. No nível grátis, o Google usa o áudio para melhorar os produtos dele\./);
+    v._voice = { ready: true, name: "Whisper", missing: true, options: lista.slice(0, 1), auto: { name: "Whisper" } };
+    const r = text(v._renderVoicePanel());
+    assert.match(r, /Gemini \(pelo CorrerIA\) \(não encontrado\)/);
+    assert.doesNotMatch(r, /vai para o Google/);
+  });
   it("o Falar: sem a resposta, o porquê e o Verificar de novo; sem nenhum motor, os passos", async () => {
     const t = tela({ _voice: { ready: false, fora: true, reason: FORA, options: [] } });
     assert.match(text(t._renderVoicePanel()), /Sem fala para texto O Home Assistant não respondeu\. Espere um pouco e tente de novo\. Verificar de novo$/);
