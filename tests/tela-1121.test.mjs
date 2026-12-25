@@ -120,7 +120,7 @@ describe("1.121.0: letra que se lê", () => {
     assert.deepEqual(usa, [".grip", ".imp-opt > .i", ".icon-btn.mini", ".tseta", ".day-row > .i"]);
   });
   it("a caixa marcada e o horário que passou ficam apagados sem sumir", () => {
-    for (const s of [/\.chk-line\.done \.chk ~ \* \{[^}]*opacity: 0\.7;/, /\.day-row\.passou \.grow \{\s*opacity: 0\.7;/]) assert.match(css, s);
+    for (const s of [/\.chk-line\.done \.chk ~ \* \{[^}]*opacity: 0\.7;/, /\.day-row\.passou \.label \{\s*opacity: 0\.7;/]) assert.match(css, s);
   });
   it("a página de abertura não encosta na borda e tem o cinza de cada tema", () => {
     const pagina = ler("memoria/rootfs/app/www/index.html");

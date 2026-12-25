@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.128.1
+
+- **Seu dia**: em **Blocos**, a linha embaixo do nome ficou mais fácil de ler nos horários que já passaram.
+
 ## 1.128.0
 
 - **Apagados**: em **Mais › Configurações › Dados**, as folhas e os blocos apagados ficam por 30 dias. O **Trazer de volta**

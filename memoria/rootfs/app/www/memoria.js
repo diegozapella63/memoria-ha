@@ -6006,10 +6006,11 @@ ${t}`:String(t)}var Li=(s,t,e="")=>Yo(s,Ni(t,e)),ji=/^([ \t]*)(☐|☑|\[ \]|\[[
   .shelf-grp.seu-dia > .dia-linhas > .day-row:first-child {
     border-top: 0;
   }
-  /* 1.82.0: o horário que já passou hoje, apagado, com o ✓ verde (o verde do feito da CronologIA) */
+  /* 1.82.0: o horário que já passou hoje, apagado, com o ✓ verde (o verde do feito da CronologIA); 1.128.1: a linha de baixo
+     do nome já é cinza, e mais apagada não dava para ler */
   .day-row.passou > b,
   .day-row.passou > .dot,
-  .day-row.passou .grow {
+  .day-row.passou .label {
     opacity: 0.7;
   }
   .day-row.passou .label {
