@@ -136,7 +136,9 @@ try:
             check(campos == [["Categoria", 1, "Categoria"], ["Bloco", 1, "Bloco"]], f"{tag}: 1.119.0: each choice with its title and icon ({campos})")
             # on top: the category, the block and Baixar PDF, the same width
             bx = [a.locator(s).bounding_box() for s in (".rep-tools select[aria-label=Categoria]", ".rep-tools select[aria-label=Bloco]", ".rep-tools a.btn")]
-            check(len({round(x["width"]) for x in bx}) == 1 and (a.locator(".rep-tools a.btn").inner_text()).strip() == "Baixar PDF", f"{tag}: the category, the block and Baixar PDF on top ({[round(x['width']) for x in bx]})")
+            card = a.locator(".rep-tools > .panel").bounding_box()
+            check(round(bx[0]["width"]) == round(bx[1]["width"]) and abs(bx[2]["width"] - card["width"]) < 1.5 and abs(bx[2]["y"] - card["y"] - card["height"] - 18) < 1.5
+                  and (a.locator(".rep-tools a.btn").inner_text()).strip() == "Baixar PDF", f"{tag}: 1.121.1: the category and the block in the card, Baixar PDF 18 px below it, as wide ({[round(x['width']) for x in bx]} {card})")
             heads = [h.strip() for h in pg.locator("rel-corpo .g h3").all_inner_texts()]
             # 1.104.0: the charts of Mais › Gráficos (o dono: «gráficos que realmente importam»), the numbers above them
             # 1.108.2 (o dono: "pode tirar essa info dos relatórios e gráficos"): without Abrem sozinhos, sem escrita
@@ -218,13 +220,13 @@ try:
         check(a.locator(".brand-head .uplink").count() == 0 and a.locator(".brand-head h1.page-title").inner_text().strip() == "Relatório", "computer: o título, sem o ‹ Mais")
         # 1.119.0: open on the computer; the two choices and Baixar PDF in a line, the same size; folded, the button in the whole line
         campos, m = a.evaluate(CAMPOS), a.evaluate(MEDIDA)
-        check([c[0] for c in campos] == ["Categoria", "Bloco"] and len(m) == 3 and max(x[0] for x in m) - min(x[0] for x in m) <= 1 and len({tuple(x[1:]) for x in m}) == 1, f"computer: 1.119.0: Categoria, Bloco and Baixar PDF in a line ({campos} {m})")
+        check([c[0] for c in campos] == ["Categoria", "Bloco"] and len(m) == 3 and abs(m[0][0] - m[1][0]) <= 1 and m[0][1:] == m[1][1:] and m[2][:2] == [280, 50], f"computer: 1.121.1: Categoria and Bloco in a line, Baixar PDF with 280 px ({campos} {m})")
         check(a.evaluate(LINHAS) == [[3, 0]], f"computer: the 3 numbers in a line ({a.evaluate(LINHAS)})")
         pg.screenshot(path=str(SHOTS / "relatorio-computador.png"))
         a.locator(".rep-tools .filters-label").click()
         pg.wait_for_timeout(300)
-        larg = a.evaluate("(el) => { const p = el.renderRoot.querySelector('.rep-tools'), c = getComputedStyle(p); return [Math.round(p.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)), Math.round(p.querySelector('a.btn').getBoundingClientRect().width)]; }")
-        check(abs(larg[0] - larg[1]) <= 1, f"computer: folded, Baixar PDF in the whole line ({larg})")
+        larg = a.evaluate("(el) => { const p = el.renderRoot.querySelector('.rep-tools'), c = p.querySelector('.panel').getBoundingClientRect(), b = p.querySelector('a.btn').getBoundingClientRect(); return [Math.round(b.width), Math.round(c.right - b.right), Math.round(b.top - c.bottom)]; }")
+        check(larg == [280, 0, 18], f"computer: folded, Baixar PDF stays below the card, on the right ({larg})")
         a.locator(".rep-tools .filters-label").click()
         pg.wait_for_timeout(300)
         pg.go_back()

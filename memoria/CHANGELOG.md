@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.121.1
+
+- **Relatório**: o **Baixar PDF** fica fora do cartão do **Filtros**, sempre à vista.
+- **Sobre**: os cartões **Por que CorrerIA?** e **Os apps** voltam a fechar pelo título, com a seta, e o **Fechar tudo** fica no alto.
+- **Gráficos**: agora só mostram. Saíram o **Abrir** e o **Arquivar** dos blocos parados e o toque nos itens por marcar.
+- **Ajustes do bloco**: o **Nova** saiu da **Categoria**. As categorias são criadas em **Mais › Categorias**.
+
 ## 1.121.0
 
 - **Folhas**: a tela mostra as folhas, da mais nova para a mais antiga, com o bloco e o dia de cada uma. Antes, mostrava os blocos. O **Procurar** também acha pelo nome do bloco.

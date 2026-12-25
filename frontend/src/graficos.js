@@ -324,13 +324,6 @@ export const graficosStyles = css`
     font: inherit;
     text-align: left;
   }
-  button.graf-bar-row {
-    cursor: pointer;
-    border-radius: 10px;
-  }
-  button.graf-bar-row:active {
-    background: color-mix(in srgb, var(--rv-text) 5%, transparent);
-  }
   .graf-bar-top {
     display: flex;
     align-items: baseline;
@@ -447,16 +440,6 @@ export const graficosStyles = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .graf-acoes {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 4px;
-  }
-  .graf-acoes .btn.sm {
-    width: 100%;
-    justify-content: center;
-  }
   .graf-cal {
     display: grid;
     grid-template-rows: repeat(7, auto);
@@ -549,7 +532,6 @@ export function renderMemoriaGraficos(host, icon) {
   const st = memoriaGraficosStats(host._data, { now: host._now || Date.now(), ownersOn, who, includeArchived, hist: host._hist || null });
   const r = st.resumo;
   const corHex = (id) => (colorById(id) || {}).fill || "var(--rv-accent-ink)";
-  const blocoDe = (id) => blocos.find((b) => b.id === id);
   const muda = (x) => {
     host._haptic("light");
     Object.assign(host, x);
@@ -558,7 +540,7 @@ export function renderMemoriaGraficos(host, icon) {
 
   const lead = (c) => (c.sub ? html`<p class="panel-lead ${c.sinal === "ruim" ? "ruim" : ""}">${c.sub}</p>` : nothing);
   const valor = (l) => html`<span class="graf-bar-val ${l.ruim ? "ruim" : ""}"><b>${l.valor}</b> ${l.texto.replace(/^\d+\s*/, "")}</span>`;
-  const barras = (c, acoes = null, abrir = null) => {
+  const barras = (c) => {
     if (!c.linhas.length) return html`<p class="graf-empty">${c.vazio}</p>`;
     const max = Math.max(1, ...c.linhas.map((l) => l.valor));
     const corpo = (l) => html`<div class="graf-bar-top">
@@ -568,19 +550,9 @@ export function renderMemoriaGraficos(host, icon) {
       ${l.detalhe ? html`<span class="graf-bar-det">${l.detalhe}</span>` : nothing}
       <div class="graf-track"><span class="graf-fill" style=${`width:${Math.max(2, Math.round((l.valor / max) * 100))}%;background:${l.ruim ? "var(--rv-late)" : l.cor && c.id === "pessoas" ? corHex(l.cor) : "var(--rv-accent-ink)"}`}></span></div>`; // a cor do bloco fica na bolinha: um bloco vermelho não é um alerta
     return html`<div class="graf-bars">
-      ${c.linhas.map((l) =>
-        acoes
-          ? html`<div class="graf-bar-row" data-bloco=${l.id}>${corpo(l)}<div class="graf-acoes">${acoes(l)}</div></div>`
-          : abrir
-            ? html`<button type="button" class="graf-bar-row" @click=${() => abrir(l)}>${corpo(l)}</button>`
-            : html`<div class="graf-bar-row">${corpo(l)}</div>`,
-      )}
+      ${c.linhas.map((l) => html`<div class="graf-bar-row">${corpo(l)}</div>`)}
       ${c.mais ? html`<p class="graf-empty">e mais ${c.mais}</p>` : nothing}
     </div>`;
-  };
-  const acoesDe = {
-    parados: (l) => html`<button type="button" class="btn outline sm" @click=${() => host._openPage(l.id)}>${icon("book-open")}Abrir</button>
-      <button type="button" class="btn outline sm" @click=${() => blocoDe(l.id) && host._setArchived(blocoDe(l.id), true)}>${icon("archive")}Arquivar</button>`,
   };
   const corpoDe = (c) => {
     if (c.tipo === "calendario")
@@ -600,8 +572,7 @@ export function renderMemoriaGraficos(host, icon) {
         )}
       </div>`;
     }
-    if (c.id === "checklists") return barras(c, null, (l) => host._openPage(l.id, l.folha));
-    return barras(c, acoesDe[c.id] || null);
+    return barras(c);
   };
 
   // 1.110.0: na ordem e sem os escondidos da Ordem dos cartões (1.110.2: o botão no fim dos Gráficos)

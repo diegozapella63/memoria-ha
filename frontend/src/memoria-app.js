@@ -371,7 +371,6 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     const shut = this._closedCards();
     for (const head of root.querySelectorAll(".panel > .mais-head")) {
       const card = head.parentElement;
-      if (card.closest(".about")) continue; // 1.119.0 (o combinado dos 8 apps): os cartões do Sobre não dobram
       const key = foldKeyOf(card);
       if (!key) continue;
       // 1.100.0: um cartão com o data-inicio-fechado (as Inativas de Categorias) começa fechado, e a chave guardada diz que a
@@ -1437,11 +1436,11 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
           </select></div>`,
         )
       : nothing;
-    const n = esc ? (esc.categorias.length ? 3 : 2) : 1;
     return html`<section class="page relatorio-tela">
       ${cabeca}
-      <div class="panel alto-lista rep-tools" style=${`--n:${n}`}>
-        ${filtros}
+      ${/* 1.121.1 (o dono, com o print do Relatório: "cade opção de retrair? só dos filtros no caso dos relatórios"; "e o baixar pdf deve estar fora do retrair"; "igual o gerencia"): só o Filtros no cartão, e o Baixar PDF fora */ ""}
+      <div class="rep-tools">
+        ${esc ? html`<div class="panel alto-lista">${filtros}</div>` : nothing}
         <a class="btn primary" href=${pdf} download=${(esc && esc.pdf) || "anotacoes.pdf"} aria-disabled=${this._repEsperando ? "true" : "false"} @click=${(e) => this._baixarPdf(e)}>${icon("download")}Baixar PDF</a>
       </div>
       ${this._repErro
@@ -2163,7 +2162,6 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       dur: b ? b.dur || 0 : 0,
       // a new block from Blocos filtered by a category goes into it
       category: b ? b.category || "" : cat && !cat.inactive ? cat.id : "",
-      newCat: null,
       // De quem é: "" = Todos. 1.66.0 (o dono: "se eu clico em adicionar dentro da lista de compras ele deve já sugerir por
       // padrão a lista de compras… vale para todos os apps"): de Blocos com uma pessoa escolhida no Filtros, dela
       owner: b ? b.owner || "" : this._novoDono(),
@@ -2244,16 +2242,6 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (f.id) block.id = f.id;
     this._setForm({ busy: true });
     try {
-      // Nova categoria, written here: created first (with the color of the block), then the block goes into it
-      if (f.newCat != null && f.newCat.trim()) {
-        const name = f.newCat.trim();
-        const same = this._cats().find((c) => fold(c.name).trim() === fold(name));
-        // 1.100.0: com o nome de uma inativa, ela volta a ser ativa
-        const cat = same && !same.inactive ? same : same ? await this.api.saveCategory({ id: same.id, inactive: false }) : await this.api.saveCategory({ name, color: this._cats().some((c) => c.color === f.color) ? this._freeCatColor() : f.color });
-        if (cat !== same) this._putCategory(cat);
-        block.category = cat.id;
-        this._setForm({ category: cat.id, newCat: null });
-      }
       const nada = (v) => !v || v.length === 0;
       if (f.id && f.de) for (const k of Object.keys(block)) if (k !== "id" && (JSON.stringify(block[k]) === JSON.stringify(de[k]) || (nada(block[k]) && nada(de[k])))) delete block[k];
       const saved = await this.api.saveBlock(block);
@@ -5523,21 +5511,14 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
         <span class="flabel">${icon("pencil", "lbl-ic")}Nome</span>
         <input type="text" maxlength="60" .value=${f.name} placeholder="Ex.: Diário, Treino, Trabalho" @input=${(e) => this._setForm({ name: e.target.value })} @keydown=${(e) => enterKey(e) && this._saveBlockSheet()} />
       </label>
-      ${this._catsOn() ? html`<div class="field">
+      ${/* 1.121.1 (o dono, no OdisseIA: "atirar esse botão da categoria daqui"): sem a Nova; as categorias nascem em Mais › Categorias */ this._catsOn() && this._cats().some((c) => !c.inactive || c.id === f.category) ? html`<div class="field">
         <span class="flabel">${icon("tag", "lbl-ic")}Categoria</span>
         <div class="chip-row grid cat-pick">
-          <button class="pick ${!f.category && f.newCat == null ? "on" : ""}" @click=${() => this._setForm({ category: "", newCat: null })}>${icon("x")}<span>Sem categoria</span></button>
+          <button class="pick ${!f.category ? "on" : ""}" @click=${() => this._setForm({ category: "" })}>${icon("x")}<span>Sem categoria</span></button>
           ${this._cats().filter((c) => !c.inactive || c.id === f.category).map(
-            (c) => html`<button class="pick list ${f.category === c.id && f.newCat == null ? "on" : ""}" style=${colorVars(colorById(c.color) || colorById("grafite"), this._dark)} @click=${() => this._setForm({ category: c.id, newCat: null })}><span class="dot"></span><span>${c.name}</span></button>`,
+            (c) => html`<button class="pick list ${f.category === c.id ? "on" : ""}" style=${colorVars(colorById(c.color) || colorById("grafite"), this._dark)} @click=${() => this._setForm({ category: c.id })}><span class="dot"></span><span>${c.name}</span></button>`,
           )}
-          <button class="pick ${f.newCat != null ? "on" : ""}" @click=${() => {
-            this._setForm({ newCat: f.newCat == null ? "" : f.newCat });
-            this._cursorNo(".new-cat input");
-          }}>${icon("plus")}<span>Nova</span></button>
         </div>
-        ${f.newCat != null
-          ? html`<label class="new-cat"><input type="text" maxlength="40" .value=${f.newCat} placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" @input=${(e) => this._setForm({ newCat: e.target.value })} @keydown=${(e) => enterKey(e) && this._saveBlockSheet()} /></label>`
-          : nothing}
       </div>` : nothing}
       ${this._ownersOn() ? this._renderOwnerPick(f) : nothing}
       ${this._renderInvFields(f)}

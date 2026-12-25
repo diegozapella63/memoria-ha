@@ -107,6 +107,12 @@ with sync_playwright() as p:
         why = a.locator(".about-why")
         check(why.locator("h2").inner_text().strip() == "Por que CorrerIA?", f"{tag}: Por que CorrerIA?")
         check(" ".join(why.locator("p").inner_text().split()) == WHY, f"{tag}: the text of why CorrerIA")
+        # 1.121.1: the cards fold by the title, and the Fechar tudo is at the top
+        check(a.locator(".about .dobrar-tudo").inner_text().strip() == "Fechar tudo", f"{tag}: the Fechar tudo")
+        why.locator(".mais-head").click()
+        check(why.locator(".mais-head").get_attribute("aria-expanded") == "false" and not why.locator("p").is_visible(), f"{tag}: a tap on the title closes the card")
+        why.locator(".mais-head").click()
+        check(why.locator("p").is_visible(), f"{tag}: and another opens it")
 
         apps = a.locator(".about-apps .ab-row")
         check(a.locator(".about .mais-head h2").nth(1).inner_text().strip() == "Os apps", f"{tag}: Os apps")

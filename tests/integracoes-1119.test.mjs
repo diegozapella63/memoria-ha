@@ -1,5 +1,5 @@
 // MemorIA 1.119.0 (a revisão da primeira versão), igual nos três apps em Lit: sem resposta do Home Assistant, os cartões do Falar
-// e da IA dizem isso, sem os passos de quem não tem nenhuma; e os cartões do Sobre não dobram.
+// e da IA dizem isso, sem os passos de quem não tem nenhuma; e os cartões do Sobre dobram (1.121.1).
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -67,7 +67,7 @@ describe("Integrações: sem resposta do Home Assistant, os cartões dizem isso,
 });
 
 describe("os cartões do Sobre", () => {
-  it("não dobram: o título não é um botão, e nenhum fica fechado; os outros dobram", () => {
+  it("dobram como os outros, e o fechado guardado vale", () => {
     const cartao = (nome, sobre) => {
       const c = { nome, classes: new Set(), hasAttribute: () => false, closest: (s) => (s === ".about" && sobre ? {} : null) };
       c.classList = { add: (x) => c.classes.add(x), contains: (x) => c.classes.has(x), toggle: (x, on) => (on ? c.classes.add(x) : c.classes.delete(x)) };
@@ -76,7 +76,7 @@ describe("os cartões do Sobre", () => {
     const [apps, dados] = [cartao("Os apps", true), cartao("Dados", false)];
     const t = tela({ renderRoot: { querySelectorAll: () => [apps, dados] }, _closedCards: () => new Set(["Os apps", "Dados"]) });
     t._applyFolds();
-    assert.deepEqual([[...apps.parentElement.classes], apps.attrs], [[], {}]);
+    assert.deepEqual([[...apps.parentElement.classes], apps.attrs["aria-expanded"]], [["dobra", "fechada"], "false"]);
     assert.deepEqual([...dados.parentElement.classes], ["dobra", "fechada"]);
     assert.equal(dados.attrs["aria-expanded"], "false");
   });

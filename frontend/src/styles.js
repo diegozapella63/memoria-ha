@@ -3240,21 +3240,6 @@ export const styles = css`
   .cats-panel .panel-lead + .row {
     border-top: 0;
   }
-  /* the block's sheet: Nova categoria written there */
-  .new-cat input {
-    width: 100%;
-    margin-top: 2px;
-    border: 1.5px solid var(--rv-line-strong);
-    background: var(--rv-bg);
-    border-radius: var(--rv-r-ctl);
-    padding: 12px 14px;
-    font-size: 16px;
-    outline: 0;
-  }
-  .new-cat input:focus {
-    border-color: var(--rv-accent);
-  }
-
   /* Falar and Conversar: the buttons at the top right of the screens (like the other apps) */
   .head-row {
     display: flex;
@@ -5959,33 +5944,29 @@ export const notebookStyles = css`
      dele, sem o limite de 280 px de cada uma */
   /* 1.119.0: as escolhas no Filtros de Blocos, cada uma com o título; o Baixar PDF na linha delas, do mesmo tamanho (no
      celular, embaixo), e com o Filtros fechado, na linha toda */
+  /* 1.121.1: o cartão do Filtros e, embaixo, o Baixar PDF: a largura toda no celular, 280 px à direita no computador */
   .rep-tools {
     display: grid;
-    grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
-    align-items: end;
-    gap: 0 10px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
-  .panel.rep-tools {
+  .rep-tools > .panel.alto-lista {
     margin: 0;
   }
-  .rep-tools > .filters-label {
-    grid-column: 1 / -1;
-  }
-  .rep-tools > .filtros {
-    grid-column: 1 / -2;
+  .rep-tools .filtros {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     gap: 18px 10px;
   }
-  .rep-tools > .filtros > .field {
+  .rep-tools .filtros > .field {
     margin: 0;
   }
-  .rep-tools > .btn {
-    margin: 4px 0 8px;
-  }
-  .rep-tools > .filters-label[aria-expanded="false"] ~ .btn {
-    grid-column: 1 / -1;
+  @media (min-width: 1000px) {
+    .rep-tools > .btn {
+      justify-self: end;
+      width: 280px;
+    }
   }
   .rep-tools .btn {
     justify-content: center;
@@ -6001,13 +5982,8 @@ export const notebookStyles = css`
     width: 100%;
   }
   @media (max-width: 560px) {
-    .rep-tools {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .rep-tools > .filtros {
-      grid-column: auto;
+    .rep-tools .filtros {
       grid-auto-flow: row;
-      margin-bottom: 14px;
     }
   }
   rel-corpo {

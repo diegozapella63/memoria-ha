@@ -40,7 +40,7 @@ describe("1.121.0: a resposta que demora e acha outra janela aberta", () => {
   it("o bloco e a categoria só chegam à lista: a janela de agora não fecha nem muda", async () => {
     const feito = [];
     const t = {
-      _form: { name: "Feira de sábado", periods: [], times: [], newCat: null },
+      _form: { name: "Feira de sábado", periods: [], times: [] },
       _guarda: { sheet: "block" },
       _sheet: "block",
       _setForm(f) { this._form = { ...this._form, ...f }; },
@@ -62,7 +62,7 @@ describe("1.121.0: a resposta que demora e acha outra janela aberta", () => {
       for (const [fim, esperado] of [["ok", chegou], ["largado", []]]) {
         feito.length = 0;
         t._guarda = { sheet: "block" };
-        t._form = { name: "Feira de sábado", periods: [], times: [], newCat: null, busy: false };
+        t._form = { name: "Feira de sábado", periods: [], times: [], busy: false };
         let solta;
         t.api = { [api]: () => new Promise((ok, falhou) => (solta = { ok, falhou })) };
         const indo = fn.call(t);

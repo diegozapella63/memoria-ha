@@ -200,7 +200,8 @@ describe("1.119.0: a tela do Relatório", () => {
   it("o Filtros com a Categoria e o Bloco, cada um com o título e o ícone; o Baixar PDF fora da dobra", () => {
     const t = relatorio();
     const h = render(t._renderReport()).html;
-    assert.match(h, /<div class="panel alto-lista rep-tools" style="--n:3">/);
+    assert.match(h, /<div class="rep-tools">\s*<div class="panel alto-lista">/);
+    assert.match(h, /class="filtros"[\s\S]*<\/div><\/div>\s*<[^>]*class="btn[^>]*>[\s\S]*?Baixar PDF/, "1.121.1: o Baixar PDF fora do cartão");
     const campos = [...h.matchAll(/<div class="field"><span class="flabel"><i data-ic="([^"]+)" class="lbl-ic"><\/i>([^<]+)<\/span><select class="select" aria-label="([^"]+)"/g)].map((m) => m.slice(1, 4));
     assert.deepEqual(campos, [["tag", "Categoria", "Categoria"], ["notebook", "Bloco", "Bloco"]]);
     assert.ok(h.indexOf('class="filtros"') < h.indexOf("Baixar PDF") && h.indexOf("Baixar PDF") < h.indexOf("<rel-corpo"));
@@ -218,9 +219,9 @@ describe("1.119.0: a tela do Relatório", () => {
     assert.deepEqual([{}, { categoria: "c1" }, { categoria: "c1", bloco: "b1" }, { categoria: "sem" }, { bloco: "b4" }].map(val), ["· Todos os blocos", "· Casa", "· Casa, Receitas", "· Sem categoria", "· Antigo"]);
   });
   it("sem categorias, só o Bloco; enquanto o relatório não chega, só o Baixar PDF", () => {
-    assert.match(render(relatorio({ _repEscolhas: { ...ESC, categorias: [] } })._renderReport()).html, /--n:2/);
+    assert.match(render(relatorio({ _repEscolhas: { ...ESC, categorias: [] } })._renderReport()).html, /<div class="filtros"[^>]*>\s*<div class="field"><span class="flabel"><i data-ic="notebook"/);
     const h = render(relatorio({ _repEscolhas: null })._renderReport()).html;
-    assert.ok(/--n:1/.test(h) && !/filters-label|<select/.test(h) && /Baixar PDF/.test(h));
+    assert.ok(!/alto-lista|filters-label|<select/.test(h) && /Baixar PDF/.test(h));
   });
   it("a casa sem folha nenhuma: quando o relatório aparece e o Adicionar", () => {
     const t = relatorio({}, { ...CASA(), pages: [] });

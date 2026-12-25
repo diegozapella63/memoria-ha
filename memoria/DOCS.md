@@ -99,7 +99,7 @@ Os arquivados ficam em **Arquivados**, recolhido no fim da tela **Blocos**, com 
 
 Em **Mais › Categorias**, crie categorias para agrupar os blocos (por exemplo Trabalho, Casa e Estudos). Toque numa categoria para mudar o nome ou a cor, ou para apagá-la. Uma categoria que algum bloco usa (também arquivado) não sai de vez: fica **inativa**, sai da escolha dos blocos novos, e os blocos continuam com ela. As inativas ficam no cartão **Inativas**, embaixo do **Ativas**, fechado de início; nas **Opções** de cada uma, a chave **Inativa** liga e desliga. Sem bloco nenhum, o Apagar tira a categoria de vez. Escrever no bloco uma Nova com o nome de uma inativa traz ela de volta. O **Abrir tudo** e o **Fechar tudo** dos dois cartões ficam ao lado do **Procurar**. Não dá para ter duas com o mesmo nome.
 
-Nos ajustes do bloco, escolha **Sem categoria**, uma das categorias ou **Nova** (escreva o nome ali mesmo; ela é criada ao salvar o bloco).
+Nos ajustes do bloco, escolha **Sem categoria** ou uma das categorias.
 
 
 No alto de **Blocos**, o **Filtros** (**De quem é** e **Categoria**) fecha e abre num toque no título; fechado, mostra ao lado o que está valendo («Filtros · Ana, Trabalho»). Na primeira vez, vem fechado no celular e aberto no computador; depois, o aparelho lembra como você deixou. O **Filtros** de **Folhas** é igual. Se nenhum bloco passa pelos filtros, a tela diz isso e tem o **Limpar filtros**. Sem nenhum bloco na casa, o Agora, Blocos e Folhas mostram o **Novo bloco** e o **Importar backup**.
@@ -306,9 +306,9 @@ O **CronologIA** (o calendário da família) pode mostrar no **Agora** dele a fo
 
 Em **Mais › Gráficos** (no computador, também na barra lateral), só os gráficos que dizem se algo vai bem ou mal; o que precisa de atenção fica em vermelho. No alto, o **Filtros**, igual ao de Blocos e de Folhas: **De quem é** (uma pessoa, **Da casa** ou **Todos**) e **Incluir arquivados**; fechado, o que está valendo fica ao lado do nome. Embaixo, três números: **Parados** (blocos sem escrita há mais de 60 dias), **Sem escrever** (dias desde a última folha escrita ou mudada) e **Itens abertos** (caixas sem marcar há 30 dias ou mais). Depois, na ordem:
 
-- **Blocos parados**: os blocos sem escrita há 30 dias ou mais, do mais parado ao menos; mais de 60 dias, em vermelho. Em cada um, **Abrir** e **Arquivar** (com **Desfazer**).
+- **Blocos parados**: os blocos sem escrita há 30 dias ou mais, do mais parado ao menos; mais de 60 dias, em vermelho.
 - **Hábito de escrita**: um calendário das últimas 16 semanas, cada quadrado um dia, mais forte quanto mais folhas escritas ou mudadas. Sem escrever há 14 dias, **Diário parado**, em vermelho.
-- **Listas por marcar há muito tempo**: os itens com caixa sem marcar há 7 dias ou mais, do mais antigo; 30 dias ou mais, em vermelho. Um toque abre a folha.
+- **Listas por marcar há muito tempo**: os itens com caixa sem marcar há 7 dias ou mais, do mais antigo; 30 dias ou mais, em vermelho.
 - **Ritmo de escrita**: as folhas novas por mês nos últimos 6 meses; em vermelho quando o mês passado teve menos da metade da média dos 4 de antes.
 - **Quem escreve** (com o **Controle por pessoa**): as folhas escritas ou mudadas por cada pessoa nas últimas 4 semanas e nas 4 de antes. Em vermelho quando a casa escreveu menos da metade das 4 semanas de antes (com uma folha por semana ou mais antes) ou quando só uma pessoa escreveu e a casa tem mais gente (outra pessoa com bloco ou que escreveu nas 8 semanas); a pessoa que caiu para menos da metade fica em vermelho na lista. Igual ou mais que antes, vai bem. Começa a aparecer com 2 semanas de histórico.
 
@@ -323,7 +323,7 @@ Para saber quem escreveu e quando, o app guarda um histórico pequeno em `/data`
 Em **Mais › Relatório** (no computador, também na barra lateral), os blocos e as folhas escritas numa tela do app, como as outras: a barra lateral continua à vista no computador, o **‹ Mais** fica no alto e o Voltar volta para a tela de onde você veio:
 
 - no alto, o **Filtros** com a **Categoria** e o **Bloco** (só os da categoria escolhida); fechado, o que está escolhido fica ao lado do nome. A escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora de "Todos os blocos", mas aparecem no fim da lista, em **Arquivados (N)**, para escolher um deles;
-- o **Baixar PDF**, no mesmo cartão, sempre à vista, também com o Filtros fechado. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
+- o **Baixar PDF**, embaixo do cartão, sempre à vista, também com o Filtros fechado. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
 - o cabeçalho, igual ao dos relatórios dos outros apps da família: o ícone, **MemorIA · anotações**, quantos blocos e folhas e quando foi gerado;
 - os três números e os gráficos de **Mais › Gráficos** (os mesmos, só dos blocos escolhidos; no PDF, iguais);
 - cada bloco com a categoria, de quem é, quantas folhas e quando abre sozinho, e cada folha com o número, o dia em que foi escrita, o horário próprio (se tiver) e o texto, com o negrito, o maior e as cores de cada parte;

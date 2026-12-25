@@ -1,8 +1,8 @@
 # MemorIA 1.104.0 (o dono: «gráficos que realmente importam, que tragam coisas boas ou ruins»): Mais › Gráficos. Os 3
 # números do alto (o ruim em vermelho), os gráficos na ordem (Blocos parados primeiro, Hábito de escrita com o calendário,
 # Checklists abertos há muito tempo, Ritmo de escrita, Quem escreve; 1.108.2, o dono: "pode tirar essa info dos relatórios e
-# gráficos": sem o Abrem sozinhos, sem escrita), Abrir e Arquivar num bloco parado (com Desfazer), um item velho que abre a
-# folha, o diário parado em vermelho e o Quem escreve juntando dados. 390 e 320 px, claro e escuro, e 1280 px (1.108.2, o
+# gráficos": sem o Abrem sozinhos, sem escrita), nada para clicar dentro dos cartões (1.121.1), o
+# diário parado em vermelho e o Quem escreve juntando dados. 390 e 320 px, claro e escuro, e 1280 px (1.108.2, o
 # dono: "e essas bordas fora do padrão no memoria?", "no resolvia tá lindo": os cartões de uma linha com a altura do maior).
 # 1.119.0: o Filtros igual ao de Folhas (o cartão, o título e os botões com as mesmas medidas; fechado no celular, com o que
 # vale ao lado do nome), nenhuma palavra do Resumo partida em 320 px, a linha dos números sem vão e as telas sem folha.
@@ -47,7 +47,7 @@ LINHAS = """(el) => { const l = {}; for (const p of el.renderRoot.querySelectorA
 BLOCO = "(el, id) => { const b = el._data.blocks.find((x) => x.id === id); return b ? { archived: !!b.archived, periods: b.periods || [], times: b.times || [] } : null; }"
 TOAST = "(el) => { const t = el.renderRoot.querySelector('.toast'); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : ''; }"
 OVER = "(el) => { const p = el.renderRoot.querySelector('.graf-page'); return [document.documentElement.scrollWidth - innerWidth, p.scrollWidth - p.clientWidth]; }"
-CUT = "(el) => [...el.renderRoot.querySelectorAll('.graf-acoes .btn')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim())"
+SOLTOS = "(el) => [...el.renderRoot.querySelectorAll('.graf-page .panel[id^=mg-]')].flatMap((p) => [...p.querySelectorAll('a, button, [role=button]')].filter((e) => !e.closest('.mais-head')).map((e) => p.id + ': ' + e.outerHTML.slice(0, 80)))"
 
 
 # 1.119.0: as medidas do cartão do Filtros (o de Folhas e o dos Gráficos têm de dar o mesmo)
@@ -103,16 +103,13 @@ with sync_playwright() as p:
         cor = a.evaluate("(el) => getComputedStyle(el.renderRoot.querySelector('#mg-resumo .graf-kpi.ruim b')).color")
         check(cor in ("rgb(217, 45, 32)", "rgb(255, 107, 94)"), f"{tag}: o vermelho da família ({cor})")
 
-        # ---- Blocos parados: o ranking, 🔴 mais de 60 dias, Abrir e Arquivar
+        # ---- Blocos parados: o ranking, 🔴 mais de 60 dias; 1.121.1: sem botão nenhum
         rows = a.evaluate(Q, "#mg-parados .graf-bar-name")
         check(rows[:1] == ["Receitas antigas"], f"{tag}: o mais parado primeiro ({rows})")
         check(a.locator("#mg-parados .graf-bar-row").first.locator(".graf-bar-val.ruim").count() == 1, f"{tag}: 120 dias em vermelho")
         check(a.locator("#mg-parados .panel-lead.ruim").count() == 1, f"{tag}: a linha de cima diz o ruim")
-        acoes = a.evaluate(Q, "#mg-parados .graf-bar-row:first-child .graf-acoes .btn")
-        check(acoes == ["Abrir", "Arquivar"], f"{tag}: Abrir e Arquivar ({acoes})")
-        larg = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('#mg-parados .graf-bar-row:first-child .graf-acoes .btn')].map((b) => Math.round(b.getBoundingClientRect().width))")
-        check(len(set(larg)) == 1, f"{tag}: os dois botões do mesmo tamanho ({larg})")
-        check(a.evaluate(CUT) == [], f"{tag}: nenhum botão cortado ({a.evaluate(CUT)})")
+        soltos = a.evaluate(SOLTOS)
+        check(soltos == [], f"{tag}: nada para clicar dentro dos gráficos ({soltos})")
         cortado = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.graf-kpi-t, .graf-bar-name span')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent)")
         check(cortado == [], f"{tag}: nenhum nome cortado ({cortado})")
 
@@ -169,28 +166,6 @@ with sync_playwright() as p:
         if (scheme, w) != ("light", 390):
             ctx.close()
             continue
-
-        # ---- as ações (uma vez)
-        a.locator("#mg-parados .graf-bar-row").first.get_by_role("button", name="Abrir").click()
-        pg.wait_for_timeout(700)
-        v = a.evaluate("(el) => el._view()")
-        check(v.get("name") == "block" and v.get("id") == "receitas001", f"Abrir: o bloco parado aberto ({v})")
-        graficos(a, pg)
-        a.locator("#mg-parados .graf-bar-row").first.get_by_role("button", name="Arquivar").click()
-        pg.wait_for_timeout(500)
-        check(a.evaluate(BLOCO, "receitas001")["archived"], "Arquivar: o bloco arquivado")
-        check(a.evaluate(TOAST).startswith("Bloco arquivado"), f"Arquivar: o aviso com Desfazer ({a.evaluate(TOAST)})")
-        check("Receitas antigas" not in a.evaluate(Q, "#mg-parados .graf-bar-name"), "Arquivar: sai dos parados")
-        a.locator(".toast").get_by_role("button", name="Desfazer").click()
-        pg.wait_for_timeout(500)
-        check(not a.evaluate(BLOCO, "receitas001")["archived"], "Desfazer: o bloco de volta")
-        check(a.evaluate(Q, "#mg-parados .graf-bar-name")[:1] == ["Receitas antigas"], "Desfazer: de volta aos parados")
-
-        a.locator("#mg-checklists .graf-bar-row").first.click()
-        pg.wait_for_timeout(700)
-        v = a.evaluate("(el) => el._view()")
-        check(v.get("name") == "block" and v.get("id") == "receitas001", f"o item velho abre a folha dele ({v})")
-        graficos(a, pg)
 
         # ---- 1.119.0: o Filtros muda os números; o que não deixa folha diz isso e tem o botão
         resumo = lambda: a.evaluate(Q, "#mg-resumo .panel-lead")

@@ -503,7 +503,7 @@ describe("revisão: o Enter de quem ainda compõe a palavra (o teclado do celula
   });
   it("todo ouvinte de Enter da tela passa pelo enterKey", () => {
     assert.doesNotMatch(appSrc, /e\.key\s*[!=]==\s*"Enter"/);
-    assert.ok((appSrc.match(/enterKey\(e\)/g) || []).length >= 9);
+    assert.ok((appSrc.match(/enterKey\(e\)/g) || []).length >= 8); // 1.121.1: sem o campo da categoria nova na janela do bloco
   });
 });
 
