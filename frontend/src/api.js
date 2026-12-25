@@ -378,6 +378,22 @@ export class Api {
     return this.call("memoria/block/restore", { block_id: id });
   }
 
+  /** 1.128.0, Dados › Apagados: [{id, tipo, nome, bloco, folhas, em}], e o Trazer de volta de um deles -> {block, pages, marks}. */
+  apagados() {
+    return this.call("memoria/apagados/list");
+  }
+  voltaApagado(id) {
+    return this.call("memoria/apagados/voltar", { item_id: id });
+  }
+
+  /** 1.128.0, o ⋯ da folha › Versões desta folha: [{em, text}], e voltar a uma delas -> a folha. */
+  versoesDaFolha(id) {
+    return this.call("memoria/page/versoes", { page_id: id });
+  }
+  voltarFolha(id, em) {
+    return this.call("memoria/page/voltar", { page_id: id, em });
+  }
+
   /** 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (fresh: lê de novo agora). */
   rooms(fresh = false) {
     return this.call(fresh ? "memoria/rooms/refresh" : "memoria/rooms/get");
@@ -454,6 +470,11 @@ export class Api {
 
   importFile(file) {
     return pedir("api/import", { headers: { "content-type": "application/octet-stream", "x-file-name": encodeURIComponent(file.name || "") }, body: file });
+  }
+
+  /** 1.128.0: Importar arquivos de texto: [{nome, texto}] -> {blocks, pages}. */
+  importTexts(textos) {
+    return pedir("api/import", { headers: { "content-type": "application/json", "x-file-name": "textos.json" }, body: JSON.stringify({ textos }) });
   }
 
   versions() {

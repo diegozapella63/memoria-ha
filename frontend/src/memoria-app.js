@@ -36,6 +36,7 @@ import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/r
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
 import { hasFormat, parseFormat, formatText, formatAt, markRuns, codigosDoCursor, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
 import { appendLink, dividirTexto, freeColor, checkOf, hasChecks, semMarcados, CHECK_TODO } from "../../memoria/rootfs/app/lib/writing.js";
+import { lerTextos, textoDe } from "../../memoria/rootfs/app/lib/textos.js";
 import { juntar } from "../../memoria/rootfs/app/lib/juntar.js";
 import { PERIODS, PAPERS, DURATIONS, fmtDur, buildSchedule, currentAt, abertasAgora, nextAfter, timeline, ahead, occurrence, minutesOf, fmtMin, periodAt, periodTimes, normTime, opensFor, sameName, ownerName, toMin } from "../../memoria/rootfs/app/lib/schedule.js";
 
@@ -2112,9 +2113,14 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
   }
 
   _onImportFile(ev) {
-    const file = ev.target.files && ev.target.files[0];
+    const files = [...(ev.target.files || [])];
     ev.target.value = "";
+    const file = files[0];
     if (!file) return;
+    // 1.128.0: os .txt e os .md entram como blocos novos, conferidos antes
+    const textos = files.filter((f) => /\.(txt|md|markdown)$/i.test(f.name) || /^text\/(plain|markdown)$/.test(f.type || ""));
+    if (textos.length === files.length) return this._confereTextos(files);
+    if (files.length > 1) return this._showToast("Escolha um backup sozinho ou só arquivos de texto.");
     this._openConfirm({
       title: "Importar arquivo?",
       text: `Os blocos e folhas de agora são trocados pelos de “${clip(file.name, 40)}”. Antes, o app guarda uma cópia do que existe hoje em Versões anteriores.`,
@@ -2131,6 +2137,149 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
         }
       },
     });
+  }
+
+  /** 1.128.0, Importar arquivos de texto: a janela mostra os blocos que vão entrar, antes. */
+  async _confereTextos(files) {
+    const textos = [];
+    for (const f of files) {
+      const texto = textoDe(await f.arrayBuffer());
+      if (texto == null) return this._showToast(`“${clip(f.name, 40)}” não é um arquivo de texto.`);
+      textos.push({ nome: f.name, texto });
+    }
+    const blocos = lerTextos(textos, this._data);
+    if (!blocos.length) return this._showToast("Nenhum texto nesses arquivos.");
+    this._openSheet("textos", { textos, blocos });
+  }
+
+  _renderTextos() {
+    const f = this._form;
+    const nomes = (b) => b.folhas.map((x) => firstLine(linksToText(x.texto)) || "Folha em branco").join(", ");
+    return html`
+      ${this._sheetHead("Trazer anotações", null, "upload")}
+      <p class="sheet-note top">Cada arquivo vira um bloco novo, e cada título com ##, uma folha.</p>
+      <div class="data-list">
+        ${f.blocos.map(
+          (b) => html`<div class="data-item"><div><b>${icon("notebook", "lbl-ic")}${b.nome}</b><span title=${nomes(b)}>${plural(b.folhas.length, "folha", "folhas")}${b.arquivado ? " · arquivado" : ""} · ${nomes(b)}</span></div></div>`,
+        )}
+      </div>
+      <div class="sheet-actions">
+        <button class="btn outline" @click=${() => this._sheetBack()}>${icon("x")}Cancelar</button>
+        <button class="btn primary" ?disabled=${f.busy} @click=${() => this._trazTextos()}>${icon("check")}${f.busy ? "Trazendo…" : `Trazer ${plural(f.blocos.length, "bloco", "blocos")}`}</button>
+      </div>
+    `;
+  }
+
+  async _trazTextos() {
+    const f = this._form;
+    if (f.busy) return;
+    this._setForm({ busy: true });
+    try {
+      const n = await this.api.importTexts(f.textos);
+      this._closeSheet();
+      this._haptic("success");
+      this._showToast(`${plural(n.blocks, "bloco novo", "blocos novos")}, com ${plural(n.pages, "folha", "folhas")}`, { label: "Ver", run: () => this._go("/blocos") });
+    } catch (err) {
+      if (this._sheet === "textos") this._setForm({ busy: false });
+      this._showToast(["unauthorized", "unavailable", "limite"].includes(err.code) ? err.message : `Não consegui trazer. ${err.message}`);
+    }
+  }
+
+  // ---------- 1.128.0: Dados › Apagados
+
+  async _openApagados() {
+    this._openSheet("apagados", { list: null, error: null });
+    await this._lerApagados();
+  }
+
+  async _lerApagados() {
+    try {
+      const list = await this.api.apagados();
+      if (this._sheet === "apagados") this._setForm({ list });
+    } catch (err) {
+      if (this._sheet === "apagados") this._setForm({ error: err.message });
+    }
+  }
+
+  async _trazDeVolta(x) {
+    try {
+      const volta = await this.api.voltaApagado(x.id);
+      this._onEvent({ kind: "block_restored", ...volta });
+      this._haptic("success");
+      this._showToast(x.tipo === "bloco" ? "Bloco de volta aos blocos" : `Folha de volta ao bloco ${clip(volta.block.name, 22)}`, {
+        label: "Ver",
+        run: () => this._openPage(volta.block.id, x.tipo === "folha" ? x.id : null),
+      });
+    } catch (err) {
+      this._showToast(err.message);
+    }
+    await this._lerApagados();
+  }
+
+  _renderApagados() {
+    const f = this._form;
+    return html`
+      ${this._sheetHead("Apagados", null, "rotate-ccw")}
+      ${f.error
+        ? html`<div class="imp-error">${icon("circle-alert")}<span>${f.error}</span></div>`
+        : f.list == null
+          ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
+          : !f.list.length
+            ? html`<p class="sheet-note top">Nada apagado nos últimos 30 dias.</p>`
+            : html`<div class="data-list apagados">
+                ${f.list.map(
+                  (x) => html`<div class="data-item"><div><b>${icon(x.tipo === "bloco" ? "notebook" : "file-text", "lbl-ic")}${x.nome}</b><span>${x.tipo === "bloco" ? `Bloco com ${plural(x.folhas, "folha", "folhas")}` : x.bloco} · ${this._dateTime(x.em)}</span></div>
+                    <button class="btn outline sm" aria-label="Trazer de volta: ${x.nome}" @click=${() => this._trazDeVolta(x)}>${icon("rotate-ccw")}Trazer de volta</button></div>`,
+                )}
+              </div>`}
+    `;
+  }
+
+  // ---------- 1.128.0: o ⋯ da folha › Versões desta folha
+
+  async _openVersoesDaFolha(id) {
+    this._openSubSheet("folhaversoes", { page: id, list: null, error: null });
+    try {
+      await this._flushSave(id);
+      const list = await this.api.versoesDaFolha(id);
+      if (this._sheet === "folhaversoes") this._setForm({ list });
+    } catch (err) {
+      if (this._sheet === "folhaversoes") this._setForm({ error: err.message });
+    }
+  }
+
+  async _voltaVersao(id, v) {
+    const antes = (this._page(id) || {}).text;
+    try {
+      const p = await this.api.voltarFolha(id, v.em);
+      this._closeSheet();
+      this._confirma(p);
+      this._poeFolha(p);
+      this._haptic("success");
+      this._showToast(`Folha como estava em ${this._dateTime(v.em)}`, { label: "Desfazer", run: () => this._voltaTexto(id, antes, p.text, "Folha como estava antes") });
+    } catch (err) {
+      this._showToast(err.message);
+    }
+  }
+
+  _renderVersoesDaFolha() {
+    const f = this._form;
+    return html`
+      ${this._sheetHead("Versões desta folha", null, "archive-restore")}
+      ${f.error
+        ? html`<div class="imp-error">${icon("circle-alert")}<span>${f.error}</span></div>`
+        : f.list == null
+          ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
+          : !f.list.length
+            ? html`<p class="sheet-note top">Nenhuma versão desta folha. A primeira aparece quando ela mudar depois de uma hora parada.</p>`
+            : f.list.map(
+                (v) => html`<div class="versao">
+                  <div class="data-item"><div><b>${this._dateTime(v.em)}</b></div>
+                    <button class="btn outline sm" aria-label="Voltar a ${this._dateTime(v.em)}" @click=${() => this._voltaVersao(f.page, v)}>${icon("archive-restore")}Voltar a esta</button></div>
+                  <div class="versao-txt" tabindex="0" role="group" aria-label="Texto de ${this._dateTime(v.em)}">${linksToText(v.text)}</div>
+                </div>`,
+              )}
+    `;
   }
 
   _confirmRestoreBackup(b) {
@@ -2678,17 +2827,17 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     this._putPage({ ...page, text });
     this._queueSave(id, 0);
     this._haptic("success");
-    this._showToast(n === 1 ? "1 item tirado da folha" : `${n} itens tirados da folha`, { label: "Desfazer", run: () => this._voltaMarcados(id, antes, text) });
+    this._showToast(n === 1 ? "1 item tirado da folha" : `${n} itens tirados da folha`, { label: "Desfazer", run: () => this._voltaTexto(id, antes, text, "Itens de volta à folha") });
   }
 
-  /** O Desfazer do Limpar marcados: as linhas voltam, com o que foi escrito depois. */
-  _voltaMarcados(id, antes, limpo) {
+  /** O Desfazer do Limpar marcados e do Voltar a uma versão: o texto de `antes` volta, com o que foi escrito depois. */
+  _voltaTexto(id, antes, novo, aviso) {
     const page = this._page(id);
-    const text = page && (page.text === limpo ? antes : juntar(limpo, antes, page.text));
+    const text = page && (page.text === novo ? antes : juntar(novo, antes, page.text));
     if (typeof text !== "string") return this._showToast("Não consegui desfazer. A folha mudou depois.");
     this._putPage({ ...page, text });
     this._queueSave(id, 0);
-    this._showToast("Itens de volta à folha");
+    this._showToast(aviso);
   }
 
   async _copyPage(id) {
@@ -3090,7 +3239,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
         ${this._renderSheet()} ${this._renderToast()} ${this._renderCamera()}
         <input id="mm-photos" class="sr" type="file" accept="image/*,application/pdf" ?multiple=${!this._isHaAndroid()} tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
         <input id="mm-scan" class="sr" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
-        <input id="mm-import" class="sr" type="file" accept=".zip,.json,application/zip,application/x-zip-compressed,application/json" tabindex="-1" aria-hidden="true" @change=${(e) => this._onImportFile(e)} />
+        <input id="mm-import" class="sr" type="file" multiple accept=".zip,.json,.txt,.md,application/zip,application/x-zip-compressed,application/json,text/plain,text/markdown" tabindex="-1" aria-hidden="true" @change=${(e) => this._onImportFile(e)} />
       </div>
     `;
   }
@@ -5366,10 +5515,18 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
           ${dono ? html`<button class="btn outline sm" @click=${() => this._openBackups()}>${icon("archive-restore")}Ver backups</button>` : nothing}
         </div>
         ${b && b.available === false ? html`<p class="data-note">O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</p>` : nothing}
+        <div class="row switch-row">
+          <div class="grow"><div class="label">${icon("calendar-clock", "lbl-ic")}Criar backup sozinho</div><div class="hint" style="white-space:normal">Um por semana. Ficam os 10 últimos.</div></div>
+          ${this._switch(this._app("backup_auto", false) === true, "Criar backup sozinho", (e) => this._saveSettings({ app: { backup_auto: e.target.checked || null } }))}
+        </div>
+      </div>
+      <div class="panel" id="apagados">
+        ${this._secHead("rotate-ccw", "Apagados", "As folhas e os blocos apagados ficam aqui por 30 dias.")}
+        <div class="btn-row sec-actions"><button class="btn outline sm" @click=${() => this._openApagados()}>${icon("rotate-ccw")}Ver apagados</button></div>
       </div>
       ${dono ? html`<div class="panel">
-        ${this._secHead("upload", "Importar", "Um .zip ou .json exportado pelo MemorIA. Antes, o app guarda uma cópia do que existe hoje.")}
-        <div class="btn-row sec-actions"><button class="btn outline sm" @click=${() => this._pickImport()}>${icon("upload")}Escolher arquivo</button></div>
+        ${this._secHead("upload", "Importar", "Um .zip ou .json do MemorIA troca tudo o que existe hoje, e o app guarda uma cópia antes. Cada .txt ou .md vira um bloco novo.")}
+        <div class="btn-row sec-actions"><button class="btn outline sm" @click=${() => this._pickImport()}>${icon("upload")}Escolher arquivos</button></div>
       </div>
       <div class="panel">
         ${this._secHead("archive-restore", "Versões anteriores", "O app guarda uma cópia sozinho enquanto você usa e antes de importar, restaurar ou começar do zero.")}
@@ -5469,6 +5626,9 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     else if (this._sheet === "confirm") body = this._renderConfirm();
     else if (this._sheet === "versions") body = this._renderVersions();
     else if (this._sheet === "backups") body = this._renderBackups();
+    else if (this._sheet === "apagados") body = this._renderApagados();
+    else if (this._sheet === "folhaversoes") body = this._renderVersoesDaFolha();
+    else if (this._sheet === "textos") body = this._renderTextos();
     else if (this._sheet === "bulk") body = this._renderBulkSheet();
     else if (this._sheet === "graficos") body = renderGraficosOrdem(this, icon); // 1.110.2: Gráficos › Ordem dos cartões
     // 1.110.9 (o dono: "as cores devem mudar somente do botão... o tema é o que prevalece, as cores das categorias, listas,
@@ -5858,12 +6018,13 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
             </div>
           </div>`
         : nothing}
-      <div class="field page-opts" data-vazio="Adicionar link, Copiar texto${marcados ? ", Limpar marcados" : ""}">
+      <div class="field page-opts" data-vazio="Adicionar link, Copiar texto, Versões${marcados ? ", Limpar marcados" : ""}">
         <span class="flabel">${icon("sliders-horizontal", "lbl-ic")}Opções</span>
         <div class="opt-rows">
           ${/* 1.98.0 (o dono: "breve explicação das opções, igual tem no adicionar do resolvia"): o nome e, embaixo, o que faz */ ""}
           <button class="menu-row op-dica" @click=${() => this._openLinkSheet(page.id)}>${icon("link")}<span class="op-txt"><b>Adicionar link</b><small>Põe no fim da folha um site que abre num toque.</small></span></button>
           <button class="menu-row op-dica" @click=${() => this._copyPage(page.id)}>${icon("copy")}<span class="op-txt"><b>Copiar texto</b><small>Copia a folha inteira para colar em outro lugar.</small></span></button>
+          <button class="menu-row op-dica" @click=${() => this._openVersoesDaFolha(page.id)}>${icon("archive-restore")}<span class="op-txt"><b>Versões desta folha</b><small>Mostra como ela era antes e volta o texto.</small></span></button>
           ${marcados ? html`<button class="menu-row op-dica" @click=${() => this._limpaMarcados(page.id)}>${icon("list-checks")}<span class="op-txt"><b>Limpar marcados</b><small>Tira da folha os itens já marcados.</small></span></button>` : nothing}
         </div>
       </div>

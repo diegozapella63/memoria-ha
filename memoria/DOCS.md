@@ -16,7 +16,8 @@ Na primeira vez já existem dois blocos de exemplo, **Diário** (abre à noite) 
 - **Borda direita** da folha: vira para a próxima. Na última folha, vira para uma folha nova, já pronta para escrever.
 - **Borda esquerda**: volta uma folha. Arrastar o dedo para os lados na folha também vira.
 - Folhas deixadas em branco somem sozinhas.
-- No **⋯** da folha: horário próprio, mover para outro bloco, **Adicionar link**, copiar o texto ou apagar a folha. Com algum item marcado, também **Limpar marcados**: saem da folha os itens já marcados, e o **Desfazer** do aviso traz de volta. O **Desfazer** traz a folha de volta inteira, com os horários.
+- No **⋯** da folha: horário próprio, mover para outro bloco, **Adicionar link**, copiar o texto ou apagar a folha. Com algum item marcado, também **Limpar marcados**: saem da folha os itens já marcados, e o **Desfazer** do aviso traz de volta. O **Desfazer** traz a folha de volta inteira, com os horários; depois, por 30 dias, ela fica em **Mais › Configurações › Dados › Apagados**.
+- **Versões desta folha**, no **⋯**: como ela era antes, cada versão com a data e o texto. O **Voltar a esta** traz o texto de volta, e o **Desfazer** do aviso volta ao de agora. O app guarda uma versão quando a folha muda depois de uma hora parada; ficam as 5 últimas.
 
 ### Caderno aberto na tela grande
 
@@ -343,18 +344,20 @@ O relatório vem no tema e na cor do app; o PDF é sempre branco, com os mesmos 
 - Se alguém apagar em outro aparelho a folha em que você está escrevendo, o que você escreveu vira uma folha nova.
 - O app guarda até 200 blocos (contando os arquivados), 50 categorias e 20 mil folhas. No limite, o aviso diz o que apagar para criar outro.
 
-Em **Mais › Configurações › Dados**, todos podem exportar e criar um backup. **Ver backups**, **Importar**, **Versões anteriores** e **Começar do zero** aparecem só para quem administra o Home Assistant:
+Em **Mais › Configurações › Dados**, todos podem exportar, criar um backup e trazer de volta o que foi apagado. **Ver backups**, **Importar**, **Versões anteriores** e **Começar do zero** aparecem só para quem administra o Home Assistant:
 
 - **Exportar**: **Tudo (ZIP)** com o `memoria.json`, uma planilha e um arquivo de texto (Markdown) por bloco; **Planilha (CSV)**, que abre no Excel (separado por ponto e vírgula, com a categoria, de quem é e quando foi arquivado cada bloco); e **Dados completos (JSON)**.
 - **Backup na pasta share**: **Criar backup** salva um `.zip` em `share/memoria`, que você acessa pela rede (por exemplo `\\homeassistant.local\share\memoria` com o app Samba). O **Ver backups** abre a lista, com o **Restaurar** de cada um.
-- **Importar**: traz os blocos e folhas de um `.zip` ou `.json` exportado pelo app (também funciona pelo celular).
+- **Criar backup sozinho**, no mesmo cartão (desligado de início): um backup por semana, o mesmo `.zip`. Um backup criado pelo botão também conta. Ficam os 10 últimos.
+- **Apagados**: as folhas e os blocos apagados nos últimos 30 dias. O **Trazer de volta** põe cada um no lugar como estava, com os horários e o que estava marcado no Agora. Uma folha de um bloco também apagado volta depois do bloco. O **Começar do zero** esvazia a lista.
+- **Importar**: um `.zip` ou `.json` exportado pelo app troca tudo o que existe hoje (também funciona pelo celular). Arquivos `.txt` e `.md`, um ou vários de uma vez, entram ao lado do que já existe: cada arquivo vira um bloco novo, com o nome do título `#` ou do arquivo, e cada título `##`, uma folha. A janela mostra os blocos e as folhas antes. O arquivo de texto que o app exporta volta com a categoria, de quem é, os horários e a data de cada folha.
 - **Versões anteriores**: o app guarda sozinho uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero em `/data/versoes`; ficam as 3 automáticas e as 3 de antes mais recentes (uma automática nunca tira a de antes). Toque em **Restaurar** para voltar a uma delas.
 - **Se o arquivo dos dados estragar** (a luz que caiu no meio de uma gravação, o cartão com defeito): o app guarda uma cópia dele ao lado (`memoria.json.ilegivel-20261222-221000`, que ele nunca apaga), volta sozinho à versão anterior mais nova que abre e avisa no alto do **Agora**: **Os dados não abriram**, com o **Ver versões** e o **Entendi**, que tira o aviso para a casa toda. Sem nenhuma versão que abra, nada é gravado por cima até você restaurar um backup, importar um arquivo ou começar do zero; até lá, o Exportar e o Criar backup ficam desligados, e **Blocos**, **Folhas**, **Gráficos** e **Relatório** mostram esse aviso, sem o PDF. Para quem não administra o Home Assistant, o aviso diz quem pode restaurar.
 - **Com o disco cheio**, uma faixa no alto de toda tela avisa que o que você mudar não fica guardado. O app tenta guardar de novo sozinho, a cada 30 segundos.
-- **Onde ficam os dados**: os blocos, as folhas e os ajustes em `/data/memoria.json`, que entra no backup do Home Assistant; as versões em `/data/versoes`.
+- **Onde ficam os dados**: os blocos, as folhas e os ajustes em `/data/memoria.json`, que entra no backup do Home Assistant; as versões em `/data/versoes`; os apagados em `/data/apagados.json`; e as versões de cada folha em `/data/folhas_antes.json`.
 - **Começar do zero**: o **Apagar tudo** apaga tudo, menos as configurações: os blocos e as folhas. As categorias, os horários e os ajustes continuam, e uma cópia vai para **Versões anteriores**.
 
-Antes de importar, restaurar ou começar do zero, o app sempre guarda uma cópia do que existe naquele momento em **Versões anteriores**. Importar e restaurar trocam os blocos (com de quem é cada um e os arquivados), as categorias, as folhas e os períodos do dia; a IA escolhida e o CorrerIA continuam os deste Home Assistant. Um backup de antes da 1.9.0 volta com todos os blocos de **Todos** e nenhum arquivado.
+Antes de importar, restaurar ou começar do zero, o app sempre guarda uma cópia do que existe naquele momento em **Versões anteriores**. Importar um `.zip` ou `.json` e restaurar trocam os blocos (com de quem é cada um e os arquivados), as categorias, as folhas e os períodos do dia; a IA escolhida e o CorrerIA continuam os deste Home Assistant. Um backup de antes da 1.9.0 volta com todos os blocos de **Todos** e nenhum arquivado.
 
 ## Atalho no celular
 

@@ -543,7 +543,7 @@ describe("a folha ou o bloco apagado em outro aparelho (ME-F05)", () => {
     casa.evento({ kind: "block_deleted", id: bloco });
     await assenta();
     assert.deepEqual([ana.ditos, casa.store.data.pages.length, ana._path], [[], 0, "/blocos"]);
-    const volta = casa.store.restoreBlock(bloco);
+    const volta = casa.store.restaurar(bloco);
     casa.evento({ kind: "block_restored", ...volta });
     for (const t of [ana, beto]) {
       assert.deepEqual(t._pagesOf(bloco).map((p) => p.text), ["☐ Pão francês", "outra"], t.nome);
@@ -553,7 +553,7 @@ describe("a folha ou o bloco apagado em outro aparelho (ME-F05)", () => {
     await ana.escreve("!");
     await assenta();
     assert.deepEqual(casa.textos(bloco), ["☐ Pão francês!", "outra"]);
-    assert.throws(() => casa.store.restoreBlock(bloco), /Não dá mais para desfazer/);
+    assert.throws(() => casa.store.restaurar(bloco), /Não dá mais para trazer de volta/);
   });
 });
 

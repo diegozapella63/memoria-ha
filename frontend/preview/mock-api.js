@@ -3,6 +3,7 @@
 import { DEFAULT_PERIODS, PAPERS, PERIODS, durOk, normTime, ownerName } from "../../memoria/rootfs/app/lib/schedule.js";
 import { juntar } from "../../memoria/rootfs/app/lib/juntar.js";
 import { MAX_TEXT, setCheck } from "../../memoria/rootfs/app/lib/writing.js";
+import { lerTextos } from "../../memoria/rootfs/app/lib/textos.js";
 
 const COLORS = ["vermelho", "coral", "laranja", "ouro", "verde", "menta", "turquesa", "azul", "indigo", "lilas", "rosa", "grafite"];
 const id = () => Math.random().toString(16).slice(2, 14).padEnd(12, "0");
@@ -224,6 +225,8 @@ export class MockApi {
 
   async deletePage(pid) {
     await wait(30);
+    const page = this.data.pages.find((p) => p.id === pid);
+    if (page && page.text.trim()) this._apagou("folha", this.data.blocks.find((b) => b.id === page.block), [page]);
     this.data.pages = this.data.pages.filter((p) => p.id !== pid);
     this.emit({ kind: "page_deleted", id: pid });
     return null;
@@ -336,7 +339,7 @@ export class MockApi {
     const d = this.data;
     const pages = d.pages.filter((p) => p.block === bid).map((p) => p.id);
     const block = d.blocks.find((b) => b.id === bid);
-    this.apagado = { block, pages: d.pages.filter((p) => p.block === bid), marks: Object.fromEntries(Object.entries(d.marks || {}).filter(([k]) => pages.includes(k))) };
+    this._apagou("bloco", block, d.pages.filter((p) => p.block === bid));
     d.blocks = d.blocks.filter((b) => b.id !== bid);
     d.pages = d.pages.filter((p) => p.block !== bid);
     this.emit({ kind: "block_deleted", id: bid, pages });
@@ -344,16 +347,61 @@ export class MockApi {
   }
 
   /** O Desfazer do Apagar bloco (como o servidor). */
-  async restoreBlock(bid) {
+  restoreBlock(bid) {
+    return this.voltaApagado(bid);
+  }
+
+  /** 1.128.0: Dados › Apagados (como o servidor). */
+  _apagou(tipo, block, pages) {
+    const marks = Object.fromEntries(Object.entries(this.data.marks || {}).filter(([k]) => pages.some((p) => p.id === k)));
+    this.lixo = [{ id: tipo === "bloco" ? block.id : pages[0].id, tipo, em: Date.now(), block, pages, marks }, ...(this.lixo || [])];
+  }
+
+  async apagados() {
+    await wait(60);
+    return (this.lixo || []).map((x) => ({ id: x.id, tipo: x.tipo, nome: x.tipo === "bloco" ? x.block.name : x.pages[0].text.split("\n")[0], bloco: x.block.name, folhas: x.pages.length, em: x.em }));
+  }
+
+  async voltaApagado(id) {
     await wait(40);
-    const volta = this.apagado;
-    if (!volta || volta.block.id !== bid) throw Object.assign(new Error("Não dá mais para desfazer."), { code: "invalid_format" });
-    this.apagado = null;
-    this.data.blocks.push(volta.block);
-    this.data.pages.push(...volta.pages);
-    this.data.marks = { ...(this.data.marks || {}), ...volta.marks };
-    this.emit({ kind: "block_restored", ...volta });
+    const x = (this.lixo || []).find((y) => y.id === id);
+    if (!x) throw Object.assign(new Error("Não dá mais para trazer de volta."), { code: "gone" });
+    this.lixo = this.lixo.filter((y) => y !== x);
+    if (!this.data.blocks.some((b) => b.id === x.block.id)) this.data.blocks.push(x.block);
+    this.data.pages.push(...x.pages);
+    this.data.marks = { ...(this.data.marks || {}), ...x.marks };
+    const volta = { block: x.block, pages: x.pages, marks: x.marks };
+    this.emit({ kind: "block_restored", ...clone(volta) });
     return clone(volta);
+  }
+
+  /** 1.128.0: Versões desta folha: duas de exemplo. */
+  async versoesDaFolha(id) {
+    await wait(60);
+    const p = this.data.pages.find((x) => x.id === id);
+    const t = Date.now();
+    this.versoes = this.versoes || { [id]: [{ em: t - 26 * 3600000, text: `${p.text}\n☐ Fermento\n☐ Canela em pó` }, { em: t - 3 * 86400000, text: p.text.split("\n").slice(0, 2).join("\n") }] };
+    return clone((this.versoes[id] || []).filter((v) => v.text !== p.text));
+  }
+
+  async voltarFolha(id, em) {
+    const v = (await this.versoesDaFolha(id)).find((x) => x.em === em);
+    return this.savePage({ id, text: v.text });
+  }
+
+  /** 1.128.0: Importar arquivos de texto (textos.js), como o servidor. */
+  async importTexts(textos) {
+    await wait(150);
+    const now = Date.now();
+    const lidos = lerTextos(textos, this.data);
+    for (const [i, b] of lidos.entries()) {
+      const block = { id: id(), name: b.nome, color: COLORS[(this.data.blocks.length + 2) % COLORS.length], paper: "pautado", periods: b.periodos, times: b.horarios, order: this.data.blocks.length, created: now + i, updated: now + i };
+      const pages = b.folhas.map((f, n) => ({ id: id(), block: block.id, text: f.texto, times: f.horarios, created: f.criada || now + n, updated: f.criada || now + n }));
+      this.data.blocks.push(block);
+      this.data.pages.push(...pages);
+      this.emit({ kind: "block_restored", block: clone(block), pages: clone(pages), marks: {} });
+    }
+    return { blocks: lidos.length, pages: lidos.reduce((n, b) => n + b.folhas.length, 0) };
   }
 
   async saveSettings({ periods, app }) {

@@ -160,23 +160,25 @@ test("1.119.0: o Desfazer do Apagar bloco: ele volta com as folhas e as marcas d
   const [bloco, folha] = JSON.parse(JSON.stringify([b, p]));
   store.deleteBlock(b.id);
   assert.deepEqual([store.block(b.id), store.page(p.id), (store.data.marks || {})[p.id]], [undefined, undefined, undefined]);
-  const volta = store.restoreBlock(b.id);
+  const volta = store.restaurar(b.id);
   assert.deepEqual([volta.block, volta.pages, volta.marks], [bloco, [folha], { [p.id]: { at: "2026-11-08T18:00", lines: ["Bolo"] } }]);
   assert.deepEqual([store.block(b.id), store.page(p.id), store.data.marks[p.id].lines], [bloco, folha, ["Bolo"]]);
-  recusa(() => store.restoreBlock(b.id), /^Não dá mais para desfazer/);
+  recusa(() => store.restaurar(b.id), /^Não dá mais para trazer de volta/);
   // a categoria apagada no meio: volta sem ela; sem nenhuma marca, nada muda nas outras
   store.saveMarks(p.id, "2026-11-08T18:00", []);
   store.deleteBlock(b.id);
   store.deleteCategory(cat.id);
-  assert.equal("category" in store.restoreBlock(b.id).block, false);
-  // os cinco últimos; tudo trocado (um backup, o Começar do zero): nenhum
+  assert.equal("category" in store.restaurar(b.id).block, false);
+  // 1.128.0: todos os dos últimos 30 dias (guardados.test.mjs), também depois de um backup; com o Começar do zero, nenhum
   const seis = Array.from({ length: 6 }, (_, i) => store.saveBlock({ name: `Bloco ${i}` }).id);
   for (const id of seis) store.deleteBlock(id);
-  recusa(() => store.restoreBlock(seis[0]), /^Não dá mais/);
+  assert.equal(store.restaurar(seis[0]).block.name, "Bloco 0");
   for (let i = store.data.blocks.length; i < 200; i++) store.saveBlock({ name: `Cheio ${i}` });
-  cheio(() => store.restoreBlock(seis[1]), "Você já tem 200 blocos, o máximo. Apague um para criar outro.");
+  cheio(() => store.restaurar(seis[1]), "Você já tem 200 blocos, o máximo. Apague um para criar outro.");
   store.replaceAll(casa());
-  recusa(() => store.restoreBlock(seis[5]), /^Não dá mais/);
+  assert.equal(store.restaurar(seis[5]).block.name, "Bloco 5");
+  store.erase();
+  recusa(() => store.restaurar(seis[4]), /^Não dá mais/);
 });
 
 test("revisão: a folha grande demais é recusada com o porquê, e não cortada calada", () => {

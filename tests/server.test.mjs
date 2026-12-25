@@ -356,7 +356,7 @@ test("1.119.0: marcar uma caixa manda só a linha, duas pessoas na mesma folha s
   const volta = await a.call("memoria/block/restore", { block_id: bloco.id });
   assert.deepEqual([volta.block.name, volta.pages.map((q) => q.text)], ["Festa da Ana", [junto.text]]);
   assert.ok(await waitFor(() => b.events.some((e) => e.kind === "block_restored" && e.block.id === bloco.id && e.pages.length === 1)));
-  await assert.rejects(a.call("memoria/block/restore", { block_id: bloco.id }), /Não dá mais para desfazer/);
+  await assert.rejects(a.call("memoria/block/restore", { block_id: bloco.id }), /Não dá mais para trazer de volta/);
   await a.call("memoria/block/delete", { block_id: bloco.id });
   a.ws.close();
   b.ws.close();

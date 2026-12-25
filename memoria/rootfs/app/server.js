@@ -364,6 +364,14 @@ class Session {
         return this.result(id);
       }
 
+      // 1.128.0: o ⋯ da folha › Versões desta folha
+      case "memoria/page/versoes":
+        return this.result(id, store.versoesDaFolha(String(msg.page_id || "")));
+      case "memoria/page/voltar": {
+        const pageId = String(msg.page_id || "");
+        return this.salvaFolha(id, pageId, () => store.voltarFolha(pageId, msg.em));
+      }
+
       // Marcar no Agora: the ticked lines of a sheet for one time of it (the text doesn't change)
       // 1.104.0, Gráficos: o histórico (lib/historico.js), para as contas da tela (lib/graficos.js)
       case "memoria/historico":
@@ -403,7 +411,7 @@ class Session {
 
       // 1.119.0: o Desfazer do Apagar bloco (o bloco, as folhas e as marcas do Agora)
       case "memoria/block/restore": {
-        const volta = store.restoreBlock(String(msg.block_id || ""));
+        const volta = store.restaurar(String(msg.block_id || ""));
         this.result(id, volta);
         return broadcast({ kind: "block_restored", ...volta });
       }
@@ -427,6 +435,15 @@ class Session {
       }
 
       // the card «Os dados não abriram» of Agora, read: it goes away for the whole house
+      // 1.128.0: Dados › Apagados: as folhas e os blocos apagados nos últimos 30 dias, e o Trazer de volta de cada um
+      case "memoria/apagados/list":
+        return this.result(id, store.guardados.lista(store.data));
+      case "memoria/apagados/voltar": {
+        const volta = store.restaurar(String(msg.item_id || ""));
+        this.result(id, volta);
+        return broadcast({ kind: "block_restored", ...volta });
+      }
+
       case "memoria/dados/entendi":
         store.arquivo.entendi();
         return this.result(id);
@@ -479,6 +496,7 @@ function applySettings({ periods, app }) {
   const iaWas = usage.enabled();
   const agoraWas = sensorsOn();
   const settings = store.saveSettings({ periods, app });
+  if (app && app.backup_auto === true) backupSozinho();
   if (usage.enabled() !== iaWas) (iaWas ? usage.remove() : usage.publish()).catch(() => {});
   // Criar sensores: desligado, o sensor.memoria_agora sai do Home Assistant; ligado, vai já
   if (sensorsOn() !== agoraWas) (agoraWas ? sensor.remove() : sensor.publish(true)).catch(() => {});
@@ -499,6 +517,16 @@ function makeBackup() {
   const out = backups.create(store.data, VERSION);
   log.info(`Backup criado em ${out.folder}/${out.name}`);
   return out;
+}
+
+/** 1.128.0, Dados › Criar backup sozinho: o mesmo ZIP, quando não há nenhum dos últimos 7 dias. Uma casa vazia não vira backup. */
+function backupSozinho() {
+  if (store.data.app.backup_auto !== true || !store.data.blocks.length) return;
+  try {
+    if (backups.falta()) makeBackup();
+  } catch (err) {
+    log.warn(`Backup sozinho: ${err.message}`);
+  }
 }
 
 const counts = () => ({ blocks: store.data.blocks.length, pages: store.data.pages.length });
@@ -783,6 +811,16 @@ function handleExport(fmt, res) {
   res.writeHead(404).end("Not found");
 }
 
+/** 1.128.0, Importar arquivos de texto (store.trazerTextos): os blocos novos aparecem em todas as telas, ao lado dos outros. */
+function trazerTextos(textos) {
+  const blocos = store.trazerTextos(textos);
+  historico.semear(store.data);
+  for (const b of blocos) broadcast({ kind: "block_restored", ...b });
+  const n = { blocks: blocos.length, pages: blocos.reduce((soma, b) => soma + b.pages.length, 0) };
+  log.info(`Textos importados: ${n.blocks} blocos, ${n.pages} folhas`);
+  return n;
+}
+
 /** POST /api/import (body = the .zip or .json file, header x-file-name). */
 async function handleImport(req, res) {
   req.on("error", () => {});
@@ -815,6 +853,7 @@ async function handleImport(req, res) {
     }
     try {
       const raw = parseImport(Buffer.concat(chunks), name);
+      if (raw && Array.isArray(raw.textos)) return sendJson(res, 200, trazerTextos(raw.textos)); // 1.128.0: os .txt e os .md
       replaced(store.replaceAll(raw, "antes-de-importar"), `importado de ${name || "arquivo"}`);
       sendJson(res, 200, counts());
     } catch (err) {
@@ -1019,6 +1058,15 @@ setInterval(nbRevisar, 3600000).unref();
 // 1.109.0 (sensores.md, SE-VA2): o Home Assistant que reiniciou esquece os sensores; a cada 5 minutos, o sensor.memoria_agora
 // sumido manda todos de novo, também o do Uso da IA
 setInterval(() => sensor.check().then((voltou) => voltou && usage.enabled() && usage.publish()).catch(() => {}), (DEV && Number(process.env.MEMORIA_SENSORES_MS)) || 5 * 60 * 1000).unref();
+// 1.128.0: ao abrir e a cada hora, o Criar backup sozinho e os apagados que fizeram 30 dias
+const deHoraEmHora = () => {
+  backupSozinho();
+  if (store.arquivo.naoAbriu) return;
+  store.guardados.limpa(store.data);
+  store.guardados.gravar();
+};
+deHoraEmHora();
+setInterval(deHoraEmHora, 3600000).unref();
 setTimeout(nbRevisar, 60000).unref();
 
 const shutdown = () => {

@@ -2186,10 +2186,11 @@ export const styles = css`
     position: sticky;
     bottom: calc(-22px - env(safe-area-inset-bottom, 0px));
     z-index: 3;
-    margin: -5px -20px calc(-22px - env(safe-area-inset-bottom, 0px));
-    padding: 12px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+    margin: 8px -20px calc(-22px - env(safe-area-inset-bottom, 0px));
+    padding: 0 20px calc(22px + env(safe-area-inset-bottom, 0px));
     background: var(--rv-surface);
-    border-top: 1px solid transparent;
+    /* o respiro em cima dos botões é uma sombra: o vão até o último campo continua o de sempre (18 px) */
+    box-shadow: 0 -12px 0 var(--rv-surface), 0 -13px 0 transparent;
   }
   /* a linha em cima do pé, como a do título, só enquanto há mais coisa para baixo (onde o navegador sabe contar a rolagem) */
   @supports (animation-timeline: scroll()) {
@@ -2200,10 +2201,10 @@ export const styles = css`
     @keyframes pe-linha {
       0%,
       97% {
-        border-top-color: var(--rv-line);
+        box-shadow: 0 -12px 0 var(--rv-surface), 0 -13px 0 var(--rv-line);
       }
       100% {
-        border-top-color: transparent;
+        box-shadow: 0 -12px 0 var(--rv-surface), 0 -13px 0 transparent;
       }
     }
   }
@@ -2939,8 +2940,8 @@ export const styles = css`
       margin-left: auto;
       max-width: 100%;
     }
-    /* 1.120.0: para quem não administra o Home Assistant sobram três cartões, e o último, sozinho na linha, usa a largura toda */
-    .cfg-pares:not(.config-tudo) > #dados.de-todos > #onde {
+    /* 1.128.0: para quem administra o Home Assistant são sete cartões, e o último, sozinho na linha, usa a largura toda */
+    .cfg-pares:not(.config-tudo) > #dados > #zerar {
       grid-column: 1 / -1;
     }
   }
@@ -5628,6 +5629,47 @@ export const notebookStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* 1.128.0 (Apagados, Trazer anotações): o ícone ao lado do nome, e a linha de baixo inteira, alinhada a ele */
+  .data-item b:has(> .lbl-ic) {
+    display: flex;
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+  .data-item b > .lbl-ic {
+    margin-top: 2px;
+  }
+  .data-item > div:has(> b > .lbl-ic) > span {
+    padding-left: 26px;
+    margin-top: 2px;
+    white-space: normal;
+  }
+  /* Apagados no celular: o botão embaixo, na largura toda */
+  @media (max-width: 599px) {
+    .data-list.apagados .data-item {
+      flex-wrap: wrap;
+    }
+    .data-list.apagados .btn {
+      flex: 1 0 100%;
+      margin-bottom: 4px;
+    }
+  }
+  /* 1.128.0, Versões desta folha: o texto de cada uma, inteiro, que rola dentro do quadro (a meia linha do fim mostra que há mais) */
+  .versao-txt {
+    max-height: 241px;
+    overflow-y: auto;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    border: 1px solid var(--rv-line);
+    border-radius: 12px;
+    background: var(--rv-bg);
+    font-size: 15px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .versao .data-item {
+    border-top: 0;
   }
   .sheet .data-list {
     margin: 0 0 8px;

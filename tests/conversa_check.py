@@ -287,7 +287,8 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         opts = [t.split("\n")[0].strip() for t in sheet.locator(".imp-opt b").all_inner_texts()]
         # 1.61.2: the Nova folha of the + has no Novo bloco any more (the + of Blocos makes the block)
-        check(opts == ["Colar mensagem"], f"{tag}: off: Nova only pastes ({opts})")
+        # 1.127.0: o Continuar (a última folha escrita hoje) não é da IA
+        check([o for o in opts if not o.startswith("Continuar:")] == ["Colar mensagem"], f"{tag}: off: Nova only pastes ({opts})")
         check(sheet.locator(".imp-error").count() == 0, f"{tag}: off: no notice about the AI")
         pg.go_back()
         pg.wait_for_timeout(400)

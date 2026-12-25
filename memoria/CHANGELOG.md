@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.128.0
+
+- **Apagados**: em **Mais › Configurações › Dados**, as folhas e os blocos apagados ficam por 30 dias. O **Trazer de volta**
+  põe cada um no lugar, com os horários.
+- **Versões desta folha**: no **⋯** da folha, em **Opções**, mostra como ela era antes e volta o texto. Ficam as 5 últimas.
+- **Criar backup sozinho**: em **Dados**, liga um backup por semana na pasta share. Ficam os 10 últimos.
+- **Importar arquivos de texto**: o **Importar** aceita .txt e .md, um ou vários de uma vez. Cada arquivo vira um bloco novo,
+  e cada título com ##, uma folha. A janela mostra os blocos antes de entrar.
+
 ## 1.127.0
 
 - **Continuar**: no **Adicionar**, a primeira escolha é a última folha que você escreveu hoje, como **Continuar: Lista da

@@ -17,7 +17,8 @@ describe("1.98.1: o Relatório na largura toda", () => {
   it("sem o limite da largura", () => {
     const css = ler("styles.js");
     assert.match(css, /\.rep-tools \{ display: grid; grid-template-columns: minmax\(0, 1fr\); gap: 18px; \}/);
-    assert.match(css, /\.rep-tools \.filtros \{ display: grid; grid-auto-flow: column; grid-auto-columns: minmax\(0, 1fr\);/, "as escolhas lado a lado");
+    // 1.127.0 (o dono: "deveria aparecer todas na tela, conforme padrão"): os grupos de botões, um em cada linha
+    assert.match(css, /\.rep-tools \.filtros \{ display: grid; grid-template-columns: minmax\(0, 1fr\); gap: 18px; \}/, "um grupo por linha, na largura toda");
     assert.match(css, /@media \(min-width: 1000px\) \{ \.rep-tools > \.btn \{ justify-self: end; width: 280px; \} \}/, "o Baixar PDF com 280 px, à direita");
     assert.doesNotMatch(css, /\.rep-tools \{[^}]*max-width/);
   });

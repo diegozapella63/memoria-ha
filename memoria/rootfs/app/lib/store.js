@@ -7,9 +7,11 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { DadosAviso, TENTAR_DE_NOVO, tirar } from "./dados-aviso.js";
+import { Guardados } from "./guardados.js";
+import { lerTextos } from "./textos.js";
 import { DEFAULT_PERIODS, PAPERS, PERIODS, durOk, normTime, ownerName } from "./schedule.js";
 import { juntar } from "./juntar.js";
-import { MAX_TEXT, setCheck } from "./writing.js";
+import { MAX_TEXT, dobrado, freeColor, setCheck } from "./writing.js";
 
 // The palette of the family (1.17.0): the same 12 colors, in this order, in every app (the CronologIA's)
 export const COLORS = ["vermelho", "coral", "laranja", "ouro", "verde", "menta", "turquesa", "azul", "indigo", "lilas", "rosa", "grafite"];
@@ -22,7 +24,6 @@ export { MAX_TEXT };
 const MAX_PAGES = 20000;
 const MAX_BLOCKS = 200;
 const MAX_CATEGORIES = 50;
-const MAX_APAGADOS = 5; // os blocos apagados que o Desfazer ainda acha
 // Versões anteriores: as 3 automáticas e as 3 de antes mais recentes, cada uma à parte (o PADROES.md; a revisão completa de 9/12)
 const MAX_VERSIONS = 3;
 const VERSION_EVERY = 10 * 60 * 1000;
@@ -213,6 +214,8 @@ export function normalize(raw, current = {}) {
   if (current.voice_engine) app.voice_engine = current.voice_engine;
   // So does the connection with the CorrerIA (its key is in /data, not in the file).
   if (current.correria === true) app.correria = true;
+  // 1.128.0: um backup de antes não desliga o Criar backup sozinho
+  if (current.backup_auto === true) app.backup_auto = true;
   return { version: 1, periods, app, categories, blocks, pages, marks: cleanMarks(raw.marks, pageIds, now) };
 }
 
@@ -242,9 +245,9 @@ export class Store {
     this.onText = null;
     this.onMark = null;
     this.autor = "";
-    this.apagados = []; // os últimos blocos apagados, com as folhas e as marcas (o Desfazer)
     this.arquivo = new DadosAviso(this.file, log); // o arquivo que não abre, a gravação que falha e o recado na tela
     fs.mkdirSync(dir, { recursive: true });
+    this.guardados = new Guardados(dir, log); // 1.128.0: os apagados dos últimos 30 dias e as versões de cada folha
     let raw = null;
     let first = false;
     let why = "";
@@ -297,6 +300,7 @@ export class Store {
     // (sem a chave gravada) fica como estava, com os dois ligados
     // 1.67.0: e a Tela cheia (o PADROES.md, «De início, o básico»; ela vai além do básico)
     if (first) Object.assign(this.data.app, { sensor: false, owners_off: true, full_off: true });
+    if (!this.arquivo.naoAbriu) this.guardados.limpa(this.data);
     // a versão que abriu no lugar do arquivo que não abre vai já para o memoria.json (o ruim já guardado ao lado)
     if (voltou) this.flush({ version: false });
     else if (!why && (first || moved)) this.save();
@@ -331,7 +335,9 @@ export class Store {
     this.timer = null;
     if (version && !this.arquivo.falha) this.version("auto");
     // não gravou (o disco cheio): a tela diz, e o app tenta de novo; as versões boas ficam como estão até lá
-    if (this.arquivo.gravar(JSON.stringify(this.data)) || this.arquivo.naoAbriu) return;
+    this.guardados.gravar();
+    if (this.arquivo.gravar(JSON.stringify(this.data))) return this.guardados.limpa(this.data);
+    if (this.arquivo.naoAbriu) return;
     this.timer = setTimeout(() => this.flush(), TENTAR_DE_NOVO);
     if (this.timer.unref) this.timer.unref();
   }
@@ -367,13 +373,15 @@ export class Store {
     this.version(reason, true);
     this.arquivo.trocados();
     this.data = next;
-    this.apagados = [];
     this.flush({ version: false });
     return this.data;
   }
 
   erase() {
-    return this.replaceAll({ ...this.data, blocks: [], pages: [] }, "antes-de-apagar");
+    const data = this.replaceAll({ ...this.data, blocks: [], pages: [] }, "antes-de-apagar");
+    this.guardados.zerar();
+    this.guardados.gravar();
+    return data;
   }
 
   block(id) {
@@ -534,24 +542,83 @@ export class Store {
     this.data.blocks = this.data.blocks.filter((b) => b.id !== id);
     this.data.pages = this.data.pages.filter((p) => p.block !== id);
     if (this.data.marks) for (const pid of removed) delete this.data.marks[pid];
-    // 1.119.0: o Desfazer do aviso (restoreBlock): os últimos apagados ficam na memória, até o app reiniciar
-    this.apagados = [...this.apagados.filter((x) => x.block.id !== id), { block, pages, marks }].slice(-MAX_APAGADOS);
+    this.guardados.apagou("bloco", block, pages, marks); // 1.128.0: em Dados › Apagados, por 30 dias
     this.save();
     return removed;
   }
 
-  /** O Desfazer do Apagar bloco: o bloco volta como estava, com as folhas e o que estava marcado no Agora: {block, pages, marks}. */
-  restoreBlock(id) {
-    const volta = this.apagados.find((x) => x.block.id === id);
-    if (!volta || this.block(id)) fail("Não dá mais para desfazer. As cópias ficam em Mais › Configurações › Dados › Versões anteriores.");
-    this._cabeBloco();
-    this.apagados = this.apagados.filter((x) => x !== volta);
-    if (volta.block.category && !this.category(volta.block.category)) delete volta.block.category;
-    this.data.blocks.push(volta.block);
-    this.data.pages.push(...volta.pages);
-    if (Object.keys(volta.marks).length) this.data.marks = { ...(this.data.marks || {}), ...volta.marks };
+  /**
+   * Uma folha ou um bloco de Dados › Apagados (também o Desfazer do Apagar bloco): volta como estava, com os horários e o que
+   * estava marcado no Agora: {block, pages, marks}. A folha de um bloco que não existe mais traz o bloco junto, só com ela.
+   */
+  restaurar(id) {
+    const x = this.guardados.acha(id, this.data);
+    if (!x) fail("Não dá mais para trazer de volta. As cópias ficam em Mais › Configurações › Dados › Versões anteriores.");
+    let block = this.block(x.bloco.id);
+    if (!block) {
+      if (x.tipo === "folha" && this.guardados.acha(x.bloco.id, this.data)) fail(`O bloco “${x.bloco.name}” também foi apagado. Traga o bloco de volta antes.`);
+      this._cabeBloco();
+    }
+    const tem = new Set(this.data.pages.map((p) => p.id));
+    const pages = x.folhas.filter((p) => !tem.has(p.id)).map((p) => ({ ...p, block: x.bloco.id }));
+    this._cabemFolhas(pages.length);
+    if (!block) {
+      block = { ...x.bloco };
+      if (block.category && !this.category(block.category)) delete block.category;
+      this.data.blocks.push(block);
+    }
+    this.data.pages.push(...pages);
+    const marks = Object.fromEntries(Object.entries(x.marcas || {}).filter(([pid]) => pages.some((p) => p.id === pid)));
+    if (Object.keys(marks).length) this.data.marks = { ...(this.data.marks || {}), ...marks };
     this.save();
-    return volta;
+    return { block, pages, marks };
+  }
+
+  /** Cabem mais `n` folhas? */
+  _cabemFolhas(n) {
+    if (this.data.pages.length + n > MAX_PAGES) fail(`Você já tem ${MAX_PAGES / 1000} mil folhas, o máximo. Apague uma para criar outra.`, "limite");
+  }
+
+  /**
+   * Importar arquivos de texto ([{nome, texto}]; textos.js): um bloco para cada um, com as folhas dele, ao lado do que já
+   * existe: [{block, pages, marks}]. A categoria escrita no arquivo vale quando a casa tem uma com o mesmo nome.
+   */
+  trazerTextos(textos) {
+    const lidos = lerTextos(Array.isArray(textos) ? textos : [], this.data);
+    if (!lidos.length) fail("Nenhum texto nesses arquivos.");
+    const cabem = MAX_BLOCKS - this.data.blocks.length;
+    if (lidos.length > cabem) fail(cabem > 0 ? `São ${lidos.length} blocos, e cabem mais ${cabem}. Escolha menos arquivos.` : `Você já tem ${MAX_BLOCKS} blocos, o máximo. Apague um para criar outro.`, "limite");
+    this._cabemFolhas(lidos.reduce((n, b) => n + b.folhas.length, 0));
+    if (this.timer) this.flush({ version: false });
+    this.version("antes-de-importar", true);
+    const now = Date.now();
+    const out = lidos.map((b) => {
+      const cat = b.categoria && this.data.categories.find((c) => dobrado(c.name) === dobrado(b.categoria));
+      const block = {
+        id: newId(),
+        name: b.nome,
+        color: freeColor(this.data.blocks, COLORS, "lilas"),
+        paper: "pautado",
+        periods: [...new Set(b.periodos)],
+        times: times(b.horarios),
+        ...(cat ? { category: cat.id } : {}),
+        ...(ownerName(b.dono) ? { owner: ownerName(b.dono) } : {}),
+        ...(b.arquivado ? { archived: b.arquivado } : {}),
+        order: this.data.blocks.length,
+        created: now,
+        updated: now,
+      };
+      let ultima = 0; // na ordem do arquivo, também as escritas no mesmo minuto
+      const pages = b.folhas.map((f, i) => {
+        ultima = Math.max(f.criada && f.criada <= now ? f.criada : now - b.folhas.length + i, ultima + 1);
+        return { id: newId(), block: block.id, text: f.texto, times: times(f.horarios), created: ultima, updated: ultima };
+      });
+      this.data.blocks.push(block);
+      this.data.pages.push(...pages);
+      return { block, pages, marks: {} };
+    });
+    this.save();
+    return out;
   }
 
   /** Roda fn com autor = pessoa (quem escreve, para o histórico) e volta ao de antes. */
@@ -581,7 +648,7 @@ export class Store {
     const existing = input.id ? this.page(input.id) : null;
     // `antes` é o texto que a tela tinha do servidor: a folha existia e foi apagada em outro aparelho (ela não volta sozinha)
     if (!existing && typeof input.antes === "string") fail("A folha foi apagada em outro aparelho", "gone");
-    if (!existing && this.data.pages.length >= MAX_PAGES) fail(`Você já tem ${MAX_PAGES / 1000} mil folhas, o máximo. Apague uma para criar outra.`, "limite");
+    if (!existing) this._cabemFolhas(1);
     const blockId = "block" in input ? input.block : existing && existing.block;
     if (!this.block(blockId)) fail("bloco não existe");
     // Keep the client's id for new pages, so the device that created it can follow it.
@@ -616,6 +683,7 @@ export class Store {
     const escreveu = !existing || p.text !== existing.text;
     if (escreveu) p.updated = existing ? Math.max(now, existing.updated + 1) : now; // sempre maior que a de antes: é por ela que se sabe quem mudou primeiro
     const antes = existing ? { text: existing.text, updated: existing.updated } : null;
+    if (existing && escreveu) this.guardados.vaiMudar(existing); // 1.128.0: o ⋯ da folha › Versões desta folha
     if (existing) {
       if (!("dur" in p)) delete existing.dur;
       Object.assign(existing, p);
@@ -671,12 +739,29 @@ export class Store {
   }
 
   deletePage(id) {
-    const before = this.data.pages.length;
-    this.data.pages = this.data.pages.filter((p) => p.id !== id);
-    if (this.data.pages.length === before) return false;
+    const page = this.page(id);
+    if (!page) return false;
+    const marca = (this.data.marks || {})[id];
+    this.guardados.apagou("folha", this.block(page.block), [page], marca ? { [id]: marca } : {}); // 1.128.0: em Dados › Apagados
+    this.data.pages = this.data.pages.filter((p) => p !== page);
     if (this.data.marks) delete this.data.marks[id];
     this.save();
     return true;
+  }
+
+  /** As versões de uma folha: os textos de antes, do mais novo para o mais velho: [{em, text}]. */
+  versoesDaFolha(id) {
+    const page = this.page(id);
+    if (!page) fail("A folha foi apagada em outro aparelho", "gone");
+    return this.guardados.versoes(page);
+  }
+
+  /** A folha volta ao texto de uma versão (`em`), e só o texto. O de agora fica guardado antes, para dar para voltar a ele. */
+  voltarFolha(id, em) {
+    const versao = this.versoesDaFolha(id).find((v) => v.em === em);
+    if (!versao) fail("Essa versão não existe mais.", "not_found");
+    this.guardados.vaiMudar(this.page(id), true);
+    return this.savePage({ id, text: versao.text });
   }
 
   saveSettings({ periods, app }) {
@@ -721,6 +806,8 @@ export class Store {
       if ("voice_engine" in app) next.voice_engine = /^(stt\.[a-z0-9_]+|correria\.gemini)$/.test(app.voice_engine || "") ? app.voice_engine : undefined;
       // Integrações › CorrerIA (off unless turned on): the WhatsApp, the Claude and the Gemini read and change the blocks
       if ("correria" in app) next.correria = app.correria === true ? true : undefined;
+      // 1.128.0: Dados › Criar backup sozinho (desligado de início)
+      if ("backup_auto" in app) next.backup_auto = app.backup_auto === true ? true : undefined;
       // 1.110.0: a ordem dos cartões dos Gráficos e os escondidos (1.110.2: Gráficos › Ordem dos cartões) (os ids de frontend/src/graficos.js)
       if ("charts_order" in app) next.charts_order = listaIds(app.charts_order);
       if ("charts_hidden" in app) next.charts_hidden = listaIds(app.charts_hidden);

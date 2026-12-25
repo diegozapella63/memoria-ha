@@ -142,15 +142,15 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         sheet = a.locator(".sheet")
         rows = [" ".join(t.split()) for t in sheet.locator(".menu-row .op-txt > b").all_inner_texts()]
-        check(rows[:2] == ["Adicionar link", "Copiar texto"], f"{tag}: ⋯ has Adicionar link ({rows})")
+        check(rows[:3] == ["Adicionar link", "Copiar texto", "Versões desta folha"], f"{tag}: ⋯ has Adicionar link ({rows})")  # 1.128.0: as Versões
         # 1.98.0 (o dono: "breve explicação das opções, igual tem no adicionar do resolvia"): a frase do que faz, embaixo do
         # nome, menor e em cinza
         dicas = sheet.locator(".field.page-opts .op-txt").evaluate_all("""(ls) => ls.map((l) => { const b = l.querySelector('b').getBoundingClientRect(),
             s = l.querySelector('small'), r = s.getBoundingClientRect(); return [s.textContent.trim().length > 20, r.top >= b.bottom - 1, parseFloat(getComputedStyle(s).fontSize) < 14]; })""")
-        check(len(dicas) == 2 and all(d == [True, True, True] for d in dicas), f"{tag}: cada opção com a frase embaixo ({dicas})")
+        check(len(dicas) == 3 and all(d == [True, True, True] for d in dicas), f"{tag}: cada opção com a frase embaixo ({dicas})")
         # 1.67.0 (o dono: "faltou botão de salvar aqui… o adicionar link, copiar texto deve ficar dentro de uma sessão retraível
         # chamado Opções… o apagar deve ser um botão menor do lado esquerdo do salvar"): o Opções, o Salvar e o Apagar pequeno
-        check(sheet.locator(".field.page-opts > .flabel").inner_text().strip() == "Opções" and sheet.locator(".field.page-opts .menu-row").count() == 2
+        check(sheet.locator(".field.page-opts > .flabel").inner_text().strip() == "Opções" and sheet.locator(".field.page-opts .menu-row").count() == 3
               and sheet.locator(".sheet-actions .btn.primary").inner_text().strip() == "Salvar" and sheet.locator(".sheet-actions .btn.danger").count() == 1,
               f"{tag}: o Opções, o Salvar e o Apagar pequeno")
         for how in ("back", "x", "fora"):  # 1.85.2: sem o Cancelar no pé, o X
@@ -177,7 +177,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(300)
         check(sheet.locator(".field-error").all_inner_texts() == ["Escreva o link."] and a.evaluate("(el) => el._sheet") == "link", f"{tag}: no link, no adding ({sheet.locator('.field-error').all_inner_texts()})")
         bw = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.sheet .sheet-actions .btn')].map((x) => Math.round(x.getBoundingClientRect().width))")
-        sw = a.evaluate("(el) => Math.round(el.renderRoot.querySelector('.sheet .sheet-actions').getBoundingClientRect().width)")
+        sw = a.evaluate("(el) => { const p = el.renderRoot.querySelector('.sheet .sheet-actions'), c = getComputedStyle(p); return Math.round(p.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)); }")
         # 1.103.0 (o PADROES.md, «Adicionar e abrir outro»): o Adicionar e abrir outro e o Adicionar, lado a lado, do mesmo
         # tamanho, dividindo a largura da janela
         check(len(bw) == 2 and abs(bw[0] - bw[1]) <= 1 and abs(sum(bw) + 8 - sw) <= 12, f"{tag}: o Adicionar e abrir outro e o Adicionar, na largura da janela ({bw}, {sw})")

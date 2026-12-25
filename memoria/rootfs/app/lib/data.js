@@ -140,6 +140,12 @@ export class Backups {
     return { available: true, folder: this.folderLabel, backups };
   }
 
+  /** 1.128.0, o Criar backup sozinho: não há nenhum dos últimos 7 dias (o do botão também conta). */
+  falta(agora = Date.now()) {
+    const { available, backups } = this.list();
+    return available && !backups.some((b) => agora - b.date < 7 * 86400000);
+  }
+
   create(data, version) {
     if (!this.available()) throw Object.assign(new Error("O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant."), { code: "no_share" });
     let name = `memoria-${fileStamp()}.zip`;

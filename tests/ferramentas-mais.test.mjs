@@ -248,10 +248,13 @@ test("opções: uma casa sem as opções gravadas lê as de início; a Tela chei
     usar_comodos: false,
     usar_equipamentos: false,
     usar_bens: false,
+    backup_sozinho: false,
   });
   const s2 = house();
   assert.equal(run(s2, "mudar_opcoes", { tela_cheia: false }).texto, "Opções mudadas: Tela cheia desligada.");
   assert.equal(s2.data.app.full_off, true);
+  assert.equal(run(s2, "mudar_opcoes", { backup_sozinho: true }).texto, "Opções mudadas: backup sozinho ligado.");
+  assert.equal(read(s2, "opcoes").backup_sozinho, true);
   assert.equal(run(s2, "mudar_opcoes", { tela_cheia: true }).texto, "Opções mudadas: Tela cheia ligada.");
   assert.equal(read(s2, "opcoes").tela_cheia, true);
 });
