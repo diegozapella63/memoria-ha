@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.123.0
+
+- **Vamos começar**: sem nenhum bloco, o Agora mostra um cartão só, igual nos 8 apps: criar um bloco ou importar um backup.
+- **Tecla /**: no computador, leva o cursor ao **Procurar** da tela; numa tela sem ele, abre as **Folhas**. A dica aparece no campo.
+
 ## 1.122.0
 
 - **Menu do lado**: no computador, o botão ao lado do nome do app recolhe o menu, e a tela ganha a largura. Ficam os ícones, com o número vermelho no canto; passe o mouse para ver o nome da tela. O mesmo botão abre de novo, e o aparelho lembra.

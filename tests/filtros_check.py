@@ -76,7 +76,14 @@ with sync_playwright() as p:
 
         # ---- a casa sem nenhum bloco
         dados("d.blocks = []; d.pages = [];")
-        for rota, nome, h3 in (("", "Agora", "Comece um bloco"), ("/blocos", "Blocos", "Comece um bloco"), ("/buscar", "Folhas", "Nenhuma folha")):
+        # 1.123.0 (o começo igual nos 8 apps): o Agora da casa nova é o «Vamos começar»: uma frase, o Novo bloco e o Importar backup, um
+        # por linha no celular e lado a lado no computador; o cartão não dobra
+        vai("")
+        m = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.comeco-acts > .btn')].map((x) => { const r = x.getBoundingClientRect(); return [x.textContent.trim(), ...[r.left, r.width, r.height].map(Math.round)]; })")
+        check(textos(".page .comeco h2") == ["Vamos começar"] and [x[0] for x in m] == ["Novo bloco", "Importar backup"] and a.locator(".comeco.dobra").count() == 0 and cabe(), f"{tag}: Agora sem nenhum bloco: o Vamos começar ({m})")
+        check(abs(m[0][2] - m[1][2]) <= 1 and m[0][3] == m[1][3] == 50 and (m[0][1] == m[1][1]) == (w < 1000), f"{tag}: Agora sem nenhum bloco: os dois botões do mesmo tamanho ({m})")
+        pg.screenshot(path=str(SHOTS / f"filtros-vazio-agora-{w}.png"))
+        for rota, nome, h3 in (("/blocos", "Blocos", "Comece um bloco"), ("/buscar", "Folhas", "Nenhuma folha")):
             vai(rota)
             botoes = textos(".page > .sheet-actions .btn")
             check(textos(".page .empty h3") == [h3] and botoes == ["Importar backup", "Novo bloco"], f"{tag}: {nome} sem nenhum bloco: o que houve e os botões ({textos('.page .empty h3')} {botoes})")

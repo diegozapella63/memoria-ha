@@ -14,6 +14,7 @@ import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { SalvarMixin, TUDO_TROCADO } from "./salvar.js"; // 1.119.0: escrever, salvar e não perder nada
 import { FolhasMixin } from "./folhas.js"; // 1.121.0: a tela Folhas
 import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
+import { comeco, comecoStyles } from "./comeco.js"; // o «Vamos começar» da casa nova
 import { paintFieldVals } from "./campovalor.js";
 import { ensureFonts } from "./fonts.js";
 import { styles, notebookStyles } from "./styles.js";
@@ -108,7 +109,8 @@ if (window.__selectSheet)
    da folha (pagemenu: o horário, o Fica no Agora, o bloco e as opções) também */
 export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk", "pagemenu"]);
 // a casa sem nenhum bloco: o mesmo começo no Agora e em Blocos
-const COMECE = html`<p>Crie um bloco de anotações e escolha quando ele abre sozinho: de manhã, à tarde, à noite ou num horário exato.</p>`;
+const COMECE_TXT = "Crie um bloco de anotações e escolha quando ele abre sozinho: de manhã, à tarde, à noite ou num horário exato.";
+const COMECE = html`<p>${COMECE_TXT}</p>`;
 const PAGE_IC = { Agora: "clock-3", Blocos: "library", Folhas: "file-text", Mais: "ellipsis", Categorias: "tag", "Gráficos": "chart-column", "Configurações": "settings-2", Sobre: "info", "Relatório": "clipboard-list" };
 /** The icon of each window, by its title. */
 export const sheetIc = (title = "") =>
@@ -202,7 +204,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     _notebook: { state: true }, // 1.106.0: o Gemini Notebook (pelo CorrerIA): conectado e o status de cada bloco
   };
 
-  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles), unsafeCSS(dadosAvisoStyles), unsafeCSS(equipPickerStyles)];
+  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles), unsafeCSS(dadosAvisoStyles), unsafeCSS(comecoStyles), unsafeCSS(equipPickerStyles)];
 
   constructor() {
     super();
@@ -279,6 +281,17 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       e.preventDefault();
       this._flip(e.key === "ArrowRight" ? 1 : -1);
     };
+    /* 1.123.0 (o dono, com a lista de ideias: "Os 8 juntos / Pode fazer essa sessão inteira"): a tecla «/» leva ao Procurar da tela, como no ResolvIA; sem ele, ao das Folhas. Não vale com uma janela
+       aberta, na Tela cheia nem enquanto se escreve. */
+    this._onBarra = (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || this._sheet || this._fullOn()) return;
+      const t = (e.composedPath && e.composedPath()[0]) || e.target;
+      if (t && t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      if (this._focaBusca()) return;
+      this._querBusca = true;
+      this._goTab("/buscar");
+    };
     this._onFsChange = () => {
       const d = this._fsDoc;
       if (d && d.fullscreenElement) this._fsOn = true;
@@ -308,6 +321,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (this._spreadMq && this._spreadMq.addEventListener) this._spreadMq.addEventListener("change", this._onWide);
     if (this._sideMq && this._sideMq.addEventListener) this._sideMq.addEventListener("change", this._onWide);
     window.addEventListener("keydown", this._onFullKey);
+    window.addEventListener("keydown", this._onBarra);
     this._tickTimer = setInterval(() => this._tick(), 20000);
     // Sistema follows Home Assistant's light/dark mode while the app is open (and the system, and in the
     // preview the viewer's choice on the page)
@@ -333,6 +347,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (this._spreadMq && this._spreadMq.removeEventListener) this._spreadMq.removeEventListener("change", this._onWide);
     if (this._sideMq && this._sideMq.removeEventListener) this._sideMq.removeEventListener("change", this._onWide);
     window.removeEventListener("keydown", this._onFullKey);
+    window.removeEventListener("keydown", this._onBarra);
     if (this._fsDoc) this._fsDoc.removeEventListener("fullscreenchange", this._onFsChange);
     clearInterval(this._tickTimer);
     clearInterval(this._themeTimer);
@@ -524,6 +539,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     this._repLoad(); // 1.73.0: a parte do relatório, na tela do relatório
     this._histLoad(); // 1.104.0: o histórico, na tela dos Gráficos
     this._buscaConfig();
+    if (this._querBusca && this._view().name === "search") this._querBusca = !this._focaBusca(); // 1.123.0: a tecla «/», de outra tela
     this._cfgPares(); // 1.101.0: as Configurações em linhas de dois no computador (busca.js)
     // o que se procurou, marcado depois de a tela parar de mudar (busca.js). 1.121.0: o de Folhas já vem marcado nas linhas dela
     // e segue só na folha que ela achou (antes, em todas as telas e nos botões do Filtros)
@@ -1533,6 +1549,16 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     this._popping = p;
     history.go(-n);
     return p;
+  }
+
+  /** O cursor no Procurar da tela, se ela tem um. */
+  _focaBusca() {
+    const c = [...this.renderRoot.querySelectorAll("main input[type=search]")].find((i) => i.offsetWidth);
+    if (c) {
+      c.focus();
+      c.select();
+    }
+    return !!c;
   }
 
   _goTab(path) {
@@ -3347,7 +3373,12 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     const b = pad ? this._block(pad.block) : null;
     if (!b) {
       if (!this._data.blocks.length) {
-        return this._renderNowEmpty(null, "Comece um bloco", COMECE, true);
+        // 1.123.0 (o começo igual nos 8 apps): a casa nova
+        if (this._dadosNaoAbriu()) return this._renderNowEmpty(null, "Comece um bloco", COMECE, true);
+        return html`<section class="page">${this._renderHead("Agora", null, false, false, "", true)}${comeco(COMECE_TXT, [
+          ["plus", "Novo bloco", () => this._openBlockSheet(null), "nova"],
+          ...(this._administra() ? [["upload", "Importar backup", () => this._pickImport()]] : []),
+        ])}</section>`;
       }
       // there are blocks, but none for this Agora: archived, or someone else's (De quem é)
       if (!this._blocks().some((x) => this._mine(x))) {

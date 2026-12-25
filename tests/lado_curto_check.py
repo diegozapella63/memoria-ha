@@ -63,7 +63,25 @@ def main():
             lado.locator(".side-dobra").click(); pg.wait_for_timeout(300)
             a = lado.evaluate(MEDE)
             check(a["larg"] == 272 and a["resto"] > 0, f"{tag}: aberta de novo ({a['larg']})")
+            # 1.123.0 (o dono, com a lista de ideias: "Os 8 juntos / Pode fazer essa sessão inteira"): a tecla «/» leva ao Procurar
+            # da tela; sem ele, ao das Folhas
+            foco = "() => { const a = document.querySelector('memoria-app').shadowRoot.activeElement; return a ? [a.getAttribute('aria-label'), a.value] : null; }"
+            pg.keyboard.press("/"); pg.wait_for_timeout(400)
+            f = pg.evaluate(foco)
+            check(f == ["Procurar nas folhas", ""], f"{tag}: a tecla / leva ao Procurar das Folhas ({f})")
+            pg.keyboard.type("a/b")
+            check(pg.evaluate(foco) == ["Procurar nas folhas", "a/b"], f"{tag}: escrevendo, a barra é uma letra")
+            pg.keyboard.press("Control+a"); pg.keyboard.press("Delete")
+            pg.evaluate("document.querySelector('memoria-app').shadowRoot.activeElement.blur()"); pg.wait_for_timeout(100)
+            check(pg.is_visible(".search-box kbd"), f"{tag}: a dica no campo vazio")
+            lado.locator(".side-link", has_text="Blocos").click(); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector('memoria-app').shadowRoot.activeElement?.blur()")  # a tela abre com o cursor no Procurar
+            pg.keyboard.press("/")
+            f = pg.evaluate(foco)
+            check(f == ["Procurar bloco", ""] and not pg.is_visible("#busca-blocos ~ kbd"), f"{tag}: nos Blocos, ao Procurar deles ({f})")
+            pg.evaluate("document.querySelector('memoria-app').shadowRoot.activeElement.blur()")
             pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(200)
+            check(not pg.is_visible("#busca-blocos ~ kbd"), f"{tag}: no celular, sem a dica")
             check(not lado.is_visible() and not erros, f"{tag}: no celular, sem a barra do lado ({erros})")
             ctx.close()
         b.close()
