@@ -24,7 +24,7 @@ const DIA = 86400000;
 const icon = (n, c = "") => html`<i data-ic=${n} class=${c}></i>`;
 const guardado = new Map();
 const local = { get: (k) => guardado.get(k) ?? null, set: (k, v) => guardado.set(k, v) };
-const USA = { html, nothing, icon, sameName, altoFechado, local, temFolha: util.temFolha, deNovo: (t) => html`<p>${t}</p>`, REPORT_FOLD_KEY: "memoria.relatorio.filtros" };
+const USA = { html, nothing, icon, sameName, altoFechado, local, temFolha: util.temFolha, deNovo: (t) => html`<p>${t}</p>`, REPORT_FOLD_KEY: "memoria.relatorio.filtros", colorById: (id) => ({ id }), colorVars: (c) => `--c:${c.id}` };
 /** Um método da classe da tela, como está no arquivo. */
 function metodo(nome) {
   const i = APP.indexOf(`\n  ${nome}(`);
@@ -193,7 +193,7 @@ describe("1.119.0: os números do Resumo em 320 px", () => {
 describe("1.119.0: a tela do Relatório", () => {
   const ESC = { categorias: [{ id: "c1", nome: "Casa" }], sem: true, categoria: "", blocos: [{ id: "b1", nome: "Receitas" }, { id: "b4", nome: "Antigo", arquivado: true }], bloco: "", pdf: "anotacoes.pdf" };
   const relatorio = (extra = {}, data = CASA()) => {
-    const t = tela(data, { api: {}, _repEscolhas: ESC, _repHtml: "<p>oi</p>", _repEscolher(k, v) { this.foi.push([k, v]); }, _baixarPdf() { this.foi.push("pdf"); }, ...extra });
+    const t = tela(data, { api: {}, _repEscolhas: ESC, _repHtml: "<p>oi</p>", _repEscolher(k, v) { this.foi.push([k, v]); }, _baixarPdf() { this.foi.push("pdf"); }, _haptic() {}, _cat: (id) => (id === "c1" ? { id, color: "azul" } : undefined), _cv: () => "--c:x", ...extra });
     t._renderReport = metodo("_renderReport");
     return t;
   };
@@ -202,26 +202,28 @@ describe("1.119.0: a tela do Relatório", () => {
     const h = render(t._renderReport()).html;
     assert.match(h, /<div class="rep-tools">\s*<div class="panel alto-lista">/);
     assert.match(h, /class="filtros"[\s\S]*<\/div><\/div>\s*<[^>]*class="btn[^>]*>[\s\S]*?Baixar PDF/, "1.121.1: o Baixar PDF fora do cartão");
-    const campos = [...h.matchAll(/<div class="field"><span class="flabel"><i data-ic="([^"]+)" class="lbl-ic"><\/i>([^<]+)<\/span><select class="select" aria-label="([^"]+)"/g)].map((m) => m.slice(1, 4));
-    assert.deepEqual(campos, [["tag", "Categoria", "Categoria"], ["notebook", "Bloco", "Bloco"]]);
+    const campos = [...h.matchAll(/<div class="field"><span class="flabel" id="?([\w-]+)"?><i data-ic="([^"]+)" class="lbl-ic"><\/i>([^<]+)<\/span><div class="chip-row grid" role="radiogroup" aria-labelledby="?([\w-]+)/g)].map((m) => m.slice(1, 5));
+    assert.deepEqual(campos, [["rep-cat", "tag", "Categoria", "rep-cat"], ["rep-bloco", "notebook", "Bloco", "rep-bloco"]]);
+    assert.ok(!/<select/.test(h), "1.127.0: todas as opções à vista, em botões");
     assert.ok(h.indexOf('class="filtros"') < h.indexOf("Baixar PDF") && h.indexOf("Baixar PDF") < h.indexOf("<rel-corpo"));
-    controls(t._renderReport()).find((c) => c.aria === "Bloco").on.change({ target: { value: "b1" } });
-    controls(t._renderReport()).find((c) => c.aria === "Categoria").on.change({ target: { value: "sem" } });
+    const toca = (nome) => controls(t._renderReport()).find((c) => c.text === nome).on.click();
+    toca("Receitas");
+    toca("Sem categoria");
     assert.deepEqual(t.foi, [["bloco", "b1"], ["categoria", "sem"]]);
   });
   it("fechado, o que está escolhido ao lado do nome, e o Baixar PDF continua à vista", () => {
     guardado.set("memoria.relatorio.filtros", true);
     const val = (e) => {
       const v = relatorio({ _repEscolhas: { ...ESC, ...e } })._renderReport();
-      assert.deepEqual([/<select/.test(render(v).html), labels(v).includes("Baixar PDF")], [false, true]);
+      assert.deepEqual([/radiogroup/.test(render(v).html), labels(v).includes("Baixar PDF")], [false, true]);
       return /<span class="filters-val">([^<]*)</.exec(render(v).html)[1];
     };
     assert.deepEqual([{}, { categoria: "c1" }, { categoria: "c1", bloco: "b1" }, { categoria: "sem" }, { bloco: "b4" }].map(val), ["· Todos os blocos", "· Casa", "· Casa, Receitas", "· Sem categoria", "· Antigo"]);
   });
   it("sem categorias, só o Bloco; enquanto o relatório não chega, só o Baixar PDF", () => {
-    assert.match(render(relatorio({ _repEscolhas: { ...ESC, categorias: [] } })._renderReport()).html, /<div class="filtros"[^>]*>\s*<div class="field"><span class="flabel"><i data-ic="notebook"/);
+    assert.match(render(relatorio({ _repEscolhas: { ...ESC, categorias: [] } })._renderReport()).html, /<div class="filtros"[^>]*>\s*<div class="field"><span class="flabel" id="?rep-bloco"?><i data-ic="notebook"/);
     const h = render(relatorio({ _repEscolhas: null })._renderReport()).html;
-    assert.ok(!/alto-lista|filters-label|<select/.test(h) && /Baixar PDF/.test(h));
+    assert.ok(!/alto-lista|filters-label|radiogroup/.test(h) && /Baixar PDF/.test(h));
   });
   it("a casa sem folha nenhuma: quando o relatório aparece e o Adicionar", () => {
     const t = relatorio({}, { ...CASA(), pages: [] });

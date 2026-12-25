@@ -6,6 +6,7 @@
   semana**. Um toque abre a folha.
 - **Limpar marcados**: no **⋯** da folha, em **Opções**, tira de uma vez os itens já marcados. O **Desfazer** traz de volta.
 - **Salvar e Adicionar sempre à vista**: nas janelas, os botões ficam presos embaixo enquanto o resto rola.
+- **Relatório**: no **Filtros**, todas as categorias e todos os blocos aparecem na tela, um botão para cada um.
 
 ## 1.126.0
 

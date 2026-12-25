@@ -1450,8 +1450,21 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (this._dadosNaoAbriu() || !temFolha(this._data)) return html`<section class="page relatorio-tela">${cabeca}${this._vazia("clipboard-list", "Nenhuma folha", html`<p>O relatório aparece quando houver folhas escritas.</p>`, !this._allBlocks().length, true)}</section>`;
     const esc = this._repEscolhas;
     const pdf = this.api.reportUrl ? this.api.reportUrl(this._repQuery(false)).replace(/\/relatorio\?/, "/relatorio.pdf?") : "#";
-    const opt = (b) => html`<option value=${b.id} ?selected=${esc.bloco === b.id}>${b.nome}</option>`;
-    const arq = esc ? esc.blocos.filter((b) => b.arquivado) : [];
+    // 1.127.0 (o dono, com o print da caixa fechada: "nao deveria ser assim a lsita, deveria aparecer todas na tela, conforme padrão"): um botão por categoria e por bloco, na cor
+    // dele (eram duas caixas fechadas); os arquivados no fim, com a caixa de arquivo no lugar da cor
+    const cor = (k, id) => {
+      const b = k === "bloco" && this._allBlocks().find((x) => x.id === id);
+      const c = k === "categoria" && this._cat(id);
+      return b ? this._cv(b) : c ? colorVars(colorById(c.color) || colorById("grafite"), this._dark) : "";
+    };
+    const opt = (k, v, nome, ic, cv = "") => {
+      const on = (esc[k] || "") === v;
+      return html`<button type="button" class="pick ${cv ? "list" : ""} ${on ? "on" : ""}" style=${cv} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => {
+        this._haptic("light");
+        this._repEscolher(k, v);
+      }}>${cv ? html`<span class="dot"></span>` : icon(ic)}<span>${nome}</span></button>`;
+    };
+    const grupo = (id, ic, titulo, opcoes) => html`<div class="field"><span class="flabel" id=${id}>${icon(ic, "lbl-ic")}${titulo}</span><div class="chip-row grid" role="radiogroup" aria-labelledby=${id}>${opcoes}</div></div>`;
     const nome = (lista, id) => (lista.find((x) => x.id === id) || {}).nome;
     const val = esc && ([esc.categoria === "sem" ? "Sem categoria" : nome(esc.categorias, esc.categoria), nome(esc.blocos, esc.bloco)].filter(Boolean).join(", ") || "Todos os blocos");
     // 1.119.0: no Filtros de Blocos, cada escolha com o título e o ícone (eram duas caixas sem nome)
@@ -1461,17 +1474,9 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
           REPORT_FOLD_KEY,
           val,
           html`${esc.categorias.length
-            ? html`<div class="field"><span class="flabel">${icon("tag", "lbl-ic")}Categoria</span><select class="select" aria-label="Categoria" @change=${(e) => this._repEscolher("categoria", e.target.value)}>
-                <option value="" ?selected=${!esc.categoria}>Todas as categorias</option>
-                ${esc.categorias.map((c) => html`<option value=${c.id} ?selected=${esc.categoria === c.id}>${c.nome}</option>`)}
-                ${esc.sem ? html`<option value="sem" ?selected=${esc.categoria === "sem"}>Sem categoria</option>` : nothing}
-              </select></div>`
+            ? grupo("rep-cat", "tag", "Categoria", [opt("categoria", "", "Todas", "layers"), ...esc.categorias.map((c) => opt("categoria", c.id, c.nome, "tag", cor("categoria", c.id))), ...(esc.sem ? [opt("categoria", "sem", "Sem categoria", "x")] : [])])
             : nothing}
-          <div class="field"><span class="flabel">${icon("notebook", "lbl-ic")}Bloco</span><select class="select" aria-label="Bloco" @change=${(e) => this._repEscolher("bloco", e.target.value)}>
-            <option value="" ?selected=${!esc.bloco}>${esc.categoria ? "Todos os blocos dela" : "Todos os blocos"}</option>
-            ${esc.blocos.filter((b) => !b.arquivado).map(opt)}
-            ${arq.length ? html`<optgroup label=${`Arquivados (${arq.length})`}>${arq.map(opt)}</optgroup>` : nothing}
-          </select></div>`,
+          ${grupo("rep-bloco", "notebook", "Bloco", [opt("bloco", "", "Todos", "layers"), ...[...esc.blocos].sort((a, b) => !!a.arquivado - !!b.arquivado).map((b) => opt("bloco", b.id, b.nome, b.arquivado ? "archive" : "notebook", b.arquivado ? "" : cor("bloco", b.id)))])}`,
         )
       : nothing;
     return html`<section class="page relatorio-tela">

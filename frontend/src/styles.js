@@ -6063,9 +6063,8 @@ export const notebookStyles = css`
   }
   .rep-tools .filtros {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 18px 10px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
   .rep-tools .filtros > .field {
     margin: 0;
@@ -6084,15 +6083,6 @@ export const notebookStyles = css`
   .rep-tools .btn[aria-disabled="true"] {
     opacity: 0.6;
     pointer-events: none;
-  }
-  .rep-tools .select {
-    min-width: 0;
-    width: 100%;
-  }
-  @media (max-width: 560px) {
-    .rep-tools .filtros {
-      grid-auto-flow: row;
-    }
   }
   rel-corpo {
     display: block;

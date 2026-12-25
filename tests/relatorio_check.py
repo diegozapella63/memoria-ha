@@ -71,8 +71,8 @@ PARTIDAS = """(el) => { const r = el.renderRoot.querySelector('rel-corpo').shado
 LINHAS = """(el) => { const g = el.renderRoot.querySelector('rel-corpo').shadowRoot.querySelector('.resumo'), r = g.getBoundingClientRect(), l = {};
   for (const x of g.children) { const b = x.getBoundingClientRect(); (l[Math.round(b.top)] ||= []).push(b.right); }
   return Object.values(l).map((d) => [d.length, Math.round(r.right - Math.max(...d))]); }"""
-CAMPOS = "(el) => [...el.renderRoot.querySelectorAll('.rep-tools .field')].map((f) => [f.querySelector('.flabel').textContent.trim(), f.querySelectorAll('.flabel svg').length, f.querySelector('select').getAttribute('aria-label')])"
-MEDIDA = "(el) => [...el.renderRoot.querySelectorAll('.rep-tools .select, .rep-tools a.btn')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(r.bottom)]; })"
+CAMPOS = "(el) => [...el.renderRoot.querySelectorAll('.rep-tools .field')].map((f) => [f.querySelector('.flabel').textContent.trim(), f.querySelectorAll('.flabel svg').length, f.querySelector('[role=radiogroup]').getAttribute('aria-labelledby')])"
+MEDIDA = "(el) => [...el.renderRoot.querySelectorAll('.rep-tools .chip-row, .rep-tools a.btn')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(r.bottom), Math.round(r.left)]; })"
 
 tmp = Path(tempfile.mkdtemp(prefix="memoria-rel-"))
 (tmp / "media").mkdir()
@@ -129,13 +129,13 @@ try:
             check(cab.locator("svg.ic").count() == 1, f"{tag}: the icon")
             # 1.119.0: the Filtros of Blocos: folded the first time on the phone, with what is on; Baixar PDF in sight
             fl = a.locator(".rep-tools .filters-label")
-            check(fl.get_attribute("aria-expanded") == "false" and " ".join(fl.inner_text().split()) == "Filtros · Todos os blocos" and a.locator(".rep-tools select").count() == 0 and a.locator(".rep-tools a.btn").is_visible(), f"{tag}: 1.119.0: Filtros folded, Baixar PDF in sight ({fl.inner_text()!r})")
+            check(fl.get_attribute("aria-expanded") == "false" and " ".join(fl.inner_text().split()) == "Filtros · Todos os blocos" and a.locator(".rep-tools .pick").count() == 0 and a.locator(".rep-tools a.btn").is_visible(), f"{tag}: 1.119.0: Filtros folded, Baixar PDF in sight ({fl.inner_text()!r})")
             fl.tap()
             pg.wait_for_timeout(300)
             campos = a.evaluate(CAMPOS)
-            check(campos == [["Categoria", 1, "Categoria"], ["Bloco", 1, "Bloco"]], f"{tag}: 1.119.0: each choice with its title and icon ({campos})")
+            check(campos == [["Categoria", 1, "rep-cat"], ["Bloco", 1, "rep-bloco"]], f"{tag}: 1.119.0: each choice with its title and icon ({campos})")
             # on top: the category, the block and Baixar PDF, the same width
-            bx = [a.locator(s).bounding_box() for s in (".rep-tools select[aria-label=Categoria]", ".rep-tools select[aria-label=Bloco]", ".rep-tools a.btn")]
+            bx = [a.locator(s).bounding_box() for s in (".rep-tools [aria-labelledby=rep-cat]", ".rep-tools [aria-labelledby=rep-bloco]", ".rep-tools a.btn")]
             card = a.locator(".rep-tools > .panel").bounding_box()
             check(round(bx[0]["width"]) == round(bx[1]["width"]) and abs(bx[2]["width"] - card["width"]) < 1.5 and abs(bx[2]["y"] - card["y"] - card["height"] - 18) < 1.5
                   and (a.locator(".rep-tools a.btn").inner_text()).strip() == "Baixar PDF", f"{tag}: 1.121.1: the category and the block in the card, Baixar PDF 18 px below it, as wide ({[round(x['width']) for x in bx]} {card})")
@@ -160,21 +160,19 @@ try:
             check(not pg.evaluate(OVER), f"{tag}: nothing past the edge {pg.evaluate(OVER)}")
             pg.screenshot(path=str(SHOTS / f"relatorio-{scheme}-{w}.png"))
 
-            # the category, in a box in the look of the app
-            sel = a.locator(".rep-tools select[aria-label=Categoria]")
-            r = sel.bounding_box()
-            pg.touchscreen.tap(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
-            pg.wait_for_timeout(500)
-            sheet = pg.locator(".ss-wrap.in .ss-sheet")
-            opts = [o.strip() for o in sheet.locator(".ss-opt").all_inner_texts()] if sheet.count() else []
-            check(opts == ["Todas as categorias", "Casa", "Estudos", "Sem categoria"], f"{tag}: the categories in the look of the app ({opts})")
-            pg.touchscreen.tap(*(lambda bb: (bb["x"] + 40, bb["y"] + bb["height"] / 2))(sheet.locator(".ss-opt", has_text="Casa").bounding_box()))
+            # 1.127.0 (o dono, com o print da caixa fechada: "deveria aparecer todas na tela, conforme padrão"): one button each
+            cats, blocos = a.locator("[aria-labelledby=rep-cat] .pick"), a.locator("[aria-labelledby=rep-bloco] .pick")
+            nomes = lambda loc: [o.strip() for o in loc.all_inner_texts()]
+            marcado = lambda loc: loc.evaluate_all("(x) => x.filter((b) => b.classList.contains('on') && b.getAttribute('aria-checked') === 'true').map((b) => b.innerText.trim())")
+            check(nomes(cats) == ["Todas", "Casa", "Estudos", "Sem categoria"] and marcado(cats) == ["Todas"], f"{tag}: the categories, all on the screen ({nomes(cats)})")
+            med = a.locator(".rep-tools .pick").evaluate_all("(x) => x.map((b) => { const r = b.getBoundingClientRect(), g = b.parentElement.getBoundingClientRect(), u = [...b.parentElement.children].filter((c) => Math.abs(c.getBoundingClientRect().top - r.top) < 2).pop().getBoundingClientRect(); return [Math.round(r.height), Math.round(g.right - u.right), b.scrollWidth <= b.clientWidth, !!b.querySelector('.dot, .i')]; })")
+            check(len({m[0] for m in med}) == 1 and med[0][0] >= 44 and all(abs(m[1]) <= 1 and m[2] and m[3] for m in med), f"{tag}: buttons of one height, whole names, each line up to the edge ({med})")
+            cats.filter(has_text="Casa").tap()
             pg.wait_for_timeout(1200)
             sub = pg.locator("rel-corpo .cab p").inner_text().strip()
             check(sub.startswith("Casa · 2 blocos · 3 folhas"), f"{tag}: Casa ({sub})")
-            opts = [o.strip() for o in a.locator(".rep-tools select[aria-label=Bloco] option").all_inner_texts()]
-            check(opts == ["Todos os blocos dela", "Mercado", "Reforma da cozinha"], f"{tag}: the blocks of Casa ({opts})")
-            a.locator(".rep-tools select[aria-label=Bloco]").select_option("reforma0001")
+            check(nomes(blocos) == ["Todos", "Mercado", "Reforma da cozinha"], f"{tag}: the blocks of Casa ({nomes(blocos)})")
+            blocos.filter(has_text="Reforma da cozinha").tap()
             pg.wait_for_timeout(1200)
             check(pg.locator("rel-corpo .cab p").inner_text().strip().startswith("Reforma da cozinha · 1 folha"), f"{tag}: one block")
             check(pg.locator("rel-corpo .g").count() == 5, f"{tag}: 1.104.0: one block, the charts of it (1.108.2: 5, without Abrem sozinhos)")
@@ -195,8 +193,8 @@ try:
             a.locator(".more-row", has_text="Relatório").click()
             pg.locator("rel-corpo .cab").wait_for()
             pg.wait_for_timeout(800)
-            check(a.locator(".rep-tools select[aria-label=Bloco]").input_value() == "reforma0001" and pg.locator("rel-corpo .cab p").inner_text().strip().startswith("Reforma da cozinha"), f"{tag}: opening again, the same choice")
-            a.locator(".rep-tools select[aria-label=Categoria]").select_option("")
+            check(marcado(blocos) == ["Reforma da cozinha"] and pg.locator("rel-corpo .cab p").inner_text().strip().startswith("Reforma da cozinha"), f"{tag}: opening again, the same choice")
+            cats.filter(has_text="Todas").tap()
             pg.wait_for_timeout(1200)
             check(pg.locator("rel-corpo .cab p").inner_text().strip().startswith("4 blocos · 5 folhas"), f"{tag}: Todas as categorias: everything again")
             check(json.loads(pg.evaluate("() => localStorage.getItem('memoria.relatorio')")) == {"categoria": "", "bloco": ""}, f"{tag}: and that is kept")
@@ -218,9 +216,9 @@ try:
         check(a.locator(".side").is_visible() and cur == "Relatório", f"computer: the side bar stays, with Relatório marked ({cur!r})")
         # 1.86.2 (o dono: "pq o gráfico mostra o mais, se ele não veio da sessão mais?"): pela barra lateral, sem o ‹ Mais
         check(a.locator(".brand-head .uplink").count() == 0 and a.locator(".brand-head h1.page-title").inner_text().strip() == "Relatório", "computer: o título, sem o ‹ Mais")
-        # 1.119.0: open on the computer; the two choices and Baixar PDF in a line, the same size; folded, the button in the whole line
+        # 1.119.0: open on the computer; 1.127.0: the two groups of buttons one under the other, the width of the card
         campos, m = a.evaluate(CAMPOS), a.evaluate(MEDIDA)
-        check([c[0] for c in campos] == ["Categoria", "Bloco"] and len(m) == 3 and abs(m[0][0] - m[1][0]) <= 1 and m[0][1:] == m[1][1:] and m[2][:2] == [280, 50], f"computer: 1.121.1: Categoria and Bloco in a line, Baixar PDF with 280 px ({campos} {m})")
+        check([c[0] for c in campos] == ["Categoria", "Bloco"] and len(m) == 3 and (m[0][0], m[0][3]) == (m[1][0], m[1][3]) and m[1][2] - m[1][1] > m[0][2] and m[0][0] > 800 and m[2][:2] == [280, 50], f"computer: Categoria and Bloco one under the other, Baixar PDF with 280 px ({campos} {m})")
         check(a.evaluate(LINHAS) == [[3, 0]], f"computer: the 3 numbers in a line ({a.evaluate(LINHAS)})")
         pg.screenshot(path=str(SHOTS / "relatorio-computador.png"))
         a.locator(".rep-tools .filters-label").click()
