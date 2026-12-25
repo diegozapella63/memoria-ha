@@ -520,3 +520,26 @@ export function indicadoresMemoria(data, hist, { now = Date.now(), graficos = fa
   }
   return out;
 }
+
+/**
+ * 1.129.0 (o dono: "RELATORIOS DEIXAR TER ORDEM DOS CARTÕES EM TODOS OS APPS"): os cartões do Relatório na ordem de sempre, os
+ * dos Gráficos e, no fim, as folhas de cada bloco. A ordem e os escondidos ficam nos ajustes do app (relatorio_ordem,
+ * relatorio_ocultos), à parte dos Gráficos, para todos da casa; a tela e o PDF saem iguais.
+ */
+export const CARTOES_DO_RELATORIO = ["resumo", "parados", "habito", "checklists", "ritmo", "pessoas", "blocos"];
+
+/** Todos escondidos na Ordem dos cartões: a frase dos Gráficos e do Relatório. */
+export const TUDO_ESCONDIDO = "Todos os cartões estão escondidos. Mostre algum em Ordem dos cartões.";
+
+/** A ordem guardada primeiro (sem repetir e sem os que não existem mais); um cartão que ela não tem, um novo, no fim. */
+export function ordemDosCartoes(guardada, todos) {
+  const fica = (Array.isArray(guardada) ? guardada : []).filter((id, i, a) => todos.includes(id) && a.indexOf(id) === i);
+  return [...fica, ...todos.filter((id) => !fica.includes(id))];
+}
+
+/** Os cartões à vista no Relatório, na ordem: os que a tela pede (pedidos) ou os dos ajustes do app. */
+export function cartoesDoRelatorio(app = {}, pedidos = null) {
+  if (Array.isArray(pedidos)) return pedidos.filter((id, i, a) => CARTOES_DO_RELATORIO.includes(id) && a.indexOf(id) === i);
+  const ocultos = new Set(app.relatorio_ocultos || []);
+  return ordemDosCartoes(app.relatorio_ordem, CARTOES_DO_RELATORIO).filter((id) => !ocultos.has(id));
+}

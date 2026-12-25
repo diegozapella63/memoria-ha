@@ -208,14 +208,16 @@ export function normalize(raw, current = {}) {
   if (a.bens_on === true) app.bens_on = true; // 1.87.0
   if (listaIds(a.charts_order)) app.charts_order = listaIds(a.charts_order); // 1.110.0
   if (listaIds(a.charts_hidden)) app.charts_hidden = listaIds(a.charts_hidden);
+  if (listaIds(a.relatorio_ordem)) app.relatorio_ordem = listaIds(a.relatorio_ordem); // 1.129.0: a do Relatório
+  if (listaIds(a.relatorio_ocultos)) app.relatorio_ocultos = listaIds(a.relatorio_ocultos);
   // The AI and the speech-to-text belong to this Home Assistant, not to the file.
   if (current.ai_entity) app.ai_entity = current.ai_entity;
   if (current.ai_photos) app.ai_photos = current.ai_photos;
   if (current.voice_engine) app.voice_engine = current.voice_engine;
   // So does the connection with the CorrerIA (its key is in /data, not in the file).
   if (current.correria === true) app.correria = true;
-  // 1.128.0: um backup de antes não desliga o Criar backup sozinho
-  if (current.backup_auto === true) app.backup_auto = true;
+  // 1.128.0: um backup de antes não muda o Criar backup sozinho (1.129.0: guarda só o desligado)
+  if (current.backup_auto === false) app.backup_auto = false;
   return { version: 1, periods, app, categories, blocks, pages, marks: cleanMarks(raw.marks, pageIds, now) };
 }
 
@@ -232,6 +234,9 @@ function sample(now) {
   };
   return { blocks: [b1, b2], pages: [p1] };
 }
+
+/** 1.129.0: a casa vazia, ou só com os dois blocos do sample() como nasceram: tudo do mesmo instante, sem ninguém ter mexido. */
+export const intocada = ({ blocks, pages }) => !blocks.length || [...blocks, ...pages].every((x) => x.updated === blocks[0].created && x.created === blocks[0].created);
 
 export class Store {
   constructor(dir, log) {
@@ -806,11 +811,14 @@ export class Store {
       if ("voice_engine" in app) next.voice_engine = /^(stt\.[a-z0-9_]+|correria\.gemini)$/.test(app.voice_engine || "") ? app.voice_engine : undefined;
       // Integrações › CorrerIA (off unless turned on): the WhatsApp, the Claude and the Gemini read and change the blocks
       if ("correria" in app) next.correria = app.correria === true ? true : undefined;
-      // 1.128.0: Dados › Criar backup sozinho (desligado de início)
-      if ("backup_auto" in app) next.backup_auto = app.backup_auto === true ? true : undefined;
+      // 1.128.0: Dados › Criar backup sozinho (1.129.0: ligado de início)
+      if ("backup_auto" in app) next.backup_auto = app.backup_auto === false ? false : undefined;
       // 1.110.0: a ordem dos cartões dos Gráficos e os escondidos (1.110.2: Gráficos › Ordem dos cartões) (os ids de frontend/src/graficos.js)
       if ("charts_order" in app) next.charts_order = listaIds(app.charts_order);
       if ("charts_hidden" in app) next.charts_hidden = listaIds(app.charts_hidden);
+      // 1.129.0: a do Relatório, à parte
+      if ("relatorio_ordem" in app) next.relatorio_ordem = listaIds(app.relatorio_ordem);
+      if ("relatorio_ocultos" in app) next.relatorio_ocultos = listaIds(app.relatorio_ocultos);
       this.data.app = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined));
     }
     this.save();

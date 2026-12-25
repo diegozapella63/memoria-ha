@@ -1040,7 +1040,7 @@ function opcoes(store) {
     usar_comodos: app.rooms_on === true,
     usar_equipamentos: app.equips_on === true,
     usar_bens: app.bens_on === true,
-    backup_sozinho: app.backup_auto === true,
+    backup_sozinho: app.backup_auto !== false,
   });
 }
 
@@ -1071,7 +1071,7 @@ function mudarOpcoes(store, a, now, people, ctx) {
   chave("usar_comodos", "rooms_on", "cômodos do InventarIA ligados", "cômodos do InventarIA desligados", (v) => v || null); // 1.86.0
   chave("usar_equipamentos", "equips_on", "equipamentos do InventarIA ligados", "equipamentos do InventarIA desligados", (v) => v || null);
   chave("usar_bens", "bens_on", "bens do InventarIA ligados", "bens do InventarIA desligados", (v) => v || null); // 1.87.0
-  chave("backup_sozinho", "backup_auto", "backup sozinho ligado", "backup sozinho desligado", (v) => v || null); // 1.128.0
+  chave("backup_sozinho", "backup_auto", "backup sozinho ligado", "backup sozinho desligado", (v) => (v ? null : false)); // 1.128.0
   if (has(a, "modo_de_ver")) {
     if (!["caderno", "rolar"].includes(a.modo_de_ver)) throw new ToolError("modo_de_ver: caderno ou rolar.");
     app.view = a.modo_de_ver === "rolar" ? "rolar" : "";

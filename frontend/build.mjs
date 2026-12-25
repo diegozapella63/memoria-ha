@@ -6,6 +6,7 @@ import { build } from "esbuild";
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ler } from "../memoria/rootfs/app/lib/novidades.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -24,7 +25,7 @@ const common = {
   target: ["chrome100", "safari15", "firefox100"],
   logLevel: "warning",
   format: "iife",
-  define: { __MEMORIA_VERSION__: JSON.stringify(VERSION) },
+  define: { __MEMORIA_VERSION__: JSON.stringify(VERSION), __NOVIDADES__: JSON.stringify(ler()) },
   // Lit prints a "loaded from a bundle" notice unless this is set first.
   banner: {
     js: "/* MemorIA · Lit (BSD-3), Lucide icons (ISC), Barlow, Barlow Condensed & Caveat (OFL) */\nwindow.litDisableBundleWarning=true;",

@@ -8,7 +8,7 @@
 import { parseFormat, FORMAT_INK, FORMAT_INK_DARK } from "./format.js";
 import { Pdf, wrap, textWidth, glyphChar } from "./pdf.js";
 import { parseLinks, linksToText, domainOf } from "./links.js";
-import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia } from "./graficos.js";
+import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia, cartoesDoRelatorio, TUDO_ESCONDIDO } from "./graficos.js";
 
 // The colors of the app (frontend/src/util.js PALETTE)
 export const PALETTE = {
@@ -180,7 +180,7 @@ export function opensText(b, periods) {
  * chosen (they come last among the choices). Returns {at, categories, blocks, cat, block, sections, total, pages}:
  * categories and blocks are the choices of the page (blocks: the ones of the category chosen).
  */
-export function anotacoes(data, { categoria = "", bloco = "", now = Date.now(), hist = null } = {}) {
+export function anotacoes(data, { categoria = "", bloco = "", now = Date.now(), hist = null, ordem = null } = {}) {
   // 1.55.1 (o dono: "mostra categorias mas a opção de categorias está desativada"; PADROES.md, Opção desligada some de tudo):
   // com Usar categorias desligado, nem a escolha, nem o gráfico, nem a categoria de cada bloco; com Controle por pessoa
   // desligado, nem de quem é
@@ -229,7 +229,27 @@ export function anotacoes(data, { categoria = "", bloco = "", now = Date.now(), 
     total,
     numeros: sections.length ? numerosMemoria(st) : [],
     cartoes: sections.length ? cartoesMemoria(st, { ownersOn: whoOn }) : [],
+    ordem: cartoesDoRelatorio(app, ordem),
   };
+}
+
+/**
+ * 1.129.0: as partes do relatório, na Ordem dos cartões: os números, os gráficos que ficam seguidos (lado a lado) e as folhas
+ * dos blocos. Sem bloco nenhum, ou com tudo escondido, só a frase que diz por quê.
+ */
+export function partes(rep) {
+  if (!rep.sections.length) return [{ frase: emptyText(rep) }];
+  const dos = new Map(rep.cartoes.map((c) => [c.id, c]));
+  const out = [];
+  for (const id of rep.ordem) {
+    const antes = out.at(-1);
+    if (id === "resumo") out.push({ numeros: rep.numeros });
+    else if (id === "blocos") out.push({ blocos: rep.sections });
+    else if (!dos.has(id)) continue; // o Quem escreve sem o Controle por pessoa
+    else if (antes && antes.graficos) antes.graficos.push(dos.get(id));
+    else out.push({ graficos: [dos.get(id)] });
+  }
+  return out.length ? out : [{ frase: TUDO_ESCONDIDO }];
 }
 
 /** Nothing to show: no block at all, or only archived ones (each can still be chosen at the top). */
@@ -274,10 +294,8 @@ export const mixWhite = (hex, k) => {
 const corDe = (id) => PALETTE[id] || DEFAULT_COLOR;
 
 /** The numbers at the top (each one a card of its own, the bad one in red), as in Mais › Gráficos. */
-const numerosHtml = (rep) =>
-  rep.numeros && rep.numeros.length
-    ? `<div class="resumo">${rep.numeros.map((n) => `<div class="${n.ruim ? "late" : ""}" data-n="${n.id}"><span class="hic">${svg(n.ic)}</span><span class="rt">${esc(n.titulo)}</span><b>${esc(n.valor)}</b><small>${esc(n.nota)}</small></div>`).join("")}</div>`
-    : "";
+const numerosHtml = (numeros) =>
+  `<div class="resumo">${numeros.map((n) => `<div class="${n.ruim ? "late" : ""}" data-n="${n.id}"><span class="hic">${svg(n.ic)}</span><span class="rt">${esc(n.titulo)}</span><b>${esc(n.valor)}</b><small>${esc(n.nota)}</small></div>`).join("")}</div>`;
 
 /** The Hábito de escrita: 16 weeks, a column each (Sunday on top), the darker the more sheets written that day. */
 const calHtml = (c) =>
@@ -417,7 +435,7 @@ const CSS_B = `.folha a{color:inherit;text-decoration-color:var(--a);text-decora
 .hic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--b,var(--a)) 22%,transparent);color:var(--fg)}
 .hic .i{width:17px;height:17px}
 h2 > span:first-child{display:inline-flex;align-items:center;gap:10px}
-.resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:0}
+.resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
 .resumo div:last-child:nth-child(odd){grid-column:1/-1}
 @media (min-width:560px){.resumo{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.resumo div:last-child:nth-child(odd){grid-column:auto}}
 .resumo div{container:kpi/inline-size;display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:10px 12px}
@@ -489,14 +507,13 @@ export function reportHtml(rep, { tema = null, cor = DEFAULT_COLOR, faltam = [],
     const sub = sectionMeta(s);
     return `<section class="bloco" style="--b:${s.color}"><h2><span><span class="hic">${svg("notebook")}</span>${esc(s.name)}</span><small>${esc(sub)}</small></h2>${s.pages.length ? s.pages.map(page).join("") : `<p class="vazio">Nenhuma folha escrita neste bloco.</p>`}</section>`;
   };
-  const charts = graficos(rep);
   const claro = `--bg:var(--ha-bg-light,#fafafa);--card:var(--ha-card-light,#fff);--fg:#141a22;--mut:#5b6573;--linha:#e3e7ec;${FUNDO};--borda:#d6dbe2;--g2:#aab3bd;--late:#d92d20;--at:${tintaDe(accent)}`;
   const escuro = `--bg:var(--ha-bg-dark,#111111);--card:var(--ha-card-dark,#1c1c1c);--fg:#e8edf3;--mut:#9aa6b4;--linha:#2a3340;${FUNDO};--borda:#334051;--g2:#66727f;--late:#ff6b5e;--at:var(--a)`;
   // 1.119.0: dentro do app, o título fica só no alto da tela (saía escrito duas vezes); na página e no PDF, no cabeçalho
   const conteudo = `<header class="cab">${ICON(accent)}<div><div class="app"><span class="wm">Memor<b>IA</b></span> · anotações</div>${parte ? "" : "<h1>Relatório</h1>"}<p>${esc(countText(rep))} · ${whenGenerated(rep.at)}</p></div></header>
-${numerosHtml(rep)}
-${charts.length ? `<div class="graficos">${charts.map(chartHtml).join("")}</div>` : ""}
-${rep.sections.length ? rep.sections.map(section).join("") : `<p class="vazio">${emptyText(rep)}</p>`}
+${partes(rep)
+  .map((p) => (p.numeros ? numerosHtml(p.numeros) : p.graficos ? `<div class="graficos">${p.graficos.map(chartHtml).join("")}</div>` : p.blocos ? p.blocos.map(section).join("") : `<p class="vazio">${p.frase}</p>`))
+  .join("\n")}
 ${MARCA}`;
   // 1.73.0 (o dono: "pq o relatório do inventaria trás e deixa o menu lateral e quando eu faço isso no do memoria e no do
   // resolvia ele faz totalmente diferente?"; "Igual ao InventarIA"): the part that goes inside the screen of the app (in a
@@ -634,10 +651,11 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
   };
 
   // the numbers (1.104.0: the ones of Mais › Gráficos), each one with the icon in a square, the bad one in red
-  if (rep.numeros && rep.numeros.length) {
+  const drawNumeros = (numeros) => {
+    if (y + 70 > BOTTOM) newPage();
     const gap = 10;
-    const tw = (W - gap * (rep.numeros.length - 1)) / rep.numeros.length;
-    rep.numeros.forEach((n, i) => {
+    const tw = (W - gap * (numeros.length - 1)) / numeros.length;
+    numeros.forEach((n, i) => {
       const x = M + i * (tw + gap);
       const cor = n.ruim ? C.late : A;
       pdf.rect(x, y, tw, 70, { stroke: C.line, r: 8 });
@@ -647,7 +665,7 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
       pdf.text(x + 12, y + 62, wrap(n.nota, tw - 20, 8)[0] || "", { size: 8, color: C.mut });
     });
     y += 84;
-  }
+  };
 
   // the charts, two by two, each in a card (the same as Mais › Gráficos)
   const ROW = 26;
@@ -712,15 +730,16 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
     }
     if (c.mais) pdf.text(ix, cy + 9, `e mais ${c.mais}`, { size: 9, color: C.mut });
   };
-  const charts = graficos(rep);
-  for (let k = 0; k < charts.length; k += 2) {
-    const pair = charts.slice(k, k + 2);
-    const hh = Math.max(...pair.map(chartH));
-    if (y + hh > BOTTOM) newPage();
-    pair.forEach((c, i) => drawChart(c, M + i * (cw + 12), y, cw, hh));
-    y += hh + 12;
-  }
-  if (charts.length) y += 6;
+  const drawCharts = (charts) => {
+    for (let k = 0; k < charts.length; k += 2) {
+      const pair = charts.slice(k, k + 2);
+      const hh = Math.max(...pair.map(chartH));
+      if (y + hh > BOTTOM) newPage();
+      pair.forEach((c, i) => drawChart(c, M + i * (cw + 12), y, cw, hh));
+      y += hh + 12;
+    }
+    y += 6;
+  };
 
   const sectionHead = (s, cont = false) => {
     const meta = sectionMeta(s);
@@ -735,13 +754,13 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
     y += 30;
   };
 
-  for (const s of rep.sections) {
+  const drawBloco = (s) => {
     if (y + 70 > BOTTOM) newPage();
     sectionHead(s);
     if (!s.pages.length) {
       pdf.text(M, y + 10, "Nenhuma folha escrita neste bloco.", { size: 10, color: C.mut });
       y += 26;
-      continue;
+      return;
     }
     s.pages.forEach((p, i) => {
       const meta = [`Folha ${p.n}`, day(p.created), ...(p.times.length ? [`às ${p.times.join(", ")}`] : [])].join(" · ");
@@ -780,8 +799,15 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
       }
     });
     y += 14;
+  };
+
+  // 1.129.0: na Ordem dos cartões, como na tela
+  for (const p of partes(rep)) {
+    if (p.numeros) drawNumeros(p.numeros);
+    else if (p.graficos) drawCharts(p.graficos);
+    else if (p.blocos) p.blocos.forEach(drawBloco);
+    else pdf.text(M, y + 10, p.frase, { size: 11, color: C.mut });
   }
-  if (!rep.sections.length) pdf.text(M, y + 10, emptyText(rep), { size: 11, color: C.mut });
 
   // the foot of each page: the mark of CorrerIA Code (as in Mais › Sobre) and, with more than one, the page
   const total = pdf.pages.length;

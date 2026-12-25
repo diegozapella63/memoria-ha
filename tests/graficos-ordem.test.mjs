@@ -103,7 +103,8 @@ describe("1.110.2 Gráficos › Ordem dos cartões (o botão no fim da aba, a ja
     assert.ok(t.lastIndexOf("graf-grid") < t.indexOf("now-order"), "depois dos cartões");
     fire(renderMemoriaGraficos(h, icon), "Ordem dos cartões");
     assert.equal(h.opened, "graficos");
-    assert.match(render(renderMemoriaGraficos(host({ charts_hidden: TODOS }), icon)).html, /Ordem dos cartões/, "todos escondidos: o botão fica");
+    // 1.129.0: todos escondidos: a frase diz onde mostrar (ficava só o botão), e o botão fica
+    assert.match(render(renderMemoriaGraficos(host({ charts_hidden: TODOS }), icon)).html, /<p class="graf-empty">Todos os cartões estão escondidos\. Mostre algum em Ordem dos cartões\.<\/p>[\s\S]*Ordem dos cartões<\/button>/);
   });
   it("a janela: o título, a frase, uma linha por cartão com a alça e a chave Mostrar, sem Subir e Descer", () => {
     const h = render(renderGraficosOrdem(host(), icon)).html;

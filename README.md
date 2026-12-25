@@ -41,7 +41,7 @@ O Home Assistant baixa o app já montado.
 - **De quem é** (com o **Controle por pessoa** ligado): um bloco de uma pessoa da casa só abre sozinho no Agora dela; os de Todos, para todo mundo.
 - **Arquivar bloco**: sai da estante, do Agora e da busca sem apagar nada e fica em **Arquivados**, no fim de Blocos.
 - **Gráficos** que dizem o que vai bem ou mal: blocos parados (com Abrir e Arquivar), o hábito de escrita num calendário, as listas por marcar esquecidas, o ritmo do mês e quem escreve.
-- **Relatório**, com os mesmos números e gráficos, os blocos e as folhas e **Baixar PDF** (funciona no app do Home Assistant no celular).
+- **Relatório**, com os mesmos números e gráficos, os blocos e as folhas, na ordem que a casa escolher, e **Baixar PDF** (funciona no app do Home Assistant no celular).
 - **No ⋯ da folha**: horário próprio, mover para outro bloco, adicionar link, copiar o texto ou apagar a folha, com Desfazer.
 - **Caixas de marcar**: no alto da folha, transforme linhas em itens com caixa para marcar como feito com um toque; escrevendo, **Pronto** sai da escrita num toque.
 - **Negrito, letra maior, cores e emojis** na barra de escrever; o Relatório em PDF leva os emojis.

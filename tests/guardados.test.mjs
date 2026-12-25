@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { APAGADOS, FOLHAS, GUARDA, Guardados, MAX_ITENS, MAX_LETRAS } from "../memoria/rootfs/app/lib/guardados.js";
-import { Store } from "../memoria/rootfs/app/lib/store.js";
+import { Store, intocada } from "../memoria/rootfs/app/lib/store.js";
 import { Backups, MAX_BACKUPS } from "../memoria/rootfs/app/lib/data.js";
 import { casa } from "./fixtures/casa.mjs";
 import { fakeLog, tmpDir } from "./_helpers.mjs";
@@ -228,22 +228,23 @@ describe("no servidor", () => {
     await assert.rejects(ana("page/voltar", { page_id: velha.id, em: 1 }), { code: "not_found" });
   });
 
-  it("Criar backup sozinho: ao ligar, um backup; ao abrir, outro quando o último fez 7 dias", async () => {
-    const s = await ligar(casa(Date.now()));
+  it("1.129.0, Criar backup sozinho: ligado de início; desligado, nada; ao ligar, um backup; ao abrir, outro quando o último fez 7 dias", async () => {
+    const s = await ligar({ ...casa(Date.now()), app: { backup_auto: false } }, { env: { MEMORIA_BACKUP_MS: "20" } });
     const ana = await s.tela("u-ana");
-    const zips = () => fs.readdirSync(s.share).filter((f) => f.endsWith(".zip"));
-    await ana("settings/save", { app: { backup_auto: true } });
+    const zips = () => (fs.existsSync(s.share) ? fs.readdirSync(s.share).filter((f) => f.endsWith(".zip")) : []);
+    assert.equal((await ana("settings/save", { app: { backup_auto: false } })).app.backup_auto, false);
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(zips().length, 0, "desligado: nem ao abrir, nem ao gravar");
+    assert.equal((await ana("settings/save", { app: { backup_auto: null } })).app.backup_auto, undefined, "ligado: nada guardado");
     assert.equal(zips().length, 1);
-    await ana("settings/save", { app: { backup_auto: true } });
+    await ana("settings/save", { app: { backup_auto: null } });
     assert.equal(zips().length, 1, "o último é de agora");
-    await ate(() => JSON.parse(fs.readFileSync(path.join(s.dir, "memoria.json"), "utf8")).app.backup_auto === true);
+    await ate(() => !("backup_auto" in JSON.parse(fs.readFileSync(path.join(s.dir, "memoria.json"), "utf8")).app));
     const velho = (Date.now() - 7 * DIA - 60000) / 1000;
     fs.utimesSync(path.join(s.share, zips()[0]), velho, velho);
     await s.para();
-    const s2 = await ligar(null, { dir: s.dir });
+    await ligar(null, { dir: s.dir, env: { MEMORIA_BACKUP_MS: "20" } });
     await ate(() => zips().length === 2);
-    const beto = await s2.tela("u-beto");
-    assert.equal((await beto("settings/save", { app: { backup_auto: null } })).app.backup_auto, undefined);
   });
 });
 
@@ -260,10 +261,27 @@ describe("a pasta share", () => {
     assert.equal(new Backups({ dir: path.join(dir, "arquivo") }).falta(), false);
   });
 
-  it("um backup de antes, restaurado, não desliga o Criar backup sozinho", () => {
+  it("um backup de antes, restaurado, não muda o Criar backup sozinho", () => {
     const { store } = abre();
+    const restaura = (app) => {
+      store.replaceAll({ ...casa(Date.now()), app }, "antes-de-restaurar");
+      return store.data.app.backup_auto;
+    };
+    assert.equal(restaura({ backup_auto: false }), undefined, "ligado aqui: fica ligado");
+    store.saveSettings({ app: { backup_auto: false } });
+    assert.equal(restaura({}), false, "desligado aqui: fica desligado");
     store.saveSettings({ app: { backup_auto: true } });
-    store.replaceAll(casa(Date.now()), "antes-de-restaurar");
-    assert.equal(store.data.app.backup_auto, true);
+    assert.equal(store.data.app.backup_auto, undefined, "guarda só o desligado");
+  });
+
+  it("1.129.0: a casa vazia e a que só tem os blocos de exemplo, sem ninguém ter mexido, não viram backup", () => {
+    const nova = abre(tmpDir(), null).store; // sem arquivo nenhum: o app começa com os dois blocos de exemplo
+    assert.equal(nova.data.blocks.length, 2);
+    assert.equal(intocada(nova.data), true);
+    const [b] = nova.data.blocks;
+    nova.savePage({ block: b.id, text: "Feira" });
+    assert.equal(intocada(nova.data), false);
+    assert.equal(intocada({ blocks: [], pages: [] }), true);
+    assert.equal(intocada(casa(Date.now())), false);
   });
 });

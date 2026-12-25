@@ -339,6 +339,10 @@ export class Api {
     return this.call("memoria/bootstrap");
   }
 
+  novidades() {
+    return this.call("memoria/novidades");
+  }
+
   subscribe(cb) {
     return this.conn.subscribeMessage(cb, { type: "memoria/subscribe" });
   }

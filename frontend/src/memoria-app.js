@@ -4,8 +4,9 @@ import "./abanova.js"; // a tela numa aba nova pelo botão do meio (o mesmo arqu
 import "./dobrartudo.js"; // Abrir tudo e Fechar tudo (o mesmo arquivo em todos os apps)
 import "./sempular.js"; // 1.112.0: o título do cartão que fecha fica no lugar (o mesmo arquivo no ResolvIA e no EconomIA)
 import "./semcorte.js"; // 1.95.0: o texto dos botões nunca é cortado (o mesmo arquivo em todos os apps)
+import { cartoesDoRelatorio } from "../../memoria/rootfs/app/lib/graficos.js";
 import { baixarNoTopo, dadosDaParte, desenharEmojis } from "./relatorio.js"; // 1.73.0: o relatório numa tela do app (o <rel-corpo>)
-import { renderMemoriaGraficos, renderGraficosOrdem, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
+import { renderMemoriaGraficos, renderGraficosOrdem, renderRelatorioOrdem, graficosStyles } from "./graficos.js"; // 1.97.0: aba Gráficos
 import { ICONS } from "./icons.js";
 import { MemoriaIaMixin, memoriaIaStyles } from "./memoria-ia.js";
 import { BUSCA_NADA, BuscaMixin, altoFechado, buscaStyles, deNovo, naoVeio } from "./busca.js";
@@ -540,6 +541,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (j && j.aberta && !j.fim && !j.trocando && !this._sheet && !this._cam) this._janelaFim({ novo: "fechou", tipo: j.tipo });
     this._repLoad(); // 1.73.0: a parte do relatório, na tela do relatório
     this._histLoad(); // 1.104.0: o histórico, na tela dos Gráficos
+    this._novidadesLoad(); // 1.129.0: as novidades da versão, no Sobre
     this._buscaConfig();
     if (this._querBusca && this._view().name === "search") this._querBusca = !this._focaBusca(); // 1.123.0: a tecla «/», de outra tela
     this._cfgPares(); // 1.101.0: as Configurações em linhas de dois no computador (busca.js)
@@ -1326,7 +1328,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (this._view().name !== "relatorio") this._go("/relatorio");
   }
 
-  /** As consultas do relatório: a parte da tela (com o tema) e o PDF (a categoria, o bloco e a cor do app). */
+  /** As consultas do relatório: a parte da tela (com o tema) e o PDF (a categoria, o bloco, os cartões da Ordem dos cartões e a cor do app). */
   _repQuery(parte) {
     const last = local.get(REPORT_KEY, {}) || {};
     const q = new URLSearchParams();
@@ -1335,6 +1337,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     if (last.bloco && this._block(last.bloco)) q.set("bloco", last.bloco);
     if (parte) q.set("tema", this._dark ? "escuro" : "claro");
     q.set("cor", this._accent().fill);
+    q.set("ordem", cartoesDoRelatorio(this._data.app).join(",")); // 1.129.0: vai no pedido, para a tela não esperar o ajuste ser gravado
     return q.toString();
   }
 
@@ -1489,7 +1492,8 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       </div>
       ${this._repErro
         ? deNovo(this._repErro, () => this._repDeNovo())
-        : html`<rel-corpo class="rep-corpo" .html=${this._repHtml || ""}></rel-corpo>`}
+        : html`<rel-corpo class="rep-corpo" .html=${this._repHtml || ""}></rel-corpo>
+          ${this._repHtml ? html`<button type="button" class="now-order" @click=${() => this._openSheet("relatorio")}>${icon("sliders-horizontal")}Ordem dos cartões</button>` : nothing}`}
     </section>`;
   }
 
@@ -5477,10 +5481,22 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     </section>`;
   }
 
+  /** 1.129.0, Sobre › Novidades da versão: pedidas uma vez, quando o Sobre abre; sem elas, o cartão não aparece. */
+  _novidadesLoad() {
+    const aqui = this._view().name === "sobre";
+    const entrou = aqui && !this._sobreAqui;
+    this._sobreAqui = aqui;
+    if (!entrou || this._novidades || !this.api.novidades) return;
+    this.api.novidades().then((r) => {
+      this._novidades = r.versoes;
+      this.requestUpdate();
+    }, () => {}); // não veio: pede de novo quando o Sobre abrir
+  }
+
   /** Mais › Sobre: CorrerIA Code, the apps of the family and the GitHub (the same page as the other apps). */
   _renderAbout() {
     return html`<section class="page">
-      ${this._renderHead("Sobre", null, true)} ${aboutPage({ app: "MemorIA", version: this._version })}
+      ${this._renderHead("Sobre", null, true)} ${aboutPage({ app: "MemorIA", version: this._version, novidades: this._novidades })}
     </section>`;
   }
 
@@ -5517,7 +5533,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
         ${b && b.available === false ? html`<p class="data-note">O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</p>` : nothing}
         <div class="row switch-row">
           <div class="grow"><div class="label">${icon("calendar-clock", "lbl-ic")}Criar backup sozinho</div><div class="hint" style="white-space:normal">Um por semana. Ficam os 10 últimos.</div></div>
-          ${this._switch(this._app("backup_auto", false) === true, "Criar backup sozinho", (e) => this._saveSettings({ app: { backup_auto: e.target.checked || null } }))}
+          ${this._switch(this._app("backup_auto", null) !== false, "Criar backup sozinho", (e) => this._saveSettings({ app: { backup_auto: e.target.checked ? null : false } }))}
         </div>
       </div>
       <div class="panel" id="apagados">
@@ -5631,6 +5647,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     else if (this._sheet === "textos") body = this._renderTextos();
     else if (this._sheet === "bulk") body = this._renderBulkSheet();
     else if (this._sheet === "graficos") body = renderGraficosOrdem(this, icon); // 1.110.2: Gráficos › Ordem dos cartões
+    else if (this._sheet === "relatorio") body = renderRelatorioOrdem(this, icon); // 1.129.0: a do Relatório
     // 1.110.9 (o dono: "as cores devem mudar somente do botão... o tema é o que prevalece, as cores das categorias, listas,
     // etc.. serve somente para o botão e em lugares onde essa lista é visualizada como informação"): a janela fica com a cor
     // do app; a cor do bloco ou da categoria só nos botões .pick.list e nas amostras, cada um com o seu style

@@ -1910,7 +1910,7 @@ export const styles = css`
       max-height: 86%;
       margin: auto;
       border-radius: 24px;
-      padding-bottom: 22px;
+      --pe-baixo: 22px;
       animation-name: rv-win;
     }
     /* 1.99.0: as janelas de adicionar e de editar com o dobro da largura (até 1280 px), 24 px de folga de cada lado */
@@ -1928,7 +1928,12 @@ export const styles = css`
     :host(:not([full])) .toast,
     :host(:not([full])) .toast.has-sheet {
       left: calc(50% + var(--rv-side-w) / 2);
+      top: auto;
       bottom: 24px;
+    }
+    /* embaixo da janela, sem cobrir os botões do pé dela */
+    :host(:not([full])) .toast.has-sheet {
+      bottom: 12px;
     }
   }
   /* 1.119.0: em Capas, os grupos de poucas capas ficam lado a lado, em duas colunas (três numa tela larga), em vez de um cartão
@@ -2010,7 +2015,8 @@ export const styles = css`
     overscroll-behavior: contain;
     background: var(--rv-surface);
     border-radius: 28px 28px 0 0;
-    padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+    --pe-baixo: calc(22px + env(safe-area-inset-bottom, 0px)); /* o respiro de baixo, que fica dentro do pé preso */
+    padding: 10px 20px var(--pe-baixo);
     scroll-padding: 76px 0 96px; /* o campo com o cursor nunca fica atrás do título nem do pé, que são fixos */
     box-shadow: var(--rv-shadow);
     animation: rv-up 0.3s cubic-bezier(0.2, 0.9, 0.25, 1) both;
@@ -2184,13 +2190,14 @@ export const styles = css`
      passa por trás. Os 22 px de baixo da janela vão para dentro dele: o grudado conta a partir deles, como no título */
   .sheet > .sheet-actions {
     position: sticky;
-    bottom: calc(-22px - env(safe-area-inset-bottom, 0px));
+    bottom: calc(-1 * var(--pe-baixo));
     z-index: 3;
-    margin: 8px -20px calc(-22px - env(safe-area-inset-bottom, 0px));
-    padding: 0 20px calc(22px + env(safe-area-inset-bottom, 0px));
+    margin: 8px -20px calc(-1 * var(--pe-baixo));
+    padding: 0 20px var(--pe-baixo);
     background: var(--rv-surface);
     /* o respiro em cima dos botões é uma sombra: o vão até o último campo continua o de sempre (18 px) */
-    box-shadow: 0 -12px 0 var(--rv-surface), 0 -13px 0 transparent;
+    --pe-alto: -12px;
+    box-shadow: 0 var(--pe-alto) 0 var(--rv-surface), 0 calc(var(--pe-alto) - 1px) 0 transparent;
   }
   /* a linha em cima do pé, como a do título, só enquanto há mais coisa para baixo (onde o navegador sabe contar a rolagem) */
   @supports (animation-timeline: scroll()) {
@@ -2201,12 +2208,16 @@ export const styles = css`
     @keyframes pe-linha {
       0%,
       97% {
-        box-shadow: 0 -12px 0 var(--rv-surface), 0 -13px 0 var(--rv-line);
+        box-shadow: 0 var(--pe-alto) 0 var(--rv-surface), 0 calc(var(--pe-alto) - 1px) 0 var(--rv-line);
       }
       100% {
-        box-shadow: 0 -12px 0 var(--rv-surface), 0 -13px 0 transparent;
+        box-shadow: 0 var(--pe-alto) 0 var(--rv-surface), 0 calc(var(--pe-alto) - 1px) 0 transparent;
       }
     }
+  }
+  /* 1.129.0: depois de uma nota, de uma dica ou da lista do Importar textos, os mesmos 18 px de depois de um campo */
+  .sheet > :is(.sheet-note, .field-hint, .data-list) + .sheet-actions {
+    margin-top: 18px;
   }
   /* com o teclado aberto numa tela baixa, o pé deixa o lugar para o que se escreve */
   @media (max-height: 420px) {
@@ -3815,8 +3826,10 @@ export const styles = css`
   :host([dark]) .toast button {
     color: var(--rv-accent-ink-light);
   }
+  /* com uma janela aberta, embaixo ficam os botões dela: o aviso vai para o alto */
   .toast.has-sheet {
-    bottom: calc(94px + env(safe-area-inset-bottom, 0px)); /* em cima do pé da janela, que fica sempre à vista */
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    bottom: auto;
   }
 
   @media (min-width: 700px) {
@@ -3927,7 +3940,14 @@ export const notebookStyles = css`
     border-radius: 0;
     box-shadow: none;
     animation: none;
-    padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+    --pe-baixo: calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+  /* a janela é a página toda: o aviso, no alto, em qualquer largura */
+  :host([janela]) .root .toast,
+  :host([janela]) .root .toast.has-sheet {
+    left: 50%;
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    bottom: auto;
   }
   :host([janela]) .root .scrim {
     display: none;

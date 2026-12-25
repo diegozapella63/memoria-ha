@@ -3,7 +3,7 @@
 // lib/graficos.js (os mesmos do Relatório e da ferramenta indicadores), cada um com o sinal e a ação dele: Abrir e Arquivar
 // nos parados. 1.108.2 (o dono: "pode tirar essa info dos relatórios e gráficos"): sem o Abrem sozinhos, sem escrita.
 import { html, nothing, css } from "../vendor/lit-all.min.js";
-import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia } from "../../memoria/rootfs/app/lib/graficos.js";
+import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia, ordemDosCartoes, CARTOES_DO_RELATORIO, TUDO_ESCONDIDO } from "../../memoria/rootfs/app/lib/graficos.js";
 import { sameName } from "../../memoria/rootfs/app/lib/schedule.js";
 import { colorById, plural, temFolha } from "./util.js";
 
@@ -24,11 +24,11 @@ export const CARTOES_GRAFICOS = [
   { id: "pessoas", ic: "users", titulo: "Quem escreve" },
 ];
 
-/** A ordem guardada primeiro (sem repetir e sem os que não existem mais); um cartão que ela não tem, um novo, no fim. */
-export function ordemGraficos(guardada, todos = CARTOES_GRAFICOS.map((c) => c.id)) {
-  const fica = (Array.isArray(guardada) ? guardada : []).filter((id, i, a) => todos.includes(id) && a.indexOf(id) === i);
-  return [...fica, ...todos.filter((id) => !fica.includes(id))];
-}
+/** 1.129.0: os do Relatório, na ordem do lib/graficos.js: os mesmos e, no fim, as folhas de cada bloco. */
+export const CARTOES_RELATORIO = CARTOES_DO_RELATORIO.map((id) => CARTOES_GRAFICOS.find((c) => c.id === id) || { id, ic: "notebook", titulo: "Blocos e folhas" });
+
+/** A ordem dos Gráficos: a guardada primeiro; um cartão novo, no fim. */
+export const ordemGraficos = (guardada, todos = CARTOES_GRAFICOS.map((c) => c.id)) => ordemDosCartoes(guardada, todos);
 
 /** O cartão solto no lugar de outro, na ordem inteira (o Quem escreve, fora da lista sem o Controle por pessoa, fica no lugar). */
 export function moverGrafico(ordem, id, para) {
@@ -98,22 +98,31 @@ export function arrastarCartao(ev, soltar) {
  * mesmo do resolvia»: sempre no fim; na ordem de sempre, desativado). Sem o Controle por pessoa, sem o Quem
  * escreve (que nem aparece nos Gráficos).
  */
-export function renderGraficosOrdem(host, icon) {
-  const ocultos = new Set(host._app("charts_hidden", null) || []);
-  const ordem = ordemGraficos(host._app("charts_order", null));
+export const renderGraficosOrdem = (host, icon) =>
+  janelaDaOrdem(host, icon, { cartoes: CARTOES_GRAFICOS, k: ["charts_order", "charts_hidden"], nota: "A ordem dos Gráficos e quais cartões aparecem, para todos da casa." });
+
+/** 1.129.0: a do Relatório, igual, com a ordem dele (o PDF sai na mesma). */
+export const renderRelatorioOrdem = (host, icon) =>
+  janelaDaOrdem(host, icon, { cartoes: CARTOES_RELATORIO, k: ["relatorio_ordem", "relatorio_ocultos"], nota: "A ordem do Relatório e do PDF e quais cartões aparecem, para todos da casa." });
+
+/** cartoes: [{id, ic, titulo}] na ordem de sempre; k: o ajuste da ordem e o dos escondidos. */
+function janelaDaOrdem(host, icon, { cartoes, k: [ajuste, escondidos], nota }) {
+  const ocultos = new Set(host._app(escondidos, null) || []);
+  const sempre = cartoes.map((c) => c.id);
+  const ordem = ordemDosCartoes(host._app(ajuste, null), sempre);
   const vis = ordem.filter((id) => id !== "pessoas" || host._ownersOn());
   const mostrar = (id, on) => {
     const h = [...ocultos].filter((x) => x !== id);
     if (!on) h.push(id);
-    host._saveSettings({ app: { charts_hidden: h.length ? h : null } });
+    host._saveSettings({ app: { [escondidos]: h.length ? h : null } });
   };
-  const soltar = (id, para) => host._saveSettings({ app: { charts_order: moverGrafico(ordem, id, para) } });
-  const propria = ordem.join() !== CARTOES_GRAFICOS.map((c) => c.id).join();
+  const soltar = (id, para) => host._saveSettings({ app: { [ajuste]: moverGrafico(ordem, id, para) } });
+  const propria = ordem.join() !== sempre.join();
   return html`${host._sheetHead("Ordem dos cartões", null, "sliders-horizontal")}
-    <p class="sheet-note top">A ordem dos Gráficos e quais cartões aparecem, para todos da casa.</p>
+    <p class="sheet-note top">${nota}</p>
     <ol class="now-cards">
       ${vis.map((id) => {
-        const c = CARTOES_GRAFICOS.find((x) => x.id === id);
+        const c = cartoes.find((x) => x.id === id);
         return html`<li class="row nc-row ${ocultos.has(id) ? "off" : ""}" data-card=${id}>
           <span class="tile">${icon(c.ic)}</span>
           <div class="grow"><div class="label">${c.titulo}</div></div>
@@ -122,7 +131,7 @@ export function renderGraficosOrdem(host, icon) {
         </li>`;
       })}
     </ol>
-    <button type="button" class="now-reset" ?disabled=${!propria} @click=${() => propria && host._saveSettings({ app: { charts_order: null } })}>${icon("rotate-ccw")}Voltar à ordem de sempre</button>`;
+    <button type="button" class="now-reset" ?disabled=${!propria} @click=${() => propria && host._saveSettings({ app: { [ajuste]: null } })}>${icon("rotate-ccw")}Voltar à ordem de sempre</button>`;
 }
 
 export const graficosStyles = css`
@@ -578,6 +587,7 @@ export function renderMemoriaGraficos(host, icon) {
   // 1.110.0: na ordem e sem os escondidos da Ordem dos cartões (1.110.2: o botão no fim dos Gráficos)
   const ocultos = new Set(host._app("charts_hidden", null) || []);
   const cartoes = new Map(cartoesMemoria(st, { ownersOn }).map((c) => [c.id, c]));
+  const visiveis = ordemGraficos(host._app("charts_order", null)).filter((id) => !ocultos.has(id) && (id === "resumo" || cartoes.has(id)));
   const resumo = () => resumoMemoria(host, icon, st, r);
   const cartao = (c) => html`<div class="panel" id=${`mg-${c.id}`}>
     ${host._secHead(c.ic, c.titulo)}
@@ -598,9 +608,7 @@ export function renderMemoriaGraficos(host, icon) {
   return html`
     <section class="page graf-page">
       ${alto}
-      <div class="graf-grid">${ordemGraficos(host._app("charts_order", null))
-        .filter((id) => !ocultos.has(id))
-        .map((id) => (id === "resumo" ? resumo() : cartoes.has(id) ? cartao(cartoes.get(id)) : nothing))}</div>
+      ${/* 1.129.0: com tudo escondido, a frase dos outros apps (ficava só o botão) */ visiveis.length ? html`<div class="graf-grid">${visiveis.map((id) => (id === "resumo" ? resumo() : cartao(cartoes.get(id))))}</div>` : html`<p class="graf-empty">${TUDO_ESCONDIDO}</p>`}
       ${/* 1.110.2: no fim da aba, como no Agora do ResolvIA */ ""}
       <button type="button" class="now-order" @click=${() => host._openSheet("graficos")}>${icon("sliders-horizontal")}Ordem dos cartões</button>
     </section>

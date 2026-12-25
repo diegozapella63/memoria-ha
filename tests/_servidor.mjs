@@ -67,6 +67,8 @@ export async function ligar(dados, { dir = tmpDir("memoria-serv-"), env = {} } =
       else p.falhou(Object.assign(new Error(msg.error.message), { code: msg.error.code }));
     };
     await pede("subscribe");
+    // o nome da pessoa só chega com o Home Assistant conectado, que com o computador cheio demora: espera, para o teste não depender da pressa
+    for (const fim = Date.now() + 8000; usuario && Date.now() < fim && !(await pede("people")).person; ) await new Promise((r) => setTimeout(r, 25));
     return pede;
   };
   /** Fecha só este servidor (o app grava ao sair) e espera ele acabar. */

@@ -327,7 +327,7 @@ Para saber quem escreveu e quando, o app guarda um histórico pequeno em `/data`
 
 Em **Mais › Relatório** (no computador, também na barra lateral), os blocos e as folhas escritas numa tela do app, como as outras: a barra lateral continua à vista no computador, o **‹ Mais** fica no alto e o Voltar volta para a tela de onde você veio:
 
-- no alto, o **Filtros** com a **Categoria** e o **Bloco** (só os da categoria escolhida); fechado, o que está escolhido fica ao lado do nome. A escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora de "Todos os blocos", mas aparecem no fim da lista, em **Arquivados (N)**, para escolher um deles;
+- no alto, o **Filtros** com a **Categoria** e o **Bloco** (só os da categoria escolhida); fechado, o que está escolhido fica ao lado do nome. A escolha volta da próxima vez que o relatório abrir. Os blocos arquivados ficam fora do **Todos**, mas aparecem no fim dos botões, com a caixa de arquivo, para escolher um deles;
 - o **Baixar PDF**, embaixo do cartão, sempre à vista, também com o Filtros fechado. O PDF (`anotacoes-AAAA-MM-DD.pdf`, com o nome do bloco ou da categoria quando filtrado) é feito pelo próprio app e funciona também no app do Home Assistant no celular, que não imprime páginas;
 - o cabeçalho, igual ao dos relatórios dos outros apps da família: o ícone, **MemorIA · anotações**, quantos blocos e folhas e quando foi gerado;
 - os três números e os gráficos de **Mais › Gráficos** (os mesmos, só dos blocos escolhidos; no PDF, iguais);
@@ -335,6 +335,8 @@ Em **Mais › Relatório** (no computador, também na barra lateral), os blocos 
 - no fim, a marca da **CorrerIA Code**, como no **Sobre** (no PDF, no pé de cada página, com o número da página).
 
 O relatório vem no tema e na cor do app; o PDF é sempre branco, com os mesmos ícones da tela.
+
+No fim do Relatório, **Ordem dos cartões** abre a lista: os números (**Resumo**), cada gráfico e **Blocos e folhas**. Arraste um cartão pela alça para mudar a ordem e desligue o **Mostrar** dele para escondê-lo. Vale para a casa toda e para o PDF. A ordem dos Gráficos é outra: mudar uma não muda a outra.
 
 ## Dados e backup
 
@@ -348,7 +350,7 @@ Em **Mais › Configurações › Dados**, todos podem exportar, criar um backup
 
 - **Exportar**: **Tudo (ZIP)** com o `memoria.json`, uma planilha e um arquivo de texto (Markdown) por bloco; **Planilha (CSV)**, que abre no Excel (separado por ponto e vírgula, com a categoria, de quem é e quando foi arquivado cada bloco); e **Dados completos (JSON)**.
 - **Backup na pasta share**: **Criar backup** salva um `.zip` em `share/memoria`, que você acessa pela rede (por exemplo `\\homeassistant.local\share\memoria` com o app Samba). O **Ver backups** abre a lista, com o **Restaurar** de cada um.
-- **Criar backup sozinho**, no mesmo cartão (desligado de início): um backup por semana, o mesmo `.zip`. Um backup criado pelo botão também conta. Ficam os 10 últimos.
+- **Criar backup sozinho**, no mesmo cartão (ligado de início): um backup por semana, o mesmo `.zip`, quando há alguma coisa escrita. Um backup criado pelo botão também conta. Ficam os 10 últimos.
 - **Apagados**: as folhas e os blocos apagados nos últimos 30 dias. O **Trazer de volta** põe cada um no lugar como estava, com os horários e o que estava marcado no Agora. Uma folha de um bloco também apagado volta depois do bloco. O **Começar do zero** esvazia a lista.
 - **Importar**: um `.zip` ou `.json` exportado pelo app troca tudo o que existe hoje (também funciona pelo celular). Arquivos `.txt` e `.md`, um ou vários de uma vez, entram ao lado do que já existe: cada arquivo vira um bloco novo, com o nome do título `#` ou do arquivo, e cada título `##`, uma folha. A janela mostra os blocos e as folhas antes. O arquivo de texto que o app exporta volta com a categoria, de quem é, os horários e a data de cada folha.
 - **Versões anteriores**: o app guarda sozinho uma cópia a cada 10 minutos de uso e antes de importar, restaurar ou começar do zero em `/data/versoes`; ficam as 3 automáticas e as 3 de antes mais recentes (uma automática nunca tira a de antes). Toque em **Restaurar** para voltar a uma delas.
@@ -385,7 +387,7 @@ Embaixo ficam **Agora**, **Folhas**, **Adicionar** (o do meio), **Blocos** e **M
 
 ## Sobre
 
-Em **Mais › Sobre**, a última linha do Mais: quem faz o app (**CorrerIA Code**), os outros apps da família, cada um com uma linha e o link para o GitHub, e **Meu GitHub**. O Voltar do celular e o **‹ Mais** voltam para o Mais.
+Em **Mais › Sobre**, a última linha do Mais: quem faz o app (**CorrerIA Code**), as **Novidades da versão** (o que mudou nesta e, em **Versões anteriores**, nas cinco de antes), os outros apps da família, cada um com uma linha e o link para o GitHub, e **Meu GitHub**. O Voltar do celular e o **‹ Mais** voltam para o Mais.
 
 ## Busca rápida e mudanças sem salvar
 

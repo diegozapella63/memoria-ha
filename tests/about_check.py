@@ -114,8 +114,21 @@ with sync_playwright() as p:
         why.locator(".mais-head").click()
         check(why.locator("p").is_visible(), f"{tag}: and another opens it")
 
+        # 1.129.0: Novidades da versão: this version at sight, the others in a line that folds
+        nov = a.locator(".about-nov")
+        vs = [t.strip() for t in nov.locator(".nov-v").all_inner_texts()]
+        check(vs[0] == f"Versão {VERSION}" and len(vs) == 6 and nov.locator(".nov-l").first.locator("li").count() > 0, f"{tag}: the news of this version ({vs})")
+        check(not nov.locator(".nov-velhas").is_visible(), f"{tag}: the ones before start closed")
+        nov.locator(".agrupar-l").click()
+        pg.wait_for_timeout(200)
+        check(nov.locator(".nov-velhas").is_visible() and nov.locator(".agrupar-l").get_attribute("aria-expanded") == "true" and not a.evaluate(OVER), f"{tag}: a tap shows them, nothing past the edge ({a.evaluate(OVER)})")
+        pg.screenshot(path=str(SHOTS / f"sobre-novidades-{scheme}-{w}.png"))
+        nov.locator(".agrupar-l").click()
+        pg.wait_for_timeout(200)
+        check(not nov.locator(".nov-velhas").is_visible(), f"{tag}: and another hides them")
+
         apps = a.locator(".about-apps .ab-row")
-        check(a.locator(".about .mais-head h2").nth(1).inner_text().strip() == "Os apps", f"{tag}: Os apps")
+        check(a.locator(".about .mais-head h2").nth(2).inner_text().strip() == "Os apps", f"{tag}: Os apps")
         hrefs = [apps.nth(i).get_attribute("href") for i in range(apps.count())]
         check(hrefs == [f"{GH}/{r}" for _, r in APPS], f"{tag}: the eight apps, in order, each to its GitHub ({hrefs})")
         wm = a.evaluate("(el) => [...el.renderRoot.querySelectorAll('.about-apps .ab-wm')].map((x) => [x.textContent, x.querySelector('span').textContent, getComputedStyle(x).color !== getComputedStyle(x.querySelector('span')).color])")

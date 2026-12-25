@@ -17,7 +17,7 @@ import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { acceptUpgrade } from "./lib/ws.js";
 import { HAClient, pedidoDaTela } from "./lib/ha.js";
-import { Store } from "./lib/store.js";
+import { Store, intocada } from "./lib/store.js";
 import { NAO_ABRIU } from "./lib/dados-aviso.js";
 import { Historico } from "./lib/historico.js";
 import { AI, comLembrancas } from "./lib/ai.js";
@@ -27,6 +27,7 @@ import { Voice, readRaw, MAX_VOICE_BYTES } from "./lib/voice.js";
 import { Sensor, SensoresMais } from "./lib/sensor.js";
 import { AiUsage, resultOf } from "./lib/usage.js";
 import { VERSION } from "./lib/version.js";
+import { ler as lerNovidades } from "./lib/novidades.js";
 import { Backups, backupZip, toCSV, parseImport, listVersions, readVersion, fileStamp } from "./lib/data.js";
 import { anotacoes, reportHtml, reportPdf, pdfName, emojisOf } from "./lib/report.js";
 import { Emojis } from "./lib/emojis.js";
@@ -41,6 +42,7 @@ import { recusa } from "./lib/administra.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.join(HERE, "www");
+const NOVIDADES = lerNovidades(); // o CHANGELOG.md não muda com o app aberto
 const DEV = process.env.MEMORIA_DEV === "1";
 const PORT = Number(process.env.PORT || 8099);
 const HA_URL = process.env.HA_WS_URL || "ws://supervisor/core/websocket";
@@ -285,6 +287,10 @@ class Session {
       case "ping":
         return this.send({ id, type: "pong" });
 
+      // 1.129.0: o Sobre › Novidades da versão, o que o CHANGELOG.md diz
+      case "memoria/novidades":
+        return this.result(id, { versoes: NOVIDADES });
+
       case "memoria/bootstrap": {
         // 1.116.1: a última leitura do InventarIA falhou: pergunta de novo agora (o que chegar vai para as telas abertas)
         if (inventario.state.erro) inventario.refresh().catch(() => {});
@@ -496,7 +502,7 @@ function applySettings({ periods, app }) {
   const iaWas = usage.enabled();
   const agoraWas = sensorsOn();
   const settings = store.saveSettings({ periods, app });
-  if (app && app.backup_auto === true) backupSozinho();
+  if (app && "backup_auto" in app) backupSozinho();
   if (usage.enabled() !== iaWas) (iaWas ? usage.remove() : usage.publish()).catch(() => {});
   // Criar sensores: desligado, o sensor.memoria_agora sai do Home Assistant; ligado, vai já
   if (sensorsOn() !== agoraWas) (agoraWas ? sensor.remove() : sensor.publish(true)).catch(() => {});
@@ -519,9 +525,10 @@ function makeBackup() {
   return out;
 }
 
-/** 1.128.0, Dados › Criar backup sozinho: o mesmo ZIP, quando não há nenhum dos últimos 7 dias. Uma casa vazia não vira backup. */
+/** 1.128.0, Dados › Criar backup sozinho (1.129.0: ligado de início; guarda só o desligado): o mesmo ZIP, quando não há nenhum dos
+ *  últimos 7 dias. A casa vazia e a que só tem os dois blocos de exemplo, sem ninguém ter mexido, não viram backup. */
 function backupSozinho() {
-  if (store.data.app.backup_auto !== true || !store.data.blocks.length) return;
+  if (store.data.app.backup_auto === false || store.arquivo.naoAbriu || intocada(store.data)) return;
   try {
     if (backups.falta()) makeBackup();
   } catch (err) {
@@ -897,7 +904,7 @@ function handleEmojis(req, res) {
 function handleReport(url, res, pdf) {
   // 1.120.0: like the Exportar, never the report of an empty house in the place of the one that did not open
   if (store.arquivo.naoAbriu) return res.writeHead(502, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...SEC_HEADERS }).end(NAO_ABRIU);
-  const rep = anotacoes(store.data, { categoria: url.searchParams.get("categoria") || "", bloco: url.searchParams.get("bloco") || "", hist: historico.estado() });
+  const rep = anotacoes(store.data, { categoria: url.searchParams.get("categoria") || "", bloco: url.searchParams.get("bloco") || "", hist: historico.estado(), ordem: url.searchParams.has("ordem") ? url.searchParams.get("ordem").split(",") : null });
   const cor = url.searchParams.get("cor");
   const need = emojisOf(rep);
   if (pdf) {
@@ -1058,15 +1065,16 @@ setInterval(nbRevisar, 3600000).unref();
 // 1.109.0 (sensores.md, SE-VA2): o Home Assistant que reiniciou esquece os sensores; a cada 5 minutos, o sensor.memoria_agora
 // sumido manda todos de novo, também o do Uso da IA
 setInterval(() => sensor.check().then((voltou) => voltou && usage.enabled() && usage.publish()).catch(() => {}), (DEV && Number(process.env.MEMORIA_SENSORES_MS)) || 5 * 60 * 1000).unref();
-// 1.128.0: ao abrir e a cada hora, o Criar backup sozinho e os apagados que fizeram 30 dias
-const deHoraEmHora = () => {
-  backupSozinho();
+// 1.128.0: ao abrir e a cada hora, os apagados que fizeram 30 dias; o Criar backup sozinho, 1 minuto depois de abrir e a cada hora
+const limpaApagados = () => {
   if (store.arquivo.naoAbriu) return;
   store.guardados.limpa(store.data);
   store.guardados.gravar();
 };
-deHoraEmHora();
-setInterval(deHoraEmHora, 3600000).unref();
+limpaApagados();
+setInterval(limpaApagados, 3600000).unref();
+setTimeout(backupSozinho, (DEV && Number(process.env.MEMORIA_BACKUP_MS)) || 60000).unref();
+setInterval(backupSozinho, 3600000).unref();
 setTimeout(nbRevisar, 60000).unref();
 
 const shutdown = () => {

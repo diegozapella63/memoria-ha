@@ -6,6 +6,8 @@ FROM ${BUILD_FROM}
 RUN apk add --no-cache nodejs tzdata
 
 COPY rootfs /
+# o que mudou em cada versão, para o Sobre (lib/novidades.js)
+COPY CHANGELOG.md /app/CHANGELOG.md
 RUN chmod a+x /etc/services.d/memoria/run /etc/services.d/memoria/finish
 
 LABEL \

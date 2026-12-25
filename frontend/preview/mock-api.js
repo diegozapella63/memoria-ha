@@ -113,6 +113,10 @@ export class MockApi {
     for (const cb of this.subs) setTimeout(() => cb(clone(event)), 10);
   }
 
+  async novidades() {
+    return { versoes: typeof __NOVIDADES__ === "undefined" ? [] : __NOVIDADES__ };
+  }
+
   async bootstrap() {
     await wait(60);
     // atalho: no path in the preview (outside Home Assistant); ?atalho=/app/... shows the card (the visual checks)

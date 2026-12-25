@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.129.0
+
+- **Ordem dos cartões no Relatório**: no fim do Relatório, mude a ordem dos cartões e esconda os que você não usa. O PDF sai
+  igual à tela.
+- **Novidades da versão**: em **Mais › Sobre**, o que mudou nesta versão e nas cinco de antes.
+- **Criar backup sozinho**: vem ligado. Toda semana, um backup na pasta share. Para desligar, vá em **Mais › Configurações ›
+  Dados**.
+- **Avisos**: no celular, com uma janela aberta, o aviso aparece no alto e não cobre os botões.
+
 ## 1.128.1
 
 - **Seu dia**: em **Blocos**, a linha embaixo do nome ficou mais fácil de ler nos horários que já passaram.
