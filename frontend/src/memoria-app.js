@@ -2078,13 +2078,25 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
 
   // ------------------------------------------------------------ Dados (export, backup, import, versions)
 
+  /** 1.129.4: por que a lista de uma janela não veio. O motivo que o servidor deu (quem pode, a folha que saiu) fica; sem rede ou sem
+   *  resposta, a frase da família. */
+  _porqueNaoVeio(err) {
+    return ["unauthorized", "unavailable", "gone"].includes(err.code) ? err.message : naoVeio(err, "MemorIA");
+  }
+
   async _loadBackups() {
     try {
       this._backups = await this.api.backups();
     } catch (err) {
-      this._backups = { available: false, error: err.message, backups: [] };
+      this._backups = { erro: this._porqueNaoVeio(err), backups: [] }; // 1.129.4: dizia que a pasta não deixa gravar
     }
     this.requestUpdate();
+  }
+
+  _backupsDeNovo() {
+    this._backups = null;
+    this.requestUpdate();
+    return this._loadBackups();
   }
 
   async _createBackup() {
@@ -2199,9 +2211,9 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
   async _lerApagados() {
     try {
       const list = await this.api.apagados();
-      if (this._sheet === "apagados") this._setForm({ list });
+      if (this._sheet === "apagados") this._setForm({ list, error: null });
     } catch (err) {
-      if (this._sheet === "apagados") this._setForm({ error: err.message });
+      if (this._sheet === "apagados") this._setForm({ error: this._porqueNaoVeio(err) });
     }
   }
 
@@ -2225,7 +2237,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     return html`
       ${this._sheetHead("Apagados", null, "rotate-ccw")}
       ${f.error
-        ? html`<div class="imp-error">${icon("circle-alert")}<span>${f.error}</span></div>`
+        ? deNovo(f.error, () => (this._setForm({ list: null, error: null }), this._lerApagados()))
         : f.list == null
           ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
           : !f.list.length
@@ -2243,12 +2255,16 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
 
   async _openVersoesDaFolha(id) {
     this._openSubSheet("folhaversoes", { page: id, list: null, error: null });
+    await this._lerVersoesDaFolha(id);
+  }
+
+  async _lerVersoesDaFolha(id) {
     try {
       await this._flushSave(id);
       const list = await this.api.versoesDaFolha(id);
       if (this._sheet === "folhaversoes") this._setForm({ list });
     } catch (err) {
-      if (this._sheet === "folhaversoes") this._setForm({ error: err.message });
+      if (this._sheet === "folhaversoes") this._setForm({ error: this._porqueNaoVeio(err) });
     }
   }
 
@@ -2271,7 +2287,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     return html`
       ${this._sheetHead("Versões desta folha", null, "archive-restore")}
       ${f.error
-        ? html`<div class="imp-error">${icon("circle-alert")}<span>${f.error}</span></div>`
+        ? deNovo(f.error, () => (this._setForm({ list: null, error: null }), this._lerVersoesDaFolha(f.page)))
         : f.list == null
           ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
           : !f.list.length
@@ -2305,11 +2321,15 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
 
   async _openVersions() {
     this._openSheet("versions", { list: null, error: null });
+    await this._lerVersoes();
+  }
+
+  async _lerVersoes() {
     try {
       const list = await this.api.versions();
       if (this._sheet === "versions") this._setForm({ list });
     } catch (err) {
-      if (this._sheet === "versions") this._setForm({ error: err.message });
+      if (this._sheet === "versions") this._setForm({ error: this._porqueNaoVeio(err) });
     }
   }
 
@@ -6217,10 +6237,12 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       ${this._sheetHead("Backups")}
       ${!b
         ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
+        : b.erro
+        ? deNovo(b.erro, () => this._backupsDeNovo())
         : b.available === false
           ? html`<div class="imp-error">${icon("circle-alert")}<span>O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o MemorIA em Configurações › Aplicativos do Home Assistant.</span></div>`
           : !b.backups || !b.backups.length
-            ? html`<p class="sheet-note top">Nenhum backup.</p>`
+            ? html`<p class="sheet-note top">Nenhum backup. Toque em Criar backup.</p>`
             : html`<div class="data-list">
                 ${b.backups.slice(0, 10).map(
                   (x) => html`<div class="data-item"><div><b>${this._dateTime(x.date)}</b><span title=${x.name}>${size(x.size)} · ${x.name}</span></div>
@@ -6236,7 +6258,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     return html`
       ${this._sheetHead("Versões anteriores")}
       ${f.error
-        ? html`<div class="imp-error">${icon("circle-alert")}<span>${f.error}</span></div>`
+        ? deNovo(f.error, () => (this._setForm({ list: null, error: null }), this._lerVersoes()))
         : f.list == null
           ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
           : !f.list.length

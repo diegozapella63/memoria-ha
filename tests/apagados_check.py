@@ -94,6 +94,23 @@ with sync_playwright() as p:
         check(True, f"{tag}: sem nada apagado, a janela diz")
         a.evaluate("(el) => el._closeSheet()")
         pg.wait_for_timeout(300)
+        # 1.129.4: a lista que não veio: o porquê, e o Tentar de novo na mesma janela
+        for quem, abre, lista in (("backups", "_openBackups", ".data-item, .sheet-note"), ("versions", "_openVersions", ".data-item, .sheet-note"), ("apagados", "_openApagados", ".sheet-note")):
+            a.evaluate("(el, k) => { el.api[k] = async () => { throw new Error('Falhou'); }; }", quem)
+            a.evaluate("(el, k) => el[k]()", abre)
+            veio = sheet.locator(".nao-veio")
+            veio.wait_for()
+            pg.wait_for_timeout(350)  # a janela acaba de crescer
+            m = veio.evaluate("""(n) => { const b = n.querySelector('.btn'), r = b.getBoundingClientRect(), s = n.closest('.sheet').getBoundingClientRect(), d = n.getBoundingClientRect();
+              return { frase: n.querySelector('p').textContent, alto: r.height, larg: Math.round(d.width - r.width), pc: Math.round(r.width), dentro: r.left >= s.left && r.right <= s.right, vao: Math.round(r.top - n.querySelector('p').getBoundingClientRect().bottom) }; }""")
+            check(m["frase"] == "O MemorIA não respondeu." and m["dentro"] and m["alto"] == 50 and m["vao"] == 12 and (m["larg"] == 0 if fone else m["pc"] == 280), f"{tag}: {quem}: sem resposta, a janela diz o porquê ({m})")
+            foto(f"nao-veio-{quem}")
+            a.evaluate("(el, k) => { delete el.api[k]; }", quem)
+            veio.locator(".btn").click()
+            sheet.locator(lista).first.wait_for()
+            check(veio.count() == 0 and a.evaluate("(el) => el._sheet") == quem, f"{tag}: {quem}: o Tentar de novo traz a lista na mesma janela")
+            a.evaluate("(el) => el._closeSheet()")
+            pg.wait_for_timeout(300)
 
         ids = a.evaluate("""async (el) => { const bs = el._blocks(), f = el._pagesOf(bs[0].id).find((x) => x.text.trim());
           const o = await el.api.saveBlock({ name: 'Festa de aniversário da Maria Aparecida', color: 'rosa' }); await el.api.savePage({ block: o.id, text: 'Convidados' }); await el.api.savePage({ block: o.id, text: 'Bolo' });

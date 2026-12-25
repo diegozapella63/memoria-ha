@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.129.4
+
+- **Ver backups**, **Ver versões**, **Ver apagados** e **Versões desta folha**: sem conexão, a janela diz o motivo e tem o
+  **Tentar de novo**. O Ver backups dizia que a pasta não deixa gravar.
+
 ## 1.129.3
 
 - **Ordem dos cartões**: ao arrastar um cartão até a borda, a janela rola sozinha.
