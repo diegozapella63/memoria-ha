@@ -3184,33 +3184,33 @@ export const styles = css`
     -webkit-tap-highlight-color: transparent;
   }
   /* 1.80.0: Ajustes do bloco › Opções: a chave Arquivar com a frase do que faz, no quadro recuado (como no ResolvIA) */
-  :is(.block-opts, .cat-opts) .opt-rows {
+  :is(.block-opts, .cat-opts, .so-campo) .opt-rows {
     margin: 4px 0 0 26px;
     padding: 0 12px;
     border: 1px solid var(--rv-line);
     border-radius: 14px;
   }
-  :is(.block-opts, .cat-opts) .opt-rows .row {
+  :is(.block-opts, .cat-opts, .so-campo) .opt-rows .row {
     padding: 8px 0;
     border: 0;
   }
-  :is(.block-opts, .cat-opts) .opt-rows .row + .row {
+  :is(.block-opts, .cat-opts, .so-campo) .opt-rows .row + .row {
     border-top: 1px solid var(--rv-line);
   }
-  :is(.block-opts, .cat-opts) .opt-rows .row .label {
+  :is(.block-opts, .cat-opts, .so-campo) .opt-rows .row .label {
     font-size: 14px;
     font-weight: 500;
     color: var(--rv-text-2);
   }
-  :is(.block-opts, .cat-opts) .opt-rows .row .hint {
+  :is(.block-opts, .cat-opts, .so-campo) .opt-rows .row .hint {
     white-space: normal;
   }
   /* 1.109.0 (o dono: «se o mandar de novo quando mudar é filho do gemini notebook, deve estar em sub opção com recuo.»):
      a opção que depende da de cima fica recuada embaixo dela, até o texto da de cima, sem a linha entre as duas */
-  :is(.block-opts, .cat-opts) .opt-rows .row.sub-row {
+  :is(.block-opts, .cat-opts, .so-campo) .opt-rows .row.sub-row {
     padding-left: 26px;
   }
-  :is(.block-opts, .cat-opts) .opt-rows .row + .row.sub-row {
+  :is(.block-opts, .cat-opts, .so-campo) .opt-rows .row + .row.sub-row {
     padding-top: 0;
     border-top: 0;
   }

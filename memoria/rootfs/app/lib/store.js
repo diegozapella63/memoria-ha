@@ -9,6 +9,7 @@ import crypto from "node:crypto";
 import { DadosAviso, TENTAR_DE_NOVO, tirar } from "./dados-aviso.js";
 import { Guardados } from "./guardados.js";
 import { lerTextos } from "./textos.js";
+import { comOsDosOutros } from "./privado.js";
 import { DEFAULT_PERIODS, PAPERS, PERIODS, durOk, normTime, ownerName } from "./schedule.js";
 import { juntar } from "./juntar.js";
 import { diaOk, menuIn, mudaMenu } from "./cardapio.js";
@@ -29,6 +30,7 @@ const MAX_CATEGORIES = 50;
 const MAX_VERSIONS = 3;
 const VERSION_EVERY = 10 * 60 * 1000;
 const ID_RE = /^[a-z0-9]{6,32}$/i;
+const SO_RE = /^[\w-]{1,64}$/; // o id de um login do Home Assistant
 // the AI of each use: an AI task of Home Assistant or (1.108.0) the Claude or the Gemini of the CorrerIA
 const AI_RE = /^(ai_task\.[a-z0-9_]+|correria\.(claude|gemini))$/;
 const pad = (n) => String(n).padStart(2, "0");
@@ -162,6 +164,7 @@ export function normalize(raw, current = {}) {
       ...idsIn("equips", b.equips, MAX_EQUIPS),
       // Arquivar bloco: when (old files: not archived)
       ...(Number.isFinite(b.archived) && b.archived > 0 ? { archived: b.archived } : b.archived === true ? { archived: now } : {}),
+      ...(typeof b.so === "string" && SO_RE.test(b.so) ? { so: b.so } : {}), // 1.133.0: Só eu vejo (lib/privado.js)
       ...(b.nb === true ? { nb: true } : {}), // 1.108.2: a opção Gemini Notebook ligada
       ...(b.nb_auto === true ? { nb_auto: true } : {}), // 1.106.0: Mandar de novo ao Gemini Notebook quando mudar
       // 1.131.0: o Cardápio da semana (a opção e o que vai em cada dia)
@@ -376,8 +379,10 @@ export class Store {
   }
 
   /** Swaps everything for `raw` (import, restore), keeping a copy of what was there. */
-  replaceAll(raw, reason) {
-    const next = normalize(raw, this.data.app);
+  /** `uid` (1.133.0): o login de quem trocou; os Só eu vejo das outras pessoas que o arquivo não tem ficam. */
+  replaceAll(raw, reason, uid = null) {
+    const novo = normalize(raw, this.data.app);
+    const next = uid === null ? novo : comOsDosOutros(novo, this.data, uid);
     if (this.timer) this.flush({ version: false });
     this.version(reason, true);
     this.arquivo.trocados();
@@ -440,6 +445,12 @@ export class Store {
       if (owner) b.owner = owner;
       else delete b.owner;
     }
+    // 1.133.0, Só eu vejo: o id do login de quem ligou (o server.js põe, nunca a tela); "" desliga
+    if ("so" in input) {
+      if (input.so && !SO_RE.test(input.so)) fail("login inválido");
+      if (input.so) b.so = input.so;
+      else delete b.so;
+    }
     // 1.86.0: os cômodos e os equipamentos do InventarIA ([] tira)
     for (const [k, max] of [["rooms", MAX_ROOMS], ["equips", MAX_EQUIPS]]) {
       if (!(k in input)) continue;
@@ -472,10 +483,11 @@ export class Store {
       if (input.cardapio === true) b.cardapio = true;
       else delete b.cardapio;
     }
+    if (b.so) (delete b.nb, delete b.nb_auto); // o Gemini Notebook é da casa: um bloco Só eu vejo não vai para ele
     if ("order" in input && Number.isInteger(input.order)) b.order = input.order;
     b.updated = now;
     if (existing) {
-      for (const k of ["category", "owner", "archived", "dur", "rooms", "equips", "nb_auto", "nb", "cardapio"]) if (!(k in b)) delete existing[k];
+      for (const k of ["category", "owner", "archived", "dur", "rooms", "equips", "nb_auto", "nb", "cardapio", "so"]) if (!(k in b)) delete existing[k];
       Object.assign(existing, b);
     } else this.data.blocks.push(b);
     this.save();

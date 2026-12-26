@@ -866,6 +866,12 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
     return this._ownersOn() ? (b && b.owner) || "" : "";
   }
 
+  /** «de Ana»; 1.133.0: «só eu vejo» num bloco com essa chave, também com o Controle por pessoa desligado. */
+  _deQuem(b) {
+    if (b && b.so) return "só eu vejo";
+    return this._owner(b) ? `de ${this._owner(b)}` : "";
+  }
+
   _block(id) {
     return this._data && this._data.blocks.find((b) => b.id === id);
   }
@@ -2406,6 +2412,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
       // De quem é: "" = Todos. 1.66.0 (o dono: "se eu clico em adicionar dentro da lista de compras ele deve já sugerir por
       // padrão a lista de compras… vale para todos os apps"): de Blocos com uma pessoa escolhida no Filtros, dela
       owner: b ? b.owner || "" : this._novoDono(),
+      so: !!(b && b.so), // 1.133.0: a chave Só eu vejo
       archived: !!(b && b.archived), // 1.80.0: a chave Arquivar das Opções
       cardapio: !!(b && b.cardapio), // 1.131.0: a chave Cardápio da semana das Opções
       nbAuto: !!(b && b.nb_auto), // 1.106.0: Mandar de novo quando mudar (o Gemini Notebook)
@@ -2463,6 +2470,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
     const de = f.de || this._block(f.id) || {};
     if (f.id && !("archived" in extra) && !!f.archived !== !!de.archived) extra = { ...extra, archived: !!f.archived };
     // 1.108.2: a opção Gemini Notebook (desligada, sai também o Mandar de novo quando mudar); ligada agora, manda depois de salvar
+    if (!!f.so !== !!de.so) extra = { ...extra, so: !!f.so };
     if (f.id && !!f.cardapio !== !!de.cardapio) extra = { ...extra, cardapio: !!f.cardapio };
     const nbAntes = !!f.id && (de.nb === true || de.nb_auto === true);
     const nbLigou = !!f.id && !!f.nb && !nbAntes;
@@ -4777,7 +4785,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
           // folhas"): embaixo, quantas folhas o bloco tem; na etiqueta, o nome e de quem é (o quando abre fica no Ajustes)
           return html`<div class="capa" data-resultado style=${this._cv(b)}>
             <button class="cover" @click=${() => this._openPage(b.id)} aria-label="Abrir ${b.name}">
-              <div class="sticker"><b>${b.name}</b>${this._owner(b) ? html`<small><span class="owner">de ${clip(this._owner(b), 16)}</span></small>` : nothing}</div>
+              <div class="sticker"><b>${b.name}</b>${this._deQuem(b) ? html`<small><span class="owner">${clip(this._deQuem(b), 19)}</span></small>` : nothing}</div>
               <div class="when"><span>${icon("notebook-text")}${plural(n, "folha", "folhas")}</span></div>
             </button>
             ${this._lapis(b, "na-capa")}
@@ -4799,7 +4807,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
           const quando = this._whenParts(b).map((p) => p.label);
           const hint = [
             plural(this._pagesOf(b.id).length, "folha", "folhas"),
-            como !== "quem" && this._owner(b) ? `de ${this._owner(b)}` : "",
+            como !== "quem" || b.so ? this._deQuem(b) : "",
             this._equipNames(b).filter((n) => como !== "equip" || n !== grupo).join(", "),
             ...(quando.length ? quando : ["Sem horário"]).filter((q) => como !== "hora" || q !== grupo),
           ].filter(Boolean).map((t) => t.replace(" ", "\u00a0")).join("\u00a0· "); // a linha não quebra entre o número e o nome dele
@@ -4832,7 +4840,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
             (b) => b.id,
             (b) => sel ? this._renderSelRow(b) : html`<button class="row block-row arch-row" data-resultado style=${this._cv(b)} @click=${() => this._openPage(b.id)} @contextmenu=${(e) => this._selSegura(e, b)} aria-label="Abrir ${b.name} (arquivado)">
               <span class="tile">${icon("notebook")}</span>
-              <span class="grow"><span class="label">${b.name}</span><span class="hint">${[plural(this._pagesOf(b.id).length, "folha", "folhas"), this._owner(b) ? `de ${this._owner(b)}` : "", `arquivado ${this._day(b.archived)}`].filter(Boolean).join(" · ")}</span></span>
+              <span class="grow"><span class="label">${b.name}</span><span class="hint">${[plural(this._pagesOf(b.id).length, "folha", "folhas"), this._deQuem(b), `arquivado ${this._day(b.archived)}`].filter(Boolean).join(" · ")}</span></span>
               ${icon("chevron-right", "chev")}
             </button>`,
           )}</div>`
@@ -4871,7 +4879,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
    *  linha fique em um lugar só na esquerda"): na ponta esquerda. Embaixo do nome, o que o Alterar muda. */
   _renderSelRow(b, como = "") {
     const on = this._sel.has(b.id);
-    const hint = [como === "cat" ? "" : this._catNome(b), plural(this._pagesOf(b.id).length, "folha", "folhas"), como !== "quem" && this._owner(b) ? `de ${this._owner(b)}` : "", b.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
+    const hint = [como === "cat" ? "" : this._catNome(b), plural(this._pagesOf(b.id).length, "folha", "folhas"), como !== "quem" || b.so ? this._deQuem(b) : "", b.archived ? "arquivado" : ""].filter(Boolean).join(" · ");
     return html`<button class="row block-row selr ${on ? "on" : ""}" data-resultado style=${this._cv(b)} role="checkbox" aria-checked=${on ? "true" : "false"} @click=${() => this._selToggle(b.id)}>
       <span class="sel-mark ${on ? "on" : ""}" aria-hidden="true">${icon("check")}</span>
       <span class="tile">${icon("notebook")}</span>
@@ -4924,7 +4932,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
     }
     return html`
       <section class="page">
-        ${this._renderBlockHead(b.name, [this._catNome(b), this._owner(b) ? `de ${this._owner(b)}` : ""].filter(Boolean).join(" · "), this._cv(b))}
+        ${this._renderBlockHead(b.name, [this._catNome(b), this._deQuem(b)].filter(Boolean).join(" · "), this._cv(b))}
         ${b.archived
           ? html`<div class="hint-card arch-card"><button type="button" class="arch-txt" title="Ajustes do bloco" @click=${() => this._openBlockSheet(b)}>${icon("archive")}<span>Arquivado ${this._day(b.archived)}. Não abre sozinho.</span></button><button class="text-btn" @click=${() => this._setArchived(b, false)}>${icon("archive-restore")}Desarquivar</button></div>`
           : nothing}
@@ -5119,7 +5127,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
       if (!b) continue;
       const c = {};
       if (f.category !== null && (b.category || "") !== f.category) c.category = f.category;
-      if (f.owner !== null && !sameName(b.owner || "", f.owner) && (b.owner || f.owner)) c.owner = f.owner;
+      if (f.owner !== null && !b.so && !sameName(b.owner || "", f.owner) && (b.owner || f.owner)) c.owner = f.owner;
       if (Object.keys(c).length) todo.push({ id, change: c, before: { category: b.category || "", owner: b.owner || "" } });
     }
     await this._closeSheet();
@@ -5879,7 +5887,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
           )}
         </div>
       </div>` : nothing}
-      ${this._ownersOn() ? this._renderOwnerPick(f) : nothing}
+      ${this._ownersOn() || f.so ? this._renderOwnerPick(f) : nothing}
       ${this._renderInvFields(f)}
       <div class="field">
         <span class="flabel">${icon("palette", "lbl-ic")}Cor da capa</span>
@@ -5926,7 +5934,7 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
                 </div>
                 <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.cardapio} @change=${(e) => this._setForm({ cardapio: e.target.checked })} aria-label="Cardápio da semana" /><span class="track"></span></label>
               </div>
-              ${this._nbOn() ? this._renderNotebookRows(f) : nothing}
+              ${this._nbOn() && !f.so ? this._renderNotebookRows(f) : nothing}
             </div>
           </div>`
         : nothing}
@@ -6018,21 +6026,37 @@ class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(Salva
   _renderOwnerPick(f) {
     const people = this._people || [];
     const owner = ownerName(f.owner || "");
-    if (!people.length) {
-      return html`<label class="field">
+    if (!people.length || !this._ownersOn()) {
+      return html`<div class="field so-campo">
         <span class="flabel">${icon("user-round", "lbl-ic")}De quem é</span>
-        <input type="text" maxlength="80" .value=${f.owner || ""} placeholder="Todos" aria-label="De quem é" @input=${(e) => this._setForm({ owner: e.target.value })} />
-      </label>`;
+        ${this._ownersOn() ? html`<input type="text" maxlength="80" .value=${f.owner || ""} placeholder="Todos" aria-label="De quem é" @input=${(e) => this._setForm({ owner: e.target.value, so: false })} />` : nothing}
+        ${this._renderSoEu(f)}
+      </div>`;
     }
     const names = owner && !people.some((n) => sameName(n, owner)) ? [...people, owner] : people;
-    return html`<div class="field">
+    return html`<div class="field so-campo">
       <span class="flabel">${icon("user-round", "lbl-ic")}De quem é</span>
       <div class="chip-row grid owner-pick" role="radiogroup" aria-label="De quem é">
         ${["", ...names].map((n) => {
           const on = n ? sameName(owner, n) : !owner;
           const cor = n ? this._pessoaCor(n) : ""; // 1.113.0: a pessoa na cor dela (a da CronologIA), com o pontinho
-          return html`<button class="pick ${cor ? "list" : ""} ${on ? "on" : ""}" style=${cor} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setForm({ owner: n })}>${cor ? html`<span class="dot"></span>` : icon(n ? "user-round" : "users")}<span>${n || "Todos"}</span></button>`;
+          return html`<button class="pick ${cor ? "list" : ""} ${on ? "on" : ""}" style=${cor} role="radio" aria-checked=${on ? "true" : "false"} @click=${() => this._setForm({ owner: n, ...(sameName(n, this._me()) ? {} : { so: false }) })}>${cor ? html`<span class="dot"></span>` : icon(n ? "user-round" : "users")}<span>${n || "Todos"}</span></button>`;
         })}
+      </div>
+      ${this._renderSoEu(f)}
+    </div>`;
+  }
+
+  /** 1.133.0 (a ideia ME-N02): a chave Só eu vejo, embaixo do De quem é. Ligar escolhe a pessoa deste login; escolher outra desliga. */
+  _renderSoEu(f) {
+    if (!this._user.login) return nothing; // sem o login do Home Assistant, ninguém saberia de quem é
+    return html`<div class="opt-rows so-eu">
+      <div class="row">
+        <div class="grow">
+          <div class="label">${icon("lock", "lbl-ic")}Só eu vejo</div>
+          <div class="hint">O bloco some para as outras pessoas e para os outros apps. Quem administra o Home Assistant alcança os arquivos do app.</div>
+        </div>
+        <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.so} @change=${(e) => this._setForm({ so: e.target.checked, ...(e.target.checked ? { owner: this._me() } : {}) })} aria-label="Só eu vejo" /><span class="track"></span></label>
       </div>
     </div>`;
   }

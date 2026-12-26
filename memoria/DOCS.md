@@ -101,6 +101,15 @@ Nos mesmos ajustes ficam o nome, a **categoria**, **de quem é**, a **cor da cap
 
 Nos ajustes do bloco, **De quem é**: **Todos** (o padrão; os blocos de antes ficam assim) ou uma das pessoas da casa, as mesmas de **Configurações › Pessoas** do Home Assistant. Um bloco de uma pessoa só abre sozinho no **Agora** dela, e só aparece no **Seu dia** dela; os de **Todos** aparecem para todo mundo. Com o CronologIA (1.213.0 ou mais novo), cada pessoa aparece na cor escolhida lá, em **Mais › Família** (1.113.0): o pontinho no botão e, marcado, o fundo e a borda nessa cor, também no **De quem** de Blocos e do Buscar e no **Agrupar por › De quem é**.
 
+**Só eu vejo** (1.133.0), embaixo do **De quem é**, esconde o bloco das outras pessoas:
+
+- Só o seu login do Home Assistant vê o bloco: em Blocos, Folhas, Buscar, Agora, Tela cheia, Relatório, Gráficos, Exportar e **Apagados**. Ele fica com a marca «só eu vejo».
+- O CorrerIA, a CronologIA, o InventarIA, os sensores e o Gemini Notebook não leem o bloco, nem quando é você quem pergunta. A Conversa do MemorIA, no seu login, lê.
+- Ligar escolhe você no **De quem é**. Escolher outra pessoa, ou **Todos**, desliga.
+- O backup e as versões anteriores guardam tudo. Quem administra o Home Assistant alcança esses arquivos.
+- Quem importa um arquivo ou restaura um backup não apaga os blocos **Só eu vejo** das outras pessoas. O **Começar do zero** apaga todos.
+- A chave aparece com o **Controle por pessoa** ligado e o MemorIA aberto pelo Home Assistant.
+
 O app sabe quem está usando pelo login do Home Assistant: a pessoa ligada àquele usuário. Um login que não é de nenhuma pessoa da casa (um tablet na parede, por exemplo) vê todos os blocos no **Agora**.
 
 No **Filtros** da tela **Blocos**, **De quem é**: você (os seus blocos e os de **Todos**, como começa), cada pessoa da casa (os dela e os de todos) ou **Todos**, no fim, à direita (todos os blocos, de todo mundo, com "de Ana" na etiqueta da capa). A escolha fica guardada no aparelho, e a tela do bloco também diz de quem é. Se o Home Assistant não responder, dá para escrever o nome da pessoa.

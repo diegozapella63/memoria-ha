@@ -39,6 +39,7 @@ O Home Assistant baixa o app já montado.
 - **Tela cheia** (se você ligar, em **Opções › Modo de ver**): só o caderno, na largura toda, para ler num monitor ou tablet.
 - **Categorias** para agrupar os blocos (Trabalho, Casa, Estudos…), com filtro na estante.
 - **De quem é** (com o **Controle por pessoa** ligado): um bloco de uma pessoa da casa só abre sozinho no Agora dela; os de Todos, para todo mundo.
+- **Só eu vejo**: o diário fica só no seu login. As outras pessoas e os outros apps não veem o bloco.
 - **Arquivar bloco**: sai da estante, do Agora e da busca sem apagar nada e fica em **Arquivados**, no fim de Blocos.
 - **Gráficos** que dizem o que vai bem ou mal: blocos parados (com Abrir e Arquivar), o hábito de escrita num calendário, as listas por marcar esquecidas, o ritmo do mês e quem escreve.
 - **Relatório**, com os mesmos números e gráficos, os blocos e as folhas, na ordem que a casa escolher, e **Baixar PDF** (funciona no app do Home Assistant no celular).

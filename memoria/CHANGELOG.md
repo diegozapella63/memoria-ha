@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.133.0
+
+- **Só eu vejo**: nos ajustes do bloco, embaixo do **De quem é**, uma chave esconde o bloco das outras pessoas. Ele some para
+  elas de Blocos, da busca, do Agora, do Relatório e da Conversa. No seu login, abre como sempre.
+- O CorrerIA e os outros apps também não leem o bloco. Quem administra o Home Assistant alcança os arquivos do app.
+
 ## 1.132.0
 
 - **Foto dentro da folha**: escrevendo, toque em **Foto** na barra de baixo, tire uma foto ou escolha até 6. Elas entram embaixo da

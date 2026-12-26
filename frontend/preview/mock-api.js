@@ -143,7 +143,7 @@ export class MockApi {
     await wait(60);
     // atalho: no path in the preview (outside Home Assistant); ?atalho=/app/... shows the card (the visual checks)
     const atalho = (typeof location !== "undefined" && new URLSearchParams(location.search).get("atalho")) || null;
-    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana" }, people: ["Ana", "Beto"], pessoas: PESSOAS, ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null }, rooms: this.roomsState(), notebook: this.notebookState(), compras: this.compras };
+    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana", login: true }, people: ["Ana", "Beto"], pessoas: PESSOAS, ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null }, rooms: this.roomsState(), notebook: this.notebookState(), compras: this.compras };
   }
 
   // De quem é: the people of the house (Ana uses the preview)
@@ -295,6 +295,12 @@ export class MockApi {
       if (owner) b.owner = owner;
       else delete b.owner;
     }
+    // 1.133.0, Só eu vejo: o servidor põe o login de quem ligou, e o bloco fica dela
+    if ("so" in input) {
+      if (input.so) b.so = "u-ana";
+      else delete b.so;
+    }
+    if (b.so) b.owner = "Ana";
     for (const [k, max] of [["rooms", 40], ["equips", 10]]) {
       if (!(k in input)) continue;
       const ids = invIds(input[k], max);

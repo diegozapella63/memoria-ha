@@ -1,6 +1,6 @@
 # https://developers.home-assistant.io/docs/apps/configuration
 name: MemorIA
-version: "1.132.0"
+version: "1.133.0"
 image: ghcr.io/diegozapella63/memoria
 slug: memoria
 description: Blocos de anotações em forma de caderno, que se abrem sozinhos conforme o período e o horário do dia.

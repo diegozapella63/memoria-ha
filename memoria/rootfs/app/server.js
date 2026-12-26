@@ -30,6 +30,8 @@ import { AiUsage, resultOf } from "./lib/usage.js";
 import { VERSION } from "./lib/version.js";
 import { ler as lerNovidades } from "./lib/novidades.js";
 import { Backups, backupZip, toCSV, parseImport, receberArquivo, listVersions, readVersion, fileStamp } from "./lib/data.js";
+import { avisoPara, deFora, escondido, historicoPara, ocultos, vistos } from "./lib/privado.js"; // 1.133.0: Só eu vejo
+import { marcaDaFoto } from "./lib/links.js";
 import { Fotos, MAX_FOTO } from "./lib/fotos.js"; // 1.132.0: as fotos dentro das folhas
 import { anotacoes, reportHtml, reportPdf, pdfName, emojisOf } from "./lib/report.js";
 import { Emojis } from "./lib/emojis.js";
@@ -70,6 +72,8 @@ const log = {
 if (!TOKEN) log.error("Sem SUPERVISOR_TOKEN. O homeassistant_api está ligado no app?");
 
 const store = new Store(DATA_DIR, log);
+/** 1.133.0: o armazém para tudo o que não é a tela de alguém: sem os blocos Só eu vejo. */
+const fora = deFora(store);
 // 1.104.0: o histórico dos Gráficos (as folhas escritas por dia e pessoa, os blocos usados no Agora e desde quando cada
 // item das caixas de marcar está aberto), em /data/historico_edicoes.json e /data/historico_checks.json
 const historico = new Historico(DATA_DIR, log);
@@ -88,7 +92,7 @@ const offError = () => Object.assign(new Error("A IA está desligada em Mais ›
 // Criar sensores (1.23.0, like the ResolvIA): one switch for all of them (MemorIA agora and Chamadas de IA hoje)
 const sensorsOn = () => store.data.app.sensor !== false;
 // 1.109.0 (sensores.md): o próximo e os dias sem escrever vão e saem com ele (SensoresMais)
-const sensor = new Sensor({ store, log, restUrl: HA_REST, token: TOKEN, enabled: () => store.data.app.sensor !== false, outros: new SensoresMais({ store, log, restUrl: HA_REST, token: TOKEN, enabled: () => store.data.app.sensor !== false, hist: () => historico.estado() }) });
+const sensor = new Sensor({ store: fora, log, restUrl: HA_REST, token: TOKEN, enabled: () => store.data.app.sensor !== false, outros: new SensoresMais({ store: fora, log, restUrl: HA_REST, token: TOKEN, enabled: () => store.data.app.sensor !== false, hist: () => historicoPara(historico.estado(), store.data) }) });
 // Uso da IA (1.17.0, like the other apps): the calls to ai_task counted here; sensor.memoria_ia_hoje only when turned on
 const usage = new AiUsage({ dir: DATA_DIR, sensor: "sensor.memoria_ia_hoje", label: "MemorIA", rest: HA_REST, token: TOKEN, log, enabled: () => sensorsOn() && !aiOff() });
 /** One call to the AI, for Uso da IA: kind (mensagem, fotos, conversa), characters in and out, images, since when. */
@@ -126,12 +130,13 @@ const nbOn = () => correriaOn() && notebook.conectado();
 // 1.130.0 (a ideia ME-N01): os ingredientes de uma folha na lista de compras do EconomIA, quando ele aceita (lib/compras.js)
 const compras = new Compras({ shareDir: path.dirname(SHARE_DIR) });
 const comprasOn = () => compras.info() !== null;
-const recursosAqui = () => recursosDe(store.data.app, { notebook: nbOn(), compras: comprasOn(), cardapio: comCardapio(store.data).length > 0 });
-const notebookTela = () => notebook.paraTela(store.data, nbOn());
+const recursosAqui = () => recursosDe(store.data.app, { notebook: nbOn(), compras: comprasOn(), cardapio: comCardapio(fora.data).length > 0 });
+const notebookTela = () => notebook.paraTela(fora.data, nbOn());
 /** Manda o bloco (a tela, a ferramenta e o «Mandar de novo quando mudar»); a tela de todos ouve o status. */
 function mandarAoNotebook(block) {
   if (!nbOn()) throw Object.assign(new Error("O Gemini Notebook não está conectado no CorrerIA."), { code: "invalid_format" });
-  const r = notebook.mandar(store.data, block, { cats: store.data.app.cats_off !== true });
+  if (block.so) throw Object.assign(new Error("Um bloco com Só eu vejo não vai para o Gemini Notebook."), { code: "invalid_format" });
+  const r = notebook.mandar(fora.data, block, { cats: store.data.app.cats_off !== true });
   log.info(`Gemini Notebook: o bloco ${block.id} foi para a fila do CorrerIA${r.partes > 1 ? ` (${r.partes} partes)` : ""}`);
   return { ...r, evento: { kind: "notebook", notebook: notebookTela() } };
 }
@@ -224,10 +229,14 @@ async function peopleFor(user, fresh = false) {
   return { people: list.map((p) => p.name), person: me ? me.name : "", pessoas: pessoasCronologia.lista() };
 }
 
-function broadcast(event) {
+/** Avisa as telas. `antes` (1.133.0): como o bloco ou a folha era, para quem deixou ou passou a ver (lib/privado.js). */
+function broadcast(event, antes) {
   const e = dadosDaTela(event);
-  const fora = juntados.size ? { ...e, ...(e.block ? { block: paraTela(e.block) } : {}), ...(e.data ? { data: dadosDaTela(e.data) } : {}) } : e;
-  for (const w of watchers) w.session.event(w.id, fora);
+  const vai = juntados.size ? { ...e, ...(e.block ? { block: paraTela(e.block) } : {}), ...(e.data ? { data: dadosDaTela(e.data) } : {}) } : e;
+  for (const w of watchers) {
+    const dele = avisoPara(vai, store.data, w.session.user.id, antes);
+    if (dele) w.session.event(w.id, dele);
+  }
   sensor.changed();
 }
 
@@ -291,10 +300,21 @@ class Session {
   /** Grava uma folha e avisa as telas; `quem` (1.127.0) só quando o texto mudou: a última folha que a pessoa escreveu. */
   salvaFolha(id, pageId, fn) {
     const quem = quemEscreve(this.user);
-    const { updated } = store.page(pageId) || {};
+    const { updated, block: bloco } = store.page(pageId) || {};
     const page = store.comAutor(quem, fn);
     this.result(id, page);
-    broadcast({ kind: "page", page, ...(page.updated === updated ? {} : { quem }) });
+    broadcast({ kind: "page", page, ...(page.updated === updated ? {} : { quem }) }, { bloco });
+  }
+  /** 1.133.0, Só eu vejo: a tela manda ligado ou desligado, e o servidor põe o login dela; o bloco é sempre de quem ligou. */
+  soMeu(bloco, atual) {
+    if (!bloco || typeof bloco !== "object") return bloco;
+    const { so, ...b } = bloco;
+    if (so === true && !this.user.id) throw Object.assign(new Error("Para usar o Só eu vejo, abra o MemorIA pelo Home Assistant, com o seu login."), { code: "invalid_format" });
+    if (so !== undefined) b.so = so === true ? this.user.id : "";
+    const meu = b.so !== undefined ? b.so : atual && atual.so;
+    if (!meu || !peopleCache.list) return b;
+    const eu = peopleCache.list.find((p) => p.user_id === this.user.id);
+    return { ...b, owner: eu ? eu.name : "" };
   }
   error(id, code, message, extra) {
     this.send({ id, type: "result", success: false, error: { code, message, ...(extra || {}) } });
@@ -323,6 +343,10 @@ class Session {
     // before anything else, also before the copy that restoring and erasing keep
     const nao = Object.hasOwn(SO_QUEM_ADMINISTRA, type) && (await soQuemAdministra(this.user.id, SO_QUEM_ADMINISTRA[type]));
     if (nao) return this.error(id, nao.code, nao.message);
+    // 1.133.0: o bloco Só eu vejo de outra pessoa não existe para este login, nem com o id dele na mão
+    const uid = this.user.id;
+    const alvos = [msg.page_id, msg.block_id, msg.item_id, (msg.page || {}).id, (msg.page || {}).block, (msg.block || {}).id];
+    if (alvos.some((x) => escondido(store, x, uid))) return this.error(id, "invalid_format", "Esse bloco não existe mais.");
     switch (type) {
       case "ping":
         return this.send({ id, type: "pong" });
@@ -336,7 +360,7 @@ class Session {
         if (inventario.state.erro) inventario.refresh().catch(() => {});
         const [aiStatus, who] = await Promise.all([ai.status().catch((err) => ({ ready: false, images: false, entities: [], reason: err.message })), peopleFor(this.user)]);
         // atalho: Opções › Atalho no celular, the path of the panel (null outside Home Assistant)
-        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: dadosDaTela(store.data), escritas: historico.deHoje(quemEscreve(this.user)).slice(0, 10), correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela(), compras: comprasOn() });
+        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person, login: !!uid }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: dadosDaTela(vistos(store.data, uid)), escritas: historico.deHoje(quemEscreve(this.user)).slice(0, 10), correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela(), compras: comprasOn() });
       }
 
       // 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (refresh: lê de novo agora)
@@ -421,7 +445,7 @@ class Session {
       // Marcar no Agora: the ticked lines of a sheet for one time of it (the text doesn't change)
       // 1.104.0, Gráficos: o histórico (lib/historico.js), para as contas da tela (lib/graficos.js)
       case "memoria/historico":
-        return this.result(id, historico.estado());
+        return this.result(id, historicoPara(historico.estado(), store.data, uid));
 
       // 1.106.0: o Gemini Notebook (o status de cada bloco) e o «Mandar ao Gemini Notebook» do Ajustes do bloco
       case "memoria/notebook":
@@ -453,9 +477,10 @@ class Session {
       case "memoria/block/save": {
         const atual = msg.block && store.data.blocks.find((b) => b.id === msg.block.id);
         if (atual && Array.isArray(msg.block.equips)) msg.block.equips = equipsDaTela(msg.block.equips, atual.equips);
-        const block = store.saveBlock(msg.block);
+        const so = atual && atual.so;
+        const block = store.saveBlock(this.soMeu(msg.block, atual));
         this.result(id, paraTela(block));
-        return broadcast({ kind: "block", block });
+        return broadcast({ kind: "block", block }, { so });
       }
 
       // 1.131.0: o Cardápio da semana: o que vai num dia (page, txt ou nada, que tira)
@@ -500,7 +525,7 @@ class Session {
       // the card «Os dados não abriram» of Agora, read: it goes away for the whole house
       // 1.128.0: Dados › Apagados: as folhas e os blocos apagados nos últimos 30 dias, e o Trazer de volta de cada um
       case "memoria/apagados/list":
-        return this.result(id, store.guardados.lista(store.data));
+        return this.result(id, store.guardados.lista(store.data).filter((x) => !escondido(store, x.id, uid)));
       case "memoria/apagados/voltar": {
         const volta = store.restaurar(String(msg.item_id || ""));
         this.result(id, volta);
@@ -516,8 +541,8 @@ class Session {
 
       case "memoria/versions/restore": {
         const raw = readVersion(store.versionsDir, String(msg.name || ""));
-        replaced(store.replaceAll(raw, "antes-de-restaurar"), `versão ${msg.name}`);
-        return this.result(id, counts());
+        replaced(store.replaceAll(raw, "antes-de-restaurar", uid), `versão ${msg.name}`);
+        return this.result(id, counts(uid));
       }
 
       case "memoria/backups/list":
@@ -529,13 +554,13 @@ class Session {
       case "memoria/backups/restore": {
         const raw = backups.read(String(msg.name || ""));
         fotos.trazer(raw.fotos_do_zip);
-        replaced(store.replaceAll(raw, "antes-de-restaurar"), `backup ${msg.name}`);
-        return this.result(id, counts());
+        replaced(store.replaceAll(raw, "antes-de-restaurar", uid), `backup ${msg.name}`);
+        return this.result(id, counts(uid));
       }
 
       case "memoria/data/erase": {
         replaced(store.erase(), "começar do zero");
-        return this.result(id, counts());
+        return this.result(id, counts(uid));
       }
 
       case "memoria/settings/save": {
@@ -597,7 +622,10 @@ async function backupSozinho() {
   }
 }
 
-const counts = () => ({ blocks: store.data.blocks.length, pages: store.data.pages.length });
+const counts = (uid) => {
+  const d = vistos(store.data, uid);
+  return { blocks: d.blocks.length, pages: d.pages.length };
+};
 
 /** Everything changed at once (import, restore, erase): every screen reloads. */
 function replaced(data, what) {
@@ -807,8 +835,8 @@ async function handleTools(req, res) {
       body.nome === "ler_arquivo"
         ? { texto: await lerArquivo(body.argumentos, body.anexo, ler, Array.isArray(body.anexos) ? body.anexos : null), events: [] }
         : body.nome === "por_na_lista"
-        ? { texto: await porNaLista(store, body.argumentos, comprasOn() ? compras : null), events: [] }
-        : await store.comAutor(who || pessoa, () => callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx(), hist: () => historico.estado(), notebook: nbOn() ? mandarAoNotebook : null }));
+        ? { texto: await porNaLista(fora, body.argumentos, comprasOn() ? compras : null), events: [] }
+        : await store.comAutor(who || pessoa, () => callTool(body.nome, body.argumentos, { store: fora, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx(), hist: () => historicoPara(historico.estado(), store.data), notebook: nbOn() ? mandarAoNotebook : null }));
     for (const ev of out.events) broadcast(ev);
     sendJson(res, 200, { texto: out.texto });
     if (body.nome === "agora") return; // 1.54.0: the Agora of the CorrerIA asks every minute: not a use
@@ -843,8 +871,8 @@ async function handleNow(req, res) {
     // not a person of the house: every block, like the Agora of a shared tablet (no Home Assistant now: the name as it came)
     who = p ? p.name : house && house.length ? "" : /^person\./.test(pessoa) ? "" : pessoa;
   }
-  const out = { versao: VERSION, pessoa: who, trechos: trechos(store.data, { person: who, now: clockOf(q.get("hora"), q.get("dia")), next: q.has("proximos") ? q.get("proximos") : 2 }) };
-  if (q.get("blocos") === "1") out.blocos = blocosDaCasa(store.data, { person: who });
+  const out = { versao: VERSION, pessoa: who, trechos: trechos(fora.data, { person: who, now: clockOf(q.get("hora"), q.get("dia")), next: q.has("proximos") ? q.get("proximos") : 2 }) };
+  if (q.get("blocos") === "1") out.blocos = blocosDaCasa(fora.data, { person: who });
   sendJson(res, 200, out);
 }
 
@@ -859,7 +887,7 @@ function handleNotes(req, res) {
   if (req.method !== "GET") return sendJson(res, 405, { erro: "Use GET." });
   const item = String(new URL(req.url, "http://x").searchParams.get("item") || "");
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(item)) return sendJson(res, 400, { erro: "item: o id do item no InventarIA." });
-  sendJson(res, 200, { versao: VERSION, ligado: equipsOn(), anotacoes: equipsOn() ? anotacoesDoItem(dadosDaTela(store.data), item) : [] });
+  sendJson(res, 200, { versao: VERSION, ligado: equipsOn(), anotacoes: equipsOn() ? anotacoesDoItem(dadosDaTela(fora.data), item) : [] });
 }
 
 function download(res, body, type, name) {
@@ -873,12 +901,13 @@ function download(res, body, type, name) {
   res.end(body);
 }
 
-function handleExport(fmt, res) {
+function handleExport(fmt, res, uid) {
   const name = `memoria-${fileStamp()}`;
   if (store.arquivo.naoAbriu) return sendJson(res, 502, { error: NAO_ABRIU });
-  if (fmt === "json") return download(res, Buffer.from(JSON.stringify(store.data, null, 1)), "application/json; charset=utf-8", `${name}.json`);
-  if (fmt === "csv") return download(res, toCSV(store.data), "text/csv; charset=utf-8", `${name}.csv`);
-  if (fmt === "zip") return baixarZip(res, backupZip(store.data, VERSION, fotos.doZip(store.data)), `${name}.zip`);
+  const data = vistos(store.data, uid);
+  if (fmt === "json") return download(res, Buffer.from(JSON.stringify(data, null, 1)), "application/json; charset=utf-8", `${name}.json`);
+  if (fmt === "csv") return download(res, toCSV(data), "text/csv; charset=utf-8", `${name}.csv`);
+  if (fmt === "zip") return baixarZip(res, backupZip(data, VERSION, fotos.doZip(data)), `${name}.zip`);
   res.writeHead(404).end("Not found");
 }
 
@@ -916,7 +945,9 @@ async function handleFotoNova(req, res) {
 
 /** GET /foto/<id>: uma foto nunca muda (outra tem outro id): fica no aparelho. */
 function handleFoto(id, req, res) {
-  const d = fotos.ler(id);
+  const nao = ocultos(store.data, usuarioDe(req.headers));
+  const usam = nao.size ? store.data.pages.filter((p) => p.text.includes(marcaDaFoto(id))) : [];
+  const d = usam.length && usam.every((p) => nao.has(p.block)) ? null : fotos.ler(id); // só numa folha que este login não vê
   if (!d) return res.writeHead(404, { "Cache-Control": "no-store" }).end("Not found");
   res.writeHead(200, { "Content-Type": "image/jpeg", "Content-Length": d.length, "Cache-Control": "private, max-age=31536000, immutable", ...SEC_HEADERS });
   res.end(req.method === "HEAD" ? undefined : d);
@@ -936,7 +967,8 @@ function trazerTextos(textos) {
 async function handleImport(req, res) {
   req.on("error", () => {});
   // 1.120.0: only who administers Home Assistant; asked before reading the file, which is then thrown away as it comes
-  const nao = await pedidoDaTela(() => soQuemAdministra(usuarioDe(req.headers), "importar"));
+  const uid = usuarioDe(req.headers);
+  const nao = await pedidoDaTela(() => soQuemAdministra(uid, "importar"));
   if (nao) {
     req.resume();
     return sendJson(res, nao.status, { error: nao.message, code: nao.code });
@@ -960,8 +992,8 @@ async function handleImport(req, res) {
       if (raw && Array.isArray(raw.textos)) out = trazerTextos(raw.textos); // 1.128.0: os .txt e os .md
       else {
         fotos.trazer(raw && raw.fotos_do_zip);
-        replaced(store.replaceAll(raw, "antes-de-importar"), `importado de ${name || "arquivo"}`);
-        out = counts();
+        replaced(store.replaceAll(raw, "antes-de-importar", uid), `importado de ${name || "arquivo"}`);
+        out = counts(uid);
       }
     }
   } catch (err) {
@@ -1004,10 +1036,10 @@ function handleEmojis(req, res) {
   });
 }
 
-function handleReport(url, res, pdf) {
+function handleReport(url, res, pdf, uid) {
   // 1.120.0: like the Exportar, never the report of an empty house in the place of the one that did not open
   if (store.arquivo.naoAbriu) return res.writeHead(502, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...SEC_HEADERS }).end(NAO_ABRIU);
-  const rep = anotacoes(store.data, { categoria: url.searchParams.get("categoria") || "", bloco: url.searchParams.get("bloco") || "", hist: historico.estado(), ordem: url.searchParams.has("ordem") ? url.searchParams.get("ordem").split(",") : null });
+  const rep = anotacoes(vistos(store.data, uid), { categoria: url.searchParams.get("categoria") || "", bloco: url.searchParams.get("bloco") || "", hist: historicoPara(historico.estado(), store.data, uid), ordem: url.searchParams.has("ordem") ? url.searchParams.get("ordem").split(",") : null });
   const cor = url.searchParams.get("cor");
   const need = emojisOf(rep);
   if (pdf) {
@@ -1066,11 +1098,11 @@ const server = http.createServer((req, res) => {
   const foto = url.pathname.match(/^\/foto\/([a-z0-9]{8})$/);
   if (foto && (req.method === "GET" || req.method === "HEAD")) return seguro(() => handleFoto(foto[1], req, res));
   const exp = url.pathname.match(/^\/api\/export\/(json|csv|zip)$/);
-  if (exp && req.method === "GET") return seguro(() => handleExport(exp[1], res));
+  if (exp && req.method === "GET") return seguro(() => handleExport(exp[1], res, usuarioDe(req.headers)));
   if (url.pathname === "/relatorio/emojis" && req.method === "POST") return seguro(() => handleEmojis(req, res));
   if ((url.pathname === "/relatorio" || url.pathname === "/relatorio.pdf") && req.method === "GET") {
     try {
-      return handleReport(url, res, url.pathname.endsWith(".pdf"));
+      return handleReport(url, res, url.pathname.endsWith(".pdf"), usuarioDe(req.headers));
     } catch (err) {
       log.warn(`Relatório: ${err.message}`);
       if (!res.headersSent) res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" }).end("Não deu para montar o relatório.");
@@ -1167,7 +1199,7 @@ const nbOlhar = () => {
 };
 const nbRevisar = () => {
   try {
-    if (nbOn() && notebook.revisar(store.data, { cats: store.data.app.cats_off !== true }).length) nbOlhar();
+    if (nbOn() && notebook.revisar(fora.data, { cats: store.data.app.cats_off !== true }).length) nbOlhar();
   } catch (err) {
     log.warn(`Gemini Notebook: ${err.message}`);
   }
