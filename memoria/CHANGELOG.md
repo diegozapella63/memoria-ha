@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.129.6
+
+- **Falta de luz**: o que você salva vai para o disco na hora. Antes, uma queda de energia logo depois podia levar a última
+  mudança.
+- **Erros na tela**: quando algo falha, a frase é sempre em português. Antes, podia aparecer o texto do programa, em inglês.
+
 ## 1.129.5
 
 - **Relatório**: com todos os cartões escondidos, o **Baixar PDF** fica desligado.

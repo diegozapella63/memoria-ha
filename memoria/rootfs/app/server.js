@@ -39,6 +39,7 @@ import { listTools, callTool, lerArquivo, recursosDe, ToolError, UnknownTool } f
 import { Notebook } from "./lib/notebook.js";
 import { sameName } from "./lib/schedule.js";
 import { recusa } from "./lib/administra.js";
+import { falhaDoPrograma } from "./lib/falha.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.join(HERE, "www");
@@ -226,6 +227,13 @@ const SO_QUEM_ADMINISTRA = { "memoria/versions/restore": "restaurar", "memoria/b
  */
 const soQuemAdministra = (userId, acao) => recusa({ send: (msg) => ha.sendNow(msg) }, userId, acao, DEV);
 
+/** 1.129.6: o que a tela lê do que falhou. A mensagem do programa, em inglês, fica no registro. */
+function dizer(err) {
+  const frase = falhaDoPrograma(err);
+  if (frase) log.warn(`Falhou: ${(err && err.stack) || err}`);
+  return frase || err.message || String(err);
+}
+
 class Session {
   constructor(ws, headers) {
     this.ws = ws;
@@ -275,7 +283,7 @@ class Session {
     try {
       await pedidoDaTela(() => this.handle(id, type, msg));
     } catch (err) {
-      this.error(id, err.code || "failed", err.message || String(err), err.page ? { page: err.page } : null);
+      this.error(id, err.code || "failed", dizer(err), err.page ? { page: err.page } : null);
     }
   }
 
@@ -641,7 +649,7 @@ function handleChat(req, res) {
     } catch (err) {
       log.warn(`Conversa com arquivo falhou: ${err.message}`);
       const code = err.code || "failed";
-      sendJson(res, code === "invalid_format" ? 400 : ["no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(code) ? 409 : 502, { error: err.message, code });
+      sendJson(res, code === "invalid_format" ? 400 : ["no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(code) ? 409 : 502, { error: dizer(err), code });
     }
   });
 }
@@ -691,7 +699,7 @@ function handleExtract(req, res) {
       log.warn(`Leitura por IA falhou: ${err.message}`);
       const setup = ["no_ai", "no_vision", "gone", "unavailable", "no_media", "ai_off"].includes(err.code);
       // um arquivo que não é foto nem PDF (o cleanFiles): 400, como na Conversa
-      sendJson(res, err.code === "invalid_format" ? 400 : err.code === "grande" ? 413 : setup ? 409 : 502, { error: err.message, code: err.code || "failed" });
+      sendJson(res, err.code === "invalid_format" ? 400 : err.code === "grande" ? 413 : setup ? 409 : 502, { error: dizer(err), code: err.code || "failed" });
     }
   });
 }
@@ -708,7 +716,7 @@ async function handleVoice(req, res) {
   } catch (err) {
     log.warn(`Falar: ${err.message}`);
     const status = err.code === "too_big" ? 413 : ["invalid_format", "not_understood", "no_stt", "ai_off"].includes(err.code) ? 409 : 502;
-    sendJson(res, status, { error: err.message, code: err.code || "failed" });
+    sendJson(res, status, { error: dizer(err), code: err.code || "failed" });
   }
 }
 
@@ -757,7 +765,7 @@ async function handleTools(req, res) {
     else if (err instanceof ToolError) sendJson(res, 400, { erro: err.message });
     else {
       log.warn(`CorrerIA: ${body.nome} falhou: ${err.stack || err.message}`);
-      sendJson(res, 500, { erro: `Não deu certo: ${err.message}` });
+      sendJson(res, 500, { erro: falhaDoPrograma(err) || `Não deu certo: ${err.message}` });
     }
   }
   broadcast({ kind: "correria", ultimo: correria.used(cliente, body.nome) });
@@ -868,7 +876,7 @@ async function handleImport(req, res) {
       sendJson(res, 200, counts());
     } catch (err) {
       log.warn(`Importação falhou: ${err.message}`);
-      sendJson(res, 400, { error: err.message, code: err.code || "failed" });
+      sendJson(res, 400, { error: dizer(err), code: err.code || "failed" });
     }
   });
 }
