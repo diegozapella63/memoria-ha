@@ -36,7 +36,7 @@ before(async () => {
   fs.mkdirSync(path.join(dir, "share", "inventario"), { recursive: true });
   fs.writeFileSync(path.join(dir, "share", "inventario", "integracao.json"), JSON.stringify({ url: inv.url, chave: "chave-de-teste" }));
   const dados = casa();
-  dados.app = { ...dados.app, equips_on: true, rooms_on: true };
+  dados.app = { ...dados.app, equips_on: true, rooms_on: true, correria: true };
   dados.blocks[0].equips = ["tv-2", "fogao"];
   dados.blocks[1].equips = ["tv", "tv-2"];
   delete dados.blocks[2].equips;
@@ -105,5 +105,21 @@ describe("os itens juntados no InventarIA", () => {
     await pede("rooms/refresh");
     assert.deepEqual(await vistos(), [["tv-2", "geladeira"], ["tv"]]);
     assert.deepEqual(await avisos(), [["tv-2", "geladeira"]]);
+  });
+});
+
+describe("1.129.11: o item cadastrado agora no InventarIA", () => {
+  const ferramenta = async (nome, argumentos) => {
+    const { chave } = JSON.parse(fs.readFileSync(path.join(app.share, "correria.json"), "utf8"));
+    const r = await fetch(`${app.url}/api/integracao/ferramentas`, { method: "POST", headers: { authorization: `Bearer ${chave}`, "x-app": "CorrerIA", "content-type": "application/json" }, body: JSON.stringify({ nome, argumentos }) });
+    return { status: r.status, ...(await r.json()) };
+  };
+  it("a ferramenta lê o InventarIA de novo antes de dizer que não existe", async () => {
+    itens = [TV, VELHA, { id: "cafeteira", nome: "Cafeteira", comodo: "sala" }];
+    const r = await ferramenta("novo_bloco", { nome: "Manual da cafeteira", equipamentos: ["Cafeteira"] });
+    assert.equal(r.status, 200, JSON.stringify(r));
+    assert.deepEqual((await pede("bootstrap")).data.blocks.find((b) => b.name === "Manual da cafeteira").equips, ["cafeteira"]);
+    const nada = await ferramenta("resumo", { equipamento: "Batedeira" });
+    assert.match(JSON.stringify(nada), /Equipamento não encontrado: Batedeira/);
   });
 });

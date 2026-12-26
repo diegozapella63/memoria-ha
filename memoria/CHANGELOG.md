@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.129.11
+
+- **Item cadastrado agora no InventarIA**: a folha nova dele já abre com o item, e a IA o encontra na hora. Antes, ela dizia que ele
+  não existia.
+- **InventarIA aberto depois do MemorIA**: os cômodos e os equipamentos aparecem em até 1 minuto. Antes, podiam demorar mais.
+
 ## 1.129.10
 
 - **Resumo do mês do CorrerIA**: o dia da última escrita aparece como 26/12/2026. Antes, vinha como 2026-12-26.

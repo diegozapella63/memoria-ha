@@ -34,8 +34,9 @@ import { Emojis } from "./lib/emojis.js";
 import { Correria, ROTA as TOOLS_ROUTE, lembrarTela, telaGuardada } from "./lib/correria.js";
 import { Integracao, ROUTE as NOW_ROUTE, NOTES_ROUTE, trechos, blocosDaCasa, anotacoesDoItem, clockOf, panelOf } from "./lib/integracao.js";
 import { Inventario } from "./lib/inventario.js";
+import { leAgora } from "./lib/de-novo.js";
 import { PessoasCronologia } from "./lib/pessoas-cronologia.js";
-import { listTools, callTool, lerArquivo, recursosDe, ToolError, UnknownTool } from "./lib/ferramentas.js";
+import { listTools, callTool, conheceInv, lerArquivo, recursosDe, ToolError, UnknownTool } from "./lib/ferramentas.js";
 import { Notebook } from "./lib/notebook.js";
 import { sameName } from "./lib/schedule.js";
 import { recusa } from "./lib/administra.js";
@@ -775,6 +776,7 @@ async function handleTools(req, res) {
       if (aiOff()) throw new Error("a IA está desligada no MemorIA (Mais › Configurações › Integrações › Usar IA).");
       return ai.extract(x);
     };
+    if (!conheceInv(invCtx(), body.argumentos)) await leAgora(inventario); // 1.129.11: antes de dizer que não existe
     const out =
       body.nome === "ler_arquivo"
         ? { texto: await lerArquivo(body.argumentos, body.anexo, ler, Array.isArray(body.anexos) ? body.anexos : null), events: [] }

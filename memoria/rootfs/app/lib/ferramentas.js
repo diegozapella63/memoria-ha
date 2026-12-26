@@ -506,6 +506,17 @@ function findInv(inv, kind, value) {
     throw inv.erro && err.message.startsWith(words.none) ? new ToolError(inv.erro) : err;
   }
 }
+/** 1.129.11: os cômodos e os equipamentos pedidos estão na última leitura? (o cadastrado agora no InventarIA pode não estar) */
+export function conheceInv(inv, args) {
+  const a = args && typeof args === "object" ? args : {};
+  const pedidos = { rooms: [a.comodo, a.comodos].flat(), equips: [a.equipamento, a.equipamentos].flat() };
+  try {
+    for (const kind of ["rooms", "equips"]) if (inv && inv[kind]) for (const v of pedidos[kind]) if (oneLine(v, 200)) findInv(inv, kind, v);
+    return true;
+  } catch {
+    return false;
+  }
+}
 /** A list of rooms or items (names or ids), checked; [] takes them out. */
 function invList(inv, kind, v, max) {
   if (!Array.isArray(v)) throw new ToolError(`${kind === "rooms" ? "comodos" : "equipamentos"}: uma lista de nomes.`);

@@ -64,3 +64,22 @@ describe("1.98.0: a Nova folha de um equipamento", () => {
     assert.match(app, /equips: b \? \[\.\.\.\(b\.equips \|\| \[\]\)\] : \[\.\.\.\(pre\.equips \|\| \[\]\)\],/);
   });
 });
+
+describe("1.129.11: o item cadastrado agora no InventarIA", () => {
+  const i = app.indexOf("  async _janelaAbrir() {");
+  const corpo = app.slice(app.indexOf("{", i) + 1, app.indexOf("\n  }\n", i));
+  const abrir = new Function("avisar", `return async function () {${corpo}\n}`)(() => {});
+  const janela = async (equipamento, ligado = true) => {
+    const t = { itens: [{ id: "geladeira" }], feito: [], janela: { tipo: "folha", equipamento }, _equipsOn: () => ligado, _invItems: () => t.itens };
+    t._refreshRooms = async () => (t.feito.push("leu"), t.itens.push({ id: "cafeteira" }));
+    t._abridorDe = () => () => t.feito.push(`abriu com ${t.itens.length}`);
+    await abrir.call(t);
+    return t.feito;
+  };
+  it("a janela lê o InventarIA de novo antes de abrir, só quando não conhece o item", async () => {
+    assert.deepEqual(await janela("cafeteira"), ["leu", "abriu com 2"]);
+    assert.deepEqual(await janela("geladeira"), ["abriu com 1"]);
+    assert.deepEqual(await janela("cafeteira", false), ["abriu com 1"], "Usar equipamentos desligado");
+    assert.deepEqual(await janela(null), ["abriu com 1"]);
+  });
+});

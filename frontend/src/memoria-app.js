@@ -3421,6 +3421,9 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     const abrir = this._abridorDe(j.tipo);
     if (!abrir) return this._janelaFim({ novo: "fechou", tipo: j.tipo, erro: "tipo" });
     j.aberta = true;
+    // 1.129.11: um item cadastrado agora no InventarIA não está na última leitura: lê de novo (até 4 s), para ele vir com o nome
+    const eq = this.janela.equipamento;
+    if (eq && this._equipsOn() && !this._invItems().some((i) => i.id === eq)) await Promise.race([this._refreshRooms(), new Promise((r) => setTimeout(r, 4000))]);
     await abrir();
     await this.updateComplete;
     if (!j.fim) avisar({ novo: "pronto", tipo: j.tipo });
