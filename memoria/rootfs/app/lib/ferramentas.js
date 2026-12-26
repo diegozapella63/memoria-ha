@@ -483,10 +483,13 @@ function findCategory(store, value) {
  * dele). Os nomes dos cômodos e dos equipamentos de um bloco, só com a opção ligada.
  */
 const invNames = (list, ids) => (ids || []).map((id) => (list.find((x) => x.id === id) || {}).nome).filter(Boolean);
+/** 1.129.8: os equipamentos de um bloco; o que foi juntado a outro no InventarIA (inv.juntados) responde pelo que ficou. */
+const equipsDe = (inv, b) => [...new Set((b.equips || []).map((id) => (inv && inv.juntados && inv.juntados.get(id)) || id))];
 function invOut(inv, b) {
   const out = {};
   if (inv && inv.rooms && invNames(inv.comodos, b.rooms).length) out.comodos = invNames(inv.comodos, b.rooms).join(", ");
-  if (inv && inv.equips && invNames(inv.itens, b.equips).length) out.equipamentos = invNames(inv.itens, b.equips).join(", ");
+  const equips = inv && inv.equips ? invNames(inv.itens, equipsDe(inv, b)) : [];
+  if (equips.length) out.equipamentos = equips.join(", ");
   return out;
 }
 const INV_OFF = { rooms: "Cômodos do InventarIA está desligado em Mais › Configurações › Integrações › InventarIA.", equips: "Equipamentos do InventarIA está desligado em Mais › Configurações › Integrações › InventarIA." };
@@ -496,7 +499,12 @@ function findInv(inv, kind, value) {
   const list = (kind === "rooms" ? inv.comodos : inv.itens).map((x) => ({ id: x.id, name: x.nome }));
   const words = kind === "rooms" ? { none: "Cômodo não encontrado", many: "Mais de um cômodo" } : { none: "Equipamento não encontrado", many: "Mais de um equipamento" };
   const all = kind === "rooms" ? `Os cômodos: ${list.map((x) => x.name).join(", ") || "nenhum"}.` : "Veja os nomes no InventarIA (inventario_buscar_itens).";
-  return findByName(list, value, words, all).id;
+  try {
+    return findByName(list, value, words, all).id;
+  } catch (err) {
+    // 1.129.8: com o InventarIA fechado, o que falta aqui pode existir lá: diz que ele não respondeu, e não que o item não existe
+    throw inv.erro && err.message.startsWith(words.none) ? new ToolError(inv.erro) : err;
+  }
 }
 /** A list of rooms or items (names or ids), checked; [] takes them out. */
 function invList(inv, kind, v, max) {
@@ -631,7 +639,7 @@ function resumo(store, a, now, pessoa, ctx = {}) {
   const room = has(a, "comodo") && oneLine(a.comodo, 200) ? findInv(inv, "rooms", a.comodo) : null;
   const equip = has(a, "equipamento") && oneLine(a.equipamento, 200) ? findInv(inv, "equips", a.equipamento) : null;
   // um bloco de um equipamento é também do cômodo dele (como no Agrupar por Cômodo da tela)
-  const roomsOf = (b) => new Set([...(b.rooms || []), ...(b.equips || []).map((id) => ((inv && inv.itens.find((i) => i.id === id)) || {}).comodo).filter(Boolean)]);
+  const roomsOf = (b) => new Set([...(b.rooms || []), ...equipsDe(inv, b).map((id) => ((inv && inv.itens.find((i) => i.id === id)) || {}).comodo).filter(Boolean)]);
   const withArchived = a.arquivados === true;
   // the block of the moment of the person who asks (theirs and everyone's), like the Agora of the screen
   const entries = buildSchedule(data, { person: pessoa });
@@ -658,7 +666,7 @@ function resumo(store, a, now, pessoa, ctx = {}) {
     return last ? Math.max(0, Math.floor((now.getTime() - last) / 86400000)) : null;
   };
   const listed = blocksOf(store).filter(
-    (b) => (withArchived || !b.archived) && (idle == null || (idleDays(b) != null && idleDays(b) >= idle)) && (!room || roomsOf(b).has(room)) && (!equip || (b.equips || []).includes(equip)),
+    (b) => (withArchived || !b.archived) && (idle == null || (idleDays(b) != null && idleDays(b) >= idle)) && (!room || roomsOf(b).has(room)) && (!equip || equipsDe(inv, b).includes(equip)),
   );
   // the archived ones after the others
   listed.sort((x, y) => Number(!!x.archived) - Number(!!y.archived));

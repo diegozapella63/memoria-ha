@@ -154,12 +154,23 @@ const integracao = new Integracao({ dataDir: DATA_DIR, shareDir: SHARE_DIR, port
 const roomsOn = () => store.data.app.rooms_on === true;
 const equipsOn = () => store.data.app.equips_on === true;
 const bensOn = () => store.data.app.bens_on === true; // 1.87.0: a área Bens do InventarIA
-const inventario = new Inventario({ shareDir: path.dirname(SHARE_DIR), log, enabled: roomsOn, items: equipsOn, bens: bensOn, onChange: () => {
+const inventario = new Inventario({ shareDir: path.dirname(SHARE_DIR), log, enabled: roomsOn, items: equipsOn, bens: bensOn, onChange: () => leuInventario() });
+// 1.129.8: the item joined to another one in the InventarIA answers for the one that stayed. The block keeps the id of before
+// and only what goes out is changed: brought back there, the item has its blocks again
+let juntados = new Map();
+const deAgora = (id) => juntados.get(id) || id;
+const paraTela = (b) => (b && Array.isArray(b.equips) && b.equips.some((id) => juntados.has(id)) ? { ...b, equips: [...new Set(b.equips.map(deAgora))] } : b);
+const dadosDaTela = (d) => (juntados.size && d && Array.isArray(d.blocks) ? { ...d, blocks: d.blocks.map(paraTela) } : d);
+/** The items of a block as the screen sends them, with the ids it had here. */
+const equipsDaTela = (vistos, tinha) => [...new Set(vistos.flatMap((id) => { const dele = (tinha || []).filter((x) => deAgora(x) === id); return dele.length ? dele : [id]; }))];
+function leuInventario() {
+  const antes = juntados;
+  juntados = inventario.juntados;
   broadcast({ kind: "rooms", rooms: inventario.state });
-  for (const block of store.trocaEquips(inventario.juntados)) broadcast({ kind: "block", block });
-} });
+  for (const block of store.data.blocks) if ((block.equips || []).some((id) => (antes.get(id) || id) !== deAgora(id))) broadcast({ kind: "block", block });
+}
 /** O InventarIA para as ferramentas do CorrerIA: o que está ligado, os cômodos e os equipamentos lidos. */
-const invCtx = () => ({ rooms: roomsOn(), equips: equipsOn(), comodos: inventario.state.comodos || [], itens: inventario.state.itens || [] });
+const invCtx = () => ({ rooms: roomsOn(), equips: equipsOn(), comodos: inventario.state.comodos || [], itens: inventario.state.itens || [], juntados, erro: inventario.state.erro });
 const watchers = new Set(); // {session, id}
 
 // 1.113.0: the people and pets of the CronologIA with their colors (the buttons of a person here)
@@ -198,7 +209,9 @@ async function peopleFor(user, fresh = false) {
 }
 
 function broadcast(event) {
-  for (const w of watchers) w.session.event(w.id, event);
+  const e = dadosDaTela(event);
+  const fora = juntados.size ? { ...e, ...(e.block ? { block: paraTela(e.block) } : {}), ...(e.data ? { data: dadosDaTela(e.data) } : {}) } : e;
+  for (const w of watchers) w.session.event(w.id, fora);
   sensor.changed();
 }
 
@@ -307,7 +320,7 @@ class Session {
         if (inventario.state.erro) inventario.refresh().catch(() => {});
         const [aiStatus, who] = await Promise.all([ai.status().catch((err) => ({ ready: false, images: false, entities: [], reason: err.message })), peopleFor(this.user)]);
         // atalho: Opções › Atalho no celular, the path of the panel (null outside Home Assistant)
-        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: store.data, escritas: historico.deHoje(quemEscreve(this.user)).slice(0, 10), correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela() });
+        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: dadosDaTela(store.data), escritas: historico.deHoje(quemEscreve(this.user)).slice(0, 10), correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela() });
       }
 
       // 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (refresh: lê de novo agora)
@@ -414,8 +427,10 @@ class Session {
       }
 
       case "memoria/block/save": {
+        const atual = msg.block && store.data.blocks.find((b) => b.id === msg.block.id);
+        if (atual && Array.isArray(msg.block.equips)) msg.block.equips = equipsDaTela(msg.block.equips, atual.equips);
         const block = store.saveBlock(msg.block);
-        this.result(id, block);
+        this.result(id, paraTela(block));
         return broadcast({ kind: "block", block });
       }
 

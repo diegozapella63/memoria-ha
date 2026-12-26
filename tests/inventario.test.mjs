@@ -53,13 +53,13 @@ describe("lib/inventario.js", () => {
     const itens = [{ id: "tv", nome: "TV", comodo: "sala", juntados: ["tv-velha", "radio", "a b", 7] }, { id: "radio", nome: "Rádio", juntados: "x" }, { id: "som", nome: "Som", juntados: ["caixa"] }];
     globalThis.fetch = async (u) => ({ ok: true, status: 200, async json() { return u.endsWith("/comodos") ? { comodos: [] } : { itens }; } });
     const inv = new Inventario({ shareDir: dir, log, enabled: () => true, items: () => true });
-    assert.deepEqual(inv.juntados, {});
+    assert.deepEqual([...inv.juntados], []);
     const st = await inv.refresh();
-    assert.deepEqual(inv.juntados, { "tv-velha": "tv", caixa: "som" });
+    assert.deepEqual([...inv.juntados], [["tv-velha", "tv"], ["caixa", "som"]]);
     assert.deepEqual([st.itens[0], "juntados" in st], [{ id: "tv", nome: "TV", comodo: "sala", zona: "" }, false], "a tela não precisa saber");
     itens.length = 0;
     await inv.refresh();
-    assert.deepEqual(inv.juntados, {});
+    assert.deepEqual([...inv.juntados], []);
   });
 
   it("1.113.0: a cor de cada cômodo (um id da paleta de 12); outra coisa fica fora", async () => {
@@ -113,7 +113,7 @@ describe("1.116.1: o InventarIA que liga depois do MemorIA", () => {
       return pedidos;
     };
     await inv.refresh();
-    assert.deepEqual([inv.state.erro, inv.state.comodos.length], ["fetch failed", 0]);
+    assert.deepEqual([inv.state.erro, inv.state.comodos.length], ["O InventarIA não respondeu. Espere um pouco e tente de novo.", 0]);
     assert.deepEqual([await depois(4999), await depois(1), await depois(15000)], [1, 2, 3]);
     fora = false;
     assert.equal(await depois(30000), 4);

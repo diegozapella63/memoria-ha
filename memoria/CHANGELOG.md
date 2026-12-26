@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.129.8
+
+- **InventarIA fechado**: o cartão dele nas Configurações diz «O InventarIA não respondeu. Espere um pouco e tente de novo.»
+  Antes, a frase vinha em inglês. E a IA não diz mais que o equipamento ou o cômodo não existe.
+- **Itens juntados no InventarIA**: se você desfaz o **Juntar** lá, o item trazido de volta fica de novo com os blocos dele.
+
 ## 1.129.7
 
 - **Itens do InventarIA**: ao **Juntar** dois itens lá, o bloco que estava ligado ao que saiu passa para o que ficou. Antes, o

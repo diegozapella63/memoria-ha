@@ -301,3 +301,28 @@ test("ler arquivo: um anexo que não é objeto, a IA que não devolve nada, sem 
   assert.ok(texto.startsWith("O texto do arquivo (lido pela IA do MemorIA):\nRecado do Beto\n"));
   assert.deepEqual(pedido, { text: "", images: [{ data: "iVBORw0KGgo=", mime: "image/png" }] });
 });
+
+test("1.129.8: com o InventarIA fechado, a IA ouve que ele não respondeu, e não que o cômodo ou o item não existe", () => {
+  const store = house();
+  const erro = "O InventarIA não respondeu. Espere um pouco e tente de novo.";
+  const inv = { rooms: true, equips: true, comodos: [{ id: "sala", nome: "Sala" }], itens: [], erro };
+  const so = new RegExp(`^${erro.replaceAll(".", "\\.")}$`);
+  bad(store, "editar_bloco", { bloco: "Mercado", equipamentos: ["Geladeira"] }, so, { inv });
+  bad(store, "resumo", { comodo: "Cozinha" }, so, { inv });
+  // o que veio na última leitura continua valendo, e sem erro a resposta é a de sempre
+  assert.match(run(store, "editar_bloco", { bloco: "Mercado", comodos: ["Sala"] }, { inv }).texto, /Sala/);
+  bad(store, "editar_bloco", { bloco: "Mercado", equipamentos: ["Geladeira"] }, /^Equipamento não encontrado: Geladeira\. /, { inv: { ...inv, erro: null } });
+});
+
+test("1.129.8: o bloco de um item juntado a outro no InventarIA responde pelo item que ficou, com o cômodo dele", () => {
+  const store = house();
+  const inv = { rooms: true, equips: true, comodos: [{ id: "sala", nome: "Sala" }, { id: "quarto", nome: "Quarto" }], itens: [{ id: "tv", nome: "TV da sala", comodo: "sala" }], juntados: new Map([["tv-2", "tv"]]) };
+  const bloco = store.data.blocks.find((b) => b.name === "Mercado");
+  bloco.equips = ["tv-2", "tv"];
+  const nomes = (args, com = inv) => JSON.parse(run(store, "resumo", args, { inv: com }).texto).blocos.map((b) => [b.nome, b.equipamentos]);
+  assert.deepEqual(nomes({ equipamento: "TV da sala" }), [["Mercado", "TV da sala"]]);
+  assert.deepEqual(nomes({ comodo: "Sala" }), [["Mercado", "TV da sala"]]);
+  bloco.equips = ["tv-2"];
+  assert.deepEqual(nomes({ equipamento: "TV da sala" }), [["Mercado", "TV da sala"]]);
+  assert.deepEqual(nomes({ equipamento: "TV da sala" }, { ...inv, juntados: undefined }), [], "sem o Juntar, o item é outro");
+});
