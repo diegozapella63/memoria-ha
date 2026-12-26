@@ -270,6 +270,7 @@ test("1.104.0: os indicadores do CorrerIA: os mesmos números, pequenos e sem o 
   ]);
   for (const i of ind.itens) assert.ok(i.titulo && i.unidade && i.detalhe, i.id);
   assert.equal(ind.itens.at(-1).detalhe, "5 por dia; a seguir: Diário às 18:00, Rotina às 19:00, Marcado amanhã às 05:00");
+  assert.match(ind.itens[1].detalhe, /^última escrita em 0\d\/12\/2026; /, "1.129.10: a data como nas telas");
   assert.equal(ind.graficos, undefined);
   assert.equal(ind.mensal.at(-1).mes, "2026-12");
   assert.deepEqual(ind.mensal.find((m) => m.mes === "2026-11"), { mes: "2026-11", edicoes: 4, folhas_novas: 1, checks_feitos: 0 });

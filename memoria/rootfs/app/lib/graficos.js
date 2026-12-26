@@ -446,7 +446,7 @@ export function indicadoresMemoria(data, hist, { now = Date.now(), graficos = fa
       valor: h.diasSemEscrever == null ? 0 : h.diasSemEscrever,
       unidade: "dias",
       sinal: h.diasSemEscrever == null ? "neutro" : h.diasSemEscrever >= SEM_ESCREVER_RUIM ? "ruim" : "bom",
-      detalhe: h.ultimoDia ? `última escrita em ${h.ultimoDia}; ${SEM_ESCREVER_RUIM} dias ou mais é diário parado` : "nenhuma folha escrita",
+      detalhe: h.ultimoDia ? `última escrita em ${h.ultimoDia.split("-").reverse().join("/")}; ${SEM_ESCREVER_RUIM} dias ou mais é diário parado` : "nenhuma folha escrita",
     },
     {
       id: "checklists_abertos_30d",

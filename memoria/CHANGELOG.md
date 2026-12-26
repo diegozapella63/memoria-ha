@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.129.10
+
+- **Resumo do mês do CorrerIA**: o dia da última escrita aparece como 26/12/2026. Antes, vinha como 2026-12-26.
+
 ## 1.129.9
 
 - **Bloco com 10 itens do InventarIA**: se dois deles foram juntados lá, o item novo que você põe no bloco fica. Antes, ele
