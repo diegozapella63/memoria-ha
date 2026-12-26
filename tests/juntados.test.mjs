@@ -17,7 +17,7 @@ let inv;
 let app;
 let pede;
 
-const vistos = async () => (await pede("bootstrap")).data.blocks.slice(0, 2).map((b) => b.equips);
+const vistos = async (n = 2) => (await pede("bootstrap")).data.blocks.slice(0, n).map((b) => b.equips);
 /** O equips do bloco n no arquivo, gravado um pouco depois da resposta. */
 const noArquivo = async (n, certo, porque) => {
   const le = () => JSON.parse(fs.readFileSync(path.join(app.dir, "memoria.json"), "utf8")).blocks[n].equips || [];
@@ -76,6 +76,27 @@ describe("os itens juntados no InventarIA", () => {
     await pede("block/save", { block: { ...outro, equips: ["tv"] } });
     await noArquivo(1, ["tv"]);
     assert.ok((await pede("block/save", { block: { name: "Receitas da Ana", equips: ["tv"] } })).id, "um bloco novo");
+  });
+
+  it("1.129.9: no limite de itens, o que a pessoa põe fica", async () => {
+    const bloco = (await pede("bootstrap")).data.blocks[2];
+    const oito = Array.from({ length: 8 }, (_, i) => `item-${i}`);
+    itens = [TV, VELHA];
+    await pede("rooms/refresh");
+    assert.equal((await pede("block/save", { block: { ...bloco, equips: ["tv", "tv-2", ...oito] } })).equips.length, 10);
+    itens = [{ ...TV, juntados: ["tv-2"] }];
+    await pede("rooms/refresh");
+    assert.deepEqual((await vistos(3))[2], ["tv", ...oito], "na tela, nove");
+    assert.deepEqual((await pede("block/save", { block: { ...bloco, equips: ["tv", ...oito, "novo"] } })).equips, ["tv", ...oito, "novo"]);
+    await noArquivo(2, ["tv", ...oito, "novo"]);
+    await pede("block/save", { block: { ...bloco, equips: [] } });
+    await noArquivo(2, []);
+  });
+
+  it("1.129.9: a ficha do InventarIA recebe as anotações de todos pelo item que ficou", async () => {
+    const { chave, anotacoes } = JSON.parse(fs.readFileSync(path.join(app.share, "integracao.json"), "utf8"));
+    const de = async (item) => (await (await fetch(`${app.url}${anotacoes}?item=${item}`, { headers: { authorization: `Bearer ${chave}` } })).json()).anotacoes.length;
+    assert.deepEqual([await de("tv"), await de("tv-2"), await de("geladeira")], [3, 0, 1]);
   });
 
   it("trazido de volta lá, o item tem o bloco dele de novo", async () => {

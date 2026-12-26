@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.129.9
+
+- **Bloco com 10 itens do InventarIA**: se dois deles foram juntados lá, o item novo que você põe no bloco fica. Antes, ele
+  sumia ao salvar.
+- **Anotações na ficha do InventarIA**: um item que juntou mais de cinco outros mostra os blocos de todos.
+
 ## 1.129.8
 
 - **InventarIA fechado**: o cartão dele nas Configurações diz «O InventarIA não respondeu. Espere um pouco e tente de novo.»

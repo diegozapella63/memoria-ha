@@ -17,7 +17,7 @@ import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { acceptUpgrade } from "./lib/ws.js";
 import { HAClient, pedidoDaTela } from "./lib/ha.js";
-import { Store, intocada } from "./lib/store.js";
+import { Store, intocada, MAX_EQUIPS } from "./lib/store.js";
 import { NAO_ABRIU } from "./lib/dados-aviso.js";
 import { Historico } from "./lib/historico.js";
 import { AI, comLembrancas } from "./lib/ai.js";
@@ -161,8 +161,13 @@ let juntados = new Map();
 const deAgora = (id) => juntados.get(id) || id;
 const paraTela = (b) => (b && Array.isArray(b.equips) && b.equips.some((id) => juntados.has(id)) ? { ...b, equips: [...new Set(b.equips.map(deAgora))] } : b);
 const dadosDaTela = (d) => (juntados.size && d && Array.isArray(d.blocks) ? { ...d, blocks: d.blocks.map(paraTela) } : d);
-/** The items of a block as the screen sends them, with the ids it had here. */
-const equipsDaTela = (vistos, tinha) => [...new Set(vistos.flatMap((id) => { const dele = (tinha || []).filter((x) => deAgora(x) === id); return dele.length ? dele : [id]; }))];
+/** The items of a block as the screen sends them, with the ids it had here. 1.129.9: past the limit, the joined ones go by the id of
+ * who stayed (the cut took out the item just added). */
+function equipsDaTela(vistos, tinha) {
+  const ids = vistos.map((id) => { const dele = (tinha || []).filter((x) => deAgora(x) === id); return dele.length ? dele : [id]; });
+  for (let i = ids.length - 1; i >= 0 && new Set(ids.flat()).size > MAX_EQUIPS; i--) if (ids[i].length > 1) ids[i] = [vistos[i]];
+  return [...new Set(ids.flat())];
+}
 function leuInventario() {
   const antes = juntados;
   juntados = inventario.juntados;
@@ -824,7 +829,7 @@ function handleNotes(req, res) {
   if (req.method !== "GET") return sendJson(res, 405, { erro: "Use GET." });
   const item = String(new URL(req.url, "http://x").searchParams.get("item") || "");
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(item)) return sendJson(res, 400, { erro: "item: o id do item no InventarIA." });
-  sendJson(res, 200, { versao: VERSION, ligado: equipsOn(), anotacoes: equipsOn() ? anotacoesDoItem(store.data, item) : [] });
+  sendJson(res, 200, { versao: VERSION, ligado: equipsOn(), anotacoes: equipsOn() ? anotacoesDoItem(dadosDaTela(store.data), item) : [] });
 }
 
 function download(res, body, type, name) {
