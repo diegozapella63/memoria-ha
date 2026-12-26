@@ -68,6 +68,8 @@ export class MockApi {
   constructor() {
     this.data = sample();
     this.subs = new Set();
+    this.lista = new Set(); // 1.130.0: a lista do EconomIA inventado
+    this.compras = true;
   }
 
   /** 1.86.0: os cômodos e os equipamentos do InventarIA inventado, como o servidor manda. */
@@ -106,6 +108,25 @@ export class MockApi {
     return this.notebookState();
   }
 
+  // 1.130.0, a lista de compras do EconomIA (inventada): el.api.lista é o que está nela, e o Café foi comprado ontem
+  async comprasSaber(nomes) {
+    await wait(120);
+    const ontem = new Date(Date.now() - 86400000);
+    const ymd = `${ontem.getFullYear()}-${String(ontem.getMonth() + 1).padStart(2, "0")}-${String(ontem.getDate()).padStart(2, "0")}`;
+    return { itens: nomes.map((nome) => ({ nome, item: nome, na_lista: this.lista.has(nome), ultima: /^(café|carvão)$/i.test(nome) ? ymd : "" })) };
+  }
+  async comprasPor(nomes) {
+    await wait(120);
+    const postos = nomes.filter((n) => !this.lista.has(n));
+    for (const n of postos) this.lista.add(n);
+    return { postos, novos: postos, lista: "" };
+  }
+  async comprasTirar(nomes) {
+    await wait(60);
+    for (const n of nomes) this.lista.delete(n);
+    return { tirados: nomes };
+  }
+
   onStatus() {}
   onReconnect() {}
 
@@ -121,7 +142,7 @@ export class MockApi {
     await wait(60);
     // atalho: no path in the preview (outside Home Assistant); ?atalho=/app/... shows the card (the visual checks)
     const atalho = (typeof location !== "undefined" && new URLSearchParams(location.search).get("atalho")) || null;
-    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana" }, people: ["Ana", "Beto"], pessoas: PESSOAS, ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null }, rooms: this.roomsState(), notebook: this.notebookState() };
+    return { version: typeof __MEMORIA_VERSION__ === "string" ? __MEMORIA_VERSION__ : "dev", atalho, user: { name: "Ana Souza", person: "Ana" }, people: ["Ana", "Beto"], pessoas: PESSOAS, ai: await this.aiStatus(), data: clone(this.data), correria: { ultimo: null }, rooms: this.roomsState(), notebook: this.notebookState(), compras: this.compras };
   }
 
   // De quem é: the people of the house (Ana uses the preview)

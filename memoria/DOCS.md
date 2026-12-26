@@ -17,6 +17,11 @@ Na primeira vez já existem dois blocos de exemplo, **Diário** (abre à noite) 
 - **Borda esquerda**: volta uma folha. Arrastar o dedo para os lados na folha também vira.
 - Folhas deixadas em branco somem sozinhas.
 - No **⋯** da folha: horário próprio, mover para outro bloco, **Adicionar link**, copiar o texto ou apagar a folha. Com algum item marcado, também **Limpar marcados**: saem da folha os itens já marcados, e o **Desfazer** do aviso traz de volta. O **Desfazer** traz a folha de volta inteira, com os horários; depois, por 30 dias, ela fica em **Mais › Configurações › Dados › Apagados**.
+- **Pôr na lista de compras** (1.130.0), no **⋯** da folha: leva os ingredientes de uma receita para a lista do EconomIA. Aparece com o EconomIA 1.154.0 ou mais novo e **Receitas do MemorIA** ligado lá (**Mais › Configurações › Opções › Lista de compras**), numa folha que tem o que comprar.
+  - Os itens são as linhas com caixa de marcar. Sem nenhuma caixa, são as linhas embaixo de **Ingredientes**, as com um traço ou, se não houver, as que começam com uma medida («200 g de farinha»). Até 60 por vez.
+  - A medida sai do nome: «2 xícaras de leite» vira **Leite**. Toque no nome para corrigir. A quantidade da folha não vai.
+  - Vêm desmarcados o item já marcado na folha, a água, o que já está na lista e o que foi comprado há até 7 dias. O círculo marca de novo.
+  - O item entra na lista padrão do EconomIA, e o **Desfazer** do aviso tira os que entraram. A folha não muda. Só os nomes vão para o EconomIA.
 - **Versões desta folha**, no **⋯**: como ela era antes, cada versão com a data e o texto. O **Voltar a esta** traz o texto de volta, e o **Desfazer** do aviso volta ao de agora. O app guarda uma versão quando a folha muda depois de uma hora parada; ficam as 5 últimas.
 
 ### Caderno aberto na tela grande
@@ -276,6 +281,8 @@ As chaves guardadas e o que vem ligado de início: **Usar com o CorrerIA** é `c
 - O status, embaixo da chave (só com ela ligada), vem do `share/correria/notebook/estado.json` do CorrerIA (olhado a cada 15 segundos; todas as telas abertas ouvem): **Na fila do CorrerIA**, **Enviado ao Gemini Notebook em 13/12**, **Já estava igual lá** (o CorrerIA já tinha o mesmo texto com o mesmo título) ou «Não foi enviado:» com o motivo.
 - **Mandar de novo quando mudar** (a chave `nb_auto` do bloco, desligada de início; recuada embaixo do **Gemini Notebook**, só aparece com ele ligado e sai com ele (1.109.0); vale ao **Salvar**): uma vez por semana no máximo, e só se o texto mudou desde o último envio (o sha256). Um bloco que nunca foi mandado não vai sozinho. Cada envio entra no notebook como uma cópia nova (uma fonte nova); as antigas ficam lá até você apagar.
 - A ferramenta `mandar_ao_notebook(bloco)` (no CorrerIA, `memoria_mandar_ao_notebook`: «manda o bloco Mercado para o notebook») só aparece na lista enquanto está conectado; o recurso dela no `recursos` do `correria.json` é `notebook` (o CorrerIA ligado aqui e `conectado: true` no estado.json de lá).
+
+**Ingredientes na lista de compras** (1.130.0): a ferramenta `por_na_lista(folha, itens?)` (no CorrerIA, `memoria_por_na_lista`: «põe os ingredientes do bolo na lista») faz o mesmo do **⋯** da folha. Só aparece com o EconomIA aceitando os pedidos daqui; o recurso dela no `correria.json` é `compras`.
 
 Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 09:41"). Desligado, o acesso deixa de valer na hora. O CorrerIA acha o MemorIA pelo arquivo `share/memoria/correria.json`, com uma chave de acesso própria, que só existe enquanto a chave está ligada.
 

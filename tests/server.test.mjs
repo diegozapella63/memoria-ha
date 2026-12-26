@@ -401,7 +401,7 @@ test("CorrerIA: the key turns the file and the tools on and off; every screen he
   // 1.74.0: e os novos («Adicionar pelo CorrerIA»; a tela só depois de um pedido da tela pelo ingress: tests/adicionar.test.mjs)
   // 1.105.0: e o recursos (o que está ligado aqui, com os ids da família)
   assert.deepEqual(Object.keys(info).sort(), ["app", "assunto", "chave", "ferramentas", "gravado_em", "ip_url", "nome", "novos", "recursos", "url", "versao"]);
-  assert.deepEqual(info.recursos, { categorias: true, comodos: false, equipamentos: false, bens: false, ia: true, notebook: false });
+  assert.deepEqual(info.recursos, { categorias: true, comodos: false, equipamentos: false, bens: false, ia: true, notebook: false, compras: false });
   assert.equal(info.app, "memoria");
   assert.equal(info.nome, "MemorIA");
   assert.equal(info.versao, version);

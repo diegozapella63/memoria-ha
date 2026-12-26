@@ -433,6 +433,17 @@ export class Api {
     return this.call("memoria/notebook/mandar", { block_id: blockId });
   }
 
+  /** 1.130.0, a lista de compras do EconomIA: o que ele sabe de cada nome, o Pôr na lista e o Desfazer. */
+  comprasSaber(nomes) {
+    return this.call("memoria/compras/saber", { nomes });
+  }
+  comprasPor(nomes) {
+    return this.call("memoria/compras/por", { nomes });
+  }
+  comprasTirar(nomes) {
+    return this.call("memoria/compras/tirar", { nomes });
+  }
+
   /** Uso da IA: today, 7 days, this month, the days and the last calls (counted by the server). */
   usage() {
     return this.call("memoria/usage");

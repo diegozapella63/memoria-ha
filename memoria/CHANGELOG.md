@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.130.0
+
+- **Pôr na lista de compras** (no **⋯** da folha): os ingredientes de uma receita, ou os itens com caixa de marcar, vão para a lista
+  do EconomIA. Você confere o nome de cada um antes. O que já está na lista ou foi comprado há até 7 dias vem desmarcado.
+- **Pelo CorrerIA**: peça para pôr os ingredientes de uma folha na lista de compras.
+- Precisa do EconomIA 1.154.0, com **Receitas do MemorIA** ligado lá, em **Mais › Configurações › Opções › Lista de compras**.
+
 ## 1.129.11
 
 - **Item cadastrado agora no InventarIA**: a folha nova dele já abre com o item, e a IA o encontra na hora. Antes, ela dizia que ele

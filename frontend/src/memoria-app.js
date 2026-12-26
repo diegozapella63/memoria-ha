@@ -14,6 +14,7 @@ import { campoRecusado } from "./teclado.js"; // 1.72.0: o campo obrigatório re
 import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { SalvarMixin, TUDO_TROCADO } from "./salvar.js"; // 1.119.0: escrever, salvar e não perder nada
 import { FolhasMixin, nomeDe } from "./folhas.js"; // 1.121.0: a tela Folhas
+import { ComprasMixin, comprasStyles } from "./compras.js"; // 1.130.0: o Pôr na lista de compras
 import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
 import { comeco, comecoStyles } from "./comeco.js"; // o «Vamos começar» da casa nova
 import { paintFieldVals } from "./campovalor.js";
@@ -110,7 +111,7 @@ if (window.__selectSheet)
    (.sheet.larga, até 1280 px a partir de 1000 px); as confirmações, os menus, o link e a Conversa ficam como estão.
    1.99.1 (o dono, com o print da janela de uma folha: "nao deveria ficar com a largura aumentada nos nossos padroes?"): a
    da folha (pagemenu: o horário, o Fica no Agora, o bloco e as opções) também */
-export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk", "pagemenu"]);
+export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk", "pagemenu", "compras"]);
 // a casa sem nenhum bloco: o mesmo começo no Agora e em Blocos
 const COMECE_TXT = "Crie um bloco de anotações e escolha quando ele abre sozinho: de manhã, à tarde, à noite ou num horário exato.";
 const COMECE = html`<p>${COMECE_TXT}</p>`;
@@ -169,7 +170,7 @@ const SPREAD_SIDE_MIN = 1200;
 const SIDE_MIN = 1000;
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement))))))) {
+class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement)))))))) {
   static properties = {
     _ladoCurto: { state: true }, // 1.122.0: a barra lateral recolhida
     janela: { attribute: false }, // 1.74.0: {tipo} no modo janela (o main.js lê o ?novo=<tipo>&janela=1), ou null
@@ -204,10 +205,11 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     _dark: { state: true },
     _editing: { state: true },
     _correria: { state: true },
+    _compras: { state: true }, // 1.130.0: o EconomIA aceita os itens de uma folha
     _notebook: { state: true }, // 1.106.0: o Gemini Notebook (pelo CorrerIA): conectado e o status de cada bloco
   };
 
-  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(guardaStyles), unsafeCSS(dadosAvisoStyles), unsafeCSS(comecoStyles), unsafeCSS(equipPickerStyles)];
+  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(comprasStyles), unsafeCSS(guardaStyles), unsafeCSS(dadosAvisoStyles), unsafeCSS(comecoStyles), unsafeCSS(equipPickerStyles)];
 
   constructor() {
     super();
@@ -701,6 +703,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       this._correria = res.correria || { ultimo: null };
       this._rooms = res.rooms || null; // 1.86.0: os cômodos e os equipamentos do InventarIA
       this._notebook = res.notebook || null; // 1.106.0
+      this._compras = res.compras === true; // 1.130.0: o EconomIA aceita os itens daqui
       this._recebe(res.data); // com o que falta salvar daqui por cima
       this._escritas = { dia: ymd(new Date()), ids: Array.isArray(res.escritas) ? res.escritas : [] };
       this._ready = true;
@@ -985,6 +988,8 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
       this._rooms = ev.rooms || null;
     } else if (ev.kind === "notebook") {
       this._notebook = ev.notebook || null;
+    } else if (ev.kind === "compras") {
+      this._compras = ev.on === true;
     } else if (ev.kind === "settings") {
       // 1.108.0: the CorrerIA option too (its Claude and Gemini come and go in the AI selects)
       const aiChanged = ["ai_entity", "ai_photos", "correria"].some((k) => (ev.app && ev.app[k]) !== this._app(k, undefined));
@@ -5671,6 +5676,7 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
     else if (this._sheet === "backups") body = this._renderBackups();
     else if (this._sheet === "apagados") body = this._renderApagados();
     else if (this._sheet === "folhaversoes") body = this._renderVersoesDaFolha();
+    else if (this._sheet === "compras") body = this._renderCompras();
     else if (this._sheet === "textos") body = this._renderTextos();
     else if (this._sheet === "bulk") body = this._renderBulkSheet();
     else if (this._sheet === "graficos") body = renderGraficosOrdem(this, icon); // 1.110.2: Gráficos › Ordem dos cartões
@@ -6062,13 +6068,14 @@ class MemoriaApp extends FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(Bus
             </div>
           </div>`
         : nothing}
-      <div class="field page-opts" data-vazio="Adicionar link, Copiar texto, Versões${marcados ? ", Limpar marcados" : ""}">
+      <div class="field page-opts" data-vazio="Adicionar link, Copiar texto, Versões${this._temCompras(page) ? ", Lista de compras" : ""}${marcados ? ", Limpar marcados" : ""}">
         <span class="flabel">${icon("sliders-horizontal", "lbl-ic")}Opções</span>
         <div class="opt-rows">
           ${/* 1.98.0 (o dono: "breve explicação das opções, igual tem no adicionar do resolvia"): o nome e, embaixo, o que faz */ ""}
           <button class="menu-row op-dica" @click=${() => this._openLinkSheet(page.id)}>${icon("link")}<span class="op-txt"><b>Adicionar link</b><small>Põe no fim da folha um site que abre num toque.</small></span></button>
           <button class="menu-row op-dica" @click=${() => this._copyPage(page.id)}>${icon("copy")}<span class="op-txt"><b>Copiar texto</b><small>Copia a folha inteira para colar em outro lugar.</small></span></button>
           <button class="menu-row op-dica" @click=${() => this._openVersoesDaFolha(page.id)}>${icon("archive-restore")}<span class="op-txt"><b>Versões desta folha</b><small>Mostra como ela era antes e volta o texto.</small></span></button>
+          ${this._temCompras(page) ? html`<button class="menu-row op-dica" @click=${() => this._openCompras(page.id)}>${icon("shopping-cart")}<span class="op-txt"><b>Pôr na lista de compras</b><small>Leva os itens da folha para a lista do EconomIA.</small></span></button>` : nothing}
           ${marcados ? html`<button class="menu-row op-dica" @click=${() => this._limpaMarcados(page.id)}>${icon("list-checks")}<span class="op-txt"><b>Limpar marcados</b><small>Tira da folha os itens já marcados.</small></span></button>` : nothing}
         </div>
       </div>

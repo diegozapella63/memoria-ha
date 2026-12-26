@@ -47,6 +47,7 @@ O Home Assistant baixa o app já montado.
 - **Negrito, letra maior, cores e emojis** na barra de escrever; o Relatório em PDF leva os emojis.
 - **Links que abrem com um toque**: endereços na folha viram etiquetas curtas (o nome, ou o site), sem aquele texto comprido.
 - **Continuar**: no Adicionar, a última folha que você escreveu hoje fica a um toque. No ⋯ da folha, **Limpar marcados** tira os itens já marcados.
+- **Pôr na lista de compras**: os ingredientes de uma receita vão para a lista do EconomIA num toque. O que você já tem na lista ou comprou há pouco vem desmarcado.
 - **Nova folha de mensagem ou foto**: cole uma mensagem do WhatsApp, escolha fotos ou digitalize uma anotação em papel; a IA configurada no Home Assistant (Claude, OpenAI, Gemini ou Ollama), ou o Claude e o Gemini pelo CorrerIA, transcreve e você revisa. Escolha qual em **Mais → Configurações → Integrações**.
 - **Falar e Conversar com a IA**, no alto das telas: diga uma anotação (a fala para texto do Home Assistant transcreve e a IA organiza) ou converse sobre os blocos; o que a IA propõe escrever só acontece depois do seu toque. A **Memória da IA** é uma só, da casa, compartilhada por todos os apps da família.
 - **Folhas**: todas as folhas da casa, da mais nova para a mais antiga. O **Procurar** acha uma ou mais palavras, em qualquer ordem e sem se importar com acentos.

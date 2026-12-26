@@ -12,6 +12,7 @@
 import { PERIODS, PAPERS, normTime, buildSchedule, lembretesDoDia, currentAt, nextAfter, minutesOf, fmtMin, periodAt, periodTimes, ownerName, occurrence } from "./schedule.js";
 import { parseLinks, linksToText, normalizeUrl } from "./links.js";
 import { fold, firstLine, appendText, appendLink, freeColor, checkOf, achou, ondeAchou } from "./writing.js";
+import { comOQueTem, itensDaFolha } from "./ingredientes.js";
 import { sheetText } from "./chat.js";
 import { opensText } from "./report.js";
 import { COLORS, MAX_TEXT } from "./store.js";
@@ -295,6 +296,17 @@ export const FERRAMENTAS = [
       "Cada envio é uma fonte nova no notebook (o Google ainda não deixa trocar a de antes); o status aparece no Ajustes do bloco.",
     entrada: obj({ bloco: BLOCK }, ["bloco"]),
   },
+  // 1.130.0 (a ideia ME-N01): só com o EconomIA aceitando os pedidos daqui (Receitas do MemorIA, nas Opções de lá)
+  {
+    nome: "por_na_lista",
+    titulo: "Pôr ingredientes na lista de compras",
+    grava: true,
+    descricao:
+      "Põe na lista de compras do EconomIA os ingredientes de uma folha (o mesmo «Pôr na lista de compras» do ⋯ da folha). Sem itens, vão os que " +
+      "faltam: o que já está na lista ou foi comprado há até 7 dias não vai, e a resposta diz quais ficaram de fora. Com itens, só os que você disser. " +
+      "A medida da receita não vai: na lista entra o nome do produto.",
+    entrada: obj({ ...SHEET, itens: { type: "array", items: { type: "string" }, description: "Os nomes do que comprar (Leite, Ovos). Sem itens, os que faltam da folha." } }),
+  },
   {
     nome: "agora",
     titulo: "O que vale agora",
@@ -339,17 +351,17 @@ const BY_NAME = new Map(FERRAMENTAS.map((f) => [f.nome, f]));
  * equipamentos (Integrações › InventarIA), bens (Bens do InventarIA, que só vale com os cômodos ou os equipamentos) e ia
  * (Integrações › Usar IA).
  */
-export function recursosDe(app, { notebook = false } = {}) {
+export function recursosDe(app, { notebook = false, compras = false } = {}) {
   const a = app && typeof app === "object" ? app : {};
   const comodos = a.rooms_on === true;
   const equipamentos = a.equips_on === true;
   // 1.106.0: notebook, o CorrerIA ligado aqui e conectado ao Gemini Notebook (o estado.json dele)
-  return { categorias: a.cats_off !== true, comodos, equipamentos, bens: a.bens_on === true && (comodos || equipamentos), ia: a.ai_off !== true, notebook: notebook === true };
+  return { categorias: a.cats_off !== true, comodos, equipamentos, bens: a.bens_on === true && (comodos || equipamentos), ia: a.ai_off !== true, notebook: notebook === true, compras: compras === true };
 }
-const TUDO = { categorias: true, comodos: true, equipamentos: true, bens: true, ia: true, notebook: true };
+const TUDO = { categorias: true, comodos: true, equipamentos: true, bens: true, ia: true, notebook: true, compras: true };
 // o que cada chave desligada tira da lista: as ferramentas, os campos das outras e as frases que falam dela
 // ("inventario": os cômodos e os equipamentos desligados)
-const SO_COM = { nova_categoria: "categorias", editar_categoria: "categorias", ler_arquivo: "ia", mandar_ao_notebook: "notebook" };
+const SO_COM = { nova_categoria: "categorias", editar_categoria: "categorias", ler_arquivo: "ia", mandar_ao_notebook: "notebook", por_na_lista: "compras" };
 const CAMPO_DE = { categoria: "categorias", comodos: "comodos", comodo: "comodos", equipamentos: "equipamentos", equipamento: "equipamentos" };
 /** [o recurso, a ferramenta ("": as instruções), o trecho, o que fica no lugar] */
 export const FRASES = [
@@ -1101,6 +1113,32 @@ function mudarOpcoes(store, a, now, people, ctx) {
   return { texto: `Opções mudadas: ${mud.join("; ")}.`, events: [{ kind: "settings", ...settings }] };
 }
 
+const SEM_ECONOMIA = "O EconomIA não está aceitando os itens do MemorIA. Lá, ligue Mais › Configurações › Opções › Lista de compras › Receitas do MemorIA.";
+/** 1.130.0: os ingredientes de uma folha na lista do EconomIA (compras: o lib/compras.js; null: ele não aceita). */
+export async function porNaLista(store, args, compras) {
+  const a = args && typeof args === "object" && !Array.isArray(args) ? args : {};
+  const sobra = argumentoDesconhecido(a, Object.keys(BY_NAME.get("por_na_lista").entrada.properties));
+  if (sobra) throw new ToolError(sobra);
+  if (!compras) throw new ToolError(SEM_ECONOMIA);
+  const { page } = findSheet(store, a);
+  const ditos = (Array.isArray(a.itens) ? a.itens : has(a, "itens") ? [a.itens] : []).map((x) => oneLine(x, 120)).filter(Boolean);
+  let itens = itensDaFolha(page.text);
+  if (!itens.length && !ditos.length) throw new ToolError("Não achei ingredientes nesta folha. Diga os nomes em itens, ou escreva cada um numa linha com caixa (☐).");
+  try {
+    if (!ditos.length) itens = comOQueTem(itens, (await compras.saber(itens.map((i) => i.nome))).itens);
+    const vao = ditos.length ? ditos : itens.filter((i) => i.on).map((i) => i.nome);
+    const fora = ditos.length ? [] : itens.filter((i) => i.diz).map((i) => `${i.nome} (${i.diz})`);
+    const resto = fora.length ? ` Ficaram de fora: ${fora.join("; ")}.` : "";
+    if (!vao.length) return `Nada a pôr na lista de compras.${resto}`;
+    const { postos, lista } = await compras.por(vao);
+    if (!postos.length) return `Já estavam na lista de compras: ${vao.join(", ")}.${resto}`;
+    return `Na lista de compras${lista ? ` ${lista}` : ""} do EconomIA: ${postos.join(", ")}.${resto}`;
+  } catch (err) {
+    if (err instanceof ToolError || !String(err.code || "").startsWith("economia")) throw err;
+    throw new ToolError(err.message);
+  }
+}
+
 /** 1.106.0: o bloco para a pasta de entrada do share (ctx.notebook, do server.js; null: o Gemini Notebook não está conectado). */
 function mandarAoNotebook(store, a, now, people, ctx) {
   if (!ctx || !ctx.notebook) throw new ToolError("O Gemini Notebook não está conectado no CorrerIA: conecte em CorrerIA › Integrações › Gemini Notebook.");
@@ -1200,9 +1238,10 @@ export function callTool(name, args, { store, now = new Date(), pessoa = "", peo
   if (!BY_NAME.has(n)) throw new UnknownTool(`Ferramenta desconhecida: ${oneLine(name, 60) || "(sem nome)"}.`);
   const a = args && typeof args === "object" && !Array.isArray(args) ? args : {};
   const campos = (l) => Object.keys((l.find((f) => f.nome === n) || BY_NAME.get(n)).entrada.properties);
-  const sobra = argumentoDesconhecido(a, campos(FERRAMENTAS), campos(listTools(recursosDe(store.data.app, { notebook: true })).ferramentas));
+  const sobra = argumentoDesconhecido(a, campos(FERRAMENTAS), campos(listTools(recursosDe(store.data.app, { notebook: true, compras: true })).ferramentas));
   if (sobra) throw new ToolError(sobra);
   if (n === "ler_arquivo") throw new ToolError("Falta o arquivo: peça para a pessoa mandar a foto ou o PDF na conversa e tente de novo."); // it runs by lerArquivo, with the file
+  if (n === "por_na_lista") throw new ToolError(SEM_ECONOMIA); // ela pergunta ao EconomIA: o porNaLista
   // 1.105.0: fora da lista com Usar categorias desligado; chamada assim mesmo, diz o que está desligado
   if (!catsOn(store) && (SO_COM[n] === "categorias" || (has(a, "categoria") && oneLine(a.categoria, 200)))) throw new ToolError(CATS_OFF);
   try {

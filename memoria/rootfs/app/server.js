@@ -36,7 +36,8 @@ import { Integracao, ROUTE as NOW_ROUTE, NOTES_ROUTE, trechos, blocosDaCasa, ano
 import { Inventario } from "./lib/inventario.js";
 import { leAgora } from "./lib/de-novo.js";
 import { PessoasCronologia } from "./lib/pessoas-cronologia.js";
-import { listTools, callTool, conheceInv, lerArquivo, recursosDe, ToolError, UnknownTool } from "./lib/ferramentas.js";
+import { listTools, callTool, conheceInv, lerArquivo, porNaLista, recursosDe, ToolError, UnknownTool } from "./lib/ferramentas.js";
+import { Compras } from "./lib/compras.js";
 import { Notebook } from "./lib/notebook.js";
 import { sameName } from "./lib/schedule.js";
 import { recusa } from "./lib/administra.js";
@@ -116,7 +117,10 @@ voice.gemini = correria.paraFalar(usage);
 // (lib/notebook.js); só com o CorrerIA ligado aqui e conectado ao Gemini Notebook lá (o estado.json dele)
 const notebook = new Notebook({ shareRoot: path.dirname(SHARE_DIR), appDir: SHARE_DIR, dataDir: DATA_DIR, log });
 const nbOn = () => correriaOn() && notebook.conectado();
-const recursosAqui = () => recursosDe(store.data.app, { notebook: nbOn() });
+// 1.130.0 (a ideia ME-N01): os ingredientes de uma folha na lista de compras do EconomIA, quando ele aceita (lib/compras.js)
+const compras = new Compras({ shareDir: path.dirname(SHARE_DIR) });
+const comprasOn = () => compras.info() !== null;
+const recursosAqui = () => recursosDe(store.data.app, { notebook: nbOn(), compras: comprasOn() });
 const notebookTela = () => notebook.paraTela(store.data, nbOn());
 /** Manda o bloco (a tela, a ferramenta e o «Mandar de novo quando mudar»); a tela de todos ouve o status. */
 function mandarAoNotebook(block) {
@@ -326,7 +330,7 @@ class Session {
         if (inventario.state.erro) inventario.refresh().catch(() => {});
         const [aiStatus, who] = await Promise.all([ai.status().catch((err) => ({ ready: false, images: false, entities: [], reason: err.message })), peopleFor(this.user)]);
         // atalho: Opções › Atalho no celular, the path of the panel (null outside Home Assistant)
-        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: dadosDaTela(store.data), escritas: historico.deHoje(quemEscreve(this.user)).slice(0, 10), correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela() });
+        return this.result(id, { version: VERSION, atalho: panelOf(), user: { name: this.user.name, person: who.person }, people: who.people, pessoas: who.pessoas, ai: aiStatus, data: dadosDaTela(store.data), escritas: historico.deHoje(quemEscreve(this.user)).slice(0, 10), correria: { ultimo: correria.last }, rooms: inventario.state, notebook: notebookTela(), compras: comprasOn() });
       }
 
       // 1.86.0, Integrações › InventarIA: os cômodos e os equipamentos lidos (refresh: lê de novo agora)
@@ -423,6 +427,14 @@ class Session {
         this.result(id, r.evento.notebook);
         return broadcast(r.evento);
       }
+
+      // 1.130.0: o ⋯ da folha › Pôr na lista de compras: o que o EconomIA sabe de cada nome, o Pôr e o Desfazer dele
+      case "memoria/compras/saber":
+        return this.result(id, await compras.saber(msg.nomes));
+      case "memoria/compras/por":
+        return this.result(id, await compras.por(msg.nomes));
+      case "memoria/compras/tirar":
+        return this.result(id, await compras.tirar(msg.nomes));
 
       case "memoria/marks/save": {
         const pageId = String(msg.page_id || "");
@@ -780,6 +792,8 @@ async function handleTools(req, res) {
     const out =
       body.nome === "ler_arquivo"
         ? { texto: await lerArquivo(body.argumentos, body.anexo, ler, Array.isArray(body.anexos) ? body.anexos : null), events: [] }
+        : body.nome === "por_na_lista"
+        ? { texto: await porNaLista(store, body.argumentos, comprasOn() ? compras : null), events: [] }
         : store.comAutor(who || pessoa, () => callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx(), hist: () => historico.estado(), notebook: nbOn() ? mandarAoNotebook : null }));
     for (const ev of out.events) broadcast(ev);
     sendJson(res, 200, { texto: out.texto });
@@ -1078,13 +1092,17 @@ inventario.start(); // 1.86.0: os cômodos e os equipamentos do InventarIA, com 
 // está conectado) e, a cada hora, o «Mandar de novo quando mudar» (uma vez por semana no máximo, só se o texto mudou)
 let nbVisto = JSON.stringify(notebookTela());
 let nbLigado = nbOn();
+let comprasVisto = comprasOn();
 const nbOlhar = () => {
   try {
     const agora = JSON.stringify(notebookTela());
     if (agora !== nbVisto) broadcast({ kind: "notebook", notebook: JSON.parse(agora) });
     nbVisto = agora;
-    if (nbOn() !== nbLigado && correriaOn()) correria.publish();
+    const temCompras = comprasOn();
+    if (temCompras !== comprasVisto) broadcast({ kind: "compras", on: temCompras });
+    if ((nbOn() !== nbLigado || temCompras !== comprasVisto) && correriaOn()) correria.publish();
     nbLigado = nbOn();
+    comprasVisto = temCompras;
   } catch (err) {
     log.warn(`Gemini Notebook: ${err.message}`);
   }
