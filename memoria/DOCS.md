@@ -295,7 +295,8 @@ Em **Mais › Configurações › Integrações › InventarIA**, duas chaves, d
   (pautado, quadriculado, pontilhado ou liso) e a Letra de mão. A **Nova folha** da ficha (InventarIA 1.169.0) abre a
   janela de folha nova daqui por cima dela: a folha vai para o bloco ligado ao item (o de folha mais recente); sem nenhum,
   a janela abre antes o **Novo bloco** com o nome do item e ele no Equipamento, e o **Adicionar** segue para a folha. Para
-  isso, abra o MemorIA uma vez depois de atualizar (o InventarIA precisa do endereço da tela daqui).
+  isso, abra o MemorIA uma vez depois de atualizar (o InventarIA precisa do endereço da tela daqui). Quando dois itens são
+  juntados lá, o bloco passa para o que ficou (1.129.7, com o InventarIA 1.226.1).
 - **Bens do InventarIA** (antes **Usar bens**; com o InventarIA que tem a área Bens): no Ajustes do bloco aparece o **Onde**: **Nenhum**, **Casa** (os
   cômodos e os equipamentos da casa) ou **Bens** (só os bens, como a casa e o carro). Com o InventarIA sem a área Bens, no lugar da
   chave aparece o motivo: «O InventarIA não está compartilhando os bens: ligue em InventarIA › Configurações › Opções › Usar bens.»

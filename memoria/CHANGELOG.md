@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.129.7
+
+- **Itens do InventarIA**: ao **Juntar** dois itens lá, o bloco que estava ligado ao que saiu passa para o que ficou. Antes, o
+  bloco ficava sem equipamento. Precisa do InventarIA 1.226.1.
+
 ## 1.129.6
 
 - **Falta de luz**: o que você salva vai para o disco na hora. Antes, uma queda de energia logo depois podia levar a última

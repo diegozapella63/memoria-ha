@@ -11,6 +11,15 @@ import { deNovo } from "./de-novo.js";
 const coded = (code, message) => Object.assign(new Error(message), { code });
 const EVERY_MS = 10 * 60 * 1000;
 
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** {id: id de quem ficou no lugar}, dos itens que o InventarIA juntou; quem ainda existe lá fica como está. */
+function juntadosDe(itens) {
+  const lista = (Array.isArray(itens) ? itens : []).filter((x) => x && typeof x.id === "string" && ID.test(x.id));
+  const vivos = new Set(lista.map((x) => x.id));
+  return Object.fromEntries(lista.flatMap((x) => (Array.isArray(x.juntados) ? x.juntados : []).filter((id) => typeof id === "string" && ID.test(id) && !vivos.has(id)).map((id) => [id, x.id])));
+}
+
 export class Inventario {
   /** enabled(): Mais › Configurações › Integrações › InventarIA › cômodos on; items(): equipamentos on (both off by default). */
   constructor({ shareDir, log, enabled = () => false, items = () => false, bens = () => false, soBens = () => false, onChange = () => {} }) {
@@ -25,6 +34,8 @@ export class Inventario {
     this.soBens = soBens;
     this.onChange = onChange;
     this.state = { encontrado: false, comodos: [], itens: [], erro: null, versao: null, at: null };
+    // 1.129.7: {id de quem saiu: id de quem ficou}: os itens juntados lá (o Juntar do InventarIA 1.226.1)
+    this.juntados = {};
     this.busy = null;
     this.timer = null;
     this.lastLog = "";
@@ -84,6 +95,7 @@ export class Inventario {
           if (this.items()) {
             try {
               const got = await this.request("/api/integracao/itens");
+              this.juntados = juntadosDe(got.itens);
               itens = (Array.isArray(got.itens) ? got.itens : [])
                 .filter((i) => i && typeof i.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(i.id) && i.nome)
                 .slice(0, 2000)

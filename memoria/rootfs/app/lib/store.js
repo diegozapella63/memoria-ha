@@ -473,6 +473,14 @@ export class Store {
     return existing || b;
   }
 
+  /** 1.129.7: os itens juntados no InventarIA ({id de antes: id de quem ficou}): o bloco fica com quem ficou. Os blocos que mudaram. */
+  trocaEquips(por) {
+    const mudaram = this.data.blocks.filter((b) => (b.equips || []).some((id) => Object.hasOwn(por, id)));
+    for (const b of mudaram) b.equips = [...new Set(b.equips.map((id) => (Object.hasOwn(por, id) ? por[id] : id)))];
+    if (mudaram.length) this.save();
+    return mudaram;
+  }
+
   category(id) {
     return this.data.categories.find((c) => c.id === id);
   }

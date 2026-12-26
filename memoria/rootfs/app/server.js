@@ -154,7 +154,10 @@ const integracao = new Integracao({ dataDir: DATA_DIR, shareDir: SHARE_DIR, port
 const roomsOn = () => store.data.app.rooms_on === true;
 const equipsOn = () => store.data.app.equips_on === true;
 const bensOn = () => store.data.app.bens_on === true; // 1.87.0: a área Bens do InventarIA
-const inventario = new Inventario({ shareDir: path.dirname(SHARE_DIR), log, enabled: roomsOn, items: equipsOn, bens: bensOn, onChange: () => broadcast({ kind: "rooms", rooms: inventario.state }) });
+const inventario = new Inventario({ shareDir: path.dirname(SHARE_DIR), log, enabled: roomsOn, items: equipsOn, bens: bensOn, onChange: () => {
+  broadcast({ kind: "rooms", rooms: inventario.state });
+  for (const block of store.trocaEquips(inventario.juntados)) broadcast({ kind: "block", block });
+} });
 /** O InventarIA para as ferramentas do CorrerIA: o que está ligado, os cômodos e os equipamentos lidos. */
 const invCtx = () => ({ rooms: roomsOn(), equips: equipsOn(), comodos: inventario.state.comodos || [], itens: inventario.state.itens || [] });
 const watchers = new Set(); // {session, id}
