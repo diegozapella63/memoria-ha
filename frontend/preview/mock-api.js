@@ -602,6 +602,20 @@ export class MockApi {
     return { blocks: 0, pages: 0 };
   }
 
+  /** 1.132.0: a foto de uma folha fica só nesta aba (com o id do servidor, a letra do fim diz a forma). */
+  async mandaFoto(blob) {
+    await wait(120);
+    const bmp = await createImageBitmap(blob);
+    const forma = bmp.width > bmp.height * 1.12 ? "h" : bmp.height > bmp.width * 1.12 ? "v" : "q";
+    const id = `${Math.random().toString(16).slice(2).padEnd(7, "0").slice(0, 7)}${forma}`;
+    (this.fotos ||= {})[id] = URL.createObjectURL(blob);
+    return { id };
+  }
+
+  fotoUrl(id) {
+    return (this.fotos && this.fotos[id]) || `foto/${id}`;
+  }
+
   async extract({ text, images }) {
     await wait(1100);
     if (images && images.length) {

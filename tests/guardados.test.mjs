@@ -236,7 +236,7 @@ describe("no servidor", () => {
     await new Promise((r) => setTimeout(r, 60));
     assert.equal(zips().length, 0, "desligado: nem ao abrir, nem ao gravar");
     assert.equal((await ana("settings/save", { app: { backup_auto: null } })).app.backup_auto, undefined, "ligado: nada guardado");
-    assert.equal(zips().length, 1);
+    await ate(() => zips().length === 1);
     await ana("settings/save", { app: { backup_auto: null } });
     assert.equal(zips().length, 1, "o último é de agora");
     await ate(() => !("backup_auto" in JSON.parse(fs.readFileSync(path.join(s.dir, "memoria.json"), "utf8")).app));
@@ -261,11 +261,11 @@ describe("no servidor", () => {
 });
 
 describe("a pasta share", () => {
-  it("falta um backup sem nenhum ou com o último de mais de 7 dias; sem a pasta, não falta nada a fazer", () => {
+  it("falta um backup sem nenhum ou com o último de mais de 7 dias; sem a pasta, não falta nada a fazer", async () => {
     const dir = path.join(tmpDir(), "memoria");
     const b = new Backups({ dir });
     assert.equal(b.falta(), true);
-    b.create(casa(Date.now()), "1.0.0");
+    await b.create(casa(Date.now()), "1.0.0");
     assert.equal(b.falta(), false);
     assert.equal(b.falta(Date.now() + 8 * DIA), true);
     assert.equal(MAX_BACKUPS, 10);

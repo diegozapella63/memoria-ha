@@ -4429,7 +4429,8 @@ export const notebookStyles = css`
   .wbtn {
     width: 46px;
     height: 46px;
-    flex: none;
+    flex: 0 1 46px; /* 1.132.0: com a Foto são seis: num celular estreito, cada um cede um pouco */
+    min-width: 32px;
     border: 0;
     border-radius: var(--rv-r-ctl);
     display: grid;
@@ -4455,9 +4456,6 @@ export const notebookStyles = css`
     .wtools {
       padding: 0 8px;
       gap: 0;
-    }
-    .wbtn {
-      width: 40px;
     }
     .wtools .ink-done {
       padding: 0 12px 0 10px;
@@ -4499,6 +4497,16 @@ export const notebookStyles = css`
     color: var(--rv-text);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+  }
+  /* 1.132.0: Tirar foto e Escolher foto, com o nome, dividem a linha */
+  .wpop .btn {
+    flex: 1 1 0;
+    width: auto;
+    height: 50px;
+    display: inline-flex;
+    padding: 0 8px;
+    border: 1.5px solid var(--rv-line-strong);
+    white-space: nowrap;
   }
   .wpop button:active {
     background: var(--rv-accent-soft);

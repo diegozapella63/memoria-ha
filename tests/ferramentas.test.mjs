@@ -458,7 +458,7 @@ test("1.53.0: alterar_blocos: a categoria e de quem é de vários blocos", () =>
   bad(s, "alterar_blocos", { blocos: ["Nada"], de: "" }, /Bloco não encontrado/);
 });
 
-test("1.53.0: opcoes, mudar_opcoes (pelo caminho da tela) e fazer_backup", () => {
+test("1.53.0: opcoes, mudar_opcoes (pelo caminho da tela) e fazer_backup", async () => {
   const s = house();
   assert.deepEqual(read(s, "opcoes"), { periodos: { manha: "05:00", tarde: "12:00", noite: "18:00" }, letra_de_mao: false, modo_de_ver: "caderno", usar_categorias: true, controle_por_pessoa: true, tela_cheia: true, sensor: true, usar_ia: true, usar_comodos: false, usar_equipamentos: false, usar_bens: false, backup_sozinho: true });
   const vistos = [];
@@ -481,7 +481,7 @@ test("1.53.0: opcoes, mudar_opcoes (pelo caminho da tela) e fazer_backup", () =>
   bad(s, "mudar_opcoes", { sensor: "sim" }, /sensor: true ou false/);
   bad(s, "mudar_opcoes", { modo_de_ver: "lista" }, /caderno ou rolar/);
   bad(s, "fazer_backup", {}, /não está disponível/);
-  const b = callTool("fazer_backup", {}, { store: s, now: NOW, backup: () => ({ folder: "share/memoria", name: "memoria-1.zip" }) });
+  const b = await callTool("fazer_backup", {}, { store: s, now: NOW, backup: () => ({ folder: "share/memoria", name: "memoria-1.zip" }) });
   assert.deepEqual(b, { texto: "Backup salvo em share/memoria/memoria-1.zip.", events: [] });
 });
 

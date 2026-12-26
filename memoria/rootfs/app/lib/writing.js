@@ -1,6 +1,6 @@
 // The small rules of writing in the notebooks, shared by the screen (frontend) and the tools of the CorrerIA
 // (lib/ferramentas.js), so a sheet changed from the WhatsApp, the Claude or the Gemini comes out as if written here.
-import { linkMarkdown } from "./links.js";
+import { fotosDe, linkMarkdown, marcaDaFoto, semFotos } from "./links.js";
 
 /** O máximo de letras de uma folha: o servidor recusa mais, e a tela reparte (dividirTexto). */
 export const MAX_TEXT = 50000;
@@ -135,4 +135,30 @@ export function dividirTexto(texto, max = MAX_TEXT) {
 export function freeColor(items, ids, fallback) {
   const used = new Set((items || []).map((x) => x.color));
   return ids.find((id) => !used.has(id)) || fallback;
+}
+
+/** 1.132.0: as fotos (os ids) na linha do cursor (pos), se ela está em branco; na linha que já é de fotos, ao lado; nas outras, embaixo dela. */
+export function poeFotos(text, pos, ids) {
+  const s = String(text || "");
+  const at = Math.max(0, Math.min(pos, s.length));
+  const ini = at ? s.lastIndexOf("\n", at - 1) + 1 : 0;
+  const quebra = s.indexOf("\n", at);
+  const fim = quebra < 0 ? s.length : quebra;
+  const linha = s.slice(ini, fim);
+  const marcas = ids.map(marcaDaFoto).join(" ");
+  if (!linha.trim()) return s.slice(0, ini) + marcas + s.slice(fim);
+  return `${s.slice(0, fim)}${fotosDe(linha).length && !semFotos(linha) ? " " : "\n"}${marcas}${s.slice(fim)}`;
+}
+
+/** O texto sem uma foto; a linha que só tinha ela sai. */
+export function tiraFoto(text, id) {
+  const m = marcaDaFoto(id);
+  return String(text || "")
+    .split("\n")
+    .flatMap((l) => {
+      if (!l.includes(m)) return [l];
+      const r = l.split(` ${m}`).join("").split(`${m} `).join("").split(m).join("");
+      return r.trim() ? [r] : [];
+    })
+    .join("\n");
 }

@@ -75,3 +75,12 @@ export const json = (res, status, obj) => {
 
 /** Lets pending promise callbacks run. */
 export const flushPromises = () => new Promise((r) => setImmediate(r));
+
+/** O .zip inteiro na memória (backupZip devolve {size, write}: no servidor, ele sai aos pedaços). */
+export async function bytes(zip) {
+  const partes = [];
+  await zip.write((b) => void partes.push(b));
+  const tudo = Buffer.concat(partes);
+  if (tudo.length !== zip.size) throw new Error(`o .zip diz ${zip.size} e tem ${tudo.length}`);
+  return tudo;
+}

@@ -129,7 +129,7 @@ with sync_playwright() as p:
         tap(pg, a.locator(".pad .ink-view, .pad textarea.ink").first)
         pg.wait_for_timeout(500)
         barra = a.locator("nav.write .wtools > button").evaluate_all("(bs) => bs.map((b) => b.getAttribute('aria-label') || b.textContent.trim())")
-        check(barra == ["Caixa de marcar", "Negrito", "Maior", "Cor", "Emoji", "Pronto"], f"{tag}: escrevendo, a Caixa de marcar junto das outras opções ({barra})")
+        check(barra == ["Caixa de marcar", "Negrito", "Maior", "Cor", "Emoji", "Foto", "Pronto"], f"{tag}: escrevendo, a Caixa de marcar junto das outras opções ({barra})")
         check(not errs, f"{tag}: sem erros {errs}")
         ctx.close()
     b.close()

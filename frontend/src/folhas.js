@@ -8,7 +8,7 @@ import { guard, html, nothing, repeat, staticHtml, unsafeStatic } from "../vendo
 import { ICONS } from "./icons.js";
 import { altoFechado } from "./busca.js";
 import { colorById, colorVars, local, marcas, plural, writtenAt } from "./util.js";
-import { linksToText } from "../../memoria/rootfs/app/lib/links.js";
+import { fotosDe, linksToText, semFotos } from "../../memoria/rootfs/app/lib/links.js";
 import { achouEm, dobrado, ondeAchou } from "../../memoria/rootfs/app/lib/writing.js";
 
 export const LEVA = 200; // as linhas da primeira vez, e as que entram a cada vez
@@ -41,8 +41,8 @@ function lida(p, k, faz) {
   return k in l ? l[k] : (l[k] = faz(p.text || ""));
 }
 
-/** Uma linha como se lê: os links pelo nome, sem os códigos do negrito e da cor. */
-const limpa = (linha) => linksToText(linha).replace(/\s+/g, " ").trim();
+/** Uma linha como se lê: os links pelo nome, sem os códigos do negrito e da cor e (1.132.0) sem as fotos. */
+const limpa = (linha) => linksToText(semFotos(linha)).replace(/\s+/g, " ").trim();
 /** Corta em até n letras, no fim de uma palavra. */
 const corta = (s, n) => (s.length <= n ? s : `${s.slice(0, Math.max(s.lastIndexOf(" ", n), 0) || n)}…`);
 
@@ -50,7 +50,7 @@ const corta = (s, n) => (s.length <= n ? s : `${s.slice(0, Math.max(s.lastIndexO
  *  sem ponto, de uma palavra. */
 const primeiraDe = (p) =>
   lida(p, "primeira", (texto) => {
-    const linha = texto.split("\n").reduce((achada, l) => achada || limpa(l), "");
+    const linha = texto.split("\n").reduce((achada, l) => achada || limpa(l), "") || (fotosDe(texto).length ? "Foto" : "");
     if (linha.length <= NOME) return [linha, linha.length];
     const frase = linha.slice(0, NOME + 1).match(/^.{40,}?[.!?…](?=\s)/);
     return [linha, frase ? frase[0].length : Math.max(linha.lastIndexOf(" ", NOME), 0) || NOME];

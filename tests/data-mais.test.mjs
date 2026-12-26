@@ -8,7 +8,7 @@ import path from "node:path";
 import { toCSV, toMarkdown, backupZip, parseImport, fileStamp, Backups, listVersions, readVersion, MAX_BACKUPS } from "../memoria/rootfs/app/lib/data.js";
 import { makeZip, readZip } from "../memoria/rootfs/app/lib/zip.js";
 import { casa } from "./fixtures/casa.mjs";
-import { tmpDir, local } from "./_helpers.mjs";
+import { bytes, tmpDir, local } from "./_helpers.mjs";
 
 const linhas = (buf) => buf.toString("utf8").replace(/^\uFEFF/, "").split("\r\n");
 
@@ -43,7 +43,7 @@ test("Markdown: sem períodos nem horários não diz quando abre; a folha com ho
   assert.equal(tarde, "# Lanche\n\nAbre sozinho: tarde (12:00), 16:00\n\n\n");
 });
 
-test("o ZIP: um arquivo por bloco, com nomes que o Windows aceita e sem repetir", () => {
+test("o ZIP: um arquivo por bloco, com nomes que o Windows aceita e sem repetir", async () => {
   const data = casa();
   data.blocks = [
     { id: "a", name: "Contas/Casa: 2026?", order: 0, created: 1 },
@@ -53,7 +53,7 @@ test("o ZIP: um arquivo por bloco, com nomes que o Windows aceita e sem repetir"
     { id: "e", name: "x".repeat(80), order: 4, created: 1 },
   ];
   data.pages = [];
-  const nomes = readZip(backupZip(data, "9.9.9")).map((e) => e.name);
+  const nomes = readZip(await bytes(backupZip(data, "9.9.9"))).map((e) => e.name);
   assert.deepEqual(nomes, [
     "memoria.json",
     "memoria.csv",
@@ -64,7 +64,7 @@ test("o ZIP: um arquivo por bloco, com nomes que o Windows aceita e sem repetir"
     `blocos/${"x".repeat(60)}.md`,
     "LEIA-ME.txt",
   ]);
-  const leia = readZip(backupZip(data, "9.9.9")).find((e) => e.name === "LEIA-ME.txt").data.toString("utf8");
+  const leia = readZip(await bytes(backupZip(data, "9.9.9"))).find((e) => e.name === "LEIA-ME.txt").data.toString("utf8");
   assert.match(leia, /^Backup do MemorIA 9\.9\.9 criado em \d\d\/\d\d\/\d{4} \d\d:\d\d\./);
 });
 
@@ -89,12 +89,12 @@ test("o nome de cada arquivo leva o dia e a hora: 2026-03-04-0905", () => {
   assert.match(fileStamp(), /^\d{4}-\d\d-\d\d-\d{4}$/);
 });
 
-test("backups na pasta share: lista do mais novo ao mais velho, cria sem repetir o nome e lê de volta", () => {
+test("backups na pasta share: lista do mais novo ao mais velho, cria sem repetir o nome e lê de volta", async () => {
   const dir = path.join(tmpDir(), "share", "memoria");
   const b = new Backups({ dir, folderLabel: "share/memoria" });
   assert.deepEqual(b.list(), { available: true, folder: "share/memoria", backups: [] });
-  const um = b.create(casa(), "1.0.0");
-  const dois = b.create(casa(), "1.0.0");
+  const um = await b.create(casa(), "1.0.0");
+  const dois = await b.create(casa(), "1.0.0");
   assert.match(um.name, /^memoria-\d{4}-\d\d-\d\d-\d{4}\.zip$/);
   assert.notEqual(dois.name, um.name, "no mesmo minuto, o segundo ganha um número");
   fs.writeFileSync(path.join(dir, "outra-coisa.txt"), "não é backup");
@@ -108,7 +108,7 @@ test("backups na pasta share: lista do mais novo ao mais velho, cria sem repetir
   assert.throws(() => b.read("memoria-2020-01-01-0000.zip"), (e) => e.code === "not_found" && /não existe mais/.test(e.message));
 });
 
-test("revisão: backups na pasta share: ficam os últimos 10 (o PADROES.md); o que não sai fica para a próxima", () => {
+test("revisão: backups na pasta share: ficam os últimos 10 (o PADROES.md); o que não sai fica para a próxima", async () => {
   const dir = path.join(tmpDir(), "share", "memoria");
   fs.mkdirSync(dir, { recursive: true });
   // 11 de antes, um por dia de janeiro, e um que não sai (uma pasta com o nome de backup)
@@ -122,21 +122,21 @@ test("revisão: backups na pasta share: ficam os últimos 10 (o PADROES.md); o q
   fs.writeFileSync(path.join(dir, "outra-coisa.txt"), "não é backup");
   const b = new Backups({ dir });
   assert.equal(MAX_BACKUPS, 10);
-  const novo = b.create(casa(), "1.0.0");
+  const novo = await b.create(casa(), "1.0.0");
   const lista = b.list().backups.map((x) => x.name);
   assert.deepEqual(lista, [novo.name, ...velhos.slice(-9).reverse(), "memoria-2025-12-31-0900.zip"], "o novo e os 9 mais novos; a pasta não sai");
   assert.ok(fs.existsSync(path.join(dir, "outra-coisa.txt")), "o que não é backup fica");
   assert.equal(b.read(novo.name).blocks.length, 4);
 });
 
-test("backups: sem a pasta share (um arquivo no lugar dela), a lista diz que não dá e criar recusa", () => {
+test("backups: sem a pasta share (um arquivo no lugar dela), a lista diz que não dá e criar recusa", async () => {
   const raiz = tmpDir();
   const arquivo = path.join(raiz, "share");
   fs.writeFileSync(arquivo, "um arquivo, não uma pasta");
   const b = new Backups({ dir: path.join(arquivo, "memoria") });
   assert.equal(b.available(), false);
   assert.deepEqual(b.list(), { available: false, folder: "share/memoria", backups: [] });
-  assert.throws(() => b.create(casa(), "1.0.0"), (e) => e.code === "no_share" && /não consegue gravar na pasta do Home Assistant onde ficam os backups/.test(e.message));
+  await assert.rejects(b.create(casa(), "1.0.0"), (e) => e.code === "no_share" && /não consegue gravar na pasta do Home Assistant onde ficam os backups/.test(e.message));
 });
 
 test("versões anteriores: as válidas da mais nova à mais velha, com o porquê; as quebradas e os outros arquivos ficam de fora", () => {

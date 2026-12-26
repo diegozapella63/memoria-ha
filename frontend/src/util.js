@@ -211,9 +211,9 @@ export async function prepareImage(file, max = 1800) {
     canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
     if (bmp.close) bmp.close();
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
-    return { mime: "image/jpeg", data: await toBase64(blob), url: URL.createObjectURL(blob) };
+    return { mime: "image/jpeg", data: await toBase64(blob), url: URL.createObjectURL(blob), blob };
   } catch (e) {
-    return { mime: file.type || "image/jpeg", data: await toBase64(file), url: URL.createObjectURL(file) };
+    return { mime: file.type || "image/jpeg", data: await toBase64(file), url: URL.createObjectURL(file), blob: file };
   }
 }
 

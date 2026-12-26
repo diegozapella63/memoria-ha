@@ -74,7 +74,7 @@ with sync_playwright() as p:
         # 1.28.0: escrevendo, a barra de baixo (no lugar das abas): Caixa de marcar, Negrito, Cor, Emoji e Pronto
         bar = a.locator("nav.write")
         labels = [x.get_attribute("aria-label") or x.inner_text().strip() for x in bar.locator(".wtools button").all()]
-        check(labels == ["Caixa de marcar", "Negrito", "Maior", "Cor", "Emoji", "Pronto"] and a.locator("nav .tabs").count() == 0, f"{tag}: escrevendo, a barra de baixo no lugar das abas ({labels})")
+        check(labels == ["Caixa de marcar", "Negrito", "Maior", "Cor", "Emoji", "Foto", "Pronto"] and a.locator("nav .tabs").count() == 0, f"{tag}: escrevendo, a barra de baixo no lugar das abas ({labels})")
         check(a.locator(".leaf-top .tool").count() == 0, f"{tag}: e nada de ferramentas no alto da folha (o menu do celular sobre a seleção não as cobre)")
         neg = bar.locator(".wbtn[aria-label='Negrito']")
         cor = bar.locator(".wbtn[aria-label='Cor']")

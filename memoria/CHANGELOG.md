@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.132.0
+
+- **Foto dentro da folha**: escrevendo, toque em **Foto** na barra de baixo, tire uma foto ou escolha até 6. Elas entram embaixo da
+  linha em que você está.
+- **Toque na foto** para abrir em tela cheia. Ali fica o **Tirar da folha**, com o Desfazer.
+- As fotos vão no Relatório, no PDF, no Exportar em ZIP e no backup.
+- **Importar** aceita arquivos de até 500 MB. Antes, eram 30 MB.
+
 ## 1.131.0
 
 - **Cardápio da semana**: num bloco de receitas, escolha o que vai em cada um dos próximos 7 dias, uma folha do bloco ou outra

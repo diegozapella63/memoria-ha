@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { checkOf } from "./writing.js";
 import { parseFormat, stripFormat } from "./format.js";
+import { semFotos } from "./links.js";
 import { localIso } from "./correria.js";
 
 export const NB_MAX = 1000 * 1000; // bytes de uma fonte de texto (o limite do Google é 1 MB)
@@ -56,7 +57,7 @@ export function markdownDoBloco(data, block, { cats = true } = {}) {
   let n = 0;
   for (const p of pages) {
     n++;
-    const lines = String(p.text || "").replace(/\r/g, "").split("\n");
+    const lines = semFotos(String(p.text || "").replace(/\r/g, "")).split("\n"); // 1.132.0: só o texto
     const first = lines.findIndex((l) => l.trim());
     if (first < 0) continue;
     const head = checkOf(lines[first]) ? `Folha ${n}` : stripFormat(lines[first].trim());

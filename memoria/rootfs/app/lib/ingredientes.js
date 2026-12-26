@@ -1,7 +1,7 @@
 // 1.130.0 (a ideia ME-N01): os ingredientes de uma folha, para a lista de compras do EconomIA. Sem IA: as linhas com caixa de marcar;
 // sem nenhuma, as que vêm embaixo de «Ingredientes», as com um traço ou uma bolinha na frente ou as que começam pela quantidade.
 // Usado no servidor (a ferramenta) e na tela (a janela).
-import { linksToText } from "./links.js";
+import { linksToText, semFotos } from "./links.js";
 import { stripFormat } from "./format.js";
 import { checkOf } from "./writing.js";
 
@@ -42,7 +42,7 @@ export function nomeDaCompra(linha) {
 
 /** As linhas da folha que são os itens: [{linha, feita}]. */
 function linhasDe(texto) {
-  const linhas = String(texto || "").split("\n");
+  const linhas = semFotos(texto).split("\n");
   const caixas = linhas.map((l) => [l, checkOf(l)]).filter(([, c]) => c).map(([l, c]) => ({ linha: limpa(l.slice(c.len)), feita: c.done }));
   if (caixas.length) return caixas;
   const limpas = linhas.map(limpa);

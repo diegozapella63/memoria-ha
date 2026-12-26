@@ -44,6 +44,7 @@ O Home Assistant baixa o app já montado.
 - **Relatório**, com os mesmos números e gráficos, os blocos e as folhas, na ordem que a casa escolher, e **Baixar PDF** (funciona no app do Home Assistant no celular).
 - **No ⋯ da folha**: horário próprio, mover para outro bloco, adicionar link, copiar o texto ou apagar a folha, com Desfazer.
 - **Caixas de marcar**: no alto da folha, transforme linhas em itens com caixa para marcar como feito com um toque; escrevendo, **Pronto** sai da escrita num toque.
+- **Foto dentro da folha**: o desenho da criança, o quadro de luz ou a receita da avó. Um toque abre em tela cheia, e a foto vai no PDF e no backup.
 - **Negrito, letra maior, cores e emojis** na barra de escrever; o Relatório em PDF leva os emojis.
 - **Links que abrem com um toque**: endereços na folha viram etiquetas curtas (o nome, ou o site), sem aquele texto comprido.
 - **Continuar**: no Adicionar, a última folha que você escreveu hoje fica a um toque. No ⋯ da folha, **Limpar marcados** tira os itens já marcados.

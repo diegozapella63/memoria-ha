@@ -64,7 +64,8 @@ const semBordas = (linhas) => linhas.join("\n").replace(/^(?:[ \t]*\n)+/, "").tr
 
 /** Um arquivo: {nome, categoria, dono, arquivado, periodos, horarios, folhas: [{texto, criada, horarios}]}; null: em branco. */
 export function lerTexto(arquivo, texto) {
-  const linhas = String(texto || "").replace(/\r\n?/g, "\n").split("\n");
+  // 1.132.0: a foto do .md de um backup volta a ser a marca da folha
+  const linhas = String(texto || "").replace(/\r\n?/g, "\n").replace(/!\[Foto\]\(\.\.\/fotos\/([a-z0-9]{7}[hvq])\.jpg\)/g, "[Foto $1]").split("\n");
   const primeira = linhas.findIndex((l) => l.trim());
   const nome = primeira < 0 ? null : /^#\s+(.+?)(?:\s+#+)?\s*$/.exec(linhas[primeira]);
   const resto = nome ? linhas.slice(primeira + 1) : linhas;

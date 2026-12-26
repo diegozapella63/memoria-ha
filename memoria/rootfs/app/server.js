@@ -11,6 +11,7 @@
 // - De quem é: the people of the house (person.* of Home Assistant) and the person using each screen, whose Agora
 //   shows only their blocks and everyone's.
 import http from "node:http";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -28,7 +29,8 @@ import { Sensor, SensoresMais } from "./lib/sensor.js";
 import { AiUsage, resultOf } from "./lib/usage.js";
 import { VERSION } from "./lib/version.js";
 import { ler as lerNovidades } from "./lib/novidades.js";
-import { Backups, backupZip, toCSV, parseImport, listVersions, readVersion, fileStamp } from "./lib/data.js";
+import { Backups, backupZip, toCSV, parseImport, receberArquivo, listVersions, readVersion, fileStamp } from "./lib/data.js";
+import { Fotos, MAX_FOTO } from "./lib/fotos.js"; // 1.132.0: as fotos dentro das folhas
 import { anotacoes, reportHtml, reportPdf, pdfName, emojisOf } from "./lib/report.js";
 import { Emojis } from "./lib/emojis.js";
 import { Correria, ROTA as TOOLS_ROUTE, lembrarTela, telaGuardada } from "./lib/correria.js";
@@ -57,6 +59,7 @@ const MEDIA_DIR = process.env.MEDIA_DIR || "/media";
 const SHARE_DIR = process.env.SHARE_DIR || "/share/memoria";
 const INGRESS_IPS = new Set(["172.30.32.2"]);
 const MAX_UPLOAD = 30 * 1024 * 1024;
+const MAX_IMPORT = (DEV && Number(process.env.MEMORIA_MAX_IMPORT)) || 500 * 1024 * 1024; // 1.132.0: um backup leva as fotos das folhas (o mesmo do ResolvIA)
 
 const stamp = () => new Date().toISOString().replace("T", " ").slice(0, 19);
 const log = {
@@ -93,6 +96,8 @@ function countAi(kind, { entity = "", input = 0, output = 0, images = 0, started
   usage.record({ kind, entity: entity || store.data.app.ai_entity || "", input, output, images, seconds: (Date.now() - started) / 1000, result: resultOf(err), uso });
 }
 const backups = new Backups({ dir: SHARE_DIR, ...(DEV && process.env.MEMORIA_LIVRE ? { livre: () => Number(process.env.MEMORIA_LIVRE) } : {}) });
+backups.limpar();
+const fotos = new Fotos(path.join(DATA_DIR, "fotos"), log);
 // Mais › Configurações › Integrações › CorrerIA (off unless turned on; it doesn't need Usar IA: the AI is the CorrerIA's,
 // the Claude's or the Gemini's)
 // 1.74.0 («Adicionar pelo CorrerIA»; o dono: "não queria escrever as telas do zero no correria para inserir, ele deveria
@@ -519,10 +524,11 @@ class Session {
         return this.result(id, backups.list());
 
       case "memoria/backups/create":
-        return this.result(id, makeBackup());
+        return this.result(id, await makeBackup());
 
       case "memoria/backups/restore": {
         const raw = backups.read(String(msg.name || ""));
+        fotos.trazer(raw.fotos_do_zip);
         replaced(store.replaceAll(raw, "antes-de-restaurar"), `backup ${msg.name}`);
         return this.result(id, counts());
       }
@@ -570,9 +576,9 @@ function applySettings({ periods, app }) {
   return settings;
 }
 
-function makeBackup() {
+async function makeBackup() {
   store.arquivo.conferir(); // never an empty house in the place of the one that did not open
-  const out = backups.create(store.data, VERSION);
+  const out = await backups.create(store.data, VERSION, fotos.doZip(store.data));
   log.info(`Backup criado em ${out.folder}/${out.name}`);
   return out;
 }
@@ -580,12 +586,12 @@ function makeBackup() {
 /** 1.128.0, Dados › Criar backup sozinho (1.129.0: ligado de início; guarda só o desligado): o mesmo ZIP, quando não há nenhum dos
  *  últimos 7 dias. A casa vazia e a que só tem os dois blocos de exemplo, sem ninguém ter mexido, não viram backup. 1.129.2: nunca
  *  enche o disco do Home Assistant: com pouco espaço livre, espera. */
-function backupSozinho() {
+async function backupSozinho() {
   if (store.data.app.backup_auto === false || store.arquivo.naoAbriu || intocada(store.data)) return;
   try {
     if (!backups.falta()) return;
     if (backups.semEspaco()) log.warn("Backup sozinho: há menos de 2 GB livres na pasta share");
-    else makeBackup();
+    else await makeBackup();
   } catch (err) {
     log.warn(`Backup sozinho: ${err.message}`);
   }
@@ -802,7 +808,7 @@ async function handleTools(req, res) {
         ? { texto: await lerArquivo(body.argumentos, body.anexo, ler, Array.isArray(body.anexos) ? body.anexos : null), events: [] }
         : body.nome === "por_na_lista"
         ? { texto: await porNaLista(store, body.argumentos, comprasOn() ? compras : null), events: [] }
-        : store.comAutor(who || pessoa, () => callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx(), hist: () => historico.estado(), notebook: nbOn() ? mandarAoNotebook : null }));
+        : await store.comAutor(who || pessoa, () => callTool(body.nome, body.argumentos, { store, pessoa: who, people: house && house.map((p) => ({ id: p.id, name: p.name })), aplicar: applySettings, backup: makeBackup, inv: invCtx(), hist: () => historico.estado(), notebook: nbOn() ? mandarAoNotebook : null }));
     for (const ev of out.events) broadcast(ev);
     sendJson(res, 200, { texto: out.texto });
     if (body.nome === "agora") return; // 1.54.0: the Agora of the CorrerIA asks every minute: not a use
@@ -872,8 +878,48 @@ function handleExport(fmt, res) {
   if (store.arquivo.naoAbriu) return sendJson(res, 502, { error: NAO_ABRIU });
   if (fmt === "json") return download(res, Buffer.from(JSON.stringify(store.data, null, 1)), "application/json; charset=utf-8", `${name}.json`);
   if (fmt === "csv") return download(res, toCSV(store.data), "text/csv; charset=utf-8", `${name}.csv`);
-  if (fmt === "zip") return download(res, backupZip(store.data, VERSION), "application/zip", `${name}.zip`);
+  if (fmt === "zip") return baixarZip(res, backupZip(store.data, VERSION, fotos.doZip(store.data)), `${name}.zip`);
   res.writeHead(404).end("Not found");
+}
+
+/** 1.132.0: o .zip sai à medida que é feito, uma foto por vez: nada se junta na memória, nem com um celular lento lendo. */
+async function baixarZip(res, zip, name) {
+  res.writeHead(200, { "Content-Type": "application/zip", "Content-Length": zip.size, "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store", ...SEC_HEADERS });
+  try {
+    await zip.write(
+      (b) =>
+        new Promise((ok, nao) => {
+          const saiu = () => nao(new Error("a tela fechou no meio do arquivo"));
+          if (res.destroyed) return saiu();
+          res.once("close", saiu);
+          res.write(b, () => (res.off("close", saiu), ok()));
+        }),
+    );
+    res.end();
+  } catch (err) {
+    log.warn(`Exportar: ${err.message}`);
+    res.destroy(); // meio arquivo: o navegador diz que não baixou
+  }
+}
+
+/** POST /api/foto (os bytes de um JPEG, já reduzido pela tela) -> {id}. */
+async function handleFotoNova(req, res) {
+  try {
+    const id = fotos.guardar(await readRaw(req, MAX_FOTO));
+    sendJson(res, 200, { id });
+  } catch (err) {
+    const grande = err.code === "too_big";
+    if (!grande) log.warn(`Foto: ${err.message}`);
+    sendJson(res, grande ? 413 : 400, { error: grande ? "A foto é grande demais." : dizer(err), code: err.code || "failed" });
+  }
+}
+
+/** GET /foto/<id>: uma foto nunca muda (outra tem outro id): fica no aparelho. */
+function handleFoto(id, req, res) {
+  const d = fotos.ler(id);
+  if (!d) return res.writeHead(404, { "Cache-Control": "no-store" }).end("Not found");
+  res.writeHead(200, { "Content-Type": "image/jpeg", "Content-Length": d.length, "Cache-Control": "private, max-age=31536000, immutable", ...SEC_HEADERS });
+  res.end(req.method === "HEAD" ? undefined : d);
 }
 
 /** 1.128.0, Importar arquivos de texto (store.trazerTextos): os blocos novos aparecem em todas as telas, ao lado dos outros. */
@@ -895,37 +941,36 @@ async function handleImport(req, res) {
     req.resume();
     return sendJson(res, nao.status, { error: nao.message, code: nao.code });
   }
-  const chunks = [];
-  let size = 0;
-  let aborted = false;
-  req.on("data", (c) => {
-    size += c.length;
-    if (aborted) { if (size > 4 * MAX_UPLOAD) req.destroy(); return; }
-    if (size > MAX_UPLOAD) {
-      aborted = true;
-      sendJson(res, 413, { error: "O arquivo passa de 30 MB, o máximo para importar." });
-      return;
+  let name = "";
+  try {
+    name = decodeURIComponent(req.headers["x-file-name"] || "");
+  } catch (e) {
+    /* keep empty */
+  }
+  // 1.132.0: para o disco aos pedaços, e não inteiro na memória: com as fotos, um backup tem centenas de MB
+  const tmp = path.join(DATA_DIR, `importar-${crypto.randomBytes(6).toString("hex")}.tmp`);
+  let status = 200;
+  let out;
+  try {
+    if ((await receberArquivo(req, tmp, MAX_IMPORT)) > MAX_IMPORT) {
+      status = 413;
+      out = { error: `O arquivo passa de ${Math.round(MAX_IMPORT / 1048576)} MB, o máximo para importar. Copie o .zip para a pasta share/memoria do Home Assistant e use Ver backups.` };
+    } else {
+      const raw = parseImport(tmp, name);
+      if (raw && Array.isArray(raw.textos)) out = trazerTextos(raw.textos); // 1.128.0: os .txt e os .md
+      else {
+        fotos.trazer(raw && raw.fotos_do_zip);
+        replaced(store.replaceAll(raw, "antes-de-importar"), `importado de ${name || "arquivo"}`);
+        out = counts();
+      }
     }
-    chunks.push(c);
-  });
-  req.on("end", () => {
-    if (aborted) return;
-    let name = "";
-    try {
-      name = decodeURIComponent(req.headers["x-file-name"] || "");
-    } catch (e) {
-      /* keep empty */
-    }
-    try {
-      const raw = parseImport(Buffer.concat(chunks), name);
-      if (raw && Array.isArray(raw.textos)) return sendJson(res, 200, trazerTextos(raw.textos)); // 1.128.0: os .txt e os .md
-      replaced(store.replaceAll(raw, "antes-de-importar"), `importado de ${name || "arquivo"}`);
-      sendJson(res, 200, counts());
-    } catch (err) {
-      log.warn(`Importação falhou: ${err.message}`);
-      sendJson(res, 400, { error: dizer(err), code: err.code || "failed" });
-    }
-  });
+  } catch (err) {
+    log.warn(`Importação falhou: ${err.message}`);
+    status = 400;
+    out = { error: dizer(err), code: err.code || "failed" };
+  }
+  fs.rmSync(tmp, { force: true }); // antes da resposta: «pronto» quer dizer que nada dele ficou
+  sendJson(res, status, out);
 }
 
 /**
@@ -966,7 +1011,7 @@ function handleReport(url, res, pdf) {
   const cor = url.searchParams.get("cor");
   const need = emojisOf(rep);
   if (pdf) {
-    const file = reportPdf(rep, { cor, emojis: emojis.load(need) });
+    const file = reportPdf(rep, { cor, emojis: emojis.load(need), foto: (id) => fotos.paraPdf(id) });
     res.writeHead(200, { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${pdfName(rep)}"`, "Cache-Control": "no-store", "Content-Length": file.length, "X-Content-Type-Options": "nosniff" });
     return res.end(file);
   }
@@ -1017,6 +1062,9 @@ const server = http.createServer((req, res) => {
   if (url.pathname === "/api/chat" && req.method === "POST") return seguro(() => handleChat(req, res));
   if (url.pathname === "/api/import" && req.method === "POST") return seguro(() => handleImport(req, res));
   if (url.pathname === "/api/voice" && req.method === "POST") return seguro(() => handleVoice(req, res));
+  if (url.pathname === "/api/foto" && req.method === "POST") return seguro(() => handleFotoNova(req, res));
+  const foto = url.pathname.match(/^\/foto\/([a-z0-9]{8})$/);
+  if (foto && (req.method === "GET" || req.method === "HEAD")) return seguro(() => handleFoto(foto[1], req, res));
   const exp = url.pathname.match(/^\/api\/export\/(json|csv|zip)$/);
   if (exp && req.method === "GET") return seguro(() => handleExport(exp[1], res));
   if (url.pathname === "/relatorio/emojis" && req.method === "POST") return seguro(() => handleEmojis(req, res));
@@ -1134,7 +1182,15 @@ const limpaApagados = () => {
   if (store.arquivo.naoAbriu) return;
   store.guardados.limpa(store.data);
   store.guardados.gravar();
+  // 1.132.0: e as fotos que nenhuma folha, nenhum apagado e nenhuma versão usa
+  fotos.limpa(() => [
+    ...store.data.pages.map((p) => p.text),
+    ...store.guardados.itens.flatMap((x) => x.folhas.map((p) => p.text)),
+    ...[...store.guardados.folhas.values()].flat().map((v) => v.text),
+    ...(fs.existsSync(store.versionsDir) ? fs.readdirSync(store.versionsDir).map((n) => fs.readFileSync(path.join(store.versionsDir, n), "utf8")) : []),
+  ]);
 };
+for (const n of fs.existsSync(DATA_DIR) ? fs.readdirSync(DATA_DIR) : []) if (/^importar-[a-f0-9]{12}\.tmp$/.test(n)) fs.rmSync(path.join(DATA_DIR, n), { force: true }); // cortado no meio
 limpaApagados();
 setInterval(limpaApagados, 3600000).unref();
 setTimeout(backupSozinho, (DEV && Number(process.env.MEMORIA_BACKUP_MS)) || 60000).unref();

@@ -709,7 +709,7 @@ test("the edges of the server: what is too big, what is not JSON, a page already
   await a.call("memoria/block/delete", { block_id: outro.id });
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(b.events.length, heard, "no more events for it");
-  // a body that is not JSON; one larger than 30 MB is refused (the connection may close before the answer is read)
+  // a body that is not JSON; one larger than 30 MB (the Importar: 500 MB) is refused (the connection may close before the answer is read)
   for (const route of ["/api/extract", "/api/chat"]) {
     const res = await fetch(`${base}${route}`, { method: "POST", body: "isto não é json" });
     assert.deepEqual([res.status, res.headers.get("vary"), (await res.json()).error], [400, "Accept-Encoding", "JSON inválido"], route);
@@ -745,7 +745,7 @@ test("the edges of the server: what is too big, what is not JSON, a page already
       };
       more();
     });
-  for (const route of ["/api/extract", "/api/chat", "/api/import"]) assert.ok([413, "fechou"].includes(await big(route)), route);
+  for (const route of ["/api/extract", "/api/chat", "/api/foto"]) assert.ok([413, "fechou"].includes(await big(route)), route);
   assert.equal((await fetch(`${base}/api/export/json`)).status, 200, "the server goes on after it");
   // a page the browser already has: 304, nothing sent again; HEAD: only the headers
   const first = await fetch(`${base}/`);

@@ -7,7 +7,30 @@ import { stripFormat } from "./format.js";
 const MAX_NAME = 120;
 const TRAIL = /[.,;:!?…'"»”’*]$/;
 // [Nome](https://…) — the address may have balanced parentheses (Wikipedia) — or a bare address.
-const LINK_RE = /\[([^[\]\n]{1,200})\]\((https?:\/\/[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)\)|((?:https?:\/\/|www\.)[^\s<>"]+)/gi;
+// 1.132.0: ou a foto, [Foto ab12cd3h].
+const LINK_RE = /\[([^[\]\n]{1,200})\]\((https?:\/\/[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)\)|((?:https?:\/\/|www\.)[^\s<>"]+)|\[Foto ([a-z0-9]{7}[hvq])\](?!\()/gi;
+
+// 1.132.0: a foto da folha, no lugar em que ela aparece: «[Foto ab12cd3h]» (lib/fotos.js). Um link com esse nome continua um link.
+export const FOTO_ID = /^[a-z0-9]{7}[hvq]$/;
+const FOTO = "\\[Foto ([a-z0-9]{7}[hvq])\\](?!\\()";
+
+/** Os ids das fotos de um texto, na ordem em que aparecem. */
+export const fotosDe = (text) => [...String(text || "").matchAll(new RegExp(FOTO, "g"))].map((m) => m[1]);
+/** Como a foto fica escrita na folha. */
+export const marcaDaFoto = (id) => `[Foto ${id}]`;
+
+/** O texto sem as fotos: a linha que só tinha fotos sai inteira. */
+export function semFotos(text) {
+  const s = String(text || "");
+  if (!s.includes("[Foto ")) return s;
+  return s
+    .split("\n")
+    .flatMap((l) => {
+      const r = l.replace(new RegExp(` ?${FOTO}`, "g"), "");
+      return r !== l && !r.trim() ? [] : [r];
+    })
+    .join("\n");
+}
 
 const count = (s, ch) => s.split(ch).length - 1;
 
@@ -79,8 +102,8 @@ export function shortUrl(url) {
 }
 
 /**
- * The text in parts: [{type: "text", text, start}] and [{type: "link", url, name, label, start, end}] (start and end:
- * where it is in the text, so the editor can put the cursor where it was tapped).
+ * The text in parts: [{type: "text", text, start}], [{type: "link", url, name, label, start, end}] and, since 1.132.0,
+ * [{type: "foto", id, start, end}] (start and end: where it is in the text, so the editor can put the cursor where it was tapped).
  */
 export function parseLinks(text) {
   const s = String(text || "");
@@ -96,6 +119,13 @@ export function parseLinks(text) {
     let end = start + m[0].length;
     let url = null;
     let name = "";
+    if (m[4]) {
+      if (!fotosDe(m[0]).length) continue; // «[FOTO …]» com outra letra não é a marca
+      pushText(start);
+      out.push({ type: "foto", id: m[4], start, end });
+      from = end;
+      continue;
+    }
     if (m[2]) {
       url = safeUrl(m[2]);
       name = m[1].replace(/\s+/g, " ").trim();
@@ -122,16 +152,19 @@ export function parseLinks(text) {
   return out;
 }
 
-/** Whether the text has a link. */
-export const hasLinks = (text) => parseLinks(text).some((p) => p.type === "link");
+/** Whether the text has a link or a photo (what the sheet shows as something else than the text written). */
+export const hasLinks = (text) => parseLinks(text).some((p) => p.type !== "text");
 
 /**
  * The text with each link as it reads outside the app: the name, or the short address; with domain (the report,
  * the PDF), "Nome (site)".
  */
 export function linksToText(text, { domain = false, marks = false } = {}) {
+  // 1.132.0: sem as fotos; o texto que só tem fotos se lê «Foto» (o nome da folha na lista, no Buscar e no sensor)
+  const s = semFotos(text);
+  if (!s.trim() && fotosDe(text).length) return "Foto";
   // 1.27.0: without the marks of the bold and of the colors (format.js); marks (1.32.0): with them, for the CronologIA
-  return parseLinks(text)
+  return parseLinks(s)
     .map((p) => (p.type === "text" ? (marks ? p.text : stripFormat(p.text)) : p.name ? (domain ? `${p.name} (${domainOf(p.url)})` : p.name) : p.label))
     .join("");
 }

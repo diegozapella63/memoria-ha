@@ -116,7 +116,8 @@ export const FERRAMENTAS = [
     titulo: "Ler uma folha",
     grava: false,
     descricao:
-      "Uma folha inteira: o texto completo (a primeira linha é o título; os links como [Nome](https://…)), os links, o bloco, " +
+      "Uma folha inteira: o texto completo (a primeira linha é o título; os links como [Nome](https://…); uma foto como " +
+      "[Foto ab12cd3h], que fica no texto quando a folha muda, para a foto não sair dela), os links, o bloco, " +
       "o número, os horários e quando foi escrita e editada. Pelo id (folha) ou pelo bloco e o número.",
     entrada: obj({ ...SHEET }),
   },
@@ -1221,10 +1222,10 @@ function mandarAoNotebook(store, a, now, people, ctx) {
   return { texto: `O bloco ${b.name} foi para a fila do CorrerIA${r.partes > 1 ? ` (em ${r.partes} partes)` : ""}, que manda ao Gemini Notebook. Cada envio é uma fonte nova lá.`, events: [r.evento] };
 }
 
+/** 1.132.0: a única ferramenta que devolve uma promessa: com as fotos, o arquivo é gravado aos pedaços. */
 function fazerBackup(store, a, now, people, ctx) {
   if (!ctx || !ctx.backup) throw new ToolError("O backup não está disponível agora.");
-  const out = ctx.backup();
-  return { texto: `Backup salvo em ${out.folder}/${out.name}.`, events: [] };
+  return Promise.resolve(ctx.backup()).then((out) => ({ texto: `Backup salvo em ${out.folder}/${out.name}.`, events: [] }));
 }
 
 /**

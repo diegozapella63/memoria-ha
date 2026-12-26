@@ -7,7 +7,7 @@
 // a page): the same parts, and the mark and the page at the foot of each page.
 import { parseFormat, FORMAT_INK, FORMAT_INK_DARK } from "./format.js";
 import { Pdf, wrap, textWidth, glyphChar } from "./pdf.js";
-import { parseLinks, linksToText, domainOf } from "./links.js";
+import { parseLinks, linksToText, domainOf, fotosDe, semFotos } from "./links.js";
 import { memoriaGraficosStats, cartoesMemoria, numerosMemoria, nivelDia, cartoesDoRelatorio, TUDO_ESCONDIDO } from "./graficos.js";
 
 // The colors of the app (frontend/src/util.js PALETTE)
@@ -90,7 +90,7 @@ const fmtHtml = (text) =>
  * a link that opens outside. */
 export function lineHtml(text) {
   return parseLinks(text)
-    .map((p) => (p.type === "text" ? fmtHtml(p.text) : `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.name ? `${p.name} (${domainOf(p.url)})` : p.label)}</a>`))
+    .map((p) => (p.type === "text" ? fmtHtml(p.text) : p.type === "foto" ? `<img class="ft ft-${p.id.slice(-1)}" src="foto/${p.id}" alt="Foto" loading="lazy">` : `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.name ? `${p.name} (${domainOf(p.url)})` : p.label)}</a>`))
     .join("");
 }
 
@@ -100,7 +100,7 @@ export function lineHtml(text) {
  */
 export function lineRuns(text, emo = null) {
   const runs = [];
-  for (const p of parseLinks(text)) {
+  for (const p of parseLinks(semFotos(text))) {
     if (p.type !== "text") runs.push({ text: p.name ? `${p.name} (${domainOf(p.url)})` : p.label, bold: false, big: false, color: "" });
     else for (const f of parseFormat(p.text)) runs.push({ text: f.text, bold: f.bold, big: f.big, color: f.color });
   }
@@ -153,15 +153,19 @@ export function wrapRuns(runs, width, size, baseBold = false) {
   return lines;
 }
 
-/** The lines of a sheet (as written): the first one with text is its title; the rest keeps its line breaks. */
+/** The lines of a sheet (as written): the first one with text is its title; the rest keeps its line breaks. 1.132.0: as fotos
+ * de antes do título vão embaixo dele; a folha que só tem fotos se chama «Foto». */
 export function sheetParts(text) {
   const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
-  const i = lines.findIndex((l) => l.trim());
-  if (i < 0) return { title: "", body: [] };
+  const i = lines.findIndex((l) => semFotos(l).trim());
+  const antes = (i < 0 ? lines : lines.slice(0, i)).filter((l) => l.trim());
+  if (i < 0) return antes.length ? { title: "Foto", body: antes } : { title: "", body: [] };
   const body = lines.slice(i + 1);
   while (body.length && !body[0].trim()) body.shift();
   while (body.length && !body[body.length - 1].trim()) body.pop();
-  return { title: lines[i].trim(), body };
+  // a foto na linha do título também desce
+  const noTitulo = fotosDe(lines[i]).map((id) => `[Foto ${id}]`).join(" ");
+  return { title: semFotos(lines[i]).trim(), body: [...antes, ...(noTitulo ? [noTitulo] : []), ...body] };
 }
 
 /** "abre de manhã (05:00), à noite (18:00) e às 07:00". */
@@ -426,6 +430,7 @@ h2 small{color:var(--mut);font-size:13px;font-weight:400}
 .fm{margin:0;color:var(--mut);font-size:12.5px}
 .folha h3{margin:2px 0 0;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .tx{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
+.ft{display:inline-block;height:224px;max-width:100%;margin:4px 8px 4px 0;object-fit:cover;border-radius:10px;vertical-align:bottom}.ft-h{width:300px}.ft-v{width:168px}.ft-q{width:224px}
 .folha .fb{font-weight:700}.folha .fg{font-size:1.25em;line-height:1.2}`;
 const CSS_B = `.folha a{color:inherit;text-decoration-color:var(--a);text-decoration-thickness:2px;text-underline-offset:2px}
 .vazio{color:var(--mut);margin:10px 0}
@@ -593,8 +598,8 @@ function tiltedSquare(cx, cy, s, r, deg) {
 /** A circle as points (for Pdf.path). */
 const circle = (cx, cy, r, k = 20) => Array.from({ length: k }, (_, i) => [cx + r * Math.cos((i * 2 * Math.PI) / k), cy + r * Math.sin((i * 2 * Math.PI) / k)]);
 
-/** The report as a PDF (A4, always light). cor: the color of the app. */
-export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
+/** The report as a PDF (A4, always light). cor: the color of the app; foto(id) -> {w, h, cores, data} (lib/fotos.js) or null. */
+export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null, foto = () => null } = {}) {
   const A = okColor(cor);
   const AT = tintaDe(A);
   const C = { fg: "#141a22", mut: "#5b6573", line: "#e3e7ec", line2: mixWhite("#141a22", 0.08), card: "#f6f7f9", late: "#d92d20" };
@@ -782,7 +787,8 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
       }
       for (const raw of p.body) {
         const lines = raw.trim() ? wrapRuns(lineRuns(raw, emo), W, 10.5) : [];
-        if (!lines.length) y += 8; // a blank line of the sheet
+        const fts = fotosDe(raw).map((id) => [id, foto(id)]).filter(([, f]) => f);
+        if (!lines.length && !fts.length) y += 8; // a blank line of the sheet
         for (const ln of lines) {
           if (y + lineH(ln, 14) > BOTTOM) {
             newPage();
@@ -790,6 +796,22 @@ export function reportPdf(rep, { cor = DEFAULT_COLOR, emojis = null } = {}) {
           }
           draw(ln, 11, 14);
           y += lineH(ln, 14);
+        }
+        // 1.132.0: as fotos da linha, até 3 lado a lado, inteiras e da mesma altura
+        for (let k = 0; k < fts.length; k += 3) {
+          const fila = fts.slice(k, k + 3);
+          const alta = Math.min(230, (W - 8 * (fila.length - 1)) / fila.reduce((n, [, f]) => n + f.w / f.h, 0));
+          if (y + alta + 12 > BOTTOM) {
+            newPage();
+            sectionHead(s, true);
+          }
+          let x = M;
+          for (const [id, f] of fila) {
+            const larg = (alta * f.w) / f.h;
+            pdf.jpeg(x, y + 6, larg, alta, id, f);
+            x += larg + 8;
+          }
+          y += alta + 12;
         }
       }
       y += 8;

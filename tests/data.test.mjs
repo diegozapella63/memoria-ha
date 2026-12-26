@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { toCSV, toMarkdown, backupZip, parseImport } from "../memoria/rootfs/app/lib/data.js";
+import { bytes } from "./_helpers.mjs";
 import { normalize } from "../memoria/rootfs/app/lib/store.js";
 import { casa } from "./fixtures/casa.mjs";
 
@@ -27,11 +28,11 @@ test("Markdown of a block: its category, whose it is and when it was archived", 
   assert.match(toMarkdown(data, data.blocks[0], data.periods), /^# Mercado\n\nCategoria: Casa\n\nDe quem é: Ana\n\nArquivado em 20\/10\/2026\n\n## Folha 1/);
 });
 
-test("the backup (ZIP) brings the categories, the owners and the archived blocks back", () => {
+test("the backup (ZIP) brings the categories, the owners and the archived blocks back", async () => {
   const data = casa();
   data.blocks[2].owner = "Beto";
   data.blocks[3].archived = 1790000000000;
-  const zip = backupZip(data, "1.9.0");
+  const zip = await bytes(backupZip(data, "1.9.0"));
   const raw = parseImport(zip, "memoria-backup.zip");
   const back = normalize(raw);
   assert.deepEqual(back.categories.map((c) => c.name), ["Casa", "Estudos"]);
@@ -39,7 +40,7 @@ test("the backup (ZIP) brings the categories, the owners and the archived blocks
   assert.equal(back.blocks.find((b) => b.name === "Inglês").owner, "Beto");
   assert.equal(back.blocks.find((b) => b.name === "Ideias soltas").archived, 1790000000000);
   // an old backup: everyone's and not archived
-  const old = normalize(parseImport(backupZip(casa(), "1.8.0"), "memoria-velho.zip"));
+  const old = normalize(parseImport(await bytes(backupZip(casa(), "1.8.0")), "memoria-velho.zip"));
   assert.ok(old.blocks.every((b) => !("owner" in b) && !("archived" in b)));
 });
 

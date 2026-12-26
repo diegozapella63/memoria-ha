@@ -520,6 +520,15 @@ export class Api {
     return this.call("memoria/data/erase");
   }
 
+  /** 1.132.0: a foto de uma folha (um Blob JPEG) -> {id}. */
+  mandaFoto(blob) {
+    return pedir("api/foto", { headers: { "content-type": "image/jpeg" }, body: blob });
+  }
+
+  fotoUrl(id) {
+    return `foto/${id}`;
+  }
+
   extract(payload) {
     return pedir("api/extract", { headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
   }

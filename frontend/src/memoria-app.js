@@ -16,6 +16,7 @@ import { SalvarMixin, TUDO_TROCADO } from "./salvar.js"; // 1.119.0: escrever, s
 import { FolhasMixin, nomeDe } from "./folhas.js"; // 1.121.0: a tela Folhas
 import { ComprasMixin, comprasStyles } from "./compras.js"; // 1.130.0: o Pôr na lista de compras
 import { CardapioMixin, cardapioStyles } from "./cardapio.js"; // 1.131.0: o Cardápio da semana
+import { FotosMixin, fotosStyles, LADO_DA_FOTO } from "./fotos.js"; // 1.132.0: as fotos dentro da folha
 import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
 import { comeco, comecoStyles } from "./comeco.js"; // o «Vamos começar» da casa nova
 import { paintFieldVals } from "./campovalor.js";
@@ -35,7 +36,7 @@ import { avisar, ouvirOrdens } from "./janela.js"; // 1.74.0: a janela de cadast
 import { Recorder, micError, VOICE_RATE, VOICE_MAX_S } from "./voice.js";
 import { PALETTE, colorById, colorVars, hexToRgba, fold, achou, local, plural, clip, writtenAt, hm, ymd, byCreated, newId, firstLine, prepareImage, enterKey, temFolha, naoDeu, tempoDoAviso, daquiA } from "./util.js";
 import { parentHass, administra, detectDark, semFrase } from "./api.js";
-import { parseLinks, hasLinks, linksToText, normalizeUrl } from "../../memoria/rootfs/app/lib/links.js";
+import { parseLinks, hasLinks, linksToText, normalizeUrl, semFotos } from "../../memoria/rootfs/app/lib/links.js";
 import { corDaPessoa } from "../../memoria/rootfs/app/lib/cor-pessoas.js"; // 1.113.0: a pessoa pelo nome (o mesmo da CronologIA)
 import { hasFormat, parseFormat, formatText, formatAt, markRuns, codigosDoCursor, FORMAT_COLORS } from "../../memoria/rootfs/app/lib/format.js";
 import { appendLink, dividirTexto, freeColor, checkOf, hasChecks, semMarcados, CHECK_TODO } from "../../memoria/rootfs/app/lib/writing.js";
@@ -171,7 +172,7 @@ const SPREAD_SIDE_MIN = 1200;
 const SIDE_MIN = 1000;
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement))))))))) {
+class MemoriaApp extends FotosMixin(CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement)))))))))) {
   static properties = {
     _ladoCurto: { state: true }, // 1.122.0: a barra lateral recolhida
     janela: { attribute: false }, // 1.74.0: {tipo} no modo janela (o main.js lê o ?novo=<tipo>&janela=1), ou null
@@ -194,6 +195,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
     _sideQ: { state: true }, // 1.67.0: o Procurar dos blocos da barra lateral
     _theme: { state: true },
     _cam: { state: true },
+    _foto: { state: true }, // 1.132.0: a foto da folha aberta em tela cheia
     _pad: { state: true },
     _wide: { state: true },
     _spreadWide: { state: true },
@@ -210,7 +212,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
     _notebook: { state: true }, // 1.106.0: o Gemini Notebook (pelo CorrerIA): conectado e o status de cada bloco
   };
 
-  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(comprasStyles), unsafeCSS(cardapioStyles), unsafeCSS(guardaStyles), unsafeCSS(dadosAvisoStyles), unsafeCSS(comecoStyles), unsafeCSS(equipPickerStyles)];
+  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(comprasStyles), unsafeCSS(cardapioStyles), unsafeCSS(fotosStyles), unsafeCSS(guardaStyles), unsafeCSS(dadosAvisoStyles), unsafeCSS(comecoStyles), unsafeCSS(equipPickerStyles)];
 
   constructor() {
     super();
@@ -494,7 +496,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
 
   firstUpdated() {
     if (this._stopTeclas) this._stopTeclas();
-    this._stopTeclas = window.tecladoComputador({ raiz: () => this.renderRoot, realce: false, janelas: ".sheet, .sair-caixa", adicionar: ".add-top, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
+    this._stopTeclas = window.tecladoComputador({ raiz: () => this.renderRoot, realce: false, janelas: ".sheet, .sair-caixa, .foto-tela", adicionar: ".add-top, .tab.fab" }); // 1.61.0: o Tab e as setas no computador
     // o Abrir tudo e o Fechar tudo; 1.65.0, nas janelas também, numa linha logo depois do título (o dono: "faltou o abrir
     // tudo e fechar tudo dentro das telas de cadastro")
     window.dobrarTudo.observar(this.renderRoot, { janelas: [{ janela: ".sheet", cabeca: ".sheet-head", cabecas: ".field > .flabel[aria-expanded]" }] });
@@ -1643,6 +1645,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
 
   _onPopState() {
     this._sobra = false; // 1.64.3: a entrada que sobrou da câmera saiu (o Voltar na escolha da foto)
+    if (this._foto && !(history.state && history.state.rvFoto)) return this._fechaFoto(true); // o Voltar fecha só a foto
     // o PADROES.md (o dono: "se eu clico em voltar enquanto está gravando não deve sair do app, só deve parar de gravar"):
     // a gravação e o menu do clipe (ou as perguntas prontas) da Conversa têm a entrada deles (_overSync); o Voltar que a tira
     // só para a gravação ou fecha o menu, e a janela continua aberta
@@ -2879,7 +2882,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
     const page = this._page(id);
     if (!page) return;
     try {
-      await navigator.clipboard.writeText(page.text);
+      await navigator.clipboard.writeText(semFotos(page.text));
       this._showToast("Texto copiado");
     } catch (e) {
       this._showToast("Não consegui copiar");
@@ -3094,13 +3097,15 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
     const md = navigator.mediaDevices;
     // 1.26.0: from the clip of the Conversa (Tirar foto), the photos go to the chat
     const chat = !!opts.chat;
+    const folha = opts.folha || null; // 1.132.0: as fotos vão para dentro de uma folha (fotos.js)
     if (!md || !md.getUserMedia) {
+      if (folha) return this._escolherFotoDaFolha(folha);
       if (chat) return this._chatAttach("fotos");
       this._pickFiles("scan");
       return;
     }
-    const appending = !chat && !!(this._form && this._form.step === "review");
-    this._cam = { status: "starting", shots: [], torch: false, torchOk: false, appending, chat, flash: 0 };
+    const appending = !chat && !folha && !!(this._form && this._form.step === "review");
+    this._cam = { status: "starting", shots: [], torch: false, torchOk: false, appending, chat, folha, flash: 0 };
     try {
       history.pushState({ ...(history.state || {}), rvCam: true }, "");
     } catch (e) {
@@ -3167,7 +3172,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
   async _shoot() {
     const video = this.renderRoot.querySelector(".cam video");
     if (!video || !video.videoWidth || !this._cam || this._cam.shots.length >= 6) return;
-    const max = 1800;
+    const max = this._cam.folha ? LADO_DA_FOTO : 1800;
     const scale = Math.min(1, max / Math.max(video.videoWidth, video.videoHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(video.videoWidth * scale);
@@ -3184,8 +3189,12 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
     if (!this._cam || !this._cam.shots.length) return;
     const shots = this._cam.shots;
     const appending = this._cam.appending;
-    const chat = this._cam.chat;
+    const { chat, folha } = this._cam;
     this._cam = { ...this._cam, used: true };
+    if (folha) {
+      this._closeCamera();
+      return this._poeFotosNaFolha(shots, folha);
+    }
     // 1.64.3 (o dono: "acontece a mesma coisa no memória o voltar fecha a tela do novo"): da Nova folha, a entrada da câmera
     // vira a do passo, e o Voltar volta para as opções
     if (!chat && !appending && this._sheet === "new" && history.state && history.state.rvCam && !history.state.rvStep) {
@@ -3202,6 +3211,11 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
 
   _cameraFallback() {
     const appending = this._cam && this._cam.appending;
+    if (this._cam && this._cam.folha) {
+      const { folha } = this._cam;
+      this._closeCamera();
+      return this._escolherFotoDaFolha(folha);
+    }
     if (this._cam && this._cam.chat) {
       this._closeCamera();
       return this._chatAttach("fotos");
@@ -3241,7 +3255,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
     // 1.74.0: no modo janela, só a janela de cadastro (e o que abre dela: a câmera, a pergunta, o aviso), na página toda
     if (this.janela) {
       return html`<div class="root" style=${style}>
-        ${this._renderSheet()} ${this._renderToast()} ${this._renderCamera()}
+        ${this._renderSheet()} ${this._renderToast()} ${this._renderCamera()} ${this._renderFoto()}
         <input id="mm-photos" class="sr" type="file" accept="image/*,application/pdf" ?multiple=${!this._isHaAndroid()} tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
         <input id="mm-scan" class="sr" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
       </div>`;
@@ -3271,7 +3285,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
           ${this._fullOn() ? html`<button class="mic-top full-sair" @click=${() => this._setFull(false)} aria-label="Sair da tela cheia" title="Sair da tela cheia (Esc)">${icon("minimize")}<span class="top-lbl">Sair da tela cheia</span></button>` : nothing}
           ${this._editing != null ? this._renderWriteBar() : this._renderNav(view)}
         </div>
-        ${this._renderSheet()} ${this._renderToast()} ${this._renderCamera()}
+        ${this._renderSheet()} ${this._renderToast()} ${this._renderCamera()} ${this._renderFoto()}
         <input id="mm-photos" class="sr" type="file" accept="image/*,application/pdf" ?multiple=${!this._isHaAndroid()} tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
         <input id="mm-scan" class="sr" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" @change=${(e) => this._onFiles(e)} @cancel=${() => this._sobraSai()} />
         <input id="mm-import" class="sr" type="file" multiple accept=".zip,.json,.txt,.md,application/zip,application/x-zip-compressed,application/json,text/plain,text/markdown" tabindex="-1" aria-hidden="true" @change=${(e) => this._onImportFile(e)} />
@@ -3995,7 +4009,9 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
       );
     const parts = (s, base) =>
       parseLinks(s).map((p) =>
-        p.type === "link"
+        p.type === "foto"
+          ? this._fotoNaFolha(p.id, base + p.start, live)
+          : p.type === "link"
           ? html`<a class="lnk" href=${p.url} target="_blank" rel="noopener noreferrer" title=${p.url} tabindex=${live ? "0" : "-1"} @click=${(e) => this._openLink(e, p.url)}>${icon("link")}<span>${p.label}</span></a>`
           : fmt(p.text, base + p.start),
       );
@@ -4211,7 +4227,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
   }
 
   _editFromView(e, page) {
-    if (e.target.closest && e.target.closest("a, .chk")) return;
+    if (e.target.closest && e.target.closest("a, .chk, .foto-folha")) return;
     if (this._fullOn()) return; // Tela cheia: only reading
     const abs = this._offsetAt(e, page);
     const tas = [...this.renderRoot.querySelectorAll(".pad textarea.ink")];
@@ -4302,12 +4318,19 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
             ${this._emojis().map((em) => html`<button type="button" class="emo" @pointerdown=${keep} @mousedown=${keep} @click=${() => this._inkEmoji(em)} aria-label=${em}>${em}</button>`)}
           </div>`
         : nothing}
+      ${pop === "foto"
+        ? html`<div class="wpop" role="toolbar" aria-label="Foto">
+            <button type="button" class="btn outline" @pointerdown=${keep} @mousedown=${keep} @click=${() => this._tirarFotoDaFolha()}>${icon("camera")}Tirar foto</button>
+            <button type="button" class="btn outline" @pointerdown=${keep} @mousedown=${keep} @click=${() => this._escolherFotoDaFolha()}>${icon("images")}Escolher foto</button>
+          </div>`
+        : nothing}
       <div class="wtools">
         ${btn("Caixa de marcar", "square-check", () => this._inkCheck())}
         ${btn("Negrito", "bold", () => this._inkFormat("negrito"))}
         ${btn("Maior", "a-arrow-up", () => this._inkFormat("maior"))}
         ${btn("Cor", "palette", () => toggle("cor"), pop === "cor")}
         ${btn("Emoji", "smile", () => toggle("emoji"), pop === "emoji")}
+        ${btn("Foto", "camera", () => toggle("foto"), pop === "foto")}
         <button type="button" class="ink-done" @pointerdown=${keep} @mousedown=${keep} @click=${() => this._inkDone()}>${icon("check")}Pronto</button>
       </div>
     </nav>`;
@@ -6319,12 +6342,12 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
     if (!c) return nothing;
     const n = c.shots.length;
     return html`
-      <div class="cam" role="dialog" aria-label="Digitalizar com IA">
+      <div class="cam" role="dialog" aria-label=${c.chat || c.folha ? "Tirar foto" : "Digitalizar com IA"}>
         <video playsinline muted autoplay></video>
         ${c.flash ? html`<div class="cam-flash" .key=${c.flash}></div>` : nothing}
         <div class="cam-top">
           <button class="cam-btn" aria-label="Fechar" @click=${() => this._closeCamera()}>${icon("x")}</button>
-          <span class="cam-title">${c.chat ? "Tirar foto" : "Digitalizar com IA"}</span>
+          <span class="cam-title">${c.chat || c.folha ? "Tirar foto" : "Digitalizar com IA"}</span>
           ${c.torchOk ? html`<button class="cam-btn ${c.torch ? "on" : ""}" aria-label="Lanterna" @click=${() => this._toggleTorch()}>${icon("zap")}</button>` : html`<span class="cam-btn ghost"></span>`}
         </div>
         ${c.status === "error"
@@ -6334,7 +6357,7 @@ class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(Dado
               <button class="btn primary" @click=${() => this._cameraFallback()}>${icon("images")}Escolher foto</button>
             </div>`
           : html`<div class="cam-frame"><i></i><i></i><i></i><i></i></div>
-              <p class="cam-hint">${c.status === "starting" ? "Abrindo a câmera…" : n ? `${plural(n, "página", "páginas")}. Fotografe outra ou toque em Pronto.` : "Enquadre a anotação e toque no botão"}</p>`}
+              <p class="cam-hint">${c.status === "starting" ? "Abrindo a câmera…" : n ? `${c.folha ? plural(n, "foto", "fotos") : plural(n, "página", "páginas")}. Fotografe outra ou toque em Pronto.` : c.folha ? "Enquadre e toque no botão" : "Enquadre a anotação e toque no botão"}</p>`}
         <div class="cam-bottom">
           <div class="cam-shots">${c.shots.slice(-3).map((s) => html`<img src=${s.url} alt="" width="44" height="44" decoding="async" />`)}${n > 3 ? html`<span>+${n - 3}</span>` : nothing}</div>
           <button class="cam-shutter" aria-label="Fotografar" ?disabled=${c.status !== "live" || n >= 6} @click=${() => this._shoot()}><span></span></button>
