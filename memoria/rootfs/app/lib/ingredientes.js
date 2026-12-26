@@ -10,7 +10,7 @@ export const MAX_ITENS = 60;
 export const DIAS_COMPRADO = 7;
 
 const limpa = (s) => linksToText(stripFormat(String(s || ""))).replace(/\s+/g, " ").trim();
-const dobra = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+export const dobra = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 const FRACAO = "½¼¾⅓⅔⅛⅜⅝⅞";
 const NUM = `(?:\\d+(?:[.,/]\\d+)?(?:\\s*[${FRACAO}])?|[${FRACAO}]|uma?s?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|meio|alguns|algumas)`;

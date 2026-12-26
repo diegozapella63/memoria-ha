@@ -3,6 +3,7 @@
 import { DEFAULT_PERIODS, PAPERS, PERIODS, durOk, normTime, ownerName } from "../../memoria/rootfs/app/lib/schedule.js";
 import { juntar } from "../../memoria/rootfs/app/lib/juntar.js";
 import { MAX_TEXT, setCheck } from "../../memoria/rootfs/app/lib/writing.js";
+import { mudaMenu } from "../../memoria/rootfs/app/lib/cardapio.js";
 import { lerTextos } from "../../memoria/rootfs/app/lib/textos.js";
 
 const COLORS = ["vermelho", "coral", "laranja", "ouro", "verde", "menta", "turquesa", "azul", "indigo", "lilas", "rosa", "grafite"];
@@ -257,6 +258,17 @@ export class MockApi {
     return null;
   }
 
+  // 1.131.0: o Cardápio da semana
+  async cardapioDia(blockId, dia, escolha) {
+    await wait(120);
+    if (this.semConexao) throw new Error("Sem conexão com o Home Assistant. Tente de novo.");
+    const b = this.data.blocks.find((x) => x.id === blockId);
+    const menu = mudaMenu(b.menu, dia, escolha, new Date());
+    if (menu) b.menu = menu;
+    else delete b.menu;
+    return structuredClone(b);
+  }
+
   async saveBlock(input) {
     await wait(40);
     const d = this.data;
@@ -303,6 +315,10 @@ export class MockApi {
         delete b.nb;
         delete b.nb_auto;
       }
+    }
+    if ("cardapio" in input) {
+      if (input.cardapio === true) b.cardapio = true;
+      else delete b.cardapio;
     }
     if ("category" in input) {
       if (input.category && !d.categories.some((c) => c.id === input.category)) throw Object.assign(new Error("categoria não existe"), { code: "invalid_format" });

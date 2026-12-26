@@ -38,6 +38,7 @@ import { leAgora } from "./lib/de-novo.js";
 import { PessoasCronologia } from "./lib/pessoas-cronologia.js";
 import { listTools, callTool, conheceInv, lerArquivo, porNaLista, recursosDe, ToolError, UnknownTool } from "./lib/ferramentas.js";
 import { Compras } from "./lib/compras.js";
+import { comCardapio } from "./lib/cardapio.js";
 import { Notebook } from "./lib/notebook.js";
 import { sameName } from "./lib/schedule.js";
 import { recusa } from "./lib/administra.js";
@@ -120,7 +121,7 @@ const nbOn = () => correriaOn() && notebook.conectado();
 // 1.130.0 (a ideia ME-N01): os ingredientes de uma folha na lista de compras do EconomIA, quando ele aceita (lib/compras.js)
 const compras = new Compras({ shareDir: path.dirname(SHARE_DIR) });
 const comprasOn = () => compras.info() !== null;
-const recursosAqui = () => recursosDe(store.data.app, { notebook: nbOn(), compras: comprasOn() });
+const recursosAqui = () => recursosDe(store.data.app, { notebook: nbOn(), compras: comprasOn(), cardapio: comCardapio(store.data).length > 0 });
 const notebookTela = () => notebook.paraTela(store.data, nbOn());
 /** Manda o bloco (a tela, a ferramenta e o «Mandar de novo quando mudar»); a tela de todos ouve o status. */
 function mandarAoNotebook(block) {
@@ -448,6 +449,13 @@ class Session {
         const atual = msg.block && store.data.blocks.find((b) => b.id === msg.block.id);
         if (atual && Array.isArray(msg.block.equips)) msg.block.equips = equipsDaTela(msg.block.equips, atual.equips);
         const block = store.saveBlock(msg.block);
+        this.result(id, paraTela(block));
+        return broadcast({ kind: "block", block });
+      }
+
+      // 1.131.0: o Cardápio da semana: o que vai num dia (page, txt ou nada, que tira)
+      case "memoria/cardapio/dia": {
+        const block = store.saveCardapio(String(msg.block_id || ""), String(msg.dia || ""), msg.escolha);
         this.result(id, paraTela(block));
         return broadcast({ kind: "block", block });
       }
@@ -1091,7 +1099,7 @@ inventario.start(); // 1.86.0: os cômodos e os equipamentos do InventarIA, com 
 // 1.106.0: o Gemini Notebook: o estado.json do CorrerIA olhado a cada 15 s (mudou, as telas ouvem e o correria.json diz se
 // está conectado) e, a cada hora, o «Mandar de novo quando mudar» (uma vez por semana no máximo, só se o texto mudou)
 let nbVisto = JSON.stringify(notebookTela());
-let nbLigado = nbOn();
+let recursosVisto = JSON.stringify(recursosAqui());
 let comprasVisto = comprasOn();
 const nbOlhar = () => {
   try {
@@ -1100,8 +1108,10 @@ const nbOlhar = () => {
     nbVisto = agora;
     const temCompras = comprasOn();
     if (temCompras !== comprasVisto) broadcast({ kind: "compras", on: temCompras });
-    if ((nbOn() !== nbLigado || temCompras !== comprasVisto) && correriaOn()) correria.publish();
-    nbLigado = nbOn();
+    // e o CorrerIA sabe o que está ligado aqui (o Gemini Notebook, o EconomIA e, 1.131.0, um bloco com o Cardápio da semana)
+    const recursos = JSON.stringify(recursosAqui());
+    if (recursos !== recursosVisto && correriaOn()) correria.publish();
+    recursosVisto = recursos;
     comprasVisto = temCompras;
   } catch (err) {
     log.warn(`Gemini Notebook: ${err.message}`);

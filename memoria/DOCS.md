@@ -22,6 +22,11 @@ Na primeira vez já existem dois blocos de exemplo, **Diário** (abre à noite) 
   - A medida sai do nome: «2 xícaras de leite» vira **Leite**. Toque no nome para corrigir. A quantidade da folha não vai.
   - Vêm desmarcados o item já marcado na folha, a água, o que já está na lista e o que foi comprado há até 7 dias. O círculo marca de novo.
   - O item entra na lista padrão do EconomIA, e o **Desfazer** do aviso tira os que entraram. A folha não muda. Só os nomes vão para o EconomIA.
+- **Cardápio da semana** (1.131.0), para um bloco de receitas: ligue em **Ajustes do bloco › Opções**. No alto do bloco aparece o botão com os próximos 7 dias.
+  - Toque num dia e escolha uma folha do bloco. Em **Outro**, escreva outra coisa, como «Pizza» (até 60 letras). Tocar na folha já escolhida tira.
+  - O Agora e a **Tela cheia** mostram «Hoje: Lasanha», e o toque abre a receita. Com mais de um bloco com cardápio, aparece o nome do bloco no lugar de «Hoje».
+  - **Pôr tudo na lista** junta os ingredientes das receitas da semana e abre a janela **Pôr na lista de compras**. O item de duas receitas entra uma vez, com a linha de cada uma embaixo. A receita repetida na semana conta uma vez.
+  - Desligar a opção não apaga o que foi escolhido. Os dias que passaram há mais de 14 dias saem sozinhos.
 - **Versões desta folha**, no **⋯**: como ela era antes, cada versão com a data e o texto. O **Voltar a esta** traz o texto de volta, e o **Desfazer** do aviso volta ao de agora. O app guarda uma versão quando a folha muda depois de uma hora parada; ficam as 5 últimas.
 
 ### Caderno aberto na tela grande
@@ -283,6 +288,8 @@ As chaves guardadas e o que vem ligado de início: **Usar com o CorrerIA** é `c
 - A ferramenta `mandar_ao_notebook(bloco)` (no CorrerIA, `memoria_mandar_ao_notebook`: «manda o bloco Mercado para o notebook») só aparece na lista enquanto está conectado; o recurso dela no `recursos` do `correria.json` é `notebook` (o CorrerIA ligado aqui e `conectado: true` no estado.json de lá).
 
 **Ingredientes na lista de compras** (1.130.0): a ferramenta `por_na_lista(folha, itens?)` (no CorrerIA, `memoria_por_na_lista`: «põe os ingredientes do bolo na lista») faz o mesmo do **⋯** da folha. Só aparece com o EconomIA aceitando os pedidos daqui; o recurso dela no `correria.json` é `compras`.
+
+**Cardápio da semana** (1.131.0): `cardapio(bloco?)` diz o que vai em cada um dos próximos 7 dias («o que tem para jantar hoje?»), e `mudar_cardapio(dia, folha? ou texto?, tirar?, bloco?)` muda um dia. As duas só aparecem com um bloco com a opção ligada. `por_na_lista(semana: true)` leva os ingredientes da semana, e `editar_bloco(cardapio: true ou false)` liga e desliga.
 
 Ligado, o cartão mostra quem usou por último e quando ("Claude usou hoje às 09:41"). Desligado, o acesso deixa de valer na hora. O CorrerIA acha o MemorIA pelo arquivo `share/memoria/correria.json`, com uma chave de acesso própria, que só existe enquanto a chave está ligada.
 

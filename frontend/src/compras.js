@@ -5,6 +5,7 @@ import { html, nothing, unsafeSVG } from "../vendor/lit-all.min.js";
 import { ICONS } from "./icons.js";
 import { plural } from "./util.js";
 import { deNovo } from "./busca.js";
+import { itensDaSemana } from "../../memoria/rootfs/app/lib/cardapio.js";
 import { comOQueTem, itensDaFolha } from "../../memoria/rootfs/app/lib/ingredientes.js";
 
 const icon = (name) =>
@@ -20,8 +21,16 @@ export const ComprasMixin = (Base) =>
 
     _openCompras(id) {
       const page = this._page(id);
-      if (!page) return this._closeSheet();
-      this._openSubSheet("compras", { page: id, da_folha: itensDaFolha(page.text), itens: null, error: null });
+      return page ? this._abreCompras(id, itensDaFolha(page.text)) : this._closeSheet();
+    }
+
+    /** 1.131.0: o Pôr tudo na lista do Cardápio da semana: os ingredientes de todas as receitas dos próximos dias. */
+    _openComprasDaSemana(b) {
+      return this._abreCompras(`semana:${b.id}`, itensDaSemana(this._data, b, this._hoje()));
+    }
+
+    _abreCompras(de, itens) {
+      this._openSubSheet("compras", { page: de, da_folha: itens, itens: null, error: null });
       return this._lerCompras();
     }
 
@@ -82,7 +91,7 @@ export const ComprasMixin = (Base) =>
           ? deNovo(f.error, () => (this._setForm({ error: null }), this._lerCompras()))
           : !f.itens
             ? html`<div class="imp-loading"><span class="spin">${icon("loader-circle")}</span><span>Carregando…</span></div>`
-            : html`<p class="sheet-note top">Confira o nome de cada produto. A quantidade da folha não vai.</p>
+            : html`<p class="sheet-note top">Confira o nome de cada produto. A quantidade não vai.</p>
                 <div class="compras">${f.itens.map((i, k) => this._renderCompra(i, k))}</div>
                 <div class="sheet-actions">
                   <button class="btn outline" @click=${() => this._sheetBack()}>${icon("x")}Cancelar</button>

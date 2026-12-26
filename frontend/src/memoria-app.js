@@ -15,6 +15,7 @@ import { GuardaMixin, guardaStyles } from "./guarda.js";
 import { SalvarMixin, TUDO_TROCADO } from "./salvar.js"; // 1.119.0: escrever, salvar e não perder nada
 import { FolhasMixin, nomeDe } from "./folhas.js"; // 1.121.0: a tela Folhas
 import { ComprasMixin, comprasStyles } from "./compras.js"; // 1.130.0: o Pôr na lista de compras
+import { CardapioMixin, cardapioStyles } from "./cardapio.js"; // 1.131.0: o Cardápio da semana
 import { DadosAvisoMixin, dadosAvisoStyles } from "./dados-aviso.js"; // os dados que não abriram ou não estão sendo guardados
 import { comeco, comecoStyles } from "./comeco.js"; // o «Vamos começar» da casa nova
 import { paintFieldVals } from "./campovalor.js";
@@ -111,7 +112,7 @@ if (window.__selectSheet)
    (.sheet.larga, até 1280 px a partir de 1000 px); as confirmações, os menus, o link e a Conversa ficam como estão.
    1.99.1 (o dono, com o print da janela de uma folha: "nao deveria ficar com a largura aumentada nos nossos padroes?"): a
    da folha (pagemenu: o horário, o Fica no Agora, o bloco e as opções) também */
-export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk", "pagemenu", "compras"]);
+export const JANELAS_LARGAS = new Set(["new", "block", "category", "bulk", "pagemenu", "compras", "cardapio", "cardapiodia"]);
 // a casa sem nenhum bloco: o mesmo começo no Agora e em Blocos
 const COMECE_TXT = "Crie um bloco de anotações e escolha quando ele abre sozinho: de manhã, à tarde, à noite ou num horário exato.";
 const COMECE = html`<p>${COMECE_TXT}</p>`;
@@ -170,7 +171,7 @@ const SPREAD_SIDE_MIN = 1200;
 const SIDE_MIN = 1000;
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement)))))))) {
+class MemoriaApp extends CardapioMixin(ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(GuardaMixin(BuscaMixin(MemoriaIaMixin(ChatMixin(LitElement))))))))) {
   static properties = {
     _ladoCurto: { state: true }, // 1.122.0: a barra lateral recolhida
     janela: { attribute: false }, // 1.74.0: {tipo} no modo janela (o main.js lê o ?novo=<tipo>&janela=1), ou null
@@ -209,7 +210,7 @@ class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(Gu
     _notebook: { state: true }, // 1.106.0: o Gemini Notebook (pelo CorrerIA): conectado e o status de cada bloco
   };
 
-  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(comprasStyles), unsafeCSS(guardaStyles), unsafeCSS(dadosAvisoStyles), unsafeCSS(comecoStyles), unsafeCSS(equipPickerStyles)];
+  static styles = [styles, notebookStyles, aboutStyles, graficosStyles, unsafeCSS(lookStyles), unsafeCSS(chatStyles), unsafeCSS(usageStyles), unsafeCSS(memoriaIaStyles), unsafeCSS(buscaStyles), unsafeCSS(comprasStyles), unsafeCSS(cardapioStyles), unsafeCSS(guardaStyles), unsafeCSS(dadosAvisoStyles), unsafeCSS(comecoStyles), unsafeCSS(equipPickerStyles)];
 
   constructor() {
     super();
@@ -2403,6 +2404,7 @@ class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(Gu
       // padrão a lista de compras… vale para todos os apps"): de Blocos com uma pessoa escolhida no Filtros, dela
       owner: b ? b.owner || "" : this._novoDono(),
       archived: !!(b && b.archived), // 1.80.0: a chave Arquivar das Opções
+      cardapio: !!(b && b.cardapio), // 1.131.0: a chave Cardápio da semana das Opções
       nbAuto: !!(b && b.nb_auto), // 1.106.0: Mandar de novo quando mudar (o Gemini Notebook)
       nb: !!b && (b.nb === true || b.nb_auto === true), // 1.108.2: a opção Gemini Notebook (os de antes: ligada com o nb_auto)
       // 1.86.0: os cômodos e os equipamentos do InventarIA (eqQ e eqAdding são da tela: a busca e o Outro equipamento)
@@ -2458,6 +2460,7 @@ class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(Gu
     const de = f.de || this._block(f.id) || {};
     if (f.id && !("archived" in extra) && !!f.archived !== !!de.archived) extra = { ...extra, archived: !!f.archived };
     // 1.108.2: a opção Gemini Notebook (desligada, sai também o Mandar de novo quando mudar); ligada agora, manda depois de salvar
+    if (f.id && !!f.cardapio !== !!de.cardapio) extra = { ...extra, cardapio: !!f.cardapio };
     const nbAntes = !!f.id && (de.nb === true || de.nb_auto === true);
     const nbLigou = !!f.id && !!f.nb && !nbAntes;
     if (f.id && !!f.nb !== nbAntes) extra = { ...extra, nb: !!f.nb };
@@ -3574,6 +3577,7 @@ class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(Gu
   _renderNowEmpty(status, h3, text, first = false) {
     return html`<section class="page">
       ${this._renderHead("Agora", status, false, false, "", true)}
+      ${first ? nothing : this._renderHojeNoAgora()}
       ${this._vazia(first ? "notebook-pen" : "calendar-clock", h3, text, first)}
     </section>`;
   }
@@ -3625,6 +3629,7 @@ class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(Gu
         return html`<section class="page">
           ${this._renderHead("Agora", null, false, false, "", true)}
           ${this._renderTline(ahead(entries, min, AGORA_CARTOES), null)}
+          ${this._renderHojeNoAgora()}
           <div class="panel now-empty now-idle"><div class="empty"><div class="em-icon">${icon("calendar-clock")}</div><h3>Nada agora</h3><p>Toque num horário para espiar.</p></div></div>
         </section>`;
       }
@@ -3664,6 +3669,7 @@ class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(Gu
       <section class="page">
         ${this._renderHead(b.name, status, false, true, "Agora", true)}
         ${this._renderTline(groups, cur)}
+        ${this._renderHojeNoAgora()}
         ${active && active.entries.length > 1
           ? html`<div class="switcher">
               ${active.entries.map((e) => {
@@ -4899,6 +4905,7 @@ class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(Gu
         ${b.archived
           ? html`<div class="hint-card arch-card"><button type="button" class="arch-txt" title="Ajustes do bloco" @click=${() => this._openBlockSheet(b)}>${icon("archive")}<span>Arquivado ${this._day(b.archived)}. Não abre sozinho.</span></button><button class="text-btn" @click=${() => this._setArchived(b, false)}>${icon("archive-restore")}Desarquivar</button></div>`
           : nothing}
+        ${this._renderCardapioDoBloco(b)}
         ${this._renderPad({ tall: true })}
       </section>
     `;
@@ -5677,6 +5684,8 @@ class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(Gu
     else if (this._sheet === "apagados") body = this._renderApagados();
     else if (this._sheet === "folhaversoes") body = this._renderVersoesDaFolha();
     else if (this._sheet === "compras") body = this._renderCompras();
+    else if (this._sheet === "cardapio") body = this._renderCardapio();
+    else if (this._sheet === "cardapiodia") body = this._renderCardapioDia();
     else if (this._sheet === "textos") body = this._renderTextos();
     else if (this._sheet === "bulk") body = this._renderBulkSheet();
     else if (this._sheet === "graficos") body = renderGraficosOrdem(this, icon); // 1.110.2: Gráficos › Ordem dos cartões
@@ -5886,6 +5895,13 @@ class MemoriaApp extends ComprasMixin(FolhasMixin(SalvarMixin(DadosAvisoMixin(Gu
                   <div class="hint">Fica em Arquivados, no fim de Blocos, e não abre sozinho. Nada é apagado.</div>
                 </div>
                 <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.archived} @change=${(e) => this._setForm({ archived: e.target.checked })} aria-label="Arquivar" /><span class="track"></span></label>
+              </div>
+              <div class="row">
+                <div class="grow">
+                  <div class="label">${icon("utensils", "lbl-ic")}Cardápio da semana</div>
+                  <div class="hint">Escolha o que vai em cada dia. O Agora e a Tela cheia mostram o de hoje.</div>
+                </div>
+                <label class="switch"><input type="checkbox" switch role="switch" .checked=${!!f.cardapio} @change=${(e) => this._setForm({ cardapio: e.target.checked })} aria-label="Cardápio da semana" /><span class="track"></span></label>
               </div>
               ${this._nbOn() ? this._renderNotebookRows(f) : nothing}
             </div>

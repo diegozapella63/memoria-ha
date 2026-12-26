@@ -13,6 +13,7 @@ import { PERIODS, PAPERS, normTime, buildSchedule, lembretesDoDia, currentAt, ne
 import { parseLinks, linksToText, normalizeUrl } from "./links.js";
 import { fold, firstLine, appendText, appendLink, freeColor, checkOf, achou, ondeAchou } from "./writing.js";
 import { comOQueTem, itensDaFolha } from "./ingredientes.js";
+import { comCardapio, itensDaSemana, MAX_TXT, nomeDaFolha, noDia, semana } from "./cardapio.js";
 import { sheetText } from "./chat.js";
 import { opensText } from "./report.js";
 import { COLORS, MAX_TEXT } from "./store.js";
@@ -191,6 +192,7 @@ export const FERRAMENTAS = [
         ...BLOCK_FIELDS,
         categoria: { type: "string", description: "O id ou o nome da categoria; vazio tira." },
         arquivado: { type: "boolean", description: "true arquiva o bloco; false desarquiva." },
+        cardapio: { type: "boolean", description: "true liga o Cardápio da semana neste bloco de receitas; false desliga." },
       },
       ["bloco"],
     ),
@@ -305,7 +307,31 @@ export const FERRAMENTAS = [
       "Põe na lista de compras do EconomIA os ingredientes de uma folha (o mesmo «Pôr na lista de compras» do ⋯ da folha). Sem itens, vão os que " +
       "faltam: o que já está na lista ou foi comprado há até 7 dias não vai, e a resposta diz quais ficaram de fora. Com itens, só os que você disser. " +
       "A medida da receita não vai: na lista entra o nome do produto.",
-    entrada: obj({ ...SHEET, itens: { type: "array", items: { type: "string" }, description: "Os nomes do que comprar (Leite, Ovos). Sem itens, os que faltam da folha." } }),
+    entrada: obj({
+      ...SHEET, itens: { type: "array", items: { type: "string" }, description: "Os nomes do que comprar (Leite, Ovos). Sem itens, os que faltam da folha." },
+      semana: { type: "boolean", description: "true, sem a folha: os ingredientes de todas as receitas do Cardápio da semana (o bloco, só se houver mais de um com cardápio)." },
+    }),
+  },
+  // 1.131.0 (a ideia ME-N04): só com um bloco com a opção Cardápio da semana
+  {
+    nome: "cardapio",
+    titulo: "O cardápio da semana",
+    grava: false,
+    descricao: "O que vai em cada um dos próximos 7 dias, em cada bloco com o Cardápio da semana: o dia, o nome e o id da folha com a receita. Use para «o que tem para jantar hoje?».",
+    entrada: obj({ bloco: BLOCK }),
+  },
+  {
+    nome: "mudar_cardapio",
+    titulo: "Mudar o cardápio da semana",
+    grava: true,
+    descricao: "Escolhe o que vai num dia do Cardápio da semana: uma folha do bloco (a receita, pelo id ou pelo nome) ou um texto curto (Pizza, sobras). Com tirar: true, o dia fica sem nada.",
+    entrada: obj(
+      {
+        dia: DATE, folha: { type: "string", description: "O id ou o nome da folha do bloco com a receita." }, texto: { type: "string", description: `No lugar da folha: o que vai no dia, até ${MAX_TXT} letras.` },
+        tirar: { type: "boolean", description: "true: tira o que estava no dia." }, bloco: { type: "string", description: "O bloco do cardápio: só se houver mais de um." },
+      },
+      ["dia"],
+    ),
   },
   {
     nome: "agora",
@@ -351,17 +377,17 @@ const BY_NAME = new Map(FERRAMENTAS.map((f) => [f.nome, f]));
  * equipamentos (Integrações › InventarIA), bens (Bens do InventarIA, que só vale com os cômodos ou os equipamentos) e ia
  * (Integrações › Usar IA).
  */
-export function recursosDe(app, { notebook = false, compras = false } = {}) {
+export function recursosDe(app, { notebook = false, compras = false, cardapio = false } = {}) {
   const a = app && typeof app === "object" ? app : {};
   const comodos = a.rooms_on === true;
   const equipamentos = a.equips_on === true;
   // 1.106.0: notebook, o CorrerIA ligado aqui e conectado ao Gemini Notebook (o estado.json dele)
-  return { categorias: a.cats_off !== true, comodos, equipamentos, bens: a.bens_on === true && (comodos || equipamentos), ia: a.ai_off !== true, notebook: notebook === true, compras: compras === true };
+  return { categorias: a.cats_off !== true, comodos, equipamentos, bens: a.bens_on === true && (comodos || equipamentos), ia: a.ai_off !== true, notebook: notebook === true, compras: compras === true, cardapio: cardapio === true };
 }
-const TUDO = { categorias: true, comodos: true, equipamentos: true, bens: true, ia: true, notebook: true, compras: true };
+const TUDO = { categorias: true, comodos: true, equipamentos: true, bens: true, ia: true, notebook: true, compras: true, cardapio: true };
 // o que cada chave desligada tira da lista: as ferramentas, os campos das outras e as frases que falam dela
 // ("inventario": os cômodos e os equipamentos desligados)
-const SO_COM = { nova_categoria: "categorias", editar_categoria: "categorias", ler_arquivo: "ia", mandar_ao_notebook: "notebook", por_na_lista: "compras" };
+const SO_COM = { nova_categoria: "categorias", editar_categoria: "categorias", ler_arquivo: "ia", mandar_ao_notebook: "notebook", por_na_lista: "compras", cardapio: "cardapio", mudar_cardapio: "cardapio" };
 const CAMPO_DE = { categoria: "categorias", comodos: "comodos", comodo: "comodos", equipamentos: "equipamentos", equipamento: "equipamentos" };
 /** [o recurso, a ferramenta ("": as instruções), o trecho, o que fica no lugar] */
 export const FRASES = [
@@ -636,7 +662,7 @@ function day(v, now, field) {
   if (m) [y, mo, d] = [+m[1], +m[2], +m[3]];
   else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) [y, mo, d] = [+m[3], +m[2], +m[1]];
   const date = m ? new Date(y, mo - 1, d) : null;
-  if (!date || date.getMonth() !== mo - 1 || date.getDate() !== d) throw new ToolError(`${field === "de" ? "de" : "ate"}: data inválida (${v}). Use AAAA-MM-DD.`);
+  if (!date || date.getMonth() !== mo - 1 || date.getDate() !== d) throw new ToolError(`${field === "de" || field === "dia" ? field : "ate"}: data inválida (${v}). Use AAAA-MM-DD.`);
   return date;
 }
 
@@ -942,7 +968,9 @@ function editarBloco(store, a, now, people, ctx = {}) {
     if (a.arquivado !== !!b.archived) fields.archived = a.arquivado;
     else if (!Object.keys(fields).length) throw new ToolError(`O bloco ${b.name} ${a.arquivado ? "já está arquivado" : "não está arquivado"}.`);
   }
-  if (!Object.keys(fields).length) throw new ToolError("Diga o que muda: nome, categoria, de, cor, papel, periodos, horarios, comodos, equipamentos ou arquivado.");
+  if (has(a, "cardapio") && typeof a.cardapio !== "boolean") throw new ToolError("cardapio: true (ligar) ou false (desligar).");
+  if (has(a, "cardapio")) fields.cardapio = a.cardapio;
+  if (!Object.keys(fields).length) throw new ToolError("Diga o que muda: nome, categoria, de, cor, papel, periodos, horarios, comodos, equipamentos, arquivado ou cardapio.");
   const before = describeBlock(store, b, ctx.inv);
   const block = store.saveBlock({ id: b.id, ...fields });
   const what = fields.archived === true ? "Bloco arquivado (as folhas continuam lá)" : fields.archived === false ? "Bloco desarquivado" : "Bloco alterado";
@@ -1113,6 +1141,51 @@ function mudarOpcoes(store, a, now, people, ctx) {
   return { texto: `Opções mudadas: ${mud.join("; ")}.`, events: [{ kind: "settings", ...settings }] };
 }
 
+/** 1.131.0: o bloco do Cardápio da semana: o dito ou, sem dizer, o único com a opção ligada. */
+function blocoDoCardapio(store, a) {
+  const tem = comCardapio(store.data);
+  if (!tem.length) throw new ToolError("Nenhum bloco com o Cardápio da semana. Para ligar: memoria_editar_bloco com cardapio: true.");
+  if (!has(a, "bloco")) {
+    if (tem.length === 1) return tem[0];
+    throw new ToolError(`Diga o bloco do cardápio: ${listNames(tem)}.`);
+  }
+  const b = findBlock(store, a.bloco);
+  if (!tem.includes(b)) throw new ToolError(`O bloco ${b.name} está sem o Cardápio da semana. Para ligar: memoria_editar_bloco com cardapio: true.`);
+  return b;
+}
+
+function cardapio(store, a, now) {
+  const blocos = has(a, "bloco") || !comCardapio(store.data).length ? [blocoDoCardapio(store, a)] : comCardapio(store.data);
+  return json({
+    blocos: blocos.map((b) => ({
+      id: b.id, bloco: b.name,
+      dias: semana(now).map(({ dia, nome }) => {
+        const x = noDia(store.data, b, dia);
+        return { dia, nome, escolha: x ? x.nome : "", ...(x && x.page ? { folha: x.page } : {}) };
+      }),
+    })),
+  });
+}
+
+function mudarCardapio(store, a, now) {
+  const b = blocoDoCardapio(store, a);
+  const quando = ymd(day(a.dia, now, "dia").getTime());
+  let escolha = null;
+  if (a.tirar !== true) {
+    const v = oneLine(a.folha, 200);
+    if (v) {
+      const folhas = pagesOf(store, b.id).map((p) => ({ id: p.id, name: nomeDaFolha(p) }));
+      const tem = folhas.filter((p) => p.name);
+      escolha = { page: findByName(tem, v, { none: "Folha não encontrada", many: "Mais de uma folha" }, `As folhas do bloco ${b.name}: ${listNames(tem) || "nenhuma escrita"}.`).id };
+    } else if (oneLine(a.texto, MAX_TXT)) escolha = { txt: oneLine(a.texto, MAX_TXT) };
+    else throw new ToolError("Diga a folha ou o texto do dia, ou tirar: true.");
+  }
+  const block = store.saveCardapio(b.id, quando, escolha, now);
+  const x = noDia(store.data, block, quando);
+  return { texto: `${dayLabel(quando)}: ${x ? x.nome : "nada escolhido"}.`, events: [{ kind: "block", block }] };
+}
+const dayLabel = (d) => d.split("-").reverse().join("/");
+
 const SEM_ECONOMIA = "O EconomIA não está aceitando os itens do MemorIA. Lá, ligue Mais › Configurações › Opções › Lista de compras › Receitas do MemorIA.";
 /** 1.130.0: os ingredientes de uma folha na lista do EconomIA (compras: o lib/compras.js; null: ele não aceita). */
 export async function porNaLista(store, args, compras) {
@@ -1120,10 +1193,11 @@ export async function porNaLista(store, args, compras) {
   const sobra = argumentoDesconhecido(a, Object.keys(BY_NAME.get("por_na_lista").entrada.properties));
   if (sobra) throw new ToolError(sobra);
   if (!compras) throw new ToolError(SEM_ECONOMIA);
-  const { page } = findSheet(store, a);
+  const daSemana = a.semana === true;
+  const { page } = daSemana ? {} : findSheet(store, a);
   const ditos = (Array.isArray(a.itens) ? a.itens : has(a, "itens") ? [a.itens] : []).map((x) => oneLine(x, 120)).filter(Boolean);
-  let itens = itensDaFolha(page.text);
-  if (!itens.length && !ditos.length) throw new ToolError("Não achei ingredientes nesta folha. Diga os nomes em itens, ou escreva cada um numa linha com caixa (☐).");
+  let itens = daSemana ? itensDaSemana(store.data, blocoDoCardapio(store, a), new Date()) : itensDaFolha(page.text);
+  if (!itens.length && !ditos.length) throw new ToolError(daSemana ? "O Cardápio da semana não tem receita com ingredientes nos próximos dias." : "Não achei ingredientes nesta folha. Diga os nomes em itens, ou escreva cada um numa linha com caixa (☐).");
   try {
     if (!ditos.length) itens = comOQueTem(itens, (await compras.saber(itens.map((i) => i.nome))).itens);
     const vao = ditos.length ? ditos : itens.filter((i) => i.on).map((i) => i.nome);
@@ -1200,8 +1274,8 @@ function lembretesHoje(store, a, now) {
   return json({ hoje });
 }
 
-const READ = { resumo, buscar, ler_bloco: lerBloco, ler_folha: lerFolha, opcoes, agora, lembretes_hoje: lembretesHoje, indicadores };
-const WRITE = { nova_folha: novaFolha, acrescentar, editar_folha: editarFolha, adicionar_link: adicionarLink, apagar_folha: apagarFolha, novo_bloco: novoBloco, editar_bloco: editarBloco, nova_categoria: novaCategoria, apagar_bloco: apagarBloco, editar_categoria: editarCategoria, marcar_no_agora: marcarNoAgora, alterar_blocos: alterarBlocos, mudar_opcoes: mudarOpcoes, fazer_backup: fazerBackup, mandar_ao_notebook: mandarAoNotebook };
+const READ = { resumo, buscar, ler_bloco: lerBloco, ler_folha: lerFolha, opcoes, agora, lembretes_hoje: lembretesHoje, indicadores, cardapio };
+const WRITE = { nova_folha: novaFolha, acrescentar, editar_folha: editarFolha, adicionar_link: adicionarLink, apagar_folha: apagarFolha, novo_bloco: novoBloco, editar_bloco: editarBloco, nova_categoria: novaCategoria, apagar_bloco: apagarBloco, editar_categoria: editarCategoria, marcar_no_agora: marcarNoAgora, alterar_blocos: alterarBlocos, mudar_opcoes: mudarOpcoes, mudar_cardapio: mudarCardapio, fazer_backup: fazerBackup, mandar_ao_notebook: mandarAoNotebook };
 
 /**
  * Runs a tool on the store. Returns {texto, events}: texto for the AI, events for the screens (as the WebSocket of the

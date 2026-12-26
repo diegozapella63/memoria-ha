@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.131.0
+
+- **Cardápio da semana**: num bloco de receitas, escolha o que vai em cada um dos próximos 7 dias, uma folha do bloco ou outra
+  coisa, como «Pizza». O Agora e a Tela cheia mostram «Hoje: Lasanha», e o toque abre a receita.
+- **Pôr tudo na lista**: os ingredientes da semana inteira vão juntos para a lista de compras do EconomIA, um de cada.
+- Para ligar: **Ajustes do bloco › Opções › Cardápio da semana**.
+- **Pelo CorrerIA**: pergunte o que tem para jantar, mude um dia ou peça os ingredientes da semana na lista.
+
 ## 1.130.0
 
 - **Pôr na lista de compras** (no **⋯** da folha): os ingredientes de uma receita, ou os itens com caixa de marcar, vão para a lista

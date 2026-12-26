@@ -433,6 +433,10 @@ export class Api {
     return this.call("memoria/notebook/mandar", { block_id: blockId });
   }
 
+  /** 1.131.0: o que vai num dia do Cardápio da semana (escolha: {page}, {txt} ou null, que tira); devolve o bloco. */
+  cardapioDia(blockId, dia, escolha) {
+    return this.call("memoria/cardapio/dia", { block_id: blockId, dia, escolha });
+  }
   /** 1.130.0, a lista de compras do EconomIA: o que ele sabe de cada nome, o Pôr na lista e o Desfazer. */
   comprasSaber(nomes) {
     return this.call("memoria/compras/saber", { nomes });

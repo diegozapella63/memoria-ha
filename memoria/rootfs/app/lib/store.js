@@ -11,6 +11,7 @@ import { Guardados } from "./guardados.js";
 import { lerTextos } from "./textos.js";
 import { DEFAULT_PERIODS, PAPERS, PERIODS, durOk, normTime, ownerName } from "./schedule.js";
 import { juntar } from "./juntar.js";
+import { diaOk, menuIn, mudaMenu } from "./cardapio.js";
 import { MAX_TEXT, dobrado, freeColor, setCheck } from "./writing.js";
 
 // The palette of the family (1.17.0): the same 12 colors, in this order, in every app (the CronologIA's)
@@ -163,6 +164,9 @@ export function normalize(raw, current = {}) {
       ...(Number.isFinite(b.archived) && b.archived > 0 ? { archived: b.archived } : b.archived === true ? { archived: now } : {}),
       ...(b.nb === true ? { nb: true } : {}), // 1.108.2: a opção Gemini Notebook ligada
       ...(b.nb_auto === true ? { nb_auto: true } : {}), // 1.106.0: Mandar de novo ao Gemini Notebook quando mudar
+      // 1.131.0: o Cardápio da semana (a opção e o que vai em cada dia)
+      ...(b.cardapio === true ? { cardapio: true } : {}),
+      ...(menuIn(b.menu) ? { menu: menuIn(b.menu) } : {}),
       order: Number.isInteger(b.order) ? b.order : blocks.length,
       created: when(b.created, now),
       updated: when(b.updated, now),
@@ -463,10 +467,15 @@ export class Store {
         delete b.nb_auto;
       }
     }
+    // 1.131.0: a opção Cardápio da semana; desligada, o que foi escolhido fica para quando ligar de novo
+    if ("cardapio" in input) {
+      if (input.cardapio === true) b.cardapio = true;
+      else delete b.cardapio;
+    }
     if ("order" in input && Number.isInteger(input.order)) b.order = input.order;
     b.updated = now;
     if (existing) {
-      for (const k of ["category", "owner", "archived", "dur", "rooms", "equips", "nb_auto", "nb"]) if (!(k in b)) delete existing[k];
+      for (const k of ["category", "owner", "archived", "dur", "rooms", "equips", "nb_auto", "nb", "cardapio"]) if (!(k in b)) delete existing[k];
       Object.assign(existing, b);
     } else this.data.blocks.push(b);
     this.save();
@@ -741,6 +750,20 @@ export class Store {
     if (on) set.add(key);
     else set.delete(key);
     return this.saveMarks(pageId, at, [...set]);
+  }
+
+  /** 1.131.0: o que vai num dia do cardápio do bloco (x: {page}, {txt} ou null, que tira). */
+  saveCardapio(blockId, dia, x, hoje = new Date()) {
+    const b = this.block(blockId);
+    if (!b) fail("Este bloco foi apagado em outro aparelho", "gone");
+    if (!diaOk(dia)) fail("dia inválido");
+    if (x && x.page && !this.page(x.page)) fail("Esta folha foi apagada em outro aparelho", "gone");
+    const menu = mudaMenu(b.menu, dia, x, hoje);
+    if (menu) b.menu = menu;
+    else delete b.menu;
+    b.updated = Date.now();
+    this.save();
+    return b;
   }
 
   deletePage(id) {
